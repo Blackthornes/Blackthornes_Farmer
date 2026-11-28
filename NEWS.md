@@ -23,6 +23,19 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.36.0
+
+- Pasting another player's data no longer freezes the game, and you can paste every part in a row.
+- Data from a game in another language joins your own zones, veins and mobs.
+
+Fixes and changes:
+- Grouped, your gold counts only your share of the coin.
+- Put Everything Back puts back the rank-up pop-up, XP bar, Fishing Buttons and goals panel.
+- A killed rare stays killed when you point at its corpse.
+- The fishing check no longer raises an error inside a dungeon.
+- The vendor window sits under the stack split pop-up.
+- The fold gem tooltip reads right on a folded window.
+
 ## 1.35.1
 
 Fixes and changes:

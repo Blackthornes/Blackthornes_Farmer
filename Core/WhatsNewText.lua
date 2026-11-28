@@ -5,6 +5,10 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "1.36.0", lines = {
+        "Pasting another player's data no longer freezes the game, and you can paste every part in a row.",
+        "Data from a game in another language joins your own zones, veins and mobs.",
+    } },
     { version = "1.35.0", lines = {
         "The Grind tab has Rares and Treasures. Each row shows where it is, what it can give and a Show Way button.",
         "Rares and treasures can show on your world map. Both start off.",
@@ -16,8 +20,5 @@ ns.WHATS_NEW = {
         "Move Windows lets you drag every Farmer piece into place.",
         "Names show under the search box as you type.",
         "New Font, Colors and Fold Gem choices on the All Addons page.",
-    } },
-    { version = "1.33.0", lines = {
-        "Your Way There is now a small see-through box with only your current step and a dial that points the way.",
     } },
 }

@@ -4,6 +4,23 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.36.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Take data.** Pasting another player's data no longer freezes the game. Paste every part in a row, or all in one paste. The window shows "Got part 3 of 5", "Reading part 4 of 5" and "Adding part 3 of 5", and the preview adds all the parts up and names a missing one. To use it: 1. Open Farmer. 2. Open Take data. 3. Paste each part into the box.
+- **Data from another language.** Data from a game in another language joins your own zones, veins, herbs, items and mobs. It no longer shows a second zone with no spots.
+- **Vendor pop-ups.** The window sits under the stack split pop-up and other buy pop-ups at a vendor.
+
+Fixes:
+
+- Grouped, the session gold and the Stats tab count your share of the coin, not the whole drop.
+- Put Everything Back and Window Locations: Set Default put back the rank-up pop-up, the XP bar, the Fishing Buttons and the goals panel.
+- A rare you killed stays killed when you point at its corpse, and no seen sound plays.
+- The fishing check no longer raises an error inside a dungeon.
+- The fold gem tooltip on a folded window no longer says "Expand this window" at the wrong time.
+- Notes pushed out past four no longer make a new frame each time.
+
 ## 1.35.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
