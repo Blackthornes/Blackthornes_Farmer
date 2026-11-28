@@ -402,6 +402,32 @@ empty) and deletes it. Everything is worked a few records a frame. Tested in
 `tools/test_transfer.lua` and `tools/test_importwindow.lua`.
 A fix to `Core/Serialize.lua` still belongs in Tradeskills' too.
 
+Paste without the freeze (the owner said build it, 2026-11-28, from the
+mockup `farmer-paste-no-freeze`). Farmer's own reading was never the
+freeze (about 60 ms a part, spread over frames); the multi-line box laying
+out about 190,000 letters was. Now the box (`UI.importEdit`) is one line
+and holds at most `UI.CATCH_LIMIT` (256) letters: its OnChar keeps every
+letter aside (`UI:ImportCatch`), and the next frame's update on
+`UI.importCatcher` takes the paste (`UI:ImportCaught`) and empties the box.
+If the box filled and no more letters were caught than it holds, the game
+stopped handing letters over at the limit: the paste is called cut ("Part
+of the text got lost in copying") and the box takes the whole line from then
+on (`UI.importWide`, session only). Not yet seen in game: which of the two
+Forever does is the in-game check, so note it here once seen.
+Every part pasted in a row is taken (`Transfer.Split` cuts at each
+"BFR1:", `Transfer.Header` reads id, part and parts from the front): a part
+twice counts once, another id (or another part count) is left out with its
+line, and each is read one at a time through `Transfer:Parse` with a bar
+(Parse and Apply take an optional `progress(share)`). The decode is spread
+over frames too (`Serialize.DecodeInSteps`, `Transfer.DECODE_STEP` table
+entries a frame, a coroutine; added to Tradeskills' copy as well). The
+preview adds the parts up (`Transfer.Combine`, `Describe(plan, head)`, head
+`false` for none), a missing part is named, and Apply adds the parts in
+order, each through `Transfer:Apply` into the one `import:<id>` ledger, with
+their names shared (`Transfer.ShareNames`). A paste while parts go in waits
+(`importHeld`) and is read after. Nothing is saved before Apply. Tested in
+`tools/test_importwindow.lua` and `tools/test_transfer.lua`.
+
 ## Grind: Leather, Ore and Herbs
 
 The owner said yes (2026-10-14, from a mockup) to the Grind tab giving
