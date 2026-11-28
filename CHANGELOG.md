@@ -4,6 +4,17 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Blue colors.** The Colors row on the All Addons page has a third pick, Blue, the cool blue look from before. To turn it on: 1. Open the addon. 2. Click Settings. 3. Open the All Addons page. 4. Click Colors until it reads Blue. 5. Type `/reload`. To go back, pick Warm or Darker the same way.
+
+Fixes:
+
+- The Fishing window and One Key Fishing pick the best lure your skill can use.
+- Group roll loot shows in the loot feed and counts toward a kill goal only when you get the item.
+
 ## 1.36.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
