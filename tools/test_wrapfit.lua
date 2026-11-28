@@ -57,7 +57,7 @@ local function Longer(key)
     rawset(L, key, string.rep("Lange Worte ", 40))
 end
 
-local importHint = "Click the box and press Ctrl+V to paste what another player sent you (the whole line, starting BFR1). Nothing is added until you press Apply."
+local importHint = "Click the box and press Ctrl+V. Paste every part, one after the other. You don't have to wait. Nothing is added until you press Apply."
 if ns.UI and ns.UI.BuildImport then
     local frame = ns.UI:BuildImport()
     local before = frame:GetHeight()
