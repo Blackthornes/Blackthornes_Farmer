@@ -113,9 +113,12 @@ function GatherToCap.ReadSkill(english)
     end
 
     if type(GetProfessions) == "function" and type(GetProfessionInfo) == "function" then
-        local ok, first, second = pcall(GetProfessions)
+        -- Two main professions, then Archaeology, Fishing and Cooking:
+        -- Fishing comes fourth, so every slot is read.
+        local ok, first, second, third, fourth, fifth = pcall(GetProfessions)
         if ok then
-            for _, index in ipairs({ Number(first) or false, Number(second) or false }) do
+            for _, index in ipairs({ Number(first) or false, Number(second) or false,
+                Number(third) or false, Number(fourth) or false, Number(fifth) or false }) do
                 if index then
                     local got, name, _, rank, most = pcall(GetProfessionInfo, index)
                     if got and Match(name) then

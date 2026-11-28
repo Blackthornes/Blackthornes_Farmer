@@ -139,6 +139,40 @@ suite.check("a click puts the lure on the pole", first:GetAttribute("type") == "
     and first:GetAttribute("macrotext") == "/use item:6533\n/use 16", tostring(first:GetAttribute("macrotext")))
 suite.check("a lure too high does nothing", second:GetAttribute("type") == nil and second:GetAttribute("macrotext") == nil)
 
+-- The skill too low for the best lure in the bags: Add Lure names the best
+-- one the skill reaches, and the list won't put the other on.
+Bar:HideList()
+skill = 80
+Bar:DrawLines()
+suite.check("Add Lure names the best lure the skill reaches",
+    Bar.lureButton.second:GetText() == "Shiny Bauble, 3 left", tostring(Bar.lureButton.second:GetText()))
+-- The skill can't be read, but the game paints the lure's need red.
+skill = nil
+local plainTips = _G.C_TooltipInfo.GetItemByID
+_G.C_TooltipInfo.GetItemByID = function(id)
+    if id == 6533 then
+        return { lines = { { leftText = "Aquadynamic Fish Attractor" },
+            { leftText = "Requires Fishing (100)", leftColor = { r = 1, g = 0.125, b = 0.125 } } } }
+    end
+    if id == 6532 then
+        return { lines = { { leftText = "Bright Baubles" },
+            { leftText = "Requires Fishing (200)", leftColor = { r = 1, g = 0.125, b = 0.125 } } } }
+    end
+    return plainTips(id)
+end
+local unread = Bar:Lures(nil)
+suite.check("a red need line holds the lure back with no skill read", unread[1].id == 6533 and unread[1].usable == false)
+Bar:ToggleList()
+suite.check("and the list won't put it on", first:GetAttribute("type") == nil and first:GetAttribute("macrotext") == nil,
+    tostring(first:GetAttribute("macrotext")))
+Bar:HideList()
+Bar:DrawLines()
+suite.check("Add Lure skips it too", Bar.lureButton.second:GetText() == "Shiny Bauble, 3 left",
+    tostring(Bar.lureButton.second:GetText()))
+_G.C_TooltipInfo.GetItemByID = plainTips
+skill = 120
+Bar:DrawLines()
+
 -- 3.
 text, color, glow = Bar:LureText(lures)
 suite.check("none on says so and Add Lure glows", text == "None on" and color == "warn" and glow == true, text)
