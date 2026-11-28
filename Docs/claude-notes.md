@@ -2557,6 +2557,20 @@ line instead (`CHAT_MSG_MONEY`, `Tracker:OnMoneyChat`; patterns from
 too: it is coin in your bags. The mob's own copper tally still reads the
 window. Not yet seen in game.
 
+The loot feed and the kill goal too (a player's report, 2026-11-28: a
+boss's rolled greens and blues showed as theirs the moment they looted the
+boss for a coin). The game does not always mark a rolled slot locked when
+the window is read, and the slot leaves the window (LOOT_SLOT_CLEARED) as
+the roll starts, so the feed showed it as taken. While grouped the feed
+keeps each item a window shows (`LootFeed.seen`, locked or not, for
+`LootFeed.WAIT_FOR` seconds) and shows it only on your own "You receive
+loot" line (`LootFeed:OnLootLine`), coin only from your share line
+(`LootFeed:OnMoneyLine`). The kill goal takes no window items, coin or
+haul while grouped: `Tracker:Pend` keeps the corpse, and a matched line
+adds the item to that corpse's goal (`Tracker:Received`); your share line
+adds to the goal counting the last corpse looted (`KillGoal:Coin`). Solo
+is unchanged. Tested in `tools/test_rollloot.lua`. Not yet seen in game.
+
 ## What's New
 
 The owner asked (2026-10-12) for the Discord #general post to show in game,
