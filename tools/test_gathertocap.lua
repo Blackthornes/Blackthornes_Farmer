@@ -49,6 +49,18 @@ end
 local skill, most = GatherToCap.ReadSkill("Mining")
 check("skill and cap from the professions", skill == 87 and most == 150)
 check("a skill you lack is nil", GatherToCap.ReadSkill("Skinning") == nil)
+-- Fishing is a second-row skill: the game gives it fourth, after the two
+-- main professions and Archaeology. The Fishing window read nothing and
+-- let a lure the skill was short for be clicked.
+_G.GetProfessions = function() return 1, 2, nil, 4, 5 end
+_G.GetProfessionInfo = function(index)
+    if index == 1 then return "Herbalism", 0, 12, 75 end
+    if index == 4 then return "Fishing", 0, 85, 150 end
+    if index == 5 then return "Cooking", 0, 40, 75 end
+    return "Mining", 0, 87, 150
+end
+skill, most = GatherToCap.ReadSkill("Fishing")
+check("Fishing from the fourth slot", skill == 85 and most == 150)
 _G.GetProfessions = nil
 _G.GetNumSkillLines = function() return 2 end
 _G.GetSkillLineInfo = function(index)

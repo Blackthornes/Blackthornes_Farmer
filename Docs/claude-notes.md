@@ -570,6 +570,16 @@ unless ticked: "Fishing Buttons:" under FISHING on the Loot page
 all account wide, never rename them; `/farm fishbar [on|off]`. Luremaster
 (`Logic/Legacy.lua`) is untouched. Tested in `tools/test_fishingbar.lua`.
 
+Lures the skill can't use (fixed 2026-11-28): `GatherToCap.ReadSkill`
+read only the first two `GetProfessions` slots, but Fishing is the
+fourth, so the Fishing skill came back nil and every lure counted as
+usable; Add Lure named Aquadynamic Fish Attractor (Requires Fishing 100)
+and the list let it be clicked, and the game said no. Now every slot is
+read, the red "Requires Fishing (N)" line wins over the skill read either
+way, Add Lure names the best lure the skill reaches (dimmed and no glow
+when none), and One Key Fishing picks the same. Tested in
+`tools/test_fishingbar.lua` and `tools/test_gathertocap.lua`.
+
 
 
 ## One key fishing
