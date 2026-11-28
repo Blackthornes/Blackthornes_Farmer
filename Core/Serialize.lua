@@ -242,7 +242,7 @@ end
 --- Decode a long string a slice at a time, so no one frame does it all.
 -- `per` table entries a slice; `wait(fn)` runs fn on a later frame (default
 -- the next one). `done(ok, value|error)` once, as Decode returns. Farmer
--- added it (2026-11-28) for pasted data; Tradeskills' copy has no need yet.
+-- added it (2026-11-28) for pasted data; Tradeskills has it unused.
 function Serialize.DecodeInSteps(text, per, wait, done)
     if type(text) ~= "string" or text == "" then
         return done(false, "empty")
