@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.37.0
+
+- Colors has a third pick, Blue, the cool blue look from before. To turn it on: 1. Open the addon. 2. Click Settings. 3. Open the All Addons page. 4. Click Colors until it reads Blue. 5. Type /reload.
+
+Fixes and changes:
+- The Fishing window and One Key Fishing pick the best lure your skill can use.
+- Group roll loot shows in the loot feed and counts toward a kill goal only when you get the item.
+
 ## 1.36.0
 
 - Pasting another player's data no longer freezes the game, and you can paste every part in a row.

@@ -4452,6 +4452,7 @@ ns.FOREVER_NPC_NAMES = {
     [272368] = "Invisible Stalker",
     [272384] = "Elder Daggermaw",
     [272389] = "Marsh Owl",
+    [272390] = "Greenhouse",
     [272420] = "Gal'nok",
     [272435] = "Goren Grayfellow",
     [272526] = "Glix Xizzix",
