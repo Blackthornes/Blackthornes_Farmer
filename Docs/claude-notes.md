@@ -4294,3 +4294,16 @@ head. `UI/MobFaces.lua` (a new file in the TOC, before `UI/ZoneBoard.lua`).
   Default clears it. Six languages.
 - Tested in `tools/test_mobfaces.lua`. Not yet seen in game: the model's
   look at this size, and whether Forever answers the creature link.
+
+## Kill rings on the Zone Board (2026-11-29)
+
+The owner asked (2026-11-29) after Mob Faces made the rows tighter and names
+showed "...": each FINISH row's long kill bar became a small ring of 20 dots,
+one a kill, with "11/20" inside (`ZoneBoardUI.KillRing`, `row.ring`,
+`row.count` is its text; `KILL_RING` 34 px). It runs red, yellow, green as
+it fills (`ZoneBoardUI.RingColor(share)`). The name gets about 50 px more.
+A name still too long for its room (`ZoneBoardUI:NameRoom`) wraps to two
+lines and the place line and ALMOST tag step aside (`PlaceName`, `row.long`),
+on FINISH and BEST, never cut with "...". No new words. Mockup
+Docs/mockups/farmer-zone-board-rings in the project files. Tested in
+`tools/test_zoneboard.lua`. Not yet seen in game.
