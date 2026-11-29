@@ -476,6 +476,7 @@ local UI_FILES = {
     "UI/RouteWindow.lua",
     "UI/ZoneBoard.lua",
     "UI/ZoneBoardFX.lua",
+    "UI/ZoneBoardTarget.lua",
     "UI/Stats.lua",
     "UI/SavedFarms.lua",
     "UI/SearchSuggest.lua",
