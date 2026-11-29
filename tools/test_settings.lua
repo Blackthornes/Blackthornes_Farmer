@@ -558,7 +558,9 @@ do
     local seen = {}
     for _, control in pairs(SettingsUI.controls) do
         if type(control) == "table" and control.SetValue and control.GetWidth
-            and rawget(control, "value") ~= nil and not seen[control] then
+            and rawget(control, "value") ~= nil and not seen[control]
+            -- A pick bar is as wide as its words (Widgets.CreatePickBar).
+            and not rawget(control, "isPickBar") then
             seen[control] = true
             count = count + 1
             widths[math.floor(control:GetWidth() + 0.5)] = true
