@@ -374,8 +374,8 @@ SettingsUI.SETTING_KEYS = {
     "trackerSeeThroughLevel", "trackerSlimBar", "trackerVoice", "trashCan",
     "treasurePins", "tsmGearPriceSource", "tsmPriceSource", "useTomTom",
     "windowScale", "worldDrops", "xpBar", "xpBarCheer", "xpBarChime",
-    "xpBarHideGame", "xpBarSeeThrough", "zoneBoard", "zoneBoardBanner",
-    "zoneBoardFaces", "zoneBoardPing", "zoneBoardSeeThrough", "zoneBoardSkull", "zoneBoardTarget",
+    "xpBarHideGame", "xpBarSeeThrough", "zoneBoard", "zoneBoardAlertChat",
+    "zoneBoardAlertSound", "zoneBoardBanner", "zoneBoardFaces", "zoneBoardPing", "zoneBoardSeeThrough", "zoneBoardSkull", "zoneBoardTarget",
     "zoneHuntSeeThrough",
 }
 
@@ -2154,6 +2154,27 @@ function SettingsUI:BuildMapPage()
     end, false)
     controls.zoneBoardPing:SetPoint("TOPLEFT", CONTROL_X, -2)
 
+    -- A sound and a "Next target:" line when a click finds the mob
+    -- (UI/ZoneBoardTarget.lua; the owner said build it, 2026-11-29).
+    -- Sound on, chat to the player alone unless picked.
+    local alertSoundRow = pages:Row("map", 1, L["Alert Sound:"],
+        L["Plays a short sound when a click targets a mob."])
+    controls.zoneBoardAlertSound = Widgets.CreateSwitch(alertSoundRow, nil, function(checked)
+        if ns.ZoneBoardTarget then ns.ZoneBoardTarget:SetSound(checked) end
+    end, true)
+    controls.zoneBoardAlertSound:SetPoint("TOPLEFT", CONTROL_X, -2)
+
+    local alertChatRow = pages:Row("map", 1, L["Alert in Chat:"],
+        L["Writes \"Next target:\" and the mob's name in chat when a click targets it."])
+    local chatNames = ns.ZoneBoardTarget.ChatNames()
+    controls.zoneBoardAlertChat = Widgets.CreatePickBar(alertChatRow, {
+        min = 1, max = #ns.ZoneBoardTarget.CHATS, step = 1, value = ns.ZoneBoardTarget.ChatIndex(),
+        format = function(index) return chatNames[index] end,
+        onChange = function(index) ns.ZoneBoardTarget:SetChat(index) end,
+    })
+    ns.SettingsPages.FitStepper(controls.zoneBoardAlertChat, chatNames)
+    controls.zoneBoardAlertChat:SetPoint("TOPLEFT", CONTROL_X, -2)
+
     -- A small moving face for each mob (UI/MobFaces.lua; the owner said
     -- build it, 2026-11-29). On unless unticked.
     local facesRow = pages:Row("map", 1, L["Mob Faces:"],
@@ -2412,6 +2433,15 @@ function SettingsUI:Refresh()
             controls.zoneBoardSkull:SetDisabled(not (zoneOn and targetOn))
             controls.zoneBoardPing:SetChecked(target.PingOn())
             controls.zoneBoardPing:SetDisabled(not (zoneOn and targetOn and target.CanPing()))
+            if controls.zoneBoardAlertSound then
+                controls.zoneBoardAlertSound:SetChecked(target.SoundOn())
+                controls.zoneBoardAlertSound:SetDisabled(not (zoneOn and targetOn))
+            end
+            local chat = controls.zoneBoardAlertChat
+            if chat then
+                chat:SetValue(target.ChatIndex(), true)
+                if chat.SetEnabled then chat:SetEnabled(zoneOn and targetOn) end
+            end
         end
         if controls.zoneBoardFaces and ns.MobFaces then
             controls.zoneBoardFaces:SetChecked(ns.MobFaces.IsOn())

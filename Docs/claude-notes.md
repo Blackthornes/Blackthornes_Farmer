@@ -4307,3 +4307,37 @@ lines and the place line and ALMOST tag step aside (`PlaceName`, `row.long`),
 on FINISH and BEST, never cut with "...". No new words. Mockup
 Docs/mockups/farmer-zone-board-rings in the project files. Tested in
 `tools/test_zoneboard.lua`. Not yet seen in game.
+
+## Zone Board click alert (2026-11-29)
+
+The owner said build it from a mockup whose words he approved
+(`Docs/mockups/farmer-zone-board-click-alert.*` in the project files).
+When a Zone Board click (see "Click to target on the Zone Board") really
+targets the mob, a short sound plays and a "Next target:" line names it.
+`UI/ZoneBoardTarget.lua`, `ZoneTarget:Alert`.
+
+- Only from the secure button's PostClick, only on a plain left-click
+  release, and only when `HasTarget()` is true after the macro ran. A miss
+  keeps "No %s close enough to target." with no sound. Shift, Ctrl and Alt
+  clicks and right-clicks send nothing. Once per mob in `ZoneTarget.QUIET`
+  (2) seconds (`alertName`, `alertAt`, apart from the miss line's hold).
+  Never in a fight (`InCombatLockdown`), though the button is put away
+  then anyway.
+- The sound is `ZoneTarget.SOUND` (3175, the map ping's) on "Master",
+  after `ns.Muted()`.
+- The line: "Only Me" prints through `ns.Print` with the skull icon
+  (`SKULL_ICON`, a texture escape). "My Group" sends to "RAID", else
+  "PARTY", else prints (`ZoneTarget.Channel`). "Say" sends to "SAY". A sent
+  line starts with `{rt8}`, the skull tag every client reads. Bars and new
+  lines are cut from the name first. `SendChatMessage` (or
+  `C_ChatInfo.SendChatMessage` when the global is missing) inside a pcall.
+  This is Farmer's first chat send; Forever blocked a send from a loot
+  event before (see `tools/test_celebrate.lua`), so it only ever runs from
+  the player's own click.
+- Settings, Map page, ZONE BOARD, after Ping It: "Alert Sound:"
+  (`zoneBoardAlertSound`, on unless false) and "Alert in Chat:"
+  (`zoneBoardAlertChat`: nil is Only Me, else "off", "group" or "say"; a
+  pick bar of Off, Only Me, My Group, Say). Both grey out when Zone Board
+  or Click to Target is off. Never rename the keys. Set Default clears them.
+- Tested in `tools/test_zoneboardtarget.lua` (part 7). Not yet seen in
+  game: the sound, and a party, raid or /say send from the click on Forever.
