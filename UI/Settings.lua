@@ -1146,7 +1146,7 @@ function SettingsUI:BuildWindowsPage()
     for _, option in ipairs(excludeOptions) do
         excludeWidest = math.max(excludeWidest, Theme.TextWidth("small", option.plain) or 0)
     end
-    controls.rankingsExclude = Widgets.CreateDropdown(excludeRow, excludeOptions, function(value)
+    controls.rankingsExclude = Widgets.CreatePickDropdown(excludeRow, excludeOptions, function(value)
         ns.Rankings:SetExclude(value)
     end, { width = math.max(140, math.ceil(excludeWidest) + 34) })
     controls.rankingsExclude:SetPoint("TOPLEFT", CONTROL_X, 0)
