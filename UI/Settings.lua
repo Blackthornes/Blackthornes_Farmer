@@ -1753,7 +1753,7 @@ function SettingsUI:BuildMapPage()
     pages:Section("map", 2, L["SPARKLES"])
 
     local sparkleRow = pages:Row("map", 2, L["Sparkles:"],
-        L["Lights up the herb, ore, fishing school, chest, quest object or bobber in front of you."])
+        L["Lights up the herb, ore, fishing school, chest, quest object or bobber in front of you. Needs the game's Interact Key, which Farmer turns on for you."])
 
     controls.nodeSparkle = Widgets.CreateCheckbox(sparkleRow, L["On"], function(checked)
         ns.NodeSparkle:SetEnabled(checked)
