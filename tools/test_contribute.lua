@@ -21,8 +21,15 @@ ns.GuildShare:OnEnable()
 Contribute:OnEnable()
 
 suite.check("off by default", ns.db.shareDrops == false and not Contribute:On())
-suite.check("the shipped list names six whole names",
-    type(Contribute.RECIPIENTS) == "table" and #Contribute:Recipients() == 6)
+suite.check("the shipped list names seven whole names",
+    type(Contribute.RECIPIENTS) == "table" and #Contribute:Recipients() == 7)
+do
+    local hasFury = false
+    for _, entry in ipairs(Contribute:Recipients()) do
+        if entry.name == "Blackthornes Fury" then hasFury = true end
+    end
+    suite.check("Blackthornes Fury is on the shipped list", hasFury)
+end
 
 -- Only North America sends.
 _G.GetCurrentRegion, _G.GetCurrentRegionName = nil, nil
