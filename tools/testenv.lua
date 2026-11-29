@@ -474,6 +474,7 @@ local UI_FILES = {
     "UI/GatherRoute.lua",
     "UI/RaresView.lua",
     "UI/RouteWindow.lua",
+    "UI/MobFaces.lua",
     "UI/ZoneBoard.lua",
     "UI/ZoneBoardFX.lua",
     "UI/ZoneBoardTarget.lua",

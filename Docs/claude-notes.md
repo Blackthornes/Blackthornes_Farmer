@@ -4252,3 +4252,45 @@ row's menu. `UI/ZoneBoardTarget.lua`.
 - Tested in `tools/test_zoneboardtarget.lua` (the fake secure frame there
   refuses changes in a fight). Not yet seen in game: `/tm` with "!8" and
   `/ping` from the addon's button on Forever.
+
+## Mob faces on the Zone Board (2026-11-29)
+
+The owner said build it from a mockup whose words he approved
+(`Docs/mockups/farmer-zone-board-faces.*` in the project files). Each
+Zone Board row, on FINISH and BEST, gets a round face of its mob left of
+the level: the game's own 3D model of the creature, zoomed in on the
+head. `UI/MobFaces.lua` (a new file in the TOC, before `UI/ZoneBoard.lua`).
+
+- One `PlayerModel` per row, made the first time it is needed and reused
+  as the board scrolls: `SetCreature(npcID)`, `SetPortraitZoom(1)`,
+  `SetKeepModelOnHide(true)`. A redraw of the same mob sets nothing again.
+  The face's state lives in `face.s` (name, look, waiting, since, drawn,
+  model), apart from the frame's own keys.
+- The model is set only once the client knows the creature:
+  `C_TooltipInfo.GetHyperlink("unit:Creature-0-0-0-0-<id>-0000000000")`
+  names it on its first line (not empty, not `RETRIEVING_DATA`). Asking
+  also makes the client fetch it. Until then the face is the flat portrait
+  of one close by (`SetPortraitTexture` on target, mouseover, focus or
+  nameplate1 to 40 with that name), else the empty ring with a "?"
+  (`Media/Frame/Portrait`).
+- No timer of its own: the board's once a second `Tick` calls
+  `MobFaces:Tick(rows, frame)`, which asks again only for faces waiting,
+  for `WAIT` (30) seconds, longer while one is close. Never while the board
+  is hidden or folded; only rows on screen are filled.
+- Mob IDs: `MobFaces:Note(name, id)` from `Harvest:NoteUnit` (the mob
+  seen), then an index made once from `Harvest.records[].npc`, `npcNames`,
+  `FOREVER_NPC_NAMES` and `NPC_NAMES`.
+- While a game window with its own model (`MobFaces.COVERS`: DressUpFrame,
+  CharacterFrame and the like) lies over the board, faces show the still
+  picture or ring, so two models never draw on each other; the model is
+  back once it goes.
+- Rows are `FACE_ROW_H` (40) with faces on, else `ROW_H` (36)
+  (`ZoneBoardUI:RowH()`). On BEST the face takes the drop icon's place.
+  The click to target button reads the row's size from the row itself, so
+  it still covers the taller rows.
+- Settings, Map page, ZONE BOARD: "Mob Faces:" with "Shows a small moving
+  face for each mob on the Zone Board." (`zoneBoardFaces`, on unless
+  false; never rename). A switch, greyed while the Zone Board is off. Set
+  Default clears it. Six languages.
+- Tested in `tools/test_mobfaces.lua`. Not yet seen in game: the model's
+  look at this size, and whether Forever answers the creature link.

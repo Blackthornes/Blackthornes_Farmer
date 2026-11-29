@@ -375,7 +375,7 @@ SettingsUI.SETTING_KEYS = {
     "treasurePins", "tsmGearPriceSource", "tsmPriceSource", "useTomTom",
     "windowScale", "worldDrops", "xpBar", "xpBarCheer", "xpBarChime",
     "xpBarHideGame", "xpBarSeeThrough", "zoneBoard", "zoneBoardBanner",
-    "zoneBoardPing", "zoneBoardSeeThrough", "zoneBoardSkull", "zoneBoardTarget",
+    "zoneBoardFaces", "zoneBoardPing", "zoneBoardSeeThrough", "zoneBoardSkull", "zoneBoardTarget",
     "zoneHuntSeeThrough",
 }
 
@@ -2154,6 +2154,15 @@ function SettingsUI:BuildMapPage()
     end, false)
     controls.zoneBoardPing:SetPoint("TOPLEFT", CONTROL_X, -2)
 
+    -- A small moving face for each mob (UI/MobFaces.lua; the owner said
+    -- build it, 2026-11-29). On unless unticked.
+    local facesRow = pages:Row("map", 1, L["Mob Faces:"],
+        L["Shows a small moving face for each mob on the Zone Board."])
+    controls.zoneBoardFaces = Widgets.CreateSwitch(facesRow, nil, function(checked)
+        if ns.MobFaces then ns.MobFaces:SetOn(checked) end
+    end, true)
+    controls.zoneBoardFaces:SetPoint("TOPLEFT", CONTROL_X, -2)
+
     local leftOutRow = pages:Row("map", 1, L["Left Out:"], nil)
     local leftOut = Theme.CreateLabel(leftOutRow, "small", "muted")
     leftOut:SetPoint("TOPLEFT", CONTROL_X, -4)
@@ -2403,6 +2412,10 @@ function SettingsUI:Refresh()
             controls.zoneBoardSkull:SetDisabled(not (zoneOn and targetOn))
             controls.zoneBoardPing:SetChecked(target.PingOn())
             controls.zoneBoardPing:SetDisabled(not (zoneOn and targetOn and target.CanPing()))
+        end
+        if controls.zoneBoardFaces and ns.MobFaces then
+            controls.zoneBoardFaces:SetChecked(ns.MobFaces.IsOn())
+            controls.zoneBoardFaces:SetDisabled(not zoneOn)
         end
         if controls.zoneBoardShow and controls.zoneBoardShow.SetEnabled then
             controls.zoneBoardShow:SetEnabled(zoneOn)
