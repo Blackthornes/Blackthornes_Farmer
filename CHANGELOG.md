@@ -4,6 +4,15 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.38.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **Click to target.** Click a mob on the Zone Board to target it and put a skull on it. Double-click still goes there and right-click still opens the menu. To turn it off: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Switch off Click to Target:. Mark With a Skull: starts on and Ping It: starts off, in the same place.
+- **Kill rings.** Each Zone Board row shows a ring of kills in place of the long bar, so names show whole.
+- **Mob faces.** Each Zone Board row shows a small moving face of the mob. To turn it off: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Switch off Mob Faces:. It starts on.
+- **Settings switches.** Every check box on the Settings pages is now a switch, and short lists show each choice side by side. Click anywhere on a row to flip its switch. Your settings stay as they were.
+
 ## 1.37.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
