@@ -8,6 +8,8 @@ local suite = env.NewSuite("switches")
 local ns = env.Load({ ui = true })
 local Widgets, SettingsUI = ns.Widgets, ns.SettingsUI
 local parent = CreateFrame("Frame", nil, UIParent)
+-- A click runs OnClick, as the game's Button:Click does.
+local function Click(button) button:GetScript("OnClick")(button, "LeftButton") end
 
 --------------------------------------------------------------------------------
 -- The switch takes a check box's calls
@@ -17,12 +19,12 @@ local told = {}
 local switch = Widgets.CreateSwitch(parent, nil, function(on) told[#told + 1] = on end, false)
 suite.check("a switch starts as asked", switch:GetChecked() == false and switch.isSwitch)
 suite.check("with no word beside it, it is just the pill", switch:GetWidth() == Widgets.SWITCH_WIDTH)
-switch:Click()
+Click(switch)
 suite.check("a click turns it on and says so", switch:GetChecked() == true and told[1] == true)
 switch:SetChecked(false)
 suite.check("SetChecked says nothing", switch:GetChecked() == false and #told == 1)
 switch:SetDisabled(true)
-switch:Click()
+Click(switch)
 suite.check("a disabled switch ignores clicks", switch:GetChecked() == false and #told == 1)
 
 local named = Widgets.CreateSwitch(parent, "Show Descriptions", nil, true)
@@ -35,7 +37,7 @@ suite.check("a switch with words is wider", named:GetWidth() > Widgets.SWITCH_WI
 local picked
 local chip = Widgets.CreateToggleChip(parent, "Vendors", function(on) picked = on end, true)
 local chip2 = Widgets.CreateToggleChip(parent, "Mailboxes", nil, false)
-chip:Click()
+Click(chip)
 suite.check("a chip turns off on a click", chip:GetChecked() == false and picked == false)
 local right = Widgets.PlaceChips(parent, { chip, chip2 }, 10, -2, 6)
 suite.check("chips sit side by side", right == 10 + chip:GetWidth() + 6 + chip2:GetWidth())
@@ -53,12 +55,12 @@ local bar = Widgets.CreatePickBar(parent, {
 })
 suite.check("three short words make a pick bar", bar.isPickBar and #bar.segments == 3)
 suite.check("it shows the pick", bar:GetValue() == 1 and bar.text:GetText() == "Shift")
-bar.segments[3]:Click()
+Click(bar.segments[3])
 suite.check("a click on a choice picks it", bar:GetValue() == 2 and value == 2)
 bar:SetValue(0, true)
 suite.check("SetValue silent says nothing", bar:GetValue() == 0 and value == 2)
 bar:SetEnabled(false)
-bar.segments[2]:Click()
+Click(bar.segments[2])
 suite.check("greyed out, a click does nothing", bar:GetValue() == 0 and not bar:IsEnabled())
 local wide = bar:GetWidth()
 bar:SetWidth(400)

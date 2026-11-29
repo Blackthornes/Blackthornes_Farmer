@@ -453,7 +453,8 @@ function Page:Row(pageKey, column, labelText, description)
     row.flipsSwitch = true
     row:SetScript("OnMouseUp", function(self, button)
         local switch = rawget(self, "rowSwitch")
-        if switch and button ~= "RightButton" and switch.Click then switch:Click() end
+        local click = switch and button ~= "RightButton" and switch:GetScript("OnClick")
+        if click then click(switch, "LeftButton") end
     end)
 
     -- "muted" rather than "dim": the small print says what each setting
