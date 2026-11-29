@@ -4216,9 +4216,24 @@ row's menu. `UI/ZoneBoardTarget.lua`.
   and, with Ping It ticked and the game's ping there (`C_Ping` or
   `SLASH_PING1`), `/ping [@target,exists] attack`. `/cleartarget` first so
   a miss leaves no target and the chat line "No %s close enough to
-  target." can tell. The skull is `SetRaidTarget("target", 8)` in
-  PostClick, only on the mob named, alive, not already a skull, and in a
-  raid only with lead or assist.
+  target." can tell; `/cleartarget [dead]` after it lets a corpse go.
+- The skull is a macro line too: `/tm [@target,harm,nodead] !8` (the
+  client's word, `SLASH_TARGET_MARKER1`). "!8" sets it and never takes it
+  off; a party member who is not the leader gets "~8" (only a mob with no
+  mark); a raid member without lead or assist gets no line
+  (`ZoneTarget.MarkRight`). Fixed 2026-11-29: the first build called
+  `SetRaidTarget` from PostClick, and the game blocked the addon ("blocked
+  from an action only available to the Blizzard UI"). **No protected
+  function is ever called from our Lua after the click;** PostClick only
+  reads `UnitExists("target")`, picks the row and prints. The test fakes
+  `SetRaidTarget`, `TargetUnit`, `ClearTarget` and `TargetByName` and fails
+  if any is called.
+- The button takes press and release (`RegisterForClicks("AnyUp",
+  "AnyDown")`, `useOnKeyDown` false): the macro runs once, on the release,
+  whatever the key down setting; PostClick skips the press. The chat line
+  goes by "no target" (not by comparing names, which once said "not close
+  enough" with the mob targeted), skips a Shift, Ctrl or Alt click (no
+  macro ran), and shows once per mob in `ZoneTarget.QUIET` (2) seconds.
 - The button hangs from UIParent and is placed by screen spot, never
   anchored to the row (as Tradeskills' `UI/ProfessionOpener.lua`): a
   secure frame makes its parent and anchor protected, and the board could
@@ -4235,5 +4250,5 @@ row's menu. `UI/ZoneBoardTarget.lua`.
   name, so it works in every language; a shipped English name on another
   client finds nothing and says so.
 - Tested in `tools/test_zoneboardtarget.lua` (the fake secure frame there
-  refuses changes in a fight). Not yet seen in game: `/targetexact`,
-  `/ping` and `SetRaidTarget` from an addon on Forever.
+  refuses changes in a fight). Not yet seen in game: `/tm` with "!8" and
+  `/ping` from the addon's button on Forever.
