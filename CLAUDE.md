@@ -124,6 +124,7 @@ Sections there:
 - Click to target on the Zone Board (2026-11-29)
 - Mob faces on the Zone Board (2026-11-29)
 - Kill rings on the Zone Board (2026-11-29)
+- Zone Board click alert (2026-11-29)
 
 ## Checking a change
 
