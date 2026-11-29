@@ -4,6 +4,16 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.37.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+Fixes:
+
+- Sparkles show after you log in. You no longer need to tick Sparkles off and on.
+- Sparkles need the game's Interact Key. Farmer turns it on for you. If you turned it off in the game's settings, tick Sparkles off and on to have Farmer turn it back on.
+- The line under Sparkles on the Map page says it needs the game's Interact Key.
+
 ## 1.37.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
