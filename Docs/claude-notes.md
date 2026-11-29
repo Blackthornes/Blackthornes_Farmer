@@ -2206,6 +2206,21 @@ noting any the player turned back this session in `nodeSparkleCVarsLeft`.
 The box stays ticked and PLAYER_ENTERING_WORLD turns them on again. Tested
 in `tools/test_nodesparkle.lua`.
 
+Settings set again once the game loads its own (players' reports,
+2026-11-28, 1.37.0): sparkles stayed off after login until the box was
+ticked off and on. At login the game loads its own copy of its settings,
+and that can come after PLAYER_ENTERING_WORLD (VARIABLES_LOADED). Since
+logout now puts them back, that copy holds the player's own values, so it
+undid what Farmer had just set; the next zone change or logout then took
+the low value as the player's choice and noted it in
+`nodeSparkleCVarsLeft`. Now `NodeSparkle:SettingsLoaded` runs
+`ApplySettings(true)` on VARIABLES_LOADED and once `LOGIN_AGAIN` (5)
+seconds after login; `true` means a low value is the game's copy, so it is
+set again, not noted. Saves from 1.36.0 and 1.37.0 have their
+`nodeSparkleCVarsLeft` cleared once (`NodeSparkle:ClearOldLeft`,
+`nodeSparkleLeftCleared`, never rename it). Tested in
+`tools/test_nodesparkle.lua`.
+
 ## The map gem
 
 A player found the Grind tab's swords left on the world map all session,
