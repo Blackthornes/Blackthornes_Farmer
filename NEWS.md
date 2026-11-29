@@ -23,6 +23,10 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.39.0
+
+- A Zone Board click that targets a mob plays a short sound and writes "Next target:" and the mob's name in chat. To change it: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Use Alert Sound: and Alert in Chat:.
+
 ## 1.38.0
 
 - Click a mob on the Zone Board to target it and put a skull on it.
