@@ -122,6 +122,7 @@ Sections there:
 - Data from another language's client (2026-11-28)
 - Vendor pop-ups on top (2026-11-28)
 - Click to target on the Zone Board (2026-11-29)
+- Mob faces on the Zone Board (2026-11-29)
 
 ## Checking a change
 

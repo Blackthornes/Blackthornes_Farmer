@@ -27,6 +27,7 @@ ns.ZoneBoardUI = ZoneBoardUI
 ZoneBoardUI.WIDTH = 340
 ZoneBoardUI.PAD = 8
 ZoneBoardUI.ROW_H = 36
+ZoneBoardUI.FACE_ROW_H = 40   -- a little taller with Mob Faces on (UI/MobFaces.lua)
 ZoneBoardUI.ROWS = 6
 ZoneBoardUI.HEAD_H = 56
 ZoneBoardUI.TICK_H = 24
@@ -44,6 +45,13 @@ ZoneBoardUI.RIGHT_W_EYE = 54
 local Theme, Widgets, Util = ns.Theme, ns.Widgets, ns.Util
 
 local function Board() return ns.ZoneBoard end
+
+local function FacesOn() return ns.MobFaces ~= nil and ns.MobFaces.IsOn() end
+
+--- The row height: taller while Mob Faces is on.
+function ZoneBoardUI:RowH()
+    return FacesOn() and self.FACE_ROW_H or self.ROW_H
+end
 
 local function Fighting()
     return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
@@ -178,6 +186,8 @@ function ZoneBoardUI:MakeRow(index)
     row.tag = ZoneBoardUI.Tag(row)
     row.tag:SetPoint("LEFT", row.sub, "LEFT", 0, 0)
     row.eye = ZoneBoardUI.Eye(row)
+    -- The mob's face, left of the level (UI/MobFaces.lua).
+    if ns.MobFaces then ns.MobFaces:Make(row) end
 
     pcall(row.RegisterForClicks, row, "LeftButtonUp", "RightButtonUp")
     row:SetScript("OnClick", function(self, button)
@@ -477,17 +487,37 @@ local function Where(entry)
     return entry.location or ns.Spots.Show(entry.zone)
 end
 
+--- The name's top inset: centred a little lower in the taller face rows.
+function ZoneBoardUI:NameTop()
+    return FacesOn() and 7 or 5
+end
+
+--- Place and fill the row's face at `x`; returns the room it takes (0 with
+--- Mob Faces off).
+function ZoneBoardUI:Face(row, entry, x)
+    local faces = ns.MobFaces
+    if not faces then return 0 end
+    local face = faces:Fill(row, entry and entry.name)
+    if not face:IsShown() then return 0 end
+    face:ClearAllPoints()
+    face:SetPoint("LEFT", x, 0)
+    return faces.SIZE + 4
+end
+
 function ZoneBoardUI:FillFinish(row, entry, role, sameCamp)
     row.data = entry
     row.role, row.sameCamp = role, sameCamp
     row.rank:SetText(entry.minLevel and entry.minLevel >= 0 and tostring(entry.minLevel) or "")
+    local lead = self:Face(row, entry, 4)
+    row.rank:ClearAllPoints()
+    row.rank:SetPoint("LEFT", 2 + lead, 0)
     row.rank:SetShown(role ~= "target")
     row.pointer:SetShown(role == "target")
     ZoneBoardUI.Paint(row.rank, Board().LevelColor(entry))
     row.icon:Hide()
     row.mystery:Hide()
     row.name:ClearAllPoints()
-    row.name:SetPoint("TOPLEFT", 32, -5)
+    row.name:SetPoint("TOPLEFT", 32 + lead, -self:NameTop())
     row.name:SetPoint("RIGHT", row.bar, "LEFT", -6, 0)
     row.name:SetText(role == "then" and L.Format("Then: %s", entry.name) or entry.name)
     ZoneBoardUI.Paint(row.name, entry.done and "good" or "text")
@@ -523,15 +553,19 @@ function ZoneBoardUI:FillBest(row, item, rank)
     row.bar:Hide()
     row.count:Hide()
     row.tag:Hide()
+    row.rank:ClearAllPoints()
+    row.rank:SetPoint("LEFT", 2, 0)
+    -- With faces on, the face takes the drop icon's place.
+    local faced = self:Face(row, entry, 30) > 0
     row.name:ClearAllPoints()
-    row.name:SetPoint("TOPLEFT", 56, -5)
+    row.name:SetPoint("TOPLEFT", faced and 30 + ns.MobFaces.SIZE + 4 or 56, -self:NameTop())
     row.name:SetPoint("RIGHT", row.right, "LEFT", -6, 0)
     row.sub:ClearAllPoints()
     row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
     row.sub:SetPoint("RIGHT", row.right, "LEFT", -6, 0)
     if item.entry then
         row.mystery:Hide()
-        row.icon:Show()
+        row.icon:SetShown(not faced)
         Theme.SetItemIcon(row.icon, item.bestID)
         row.rank:SetText(rank == 1 and ns.TrackerUI.CROWN or tostring(rank))
         ZoneBoardUI.Paint(row.rank, rank == 1 and "accentHi" or "muted")
@@ -545,7 +579,7 @@ function ZoneBoardUI:FillBest(row, item, rank)
         row.right:SetText(ns.Value.Coins(item.value))
     else
         row.icon:Hide()
-        row.mystery:Show()
+        row.mystery:SetShown(not faced)
         row.rank:SetText("")
         row.name:SetText(entry.name)
         ZoneBoardUI.Paint(row.name, "muted")
@@ -683,15 +717,17 @@ function ZoneBoardUI:Draw()
     self.body:ClearAllPoints()
     self.body:SetPoint("TOPLEFT", pad, -y)
     self.body:SetPoint("TOPRIGHT", -pad, -y)
-    local bodyH = math.max(shown, 1) * self.ROW_H
+    local rowH = self:RowH()
+    local bodyH = math.max(shown, 1) * rowH
     self.body:SetHeight(bodyH)
     local picked = self:Picked(data)
     for index, row in ipairs(self.rows) do
         local d = data[index + self.offset]
         if d and index <= shown then
             row:ClearAllPoints()
-            row:SetPoint("TOPLEFT", 0, -(index - 1) * self.ROW_H)
-            row:SetPoint("TOPRIGHT", 0, -(index - 1) * self.ROW_H)
+            row:SetHeight(rowH)
+            row:SetPoint("TOPLEFT", 0, -(index - 1) * rowH)
+            row:SetPoint("TOPRIGHT", 0, -(index - 1) * rowH)
             if finish then self:FillFinish(row, d.item, d.role, d.sameCamp) else self:FillBest(row, d.item, d.rank) end
             row.picked = picked and row.data and row.data.name == picked.name or nil
             ZoneBoardUI.Stripe(row)
@@ -709,7 +745,7 @@ function ZoneBoardUI:Draw()
         self.shuffle = nil
         for index, row in ipairs(self.rows) do
             if row:IsShown() and row.data and row.data.name == name and index < shown and ns.Motion then
-                local to, from = -(index - 1) * self.ROW_H, -(shown - 1) * self.ROW_H
+                local to, from = -(index - 1) * rowH, -(shown - 1) * rowH
                 ns.Motion:Run(row, "shuffle", 0.6, function(p)
                     local at = from + (to - from) * p
                     row:ClearAllPoints()
@@ -800,7 +836,12 @@ end
 --- Once a second while it shows: the yards on the rows on screen, and a
 --- re-sort by distance every RESORT seconds, never in a fight.
 function ZoneBoardUI:Tick()
-    if not (self.frame and self.frame:IsShown()) or Board().Tab() ~= "finish" then return end
+    if not (self.frame and self.frame:IsShown()) then return end
+    -- Faces still waiting on the client ask again (never while folded).
+    if ns.MobFaces and not (ns.FoldWindow and ns.FoldWindow.IsFolded and ns.FoldWindow:IsFolded(self.frame)) then
+        ns.MobFaces:Tick(self.rows, self.frame)
+    end
+    if Board().Tab() ~= "finish" then return end
     local board = Board()
     local here = board.Position()
     for _, row in ipairs(self.rows) do

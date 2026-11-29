@@ -767,6 +767,8 @@ function Harvest:NoteUnit(unit)
     -- A mob Forever added: its name, for where the game hides it.
     local npcID = Harvest.NpcID(guid)
     if npcID then self:KeepName(npcID, name) end
+    -- Its ID by name, for its face on the Zone Board (UI/MobFaces.lua).
+    if npcID and ns.MobFaces then ns.MobFaces:Note(name, npcID) end
 
     local level
     if UnitLevel then
