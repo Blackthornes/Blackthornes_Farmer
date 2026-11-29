@@ -375,7 +375,8 @@ SettingsUI.SETTING_KEYS = {
     "treasurePins", "tsmGearPriceSource", "tsmPriceSource", "useTomTom",
     "windowScale", "worldDrops", "xpBar", "xpBarCheer", "xpBarChime",
     "xpBarHideGame", "xpBarSeeThrough", "zoneBoard", "zoneBoardBanner",
-    "zoneBoardSeeThrough", "zoneHuntSeeThrough",
+    "zoneBoardPing", "zoneBoardSeeThrough", "zoneBoardSkull", "zoneBoardTarget",
+    "zoneHuntSeeThrough",
 }
 
 --- How long the red Confirm waits for the second click, in seconds.
@@ -2129,6 +2130,30 @@ function SettingsUI:BuildMapPage()
     end, true)
     controls.zoneBoardBanner:SetPoint("TOPLEFT", CONTROL_X, -2)
 
+    -- Click a row to target its mob (UI/ZoneBoardTarget.lua; the owner
+    -- said build it, 2026-11-29). Target and skull on, ping off.
+    local targetRow = pages:Row("map", 1, L["Click to Target:"],
+        L["Clicking a mob on the Zone Board targets it, if it's close by."])
+    controls.zoneBoardTarget = Widgets.CreateSwitch(targetRow, nil, function(checked)
+        if ns.ZoneBoardTarget then ns.ZoneBoardTarget:SetOn(checked) end
+        SettingsUI:Refresh()
+    end, true)
+    controls.zoneBoardTarget:SetPoint("TOPLEFT", CONTROL_X, -2)
+
+    local skullRow = pages:Row("map", 1, L["Mark With a Skull:"],
+        L["Puts a skull over the mob you click."])
+    controls.zoneBoardSkull = Widgets.CreateSwitch(skullRow, nil, function(checked)
+        if ns.ZoneBoardTarget then ns.ZoneBoardTarget:SetSkull(checked) end
+    end, true)
+    controls.zoneBoardSkull:SetPoint("TOPLEFT", CONTROL_X, -2)
+
+    local pingRow = pages:Row("map", 1, L["Ping It:"],
+        L["Pings the mob you click. Your party sees the ping too."])
+    controls.zoneBoardPing = Widgets.CreateSwitch(pingRow, nil, function(checked)
+        if ns.ZoneBoardTarget then ns.ZoneBoardTarget:SetPing(checked) end
+    end, false)
+    controls.zoneBoardPing:SetPoint("TOPLEFT", CONTROL_X, -2)
+
     local leftOutRow = pages:Row("map", 1, L["Left Out:"], nil)
     local leftOut = Theme.CreateLabel(leftOutRow, "small", "muted")
     leftOut:SetPoint("TOPLEFT", CONTROL_X, -4)
@@ -2369,6 +2394,16 @@ function SettingsUI:Refresh()
         controls.zoneBoard:SetChecked(zoneOn)
         controls.zoneBoardBanner:SetChecked(ns.ZoneBoard.BannerOn())
         controls.zoneBoardBanner:SetDisabled(not zoneOn)
+        local target = ns.ZoneBoardTarget
+        if target and controls.zoneBoardTarget then
+            local targetOn = target.IsOn()
+            controls.zoneBoardTarget:SetChecked(targetOn)
+            controls.zoneBoardTarget:SetDisabled(not zoneOn)
+            controls.zoneBoardSkull:SetChecked(target.SkullOn())
+            controls.zoneBoardSkull:SetDisabled(not (zoneOn and targetOn))
+            controls.zoneBoardPing:SetChecked(target.PingOn())
+            controls.zoneBoardPing:SetDisabled(not (zoneOn and targetOn and target.CanPing()))
+        end
         if controls.zoneBoardShow and controls.zoneBoardShow.SetEnabled then
             controls.zoneBoardShow:SetEnabled(zoneOn)
         end

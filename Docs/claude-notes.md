@@ -4201,3 +4201,39 @@ files ("Switch, pick bar and toggle chips"); a fix to one belongs in all.
 Steps 2 to 5 (page list, one switch a group, changed marks, fewer words)
 build on these. Tested in `tools/test_switches.lua` (Tradeskills:
 `tools/test_uifit.lua`).
+
+## Click to target on the Zone Board (2026-11-29)
+
+The owner said build it from a mockup whose words he approved
+(`Docs/mockups/farmer-zone-board-click-target.*` in the project files).
+A left-click on a Zone Board row targets that mob, puts a skull on it and
+picks the row; double-click still goes there, right-click still opens the
+row's menu. `UI/ZoneBoardTarget.lua`.
+
+- Targeting is protected, so one secure action button
+  (`BlackthornesFarmerZoneTarget`, `SecureActionButtonTemplate`) lies over
+  the row under the mouse, set to `/cleartarget`, `/targetexact <name>`
+  and, with Ping It ticked and the game's ping there (`C_Ping` or
+  `SLASH_PING1`), `/ping [@target,exists] attack`. `/cleartarget` first so
+  a miss leaves no target and the chat line "No %s close enough to
+  target." can tell. The skull is `SetRaidTarget("target", 8)` in
+  PostClick, only on the mob named, alive, not already a skull, and in a
+  raid only with lead or assist.
+- The button hangs from UIParent and is placed by screen spot, never
+  anchored to the row (as Tradeskills' `UI/ProfessionOpener.lua`): a
+  secure frame makes its parent and anchor protected, and the board could
+  not hide, fold or scroll in a fight. It stops short of the heat map eye,
+  passes the wheel on to the board, follows the row's mob after a redraw
+  (`ZoneTarget:Follow`, called at the end of `ZoneBoardUI:Draw`), and goes
+  away on leave, on the board's OnHide and on PLAYER_REGEN_DISABLED. It is
+  never touched in a fight; there a row click just picks, as before.
+- Settings, Map page, ZONE BOARD: "Click to Target:" (`zoneBoardTarget`,
+  on unless false), "Mark With a Skull:" (`zoneBoardSkull`, on unless
+  false), "Ping It:" (`zoneBoardPing`, true only; greyed with no ping).
+  Never rename the keys. Set Default clears them.
+- The macro uses the name the row shows. Own kills carry the client's
+  name, so it works in every language; a shipped English name on another
+  client finds nothing and says so.
+- Tested in `tools/test_zoneboardtarget.lua` (the fake secure frame there
+  refuses changes in a fight). Not yet seen in game: `/targetexact`,
+  `/ping` and `SetRaidTarget` from an addon on Forever.
