@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.39.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Click alert.** A click on the Zone Board that targets a mob plays a short sound and writes "Next target:" and the mob's name in chat. To change it: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Switch Alert Sound: off to stop the sound. 5. Set Alert in Chat: to Off, Only Me, My Group or Say. Both start on, with the chat line set to Only Me, and both grey out while Click to Target: is off.
+
 ## 1.38.0
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.
