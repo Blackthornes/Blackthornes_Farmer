@@ -186,6 +186,36 @@ check("its first row is a mob to finish", UI.rows[1]:IsShown() and UI.rows[1].da
     and UI.rows[1].data.name == "Test Spider", UI.rows[1].data and UI.rows[1].data.name)
 check("ALMOST at 19 kills", UI.rows[1].tag:IsShown())
 check("the count reads 19/20", UI.rows[1].count:GetText() == "19/20", UI.rows[1].count:GetText())
+
+-- The kill ring (2026-11-29): a ring of 20 dots in place of the long bar, so
+-- names show whole. It runs red to green and lights a dot a kill.
+local ring = UI.rows[1].ring
+check("each row has a kill ring, no bar", ring ~= nil and ring:IsShown() and rawget(UI.rows[1], "bar") == nil)
+check("the ring lights a dot a kill", ring.lit == 19 and #ring.dots == 20, ring.lit)
+check("the count sits in the ring", UI.rows[1].count == ring.text)
+local r0, g0 = UI.RingColor(0)
+local r1, g1 = UI.RingColor(1)
+local rh, gh = UI.RingColor(0.5)
+check("the ring starts red", r0 > 0.7 and g0 < 0.3, r0 .. "," .. g0)
+check("and ends green", g1 > 0.7 and r1 < 0.4, r1 .. "," .. g1)
+check("yellow half way", rh > 0.8 and gh > 0.6, rh .. "," .. gh)
+check("the ring never runs past 20", (function() ring:SetKills(25) return ring.lit == 20
+    and ring.text:GetText() == "20/20" end)())
+-- Names the old bar cut to "..." fit on one line now.
+local row6 = UI.rows[1]
+local keep = row6.data
+UI:FillFinish(row6, { name = "Fellicent's Shade", zone = ZONE, kills = 3, minLevel = 12 }, nil, false)
+check("a name like Fellicent's Shade fits on one line", not row6.long and row6.sub:IsShown()
+    and row6.name:GetText() == "Fellicent's Shade")
+check("the room is more than the old bar left", UI:NameRoom(row6, 68, UI.KILL_RING + 4) >= 110,
+    UI:NameRoom(row6, 68, UI.KILL_RING + 4))
+-- A name too long even now wraps to two lines and the place line steps aside.
+local long = "Captain Longname of the Very Far Shore"
+UI:FillFinish(row6, { name = long, zone = ZONE, kills = 19, minLevel = 12 }, nil, false)
+check("a very long name wraps, whole", row6.long and row6.name:GetText() == long
+    and not row6.sub:IsShown() and not row6.tag:IsShown())
+UI:FillFinish(row6, keep, nil, false)
+check("a short name brings the place line back", not row6.long and row6.sub:IsShown())
 check("the foot says who is left out", UI.foot:GetText() == L["Rare mobs, bosses and town guards are left out."])
 ZoneBoard:SetTab("best")
 UI:Draw()

@@ -32,7 +32,7 @@ ZoneBoardUI.ROWS = 6
 ZoneBoardUI.HEAD_H = 56
 ZoneBoardUI.TICK_H = 24
 ZoneBoardUI.BUTTON_H = 24
-ZoneBoardUI.BAR_W = 84
+ZoneBoardUI.KILL_RING = 34   -- each row's ring of kills toward 20
 ZoneBoardUI.DOTS = 28
 ZoneBoardUI.LOOK = 1          -- seconds between distance reads while open
 ZoneBoardUI.RESORT = 5        -- seconds between re-sorts by distance
@@ -73,24 +73,46 @@ function ZoneBoardUI.Count(kills)
     return ("%d/%d"):format(math.min(kills or 0, need), need)
 end
 
---- A progress bar: a dark well and a gold fill.
-function ZoneBoardUI.Bar(parent, width)
-    local bar = CreateFrame("Frame", nil, parent)
-    bar:SetSize(width, 6)
-    local well = bar:CreateTexture(nil, "BACKGROUND")
-    well:SetAllPoints()
-    well:SetColorTexture(Theme.Unpack("well"))
-    bar.fill = bar:CreateTexture(nil, "ARTWORK")
-    bar.fill:SetPoint("TOPLEFT")
-    bar.fill:SetPoint("BOTTOMLEFT")
-    bar.fill:SetColorTexture(Theme.Unpack("accentHi"))
-    bar.width = width
-    function bar:SetShare(share)
-        share = math.max(0, math.min(1, share or 0))
-        self.fill:SetWidth(math.max(1, self.width * share))
-        self.fill:SetShown(share > 0)
+--- The kill ring's colour at a share of 20 kills: red, then yellow, then
+--- green when full.
+local RED, YELLOW, GREEN = { 0.85, 0.2, 0.15 }, { 0.95, 0.78, 0.2 }, { 0.3, 0.85, 0.3 }
+function ZoneBoardUI.RingColor(share)
+    share = math.max(0, math.min(1, share or 0))
+    local from, to, t = RED, YELLOW, share * 2
+    if share > 0.5 then from, to, t = YELLOW, GREEN, (share - 0.5) * 2 end
+    return from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t,
+        from[3] + (to[3] - from[3]) * t
+end
+
+--- A row's ring: one dot for each kill toward 20, with "11/20" inside.
+function ZoneBoardUI.KillRing(parent)
+    local size = ZoneBoardUI.KILL_RING
+    local need = ns.Tracker.MIN_KILLS
+    local ring = CreateFrame("Frame", nil, parent)
+    ring:SetSize(size, size)
+    ring.dots = {}
+    local radius = size / 2 - 2.5
+    for i = 1, need do
+        local angle = math.pi / 2 - (i - 1) / need * 2 * math.pi
+        local dot = ring:CreateTexture(nil, "ARTWORK")
+        dot:SetSize(4, 4)
+        dot:SetTexture(([[Interface\AddOns\%s\Media\Frame\HeatDot]]):format(ADDON))
+        dot:SetPoint("CENTER", ring, "CENTER", math.cos(angle) * radius, math.sin(angle) * radius)
+        ring.dots[i] = dot
     end
-    return bar
+    ring.text = Theme.CreateLabel(ring, "tiny", "text", "CENTER")
+    ring.text:SetPoint("CENTER", 0, 0)
+    function ring:SetKills(kills)
+        local lit = math.max(0, math.min(need, kills or 0))
+        local r, g, b = ZoneBoardUI.RingColor(lit / need)
+        for i, dot in ipairs(self.dots) do
+            if i <= lit then dot:SetVertexColor(r, g, b)
+            else dot:SetVertexColor(Theme.Unpack("border")) end
+        end
+        self.lit = lit
+        self.text:SetText(ZoneBoardUI.Count(kills))
+    end
+    return ring
 end
 
 --- The small gold ALMOST tag.
@@ -170,18 +192,17 @@ function ZoneBoardUI:MakeRow(index)
     row.right = Theme.CreateLabel(row, "small", "muted", "RIGHT")
     row.right:SetPoint("RIGHT", -6, 0)
     row.right:SetWidth(64)
-    row.bar = ZoneBoardUI.Bar(row, self.BAR_W)
-    row.bar:SetPoint("RIGHT", row.right, "LEFT", -6, 4)
-    row.count = Theme.CreateLabel(row, "tiny", "muted", "RIGHT")
-    row.count:SetPoint("TOPRIGHT", row.bar, "BOTTOMRIGHT", 0, -2)
+    row.ring = ZoneBoardUI.KillRing(row)
+    row.ring:SetPoint("RIGHT", row.right, "LEFT", -4, 0)
+    row.count = row.ring.text
 
     row.name = Theme.CreateLabel(row, "small", "text")
     row.name:SetPoint("TOPLEFT", 30, -5)
-    row.name:SetPoint("RIGHT", row.bar, "LEFT", -6, 0)
-    row.name:SetWordWrap(false)
+    row.name:SetPoint("RIGHT", row.ring, "LEFT", -6, 0)
+    row.name:SetWordWrap(true)
     row.sub = Theme.CreateLabel(row, "tiny", "muted")
     row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
-    row.sub:SetPoint("RIGHT", row.bar, "LEFT", -6, 0)
+    row.sub:SetPoint("RIGHT", row.ring, "LEFT", -6, 0)
     row.sub:SetWordWrap(false)
     row.tag = ZoneBoardUI.Tag(row)
     row.tag:SetPoint("LEFT", row.sub, "LEFT", 0, 0)
@@ -504,6 +525,26 @@ function ZoneBoardUI:Face(row, entry, x)
     return faces.SIZE + 4
 end
 
+--- The room a row's name has between `left` and the parts on its right:
+--- the yards or worth, the eye while shown, and `extra` (the kill ring).
+function ZoneBoardUI:NameRoom(row, left, extra)
+    local eye = ZoneBoardUI.EyesOn() and row.data ~= nil
+    local right = (eye and self.EYE + 8 or 6) + (eye and self.RIGHT_W_EYE or self.RIGHT_W)
+    return self.WIDTH - self.PAD * 2 - left - right - (extra or 0) - 6
+end
+
+--- Place the name from `left` to just short of `edge`. A name too long for
+--- one line wraps to two, centred in the row, and the place line under it
+--- steps aside (row.long). Never cut short with "...".
+function ZoneBoardUI:PlaceName(row, text, left, edge, extra)
+    local long = Theme.TextWidth("small", text) > self:NameRoom(row, left, extra)
+    row.long = long
+    row.name:ClearAllPoints()
+    row.name:SetPoint("TOPLEFT", left, -(long and math.max(2, self:NameTop() - 3) or self:NameTop()))
+    row.name:SetPoint("RIGHT", edge, "LEFT", -6, 0)
+    row.name:SetText(text)
+end
+
 function ZoneBoardUI:FillFinish(row, entry, role, sameCamp)
     row.data = entry
     row.role, row.sameCamp = role, sameCamp
@@ -516,14 +557,11 @@ function ZoneBoardUI:FillFinish(row, entry, role, sameCamp)
     ZoneBoardUI.Paint(row.rank, Board().LevelColor(entry))
     row.icon:Hide()
     row.mystery:Hide()
-    row.name:ClearAllPoints()
-    row.name:SetPoint("TOPLEFT", 32 + lead, -self:NameTop())
-    row.name:SetPoint("RIGHT", row.bar, "LEFT", -6, 0)
-    row.name:SetText(role == "then" and L.Format("Then: %s", entry.name) or entry.name)
+    local text = role == "then" and L.Format("Then: %s", entry.name) or entry.name
+    self:PlaceName(row, text, 32 + lead, row.ring, self.KILL_RING + 4)
     ZoneBoardUI.Paint(row.name, entry.done and "good" or "text")
     self:FillProgress(row, entry)
-    row.bar:Show()
-    row.count:Show()
+    row.ring:Show()
     row.right:SetText(entry.yards and ns.Arrow.Yards(entry.yards) or "")
     ZoneBoardUI.Paint(row.right, "muted")
     self:FillEye(row)
@@ -532,10 +570,11 @@ end
 --- The parts a kill moves: the bar, the count, ALMOST.
 function ZoneBoardUI:FillProgress(row, entry)
     local need = ns.Tracker.MIN_KILLS
-    row.bar:SetShare((entry.kills or 0) / need)
-    row.count:SetText(ZoneBoardUI.Count(entry.kills))
-    local almost = not entry.done and (entry.kills or 0) >= Board().ALMOST
+    row.ring:SetKills(math.min(entry.kills or 0, need))
+    -- A long name wraps to two lines and takes the place line's room.
+    local almost = not row.long and not entry.done and (entry.kills or 0) >= Board().ALMOST
     row.tag:SetShown(almost)
+    row.sub:SetShown(not row.long)
     row.sub:SetText(almost and "" or (row.sameCamp and L["Same camp"]) or Where(entry))
     if almost then
         row.tag:ClearAllPoints()
@@ -550,16 +589,14 @@ function ZoneBoardUI:FillBest(row, item, rank)
     row.role, row.sameCamp = nil, nil
     row.rank:Show()
     row.pointer:Hide()
-    row.bar:Hide()
-    row.count:Hide()
+    row.ring:Hide()
     row.tag:Hide()
     row.rank:ClearAllPoints()
     row.rank:SetPoint("LEFT", 2, 0)
     -- With faces on, the face takes the drop icon's place.
     local faced = self:Face(row, entry, 30) > 0
-    row.name:ClearAllPoints()
-    row.name:SetPoint("TOPLEFT", faced and 30 + ns.MobFaces.SIZE + 4 or 56, -self:NameTop())
-    row.name:SetPoint("RIGHT", row.right, "LEFT", -6, 0)
+    self:PlaceName(row, entry.name, faced and 30 + ns.MobFaces.SIZE + 4 or 56, row.right, 0)
+    row.sub:SetShown(not row.long)
     row.sub:ClearAllPoints()
     row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
     row.sub:SetPoint("RIGHT", row.right, "LEFT", -6, 0)
