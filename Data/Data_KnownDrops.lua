@@ -59,9 +59,6 @@ DB:RegisterItem({ name = "Blackwater Cutlass", id = 1951, sources = {
 DB:RegisterItem({ name = "Bluegill Breeches", id = 3022, sources = {
     { name = "Bluegill Muckdweller", zone = "Wetlands", location = "Bluegill Marsh", coords = { 17.1, 30.5 }, minLevel = 23, maxLevel = 24, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Bluegill Kukri", id = 2046, sources = {
-    { name = "Bluegill Warrior", zone = "Wetlands", location = "Bluegill Marsh", coords = { 14.0, 35.6 }, minLevel = 24, maxLevel = 25, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Bog Boots", id = 7095, sources = {
     { name = "Vicious Grell", zone = "Teldrassil", location = "Fel Rock", coords = { 51.5, 49.4 }, minLevel = 7, maxLevel = 7, searchOnly = true },
     { name = "Timberling Mire Beast", zone = "Teldrassil", location = "Wellspring River", coords = { 43.3, 35.9 }, minLevel = 9, maxLevel = 9, searchOnly = true },
