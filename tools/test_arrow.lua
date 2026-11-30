@@ -540,6 +540,40 @@ do
     Arrow:SetOn(false)
     suite.check("a marker laid by something else stays", ns.SpotMarker.current ~= nil)
     ns.SpotMarker:Clear()
+    -- Cleared from TomTom's arrow but left on its list ("Clear waypoint
+    -- from crazy arrow"): put away too, or it came back on TomTom's arrow
+    -- at the next reload or dungeon (2026-11-30).
+    do
+        local listeners = {}
+        _G.TomTom.RegisterCallback = function(owner, event, fn) listeners[event] = fn end
+        local addWaypoint = _G.TomTom.AddWaypoint
+        _G.TomTom.AddWaypoint = function(self, map, x, y, opts)
+            local id = addWaypoint(self, map, x, y, opts)
+            if opts and opts.crazy and listeners.ArrowTargetChanged then
+                listeners.ArrowTargetChanged("ArrowTargetChanged", id)
+            end
+            return id
+        end
+        TomTom.listening = nil
+        Arrow:SetOn(true)
+        ArrowUI:Draw(true)
+        suite.check("TomTom tells where its arrow points", listeners.ArrowTargetChanged ~= nil
+            and TomTom.onArrow == true and Count() == 1)
+        -- Another waypoint taking TomTom's arrow is not the player putting ours away.
+        listeners.ArrowTargetChanged("ArrowTargetChanged", { 1, 0.1, 0.1 })
+        ArrowUI:Draw(true)
+        suite.check("another waypoint on TomTom's arrow leaves ours", Arrow.IsOn() and Count() == 1)
+        listeners.ArrowTargetChanged("ArrowTargetChanged", TomTom.uid)
+        listeners.ArrowTargetChanged("ArrowTargetChanged", nil)
+        ArrowUI:Draw(true)
+        suite.check("cleared from TomTom's arrow: the arrow is put away", not Arrow.IsOn())
+        suite.check("and our waypoint leaves TomTom's list", Count() == 0)
+        ArrowUI:Draw(true)
+        suite.check("and it does not come back", Count() == 0 and not frame:IsShown())
+        _G.TomTom.AddWaypoint = addWaypoint
+        _G.TomTom.RegisterCallback = nil
+        TomTom.listening = nil
+    end
     _G.TomTom.IsValidWaypoint = nil
     -- Turned on again means try TomTom again.
     Arrow:SetOn(true)
@@ -845,6 +879,33 @@ do
     _G.IsPlayerMoving, _G.GetPlayerFacing = realMoving, realFacing
     ArrowUI.Draw, ArrowUI.frame = realDraw, realFrame
     ArrowUI.settled, ArrowUI.drawnKey, ArrowUI.drawnFacing = nil, nil, nil
+end
+
+
+
+-- The close gem cancels what the arrow tracked, with or without TomTom:
+-- the camp, the picked spot and goal, and the map marker laid with it.
+-- Nothing brings it back but the player (the owner, 2026-11-29).
+do
+    env.world.position = { 0.45, 0.50 }
+    Arrow:SetOn(true)
+    Arrow:Follow("Linen Cloth")
+    Arrow:Aim("Copper Ore", { name = "Copper Vein", zone = "Elwynn Forest" }, true)
+    Arrow:Grind({ zone = "Elwynn Forest", label = "Test Camp", count = 1, mobs = {
+        { name = "Near Bandit", zone = "Elwynn Forest", coords = { 50, 50 }, minLevel = 5, maxLevel = 6 } } })
+    ns.SpotMarker:Show({ map = 37, x = 50, y = 50 }, { name = "Near Bandit", arrow = Arrow })
+    ArrowUI:Close()
+    ArrowUI:Draw(true)
+    suite.check("the close gem puts the arrow away", not Arrow.IsOn() and ArrowUI.state.mode == "off")
+    suite.check("and cancels the camp it tracked", Arrow.grind == nil)
+    suite.check("and the spot and goal picked", Arrow.pinned == nil and Arrow.pinnedZone == nil
+        and Arrow:FollowStore()[ns.Goals:Owner() or "?"] == nil)
+    suite.check("and takes its map marker off", ns.SpotMarker.current == nil)
+    ns.db.goals.list[#ns.db.goals.list + 1] = { item = "Wool Cloth", target = 5, have = 0 }
+    Arrow:TurnOnForGoal()
+    ArrowUI:Draw(true)
+    suite.check("a new goal does not bring it back", not Arrow.IsOn() and ArrowUI.state.mode == "off")
+    table.remove(ns.db.goals.list)
 end
 
 

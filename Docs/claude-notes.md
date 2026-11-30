@@ -4354,3 +4354,12 @@ it puts the arrow away (`Take` returns a second true and `ArrowUI:Draw` calls
 place. Closer than that, TomTom cleared it on arrival and the pill still
 shows the last steps. And putting the arrow away takes off the gold world map marker laid with it (`SpotMarker.current.arrow`), which before stayed until you stood on it; a marker laid by something else stays. Never bring back an arrow the player put away.
 Files: `Logic/TomTom.lua`, `UI/Arrow.lua`, `Logic/Arrow.lua`. Tested in `tools/test_arrow.lua`.
+
+More of the same rule (2026-11-30, from Butler's PR 416). TomTom's "Clear
+waypoint from crazy arrow" leaves our waypoint on its list, so it came back
+at a reload or dungeon: `TomTomLink:Listen` hears TomTom's public
+`ArrowTargetChanged` callback inside a pcall, `ArrowMoved` marks when its
+arrow goes from our waypoint to nothing, and `Take` then forgets the arrow.
+Another waypoint taking TomTom's arrow is not a clearing. This arrow walks a list of places (`TomTomLink.LIST = true`), so a waypoint TomTom clears on arrival within `ARRIVED` moves the arrow on to the next place.
+The close gem cancels what the arrow tracked, not only hides it (the owner,
+2026-11-30): it turns the arrow off and forgets the picked spot, zone, Grind camp and which goal to follow (`Arrow:SetOn(false)`); your goals stay, and a new goal does not turn it on again (`arrowTurnedOff`). Nothing brings it back but the player.

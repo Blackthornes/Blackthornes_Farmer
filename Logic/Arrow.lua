@@ -109,7 +109,17 @@ function Arrow:SetOn(on)
     ns.db.arrowShown = on and true or false
     -- The player put it away: a new goal never turns it on again.
     if not on then ns.db.arrowTurnedOff = true end
-    if not on then ClearMarker(self) end
+    if not on then
+        -- Put away: it cancels what it was tracking, the picked spot, zone
+        -- or Grind camp and which goal to follow, and the map marker laid
+        -- with it (the owner, 2026-11-29). Your goals stay.
+        self.grind, self.pinned, self.pinnedZone, self.choice, self.index = nil, nil, nil, nil, 1
+        if type(ns.db.arrowFollow) == "table" and ns.Goals and ns.Goals.Owner then
+            local okOwner, owner = pcall(ns.Goals.Owner, ns.Goals)
+            if okOwner and owner then ns.db.arrowFollow[owner] = nil end
+        end
+        ClearMarker(self)
+    end
     -- Turned on, it goes over any other Blackthornes arrow (UI/Arrow.lua).
     if on and ns.ArrowUI and ns.ArrowUI.Claim then ns.ArrowUI:Claim() end
     self:Changed(true)
