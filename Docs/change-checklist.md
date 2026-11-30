@@ -150,3 +150,13 @@ Check: Days on the calendar are stepped from `Util.Noon(at)`, never from the
 Why: A saved farm run yesterday morning read "2 days ago" at night, the Stats
   days counted one day twice the night the clocks went back, and Near my
   level kept the old band after a level up (2026-11-26).
+
+## Our frames on nameplates
+Lines: GetNamePlateForUnit|NAME_PLATE_UNIT_ADDED
+Check: In a fight a plate's edges are secret and the game can refuse a
+  SetPoint without a word. The frame stands on one point that each move
+  replaces, never ClearAllPoints; check GetNumPoints after placing, keep
+  a placed frame where it is in a fight, and try a refused spot again on
+  PLAYER_REGEN_ENABLED. Hiding keeps the spot.
+Why: The quest count (1.9.2) and later the kill count (2026-11-30) went
+  missing over plates that showed up mid-fight, most of all in a group.

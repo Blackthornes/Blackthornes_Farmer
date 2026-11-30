@@ -2364,6 +2364,13 @@ or Right (past the quest count when one shows, `QuestMobs:LabelFor`):
 A kill that moves the count pops it, a grow and settle with a gold glow
 (`KillPlates:Cheer`, the game's own animations, Window effects Full only);
 nothing floats off it (the owner, 2026-10-26: no "+1").
+In a fight the game can refuse to move a frame onto a plate without a
+word: the count stands on one point, its middle (`KillPlates:Spot`),
+never cleared, keeps its spot in a fight and when hidden, and a refused
+spot is tried again when the fight ends (`KillPlates:FightOver`, on
+PLAYER_REGEN_ENABLED), as the quest count does. Before this (a player's
+report, 2026-11-30) plates that showed up mid-fight, most of all in a
+group, kept their count hidden though the kills still counted.
 Tested in `tools/test_killplates.lua`.
 The crown the kills panel puts after a mob's name (`TrackerUI.MarkFor`,
 through `KillTooltip.Crown`) follows the count on its plate and on the
