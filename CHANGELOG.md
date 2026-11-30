@@ -4,6 +4,15 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.40.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Grow Upward.** The Kills & Loot panel can keep its bottom edge where you put it and grow up as it fills. To turn it on: 1. Open Farmer. 2. Click Settings. 3. Open the Kills page. 4. Switch on Grow Upward:. It starts off.
+- **Clear the Stats tab.** Type `/farm charts reset` to see what it clears, then `/farm charts reset confirm` to clear the Stats tab. Kill tallies and drop records stay.
+- **Fix.** The Stats tab no longer counts an odd auction price far above an item's usual worth.
+- **Fix.** Kill counts beside mob nameplates show again after a fight.
+
 ## 1.39.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
