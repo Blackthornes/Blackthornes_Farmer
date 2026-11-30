@@ -23,6 +23,13 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.39.1
+
+Fixes and changes:
+- Closing the goal arrow with the red X also takes off the gold map marker and forgets what it pointed to.
+- Taking Farmer's waypoint off TomTom, or clearing it from TomTom's arrow, puts the arrow away for good.
+- A newer Blackthornes arrow puts this one away for good once it has shown.
+
 ## 1.39.0
 
 - A Zone Board click that targets a mob plays a short sound and writes "Next target:" and the mob's name in chat. To change it: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Use Alert Sound: and Alert in Chat:.
