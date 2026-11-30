@@ -23,6 +23,15 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.40.0
+
+- The Kills & Loot panel can keep its bottom edge where you put it and grow up as it fills. To turn it on: 1. Open Farmer. 2. Click Settings. 3. Open the Kills page. 4. Switch on Grow Upward:.
+- Type /farm charts reset confirm to clear the Stats tab. Kill tallies and drop records stay.
+
+Fixes and changes:
+- The Stats tab no longer counts an odd auction price far above an item's usual worth.
+- Kill counts beside mob nameplates show again after a fight.
+
 ## 1.39.1
 
 Fixes and changes:
