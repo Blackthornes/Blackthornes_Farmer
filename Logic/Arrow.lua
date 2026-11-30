@@ -94,10 +94,22 @@ function Arrow.IsOn()
     return ns.db ~= nil and ns.db.arrowShown == true
 end
 
+
+--- Take off the gold map marker (UI/SpotMarker.lua) laid with this arrow,
+--- so nothing is left behind once the arrow is put away. A marker laid by
+--- something else stays.
+local function ClearMarker(arrow)
+    local marker = ns.SpotMarker
+    if marker and type(marker.current) == "table" and marker.current.arrow == arrow then
+        pcall(marker.Clear, marker)
+    end
+end
+
 function Arrow:SetOn(on)
     ns.db.arrowShown = on and true or false
     -- The player put it away: a new goal never turns it on again.
     if not on then ns.db.arrowTurnedOff = true end
+    if not on then ClearMarker(self) end
     -- Turned on, it goes over any other Blackthornes arrow (UI/Arrow.lua).
     if on and ns.ArrowUI and ns.ArrowUI.Claim then ns.ArrowUI:Claim() end
     self:Changed(true)

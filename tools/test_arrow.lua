@@ -505,17 +505,43 @@ do
     ArrowUI:Draw(true)
     suite.check("drawn again, the same waypoint stays", TomTom.uid == uid and Count() == 1)
 
-    -- TomTom clears a waypoint on arrival (or the player removes it): the
-    -- dial comes back rather than leaving nothing pointing the way.
+    -- TomTom clears a waypoint on arrival: close by, the dial comes back
+    -- for the last steps rather than leaving nothing pointing the way.
     _G.TomTom.IsValidWaypoint = function(self, id) return points[id] ~= nil end
-    points[uid] = nil
+    env.world.position = { 0.493, 0.50 }
     ArrowUI:Draw(true)
-    suite.check("a waypoint TomTom dropped brings the dial back", frame:IsShown() and Count() == 0)
+    points[TomTom.uid] = nil
+    ArrowUI:Draw(true)
+    suite.check("a waypoint TomTom dropped on arrival brings the dial back",
+        Arrow.IsOn() and frame:IsShown() and Count() == 0)
     ArrowUI:Draw(true)
     suite.check("and it is not put back on TomTom for the same place", frame:IsShown() and Count() == 0)
-    _G.TomTom.IsValidWaypoint = nil
+    env.world.position = { 0.45, 0.50 }
     -- The arrow turned off and on again means try TomTom again.
     Arrow:SetOn(false)
+    Arrow:SetOn(true)
+    ArrowUI:Draw(true)
+    -- The player takes our waypoint off TomTom far from the place: the
+    -- arrow is put away, as its close gem does, never brought back as the
+    -- pill (every arrow can be put away, the owner 2026-11-29). The map
+    -- marker laid with it goes too.
+    suite.check("TomTom has it again", not frame:IsShown() and Count() == 1)
+    ns.SpotMarker:Show({ map = 37, x = 50, y = 50 }, { name = "Copper Vein", arrow = Arrow })
+    local markerLaid = ns.SpotMarker.current ~= nil
+    points[TomTom.uid] = nil
+    ArrowUI:Draw(true)
+    suite.check("removed from TomTom far away: the arrow is put away", not Arrow.IsOn())
+    suite.check("and the pill does not come back", not frame:IsShown())
+    ArrowUI:Draw(true)
+    suite.check("and no new waypoint is added", Count() == 0 and TomTom.uid == nil)
+    suite.check("and its map marker is taken off", markerLaid and ns.SpotMarker.current == nil)
+    ns.SpotMarker:Show({ map = 37, x = 50, y = 50 }, { name = "Elsewhere" })
+    Arrow:SetOn(true)
+    Arrow:SetOn(false)
+    suite.check("a marker laid by something else stays", ns.SpotMarker.current ~= nil)
+    ns.SpotMarker:Clear()
+    _G.TomTom.IsValidWaypoint = nil
+    -- Turned on again means try TomTom again.
     Arrow:SetOn(true)
     ArrowUI:Draw(true)
     uid = TomTom.uid

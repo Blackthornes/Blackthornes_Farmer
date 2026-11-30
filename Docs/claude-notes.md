@@ -4342,3 +4342,15 @@ targets the mob, a short sound plays and a "Next target:" line names it.
   or Click to Target is off. Never rename the keys. Set Default clears them.
 - Tested in `tools/test_zoneboardtarget.lua` (part 7). Not yet seen in
   game: the sound, and a party, raid or /say send from the click on Forever.
+
+## Every arrow can be put away
+
+The owner, 2026-11-29, after a player clicked Butler's Show the Way and could
+not make the arrow go away: every arrow must always have a way to go away.
+Butler was fixed first (its PR 414); this is the same fix. With TomTom,
+taking our waypoint off TomTom more than `TomTomLink.ARRIVED` (40) yards from
+it puts the arrow away (`Take` returns a second true and `ArrowUI:Draw` calls
+`ArrowUI:Close`, as the close gem does), where before the pill came back in its
+place. Closer than that, TomTom cleared it on arrival and the pill still
+shows the last steps. And putting the arrow away takes off the gold world map marker laid with it (`SpotMarker.current.arrow`), which before stayed until you stood on it; a marker laid by something else stays. Never bring back an arrow the player put away.
+Files: `Logic/TomTom.lua`, `UI/Arrow.lua`, `Logic/Arrow.lua`. Tested in `tools/test_arrow.lua`.
