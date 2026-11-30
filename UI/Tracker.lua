@@ -3217,6 +3217,7 @@ function TrackerUI:Arrange(effects)
 
     if not self.sizing then
         self.frame:SetHeight(top + PADDING * 2 + used + (below > 0 and MORE_HEIGHT or 0))
+        self:KeepBottom()
     end
 
     self:FitTitleBadge()
@@ -3596,6 +3597,36 @@ function TrackerUI:AnchorTop()
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
 end
 
+--- "Grow Upward:" (`trackerGrowUp`, off unless switched on). The panel keeps
+--- the bottom edge where it was put and its top moves as the lines change.
+--- The bottom is saved in `trackerBottom`; the top is still what is anchored.
+function TrackerUI:GrowUpOn()
+    return ns.db ~= nil and ns.db.trackerGrowUp == true
+end
+
+function TrackerUI:KeepBottom()
+    local frame = self.frame
+    if not (frame and self:GrowUpOn()) or self.grouped or self.dragging or self.sizing then return end
+
+    local bottom = ns.db.trackerBottom
+    if type(bottom) ~= "number" then return end
+    local ok, left, height = pcall(function() return frame:GetLeft(), frame:GetHeight() end)
+    if not (ok and type(left) == "number" and type(height) == "number") then return end
+
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, bottom + height)
+end
+
+function TrackerUI:SetGrowUp(on)
+    if not ns.db then return end
+    ns.db.trackerGrowUp = on and true or false
+    if self.frame then
+        self:AnchorTop()
+        self:SavePosition()
+        self:KeepBottom()
+    end
+end
+
 function TrackerUI:SavePosition()
     if not (ns.db and self.frame) then return end
 
@@ -3613,6 +3644,9 @@ function TrackerUI:SavePosition()
     ns.db.trackerRelativePoint = relativePoint
     ns.db.trackerX = x
     ns.db.trackerY = y
+
+    local ok, bottom = pcall(function() return self.frame:GetBottom() end)
+    if ok and type(bottom) == "number" then ns.db.trackerBottom = bottom end
 end
 
 function TrackerUI:RestorePosition()
@@ -3646,6 +3680,8 @@ function TrackerUI:RestorePosition()
         db.trackerX = x
         db.trackerY = y
     end
+
+    self:KeepBottom()
 end
 
 --------------------------------------------------------------------------------

@@ -369,7 +369,7 @@ SettingsUI.SETTING_KEYS = {
     "sessionTimerAutoPause", "settingsDescriptions", "shareData",
     "sharedChatNotice", "shareDrops", "shareGuild", "snapPanels",
     "statsBestCheer", "tooltipShift", "topFarmAlert", "trackerAnnounce",
-    "trackerCelebrate", "trackerDodgeGroup", "trackerHidden",
+    "trackerCelebrate", "trackerDodgeGroup", "trackerGrowUp", "trackerHidden",
     "trackerRareSound", "trackerReport", "trackerScale", "trackerSeeThrough",
     "trackerSeeThroughLevel", "trackerSlimBar", "trackerVoice", "trashCan",
     "treasurePins", "tsmGearPriceSource", "tsmPriceSource", "useTomTom",
@@ -1337,6 +1337,15 @@ function SettingsUI:BuildTallyPage()
         ns.RunGraph:SetOn(checked)
     end, true)
     controls.runGraph:SetPoint("TOPLEFT", CONTROL_X, -2)
+
+    -- Grow Upward: the panel keeps its bottom edge and grows up (the owner
+    -- said build it as an option, 2026-11-30). Off unless switched on.
+    local growRow = pages:Row("tally", 1, L["Grow Upward:"],
+        L["Kills & Loot keeps its bottom edge where you put it and grows up."])
+    controls.trackerGrowUp = Widgets.CreateSwitch(growRow, nil, function(checked)
+        ns.TrackerUI:SetGrowUp(checked)
+    end, false)
+    controls.trackerGrowUp:SetPoint("TOPLEFT", CONTROL_X, -2)
 
     local staysRow = pages:Row("tally", 1, L["Run Recap Stays:"],
         L["The Run Recap stays until you close it."])
@@ -2544,6 +2553,7 @@ function SettingsUI:Refresh()
     controls.sessionTimerAutoPause:SetChecked(db.sessionTimerAutoPause ~= false)
     controls.sessionTimerAutoPause:SetDisabled(db.sessionTimer ~= true)
     controls.runGraph:SetChecked(db.runGraph ~= false)
+    controls.trackerGrowUp:SetChecked(db.trackerGrowUp == true)
     controls.recapStays:SetChecked(db.recapStays ~= false)
     controls.searchNames:SetChecked(db.searchNames ~= false)
     controls.seeThrough:SetValue(db.trackerSeeThrough == true and ns.TrackerUI:SeeThroughLevel() or 0, true)
