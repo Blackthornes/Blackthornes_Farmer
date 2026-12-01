@@ -127,6 +127,7 @@ Sections there:
 - Zone Board click alert (2026-11-29)
 - Every arrow can be put away
 - Steady routes (2026-12-01)
+- The tram and teleports on a trip (2026-12-01)
 - Work kept out of one frame (2026-12-01)
 - Grind to 60 on the Zone Board (2026-12-01)
 
