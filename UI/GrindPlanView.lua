@@ -315,6 +315,11 @@ function ZoneBoardUI:DrawGrind(zone)
     self.save:Hide()
     self.showAgain:Hide()
 
+    -- The arrow was put away or taken by another: the run is forgotten.
+    if plan.run and not plan:StillAimed() then
+        plan.run = nil
+        plan:CloseNote()
+    end
     local p = plan:Plan()
     local here = board.Position()
     local seq = p and p.ready and plan:Sequence(p, here) or nil
