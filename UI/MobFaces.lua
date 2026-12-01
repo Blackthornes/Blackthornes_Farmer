@@ -1,7 +1,8 @@
 local ADDON, ns = ...
 
 -- Mob faces on the Zone Board (the owner said build it, 2026-11-29, from a
--- mockup whose words he approved). Each row gets a round face of its mob:
+-- mockup whose words he approved), and on the Grind tab's Rares list
+-- (UI/RaresView.lua, 2026-12-01). Each row gets a round face of its mob:
 -- the game's own 3D model of that creature, zoomed in on the head.
 --
 -- One model frame per row, made once and reused as the board scrolls. The
@@ -55,6 +56,12 @@ function MobFaces:SetOn(on)
     if on then ns.db.zoneBoardFaces = nil else ns.db.zoneBoardFaces = false end
     -- Taller or plainer rows: the board lays itself out again.
     if ns.ZoneBoardUI and ns.ZoneBoardUI.Draw then ns.ZoneBoardUI:Draw() end
+    -- So does the Grind tab's Rares list, while it shows.
+    local rares = ns.RaresView
+    if rares and rares.frame and rares.frame:IsShown() then
+        rares.key = nil
+        rares:Update()
+    end
 end
 
 --------------------------------------------------------------------------------

@@ -3,7 +3,8 @@
 --
 -- What must hold:
 --   1. "Mob Faces:" is on unless unticked (zoneBoardFaces, false only);
---      Settings has its switch, greyed with the Zone Board off, and Set
+--      Settings has its switch (never greyed: the Rares list has faces
+--      too), and Set
 --      Default clears it. The words are in every language.
 --   2. On: each row on screen has a round face left of the level, and the
 --      rows are a little taller. Off: no face, rows as before.
@@ -318,7 +319,7 @@ check("Set Default clears the key", src:find('"zoneBoardFaces"', 1, true) ~= nil
 for _, lang in ipairs({ "deDE", "frFR", "esES", "ruRU", "zhCN" }) do
     local text = io.open(lfs_cwd .. "/Locale/" .. lang .. ".lua"):read("*a")
     check(lang .. " has the words", text:find('L["Mob Faces:"]', 1, true) ~= nil
-        and text:find('L["Shows a small moving face for each mob on the Zone Board."]', 1, true) ~= nil)
+        and text:find('L["Shows a small moving face for each mob on the Zone Board and the Rares list."]', 1, true) ~= nil)
 end
 
 UI:Hide()
