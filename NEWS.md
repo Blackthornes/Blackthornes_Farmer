@@ -23,6 +23,19 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.41.0
+
+- The Zone Board starts short. Show More opens the whole board.
+- The arrow keeps the way you are on unless a new one is clearly quicker, takes the Deeprun Tram, starts with a Mage or Druid teleport you know, and goes around zones far above your level and the other side's towns.
+- Boat and zeppelin steps tell you when the next one leaves, after your first ride. Walks over a zone line follow the roads and tunnels you have walked.
+- When you die, the arrow points to your body, and gold dots on the minimap show the walk ahead.
+- To change any of these: 1. Open Farmer. 2. Click Settings. 3. Open the Goals page. 4. Find Use Teleports:, Walk Around Danger:, Trail on Minimap: and Lead Me to My Body: next to Guide Me:.
+
+Fixes and changes:
+- The one window stays on screen when a page makes it taller, and after a change of screen size or UI scale.
+- Mobs pulled over a zone line no longer show as camps in the other zone on the Zone Board and the Grind tab.
+- Less stutter after login, in big fights and when mobs move in the rank-up pop-up.
+
 ## 1.40.1
 
 Fixes and changes:
