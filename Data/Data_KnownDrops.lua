@@ -83,9 +83,6 @@ DB:RegisterItem({ name = "Coppercloth Gloves", id = 4767, sources = {
 DB:RegisterItem({ name = "Cowl of Necromancy", id = 2621, sources = {
     { name = "Shadowforge Darkweaver", zone = "Badlands", location = "Hammertoe's Digsite", coords = { 50.6, 34.2 }, minLevel = 36, maxLevel = 37, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Crooked Staff", id = 1388, sources = {
-    { name = "Bristleback Shaman", zone = "Mulgore", location = "Brambleblade Ravine", coords = { 59.8, 82.3 }, minLevel = 3, maxLevel = 4, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Cryptbone Staff", id = 2013, sources = {
     { name = "Skeletal Healer", zone = "Duskwood", location = "Dawning Wood Catacombs", coords = { 16.2, 32.8 }, minLevel = 26, maxLevel = 27, searchOnly = true },
 } })
@@ -224,9 +221,6 @@ DB:RegisterItem({ name = "Gnoll War Harness", id = 1211, sources = {
 DB:RegisterItem({ name = "Goblin Power Shovel", id = 1991, sources = {
     { name = "Venture Co. Miner", zone = "Stranglethorn Vale", coords = { 29.2, 8.6 }, minLevel = 34, maxLevel = 35, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Goblin Screwdriver", id = 1936, sources = {
-    { name = "Goblin Engineer", zone = "The Deadmines", minLevel = 18, maxLevel = 19, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Green Carapace Shield", id = 2021, sources = {
     { name = "Green Recluse", zone = "Duskwood", location = "The Darkened Bank", coords = { 50.9, 17.3 }, minLevel = 22, maxLevel = 22, searchOnly = true },
 } })
@@ -274,9 +268,6 @@ DB:RegisterItem({ name = "Huge Stone Club", id = 1523, sources = {
 } })
 DB:RegisterItem({ name = "Humbert's Chestpiece", id = 3053, sources = {
     { name = "Dun Garok Mountaineer", zone = "Hillsbrad Foothills", location = "Dun Garok", coords = { 71.7, 75.1 }, minLevel = 28, maxLevel = 29, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Humbert's Helm", id = 4724, sources = {
-    { name = "Dun Garok Rifleman", zone = "Hillsbrad Foothills", location = "Dun Garok", coords = { 69.6, 76.2 }, minLevel = 29, maxLevel = 30, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Humbert's Pants", id = 4723, sources = {
     { name = "Dun Garok Priest", zone = "Hillsbrad Foothills", location = "Dun Garok", coords = { 72.3, 80.8 }, minLevel = 29, maxLevel = 30, searchOnly = true },
@@ -393,16 +384,10 @@ DB:RegisterItem({ name = "Petrified Shinbone", id = 1958, sources = {
 DB:RegisterItem({ name = "Petrolspill Leggings", id = 9509, sources = {
     { name = "Holdout Warrior", zone = "Dun Morogh", coords = { 71.0, 38.0 }, minLevel = 29, maxLevel = 30, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Plans: Shining Mithril Helm", id = 251395, category = "Recipe", sources = {
-    { name = "Naga Explorer", zone = "Stranglethorn Vale", location = "The Cape of Stranglethorn", coords = { 25.0, 63.7 }, minLevel = 43, maxLevel = 44, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Precessive Autocognition Assembly", id = 255155, category = "Quest item", sources = {
     { name = "Rusty Harvest Golem", zone = "Westfall", location = "The Jansen Stead", coords = { 57.0, 20.2 }, minLevel = 9, maxLevel = 10, searchOnly = true },
     { name = "Harvest Golem", zone = "Westfall", location = "Moonbrook", coords = { 46.7, 67.0 }, minLevel = 11, maxLevel = 12, searchOnly = true },
     { name = "Harvest Watcher", zone = "Westfall", location = "Alexston Farmstead", coords = { 37.4, 51.7 }, minLevel = 14, maxLevel = 15, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Pressed Felt Robe", id = 1997, sources = {
-    { name = "Bloodscalp Mystic", zone = "Stranglethorn Vale", location = "Ruins of Zul'Kunda", coords = { 25.7, 12.8 }, minLevel = 34, maxLevel = 35, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Rat Cloth Belt", id = 2283, sources = {
     { name = "Tunnel Rat Surveyor", zone = "Loch Modan", coords = { 34.4, 26.8 }, minLevel = 14, maxLevel = 14, searchOnly = true },
@@ -643,16 +628,6 @@ DB:RegisterItem({ name = "Venom Web Fang", id = 899, sources = {
 } })
 DB:RegisterItem({ name = "Violet Robes", id = 5767, sources = {
     { name = "Frostmane Seer", zone = "Dun Morogh", coords = { 41.9, 35.8 }, minLevel = 8, maxLevel = 9, searchOnly = true },
-} })
-DB:RegisterItem({ name = "War Horn Mouthpiece", id = 6074, sources = {
-    { name = "Maraudine Scout", zone = "Desolace", location = "Sar'theris Strand", coords = { 30.3, 68.9 }, minLevel = 37, maxLevel = 37, searchOnly = true },
-    { name = "Maraudine Wrangler", zone = "Desolace", location = "Valley of Spears", coords = { 33.6, 53.9 }, minLevel = 37, maxLevel = 38, searchOnly = true },
-    { name = "Maraudine Mauler", zone = "Desolace", location = "Valley of Spears", coords = { 30.3, 52.2 }, minLevel = 38, maxLevel = 38, searchOnly = true },
-    { name = "Maraudine Windchaser", zone = "Desolace", location = "Valley of Spears", coords = { 30.8, 59.2 }, minLevel = 38, maxLevel = 39, searchOnly = true },
-    { name = "Maraudine Khan Advisor", zone = "Desolace", location = "Valley of Spears", coords = { 29.4, 50.8 }, minLevel = 39, maxLevel = 39, searchOnly = true },
-    { name = "Maraudine Marauder", zone = "Desolace", coords = { 29.3, 55.5 }, minLevel = 39, maxLevel = 40, searchOnly = true },
-    { name = "Maraudine Stormer", zone = "Desolace", coords = { 29.3, 55.5 }, minLevel = 39, maxLevel = 40, searchOnly = true },
-    { name = "Maraudine Khan Guard", zone = "Desolace", location = "Valley of Spears", coords = { 29.4, 50.9 }, minLevel = 40, maxLevel = 40, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Warbear Leather", id = 15419, category = "Leatherworking", sources = {
     { name = "Angerclaw Grizzly", zone = "Winterspring", coords = { 24.7, 45.5 }, minLevel = 51, maxLevel = 52, searchOnly = true },
