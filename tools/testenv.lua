@@ -427,7 +427,6 @@ local FILES = {
     "Logic/CSV.lua",
     "Logic/SavedFarms.lua",
     "Logic/ZoneBoard.lua",
-    "Logic/GrindPlan.lua",
 }
 
 -- Written by tools/harvest_import.py from a real session, so it is present on
@@ -482,7 +481,6 @@ local UI_FILES = {
     "UI/ZoneBoard.lua",
     "UI/ZoneBoardFX.lua",
     "UI/ZoneBoardTarget.lua",
-    "UI/GrindPlanView.lua",
     "UI/Stats.lua",
     "UI/SavedFarms.lua",
     "UI/SearchSuggest.lua",
