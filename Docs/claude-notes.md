@@ -4574,6 +4574,40 @@ landing, a new place or the first plan still plan fresh (`Travel.due`). No
 new words, no new saved keys. Tested in `tools/test_travelsteady.lua`, the
 same file in all five, which loads `Logic/Travel.lua` by itself.
 
+## Compact Zone Board with Show More (2026-12-01)
+
+The owner said build it from a mockup drawn over his own screen, words
+approved ("Show More", "Show Less"; `Docs/mockups/farmer-zone-board-compact/`
+in the project files, brief `Docs/handoff/farmer-zone-board-compact.md`).
+The board fits between Kills & Loot and the XP bar.
+
+- Compact (the default): the tab strip, the head (ring and two lines) with
+  its two buttons on the head's right (Take Me There and Skip, or Next Mob
+  and Stop on the hunted mob; `ZoneBoardUI:PlaceButtons`), then the first
+  `COMPACT_ROWS` (2) rows. The head lines keep room for the wider pair
+  (`ButtonRoom`, `LayHead`), so they don't move when the pair swaps. The
+  wheel steps one row. During a hunt row 1 is the target, row 2 "Then:".
+  BEST has no head: its two buttons sit under its two rows. GRIND TO 60
+  compact: the head with its buttons, the NOW camp's heading and its first
+  two mobs; the wheel steps through that camp (`grindOffset`,
+  `grindNowCount`). No order menu, steps strip, more line or foot.
+- The strip across the foot (`ZoneBoardUI:MakeStrip`, `FillStrip`):
+  "Show More" with the gold sort arrow down opens the whole board downward
+  (ticks, six rows, the button line, the foot, Show Again, GRIND TO 60's
+  order, steps and three camps); "Show Less" with it up closes it. Saved as
+  `zoneBoardOpen` (nil compact, true open; never rename). `SetOpen` redraws
+  once.
+- Default spot: `ZoneBoardUI.HOME` (TOP of the screen, 450 left of centre,
+  40 down, left of the XP bar), only for a board with no saved
+  `windowSpots["farmer.zoneboard"]`; a saved spot wins, Reset Spot goes back
+  to HOME. `WIDTH` stays 340.
+- Size and Transparent: the corner size grip (`zoneBoardScale`) hangs under
+  the strip in both states. Transparent thins the strip's fill and the five
+  buttons' backgrounds (down to `BUTTON_FLOOR`, 0.4) with the glass.
+- Six languages. Tested in `tools/test_zoneboardcompact.lua` and the compact
+  part of `tools/test_grindplan.lua`; the older Zone Board tests set
+  `zoneBoardOpen = true`. Not yet seen in game.
+
 ## The tram and teleports on a trip (2026-12-01)
 
 Guided travel step 2 (the owner said build it, 2026-12-01, from the guided

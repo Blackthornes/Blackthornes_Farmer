@@ -2326,3 +2326,7 @@ L["south"] = "南"
 L["southeast"] = "东南"
 L["east"] = "东"
 L["northeast"] = "东北"
+
+-- The Zone Board's strip: compact or open.
+L["Show More"] = "显示更多"
+L["Show Less"] = "显示更少"

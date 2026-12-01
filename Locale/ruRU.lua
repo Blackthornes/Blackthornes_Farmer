@@ -2336,3 +2336,7 @@ L["south"] = "на юг"
 L["southeast"] = "на юго-восток"
 L["east"] = "на восток"
 L["northeast"] = "на северо-восток"
+
+-- The Zone Board's strip: compact or open.
+L["Show More"] = "Показать больше"
+L["Show Less"] = "Показать меньше"

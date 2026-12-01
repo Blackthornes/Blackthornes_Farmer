@@ -2336,3 +2336,7 @@ L["south"] = "sud"
 L["southeast"] = "sud-est"
 L["east"] = "est"
 L["northeast"] = "nord-est"
+
+-- The Zone Board's strip: compact or open.
+L["Show More"] = "Afficher plus"
+L["Show Less"] = "Afficher moins"
