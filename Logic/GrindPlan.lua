@@ -368,10 +368,33 @@ local function Collect(plan, mob)
 end
 
 local function Finish(plan)
-    -- A name learned as left out later in the pass leaves the plan.
+    -- A name left out at any spot here (a dungeon, say) leaves the plan, its
+    -- camps too: an entry kept on a camp is never counted, and its missing
+    -- kills stopped the order being worked out.
+    local gone = {}
     for index = #plan.entries, 1, -1 do
         local entry = plan.entries[index]
-        if entry.zone == plan.zone and plan.leftHere[entry.name] then table.remove(plan.entries, index) end
+        if entry.zone == plan.zone and plan.leftHere[entry.name] then
+            table.remove(plan.entries, index)
+            plan.byKey[entry.planKey] = nil
+            gone[entry] = true
+        end
+    end
+    if next(gone) then
+        for index = #plan.camps, 1, -1 do
+            local camp = plan.camps[index]
+            for at = #camp.entries, 1, -1 do
+                local entry = camp.entries[at]
+                if gone[entry] then
+                    table.remove(camp.entries, at)
+                    camp.has[entry.planKey] = nil
+                end
+            end
+            if #camp.entries == 0 then
+                table.remove(plan.camps, index)
+                plan.byCamp[camp.key] = nil
+            end
+        end
     end
     table.sort(plan.entries, function(a, b)
         if a.zone ~= b.zone then return a.zone < b.zone end
@@ -421,6 +444,8 @@ function GrindPlan:Plan(now, level)
         return self.plan
     end
     if self.building ~= stamp then self:Build(level, zone, stamp, all) end
+    -- Laid out at once (a client whose timers run at once): use it now.
+    if self.plan and self.plan.ready and self.plan.stamp == stamp then return self.plan end
     if kept and kept.ready then return kept end
     return nil
 end
