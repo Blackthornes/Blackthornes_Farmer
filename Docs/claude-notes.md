@@ -3706,6 +3706,10 @@ and nothing deletes them; never reuse those names for something else. A
 mob hidden from the path is still on Farmer's hide list, and `/farm hidden`
 shows it again. Do not build it again unless the owner asks.
 
+The owner asked for it again in a new form (2026-12-01): see "Grind to 60
+on the Zone Board". That one has its own keys (`grindPlan*`); the old ones
+above are still never read.
+
 ## Near my level on Rankings
 
 The owner said build it (2026-11-23, from a mockup): a "Near my level" tick
@@ -4476,6 +4480,85 @@ panel builds every card's lines on each kill (about 2.5 ms with 12 kinds
 of mob this session, 7 with 60), and the Grind tab open on a zone line
 still lays the spots out at once. The timing rig is in the project folder
 (Docs/handoff/farmer-hitches).
+
+## Grind to 60 on the Zone Board (2026-12-01)
+
+The owner said build it from in-game mockups whose words he approved
+(`Docs/mockups/farmer-grind-to-60-ingame-*` and `farmer-grind-to-60-v2.html`
+in the project files; brief `Docs/handoff/farmer-grind-to-60-v2.md`). A
+third Zone Board tab, GRIND TO 60, beside FINISH and BEST, that walks you
+through every mob near your level. Not the old Grind to 60 (see "Grind to 60
+(taken out)"): nothing of it came back. `Logic/GrindPlan.lua` and
+`UI/GrindPlanView.lua` (new files in the TOC, after `Logic/ZoneBoard.lua`
+and `UI/ZoneBoardTarget.lua`).
+
+- The band: `Rankings.NEAR_BELOW` (3) levels under you to `NEAR_ABOVE` (2)
+  over (`GrindPlan.Band`). A mob counts when its levels meet the band; a
+  boss (-1) or a mob with no level never does. At `PLAYER_LEVEL_UP` the
+  event's level wins (`GrindPlan.toldLevel`), the plan is laid out again
+  and a cheer says "Level %d! Mobs from %d to %d count now." with "%d new
+  mobs joined the plan." when any did. A mob aimed at that went grey moves
+  the run on.
+- Measured: 20 or more of your own kills on that zone's line
+  (`ZoneBoard.Kills`), so the tab and FINISH never disagree.
+- Left out (`GrindPlan.LeftOut`): all the Zone Board leaves out, the shipped
+  rares (`ns.RareData`), elites the game marks (`ZoneBoard:Learn` calls
+  `GrindPlan:NoteElite`; kept in `grindPlanElites`, and they stay on the
+  Zone Board), the other side's own zones (`GatherToCap.SIDE_ZONES`, except
+  the zone you stand in) and named mobs. The name test (`GrindPlan.IsNamed`
+  over an index of every mob spot, `IndexSpot`): seen at one place only,
+  and " the ", a title word (`GrindPlan.TITLES`), or two or more words whose
+  first word no other name starts with and whose last at most one other
+  ends with. On the shipped Forever outdoor mobs it marks 266 of 2,210.
+  Misses go both ways: right-click hides a row (the Zone Board's skip,
+  this zone only), and Show Again brings back the zone's skips and named
+  mobs (`grindPlanKeep[zone][mob]`). The foot counts what is left out here.
+- Grind Order: (`grindPlanOrder`, nil is New Mobs First), `GrindPlan:Sequence`:
+  `new` = new mobs here by camp, nearest first; new mobs in other zones,
+  nearest zone first; then your best. `zone` = new here, your best here,
+  other zones only when this zone has nothing in the band. `best` = your
+  best; new mobs only until one is measured. `near` = every camp in the
+  band, nearest first. "Your best" ranks measured mobs by `Rankings:Entry`
+  worth (kept in `GrindPlan.worth` until a scan or a new measured mob),
+  ties to the nearer camp. No gold, rate or XP is ever shown.
+- The plan (`GrindPlan:Plan`) is laid out from Grinding's kept mob spots,
+  `BUDGET` a frame (the index pass, then the band pass), and kept by a
+  stamp: level, zone, Grinding's `cacheShape`, learned elites and keeps,
+  the Zone Board's version (skips, learned), hides and your side. Kills
+  are read fresh when the order is worked out. Camp distances use each
+  camp's world points, worked out once (`GrindPlan.CampWay`).
+- The run (`GrindPlan.run`, session only): Take Me There aims
+  `Arrow:Grind` at the mob's camp, marked `grindPlan`, with the others to
+  measure there. The Zone Board's hunt stops first. A 20th kill on the mob
+  aimed at moves on after the fight (`MoveOn`, Move On by Itself:
+  `grindPlanMoveOn`, nil on): same camp "%s is measured. On to %s, same
+  camp.", a new camp "%s is done. Next camp: %s, %d yards %s.", a new zone
+  the note (Ask Before a New Zone: `grindPlanAsk`, nil on), every mob
+  measured the "You've measured them all" note. The note
+  (`ZoneBoardUI:ShowNote`, spot `farmer.grindnote`) has Take Me There and
+  Not Now. Next Mob and Stop on the tab drive the run.
+- Every arrow can be put away: before any move the run asks
+  `GrindPlan:StillAimed()` (the arrow on, and still on our camp). Put away
+  by its close gem, TomTom or another arrow, the run is forgotten for good
+  (`Forget`); only Take Me There aims it again. Tested.
+- The tab (`ZoneBoardUI:DrawGrind`): the ring and head ("Level %d. Mobs %d
+  to %d count.", "%d of %d done near your level." and the order's line, or
+  "%s is done."), Grind Order: menu, the steps strip (NEW HERE, NEW
+  ELSEWHERE, YOUR BEST, in the order's order, the NOW camp's step lit),
+  NOW, NEXT and THEN camps (`GRIND_ROWS` 4, 3, 3 rows) with the board's own
+  rows (face, level, name, a kill bar `row.killBar` with "11/20" or
+  "Done", yards, eye), "%d more camps here: %s." and the foot. A kill
+  moves one bar (`GrindKilled`); yards once a second; the camps put in
+  order again every `RESORT` seconds out of a fight, redrawn only when the
+  three camps shown changed. The tab shows only while on (the tab strip's
+  `shown`, `ZoneBoardUI:Retab`); `zoneBoardTab` may hold "grind".
+- Settings, Map page, GRIND TO 60 (column 2): "Grind to 60:" (`grindPlan`,
+  nil off, true on), "Grind Order:", "Move On by Itself:", "Ask Before a
+  New Zone:". Greyed while the Zone Board or Grind to 60 is off. In
+  `SETTING_KEYS`. `/farm zone grind [on|off]`; plain `/farm zone grind`
+  opens the board on the tab. Never rename the keys.
+- Six languages. Tested in `tools/test_grindplan.lua`. Not yet seen in
+  game.
 
 ## Steady routes (2026-12-01)
 
