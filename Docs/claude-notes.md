@@ -4718,3 +4718,17 @@ file in all five, with `Data/TravelZones.lua`, `UI/TravelCard.lua` and
 
 Tested in `tools/test_traveldanger.lua` (the same file in all five, loads
 `Logic/Travel.lua` by itself) and `tools/test_stepbox.lua`.
+
+## Mobs pulled over a zone line (2026-12-01)
+
+The owner saw Worg, a Silverpine Forest mob, on the Zone Board's Grind to 60
+tab in Tirisfal Glades: one had been logged just over the line. A zone where
+a mob was seen only a little, while another zone holds most of its
+sightings, is no camp for it. `Grinding.Strays` (called in `BuildMobs`)
+weighs each mob's Forever spots outside dungeons by zone: your own corpses
+there, or `WELL_SEEN` (20) for a shipped row with a rate, else 1. A zone
+under `WELL_SEEN` and under `STRAY_SHARE` (a quarter) of the mob's best zone
+is dropped from the mob spots, so the Grind tab, the Zone Board (Finish,
+Best) and Grind to 60 all leave it out. Classic rows neither count nor go.
+The search is unchanged. With the shipped data it drops 28 spots. Tested in
+`tools/test_strayzone.lua`.
