@@ -17,6 +17,8 @@ local suite = env.NewSuite("grindplan")
 local check = suite.check
 
 local ns = env.Load({ ui = true })
+-- The whole board (Show More); the compact board is tested in test_zoneboardcompact.lua.
+ns.db.zoneBoardOpen = true
 local L = ns.L
 local Plan, Board, UI = ns.GrindPlan, ns.ZoneBoard, ns.ZoneBoardUI
 local Tracker = ns.Tracker
@@ -267,6 +269,32 @@ check("Show Again shows for the named ones", UI.grind.showAgain:IsShown())
 check("Take Me There and Skip", UI.go:IsShown() and UI.skip:IsShown() and not UI.save:IsShown())
 UI:Scroll(1)
 check("FINISH's ticks hide", not UI.ticks:IsShown())
+
+-- Compact (Show Less): the NOW camp's heading and its first two mobs, the
+-- buttons on the head, the wheel stepping through that camp.
+UI:SetOpen(false)
+local function GrindRows()
+    local names = {}
+    for _, row in ipairs(UI.rows) do if row:IsShown() and row.data then names[#names + 1] = row.data.name end end
+    return names
+end
+local compact = GrindRows()
+check("compact: the NOW camp's first two mobs", #compact == 2 and compact[1] == "Wandering Spirit", table.concat(compact, ","))
+check("compact: NOW only", UI.grind.heads[1]:IsShown() and not UI.grind.heads[2]:IsShown())
+check("compact: no order, steps, more line or foot", not UI.grind.order:IsShown() and not UI.grind.steps:IsShown()
+    and not UI.grind.more:IsShown() and not UI.foot:IsShown() and not UI.grind.showAgain:IsShown())
+check("compact: Take Me There and Skip on the head", select(2, UI.skip:GetPoint()) == UI.head
+    and select(2, UI.go:GetPoint()) == UI.skip)
+check("compact: the strip reads Show More", UI.strip:IsShown() and UI.strip.label:GetText() == L["Show More"])
+UI:Scroll(1)
+compact = GrindRows()
+check("compact: the wheel steps through the NOW camp", #compact == 2 and compact[1] ~= "Wandering Spirit"
+    and UI.grindOffset == 1, table.concat(compact, ","))
+UI:Scroll(9)
+check("compact: and stops at its last mob", UI.grindOffset == UI.grindNowCount - 2)
+UI:SetOpen(true)
+check("open again: the order, steps and three camps come back", UI.grind.order:IsShown() and UI.grind.steps:IsShown()
+    and UI.grind.heads[3]:IsShown() and UI.foot:IsShown() and UI.strip.label:GetText() == L["Show Less"])
 
 -- A run -------------------------------------------------------------------------------
 UI:Pick("Wandering Spirit")
