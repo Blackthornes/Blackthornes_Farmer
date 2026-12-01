@@ -18,6 +18,8 @@ local suite = env.NewSuite("zoneboard")
 local check = suite.check
 
 local ns = env.Load({ ui = true })
+-- The whole board (Show More); the compact board is tested in test_zoneboardcompact.lua.
+ns.db.zoneBoardOpen = true
 local L = ns.L
 local ZoneBoard, UI, FX = ns.ZoneBoard, ns.ZoneBoardUI, ns.ZoneBoardFX
 local Tracker = ns.Tracker

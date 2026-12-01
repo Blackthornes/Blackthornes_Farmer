@@ -20,6 +20,14 @@ local L = ns.L
 -- With the hunted mob picked, Take Me There and Skip turn into Next Mob and
 -- Stop; picking another row brings them back, to switch mobs. Folded with
 -- its gem the board is one line: "FINISH Dustwind Harpy 17/20".
+--
+-- Compact or open (the owner said build it, 2026-12-01, from a mockup whose
+-- words he approved): compact, the default, is the tabs, the head with its
+-- two buttons on the right and the first COMPACT_ROWS rows; the wheel steps
+-- through the rest. "Show More" on the strip at the foot opens the whole
+-- board downward, "Show Less" closes it. Kept as zoneBoardOpen (nil
+-- compact, true open; never rename). A board with no saved spot starts at
+-- HOME, in the gap between Kills & Loot and the XP bar.
 
 local ZoneBoardUI = ns.NewModule("ZoneBoardUI")
 ns.ZoneBoardUI = ZoneBoardUI
@@ -41,6 +49,13 @@ ZoneBoardUI.ORANGE = { 1, 0.5, 0.25 }
 ZoneBoardUI.EYE = 20          -- the heat map eye on each row (and its gap)
 ZoneBoardUI.RIGHT_W = 64      -- the yards or worth column, narrower beside the eye
 ZoneBoardUI.RIGHT_W_EYE = 54
+ZoneBoardUI.COMPACT_ROWS = 2   -- rows shown while compact
+ZoneBoardUI.STRIP_H = 18       -- the Show More / Show Less strip
+ZoneBoardUI.BUTTON_FLOOR = 0.4 -- the least of a button's gold Transparent leaves
+-- Where a board with no saved spot starts: under the top edge, left of the
+-- XP bar (UI/XPBar.lua, 520 wide at the top centre).
+ZoneBoardUI.HOME = { "TOP", "TOP", -450, -40 }
+ZoneBoardUI.STRIP_ARROW = [[Interface\AddOns\Blackthornes_Farmer\Media\Frame\SortArrow]]
 
 local Theme, Widgets, Util = ns.Theme, ns.Widgets, ns.Util
 
@@ -260,7 +275,8 @@ function ZoneBoardUI:Build()
     local name = "BlackthornesFarmerZoneBoard"
     local frame = CreateFrame("Frame", name, UIParent)
     frame:SetSize(self.WIDTH, 420)
-    frame:SetPoint("CENTER", -320, 60)
+    local home = self.HOME
+    frame:SetPoint(home[1], UIParent, home[2], home[3], home[4])
     frame:SetFrameStrata("MEDIUM")
     frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
@@ -378,9 +394,16 @@ function ZoneBoardUI:Build()
     end, { height = self.BUTTON_H })
     self.nextMob:Hide()
     self.stop:Hide()
+    -- Transparent thins the buttons with the glass; their gold stays a little.
+    if ns.SeeThrough then
+        for _, button in ipairs({ self.go, self.skip, self.save, self.nextMob, self.stop }) do
+            if button.background then ns.SeeThrough:AddGlass("zoneboard", button.background, self.BUTTON_FLOOR) end
+        end
+    end
     self.foot = Theme.CreateLabel(frame, "tiny", "muted")
     self.foot:SetWordWrap(true)
     self.showAgain = ZoneBoardUI.ShowAgainLink(frame)
+    self.strip = self:MakeStrip(frame)
 
     frame:SetScript("OnMouseWheel", function(_, delta)
         ZoneBoardUI:Scroll(delta > 0 and -1 or 1)
@@ -394,6 +417,97 @@ function ZoneBoardUI:Build()
     if ns.SeeThrough then ns.SeeThrough:Attach("zoneboard", frame) end
     if ns.SharedWindow and ns.SharedWindow.KeepSpot then ns.SharedWindow.KeepSpot(frame, self.SPOT_KEY) end
     return frame
+end
+
+--------------------------------------------------------------------------------
+-- Compact or open
+--------------------------------------------------------------------------------
+
+--- True while the whole board shows (Show More), false while compact.
+function ZoneBoardUI.IsOpen()
+    return ns.db ~= nil and ns.db.zoneBoardOpen == true
+end
+
+--- Show More (true) or Show Less (false): saved, then one redraw.
+function ZoneBoardUI:SetOpen(on)
+    if ns.db then ns.db.zoneBoardOpen = on and true or nil end
+    self.grindOffset = 0
+    self:Draw()
+end
+
+--- The most rows FINISH and BEST show now.
+function ZoneBoardUI:RowsShown()
+    return self.IsOpen() and self.ROWS or self.COMPACT_ROWS
+end
+
+--- The strip across the foot: "Show More" with the gold arrow down, or
+--- "Show Less" with it up.
+function ZoneBoardUI:MakeStrip(frame)
+    local strip = CreateFrame("Button", nil, frame)
+    strip:SetHeight(self.STRIP_H)
+    strip:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 1)
+    strip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1)
+    strip.fill = Theme.Fill(strip, "header", 0.7)
+    if ns.SeeThrough then ns.SeeThrough:AddGlass("zoneboard", strip.fill) end
+    strip.line = strip:CreateTexture(nil, "BORDER")
+    strip.line:SetPoint("TOPLEFT")
+    strip.line:SetPoint("TOPRIGHT")
+    strip.line:SetHeight(1)
+    strip.line:SetColorTexture(Theme.Unpack("accent", 0.8))
+    strip.label = Theme.CreateLabel(strip, "tiny", "heading", "CENTER")
+    strip.label:SetPoint("CENTER", -6, 0)
+    strip.arrow = strip:CreateTexture(nil, "OVERLAY")
+    strip.arrow:SetTexture(self.STRIP_ARROW)
+    strip.arrow:SetSize(8, 8)
+    strip.arrow:SetPoint("LEFT", strip.label, "RIGHT", 4, 0)
+    strip:SetScript("OnEnter", function(self) self.label:SetTextColor(Theme.Unpack("accentHi")) end)
+    strip:SetScript("OnLeave", function(self) self.label:SetTextColor(Theme.Unpack("heading")) end)
+    strip:SetScript("OnClick", function() ZoneBoardUI:SetOpen(not ZoneBoardUI.IsOpen()) end)
+    return strip
+end
+
+function ZoneBoardUI:FillStrip()
+    local open = self.IsOpen()
+    local strip = self.strip
+    strip.label:SetText(open and L["Show Less"] or L["Show More"])
+    if open then strip.arrow:SetTexCoord(0, 1, 1, 0) else strip.arrow:SetTexCoord(0, 1, 0, 1) end
+    strip:Show()
+end
+
+--- How much of the head's right side the two buttons take while compact,
+--- the wider pair, so the head lines keep their place when the pair swaps.
+function ZoneBoardUI:ButtonRoom()
+    local function W(button) return button and button.GetWidth and button:GetWidth() or 0 end
+    return math.max(W(self.go) + W(self.skip), W(self.nextMob) + W(self.stop)) + 6
+end
+
+--- Lay out the head's two lines (room on the right for the buttons while
+--- compact) and give back the head's height.
+function ZoneBoardUI:LayHead()
+    local right = self.IsOpen() and 4 or self:ButtonRoom() + 10
+    self.headline:ClearAllPoints()
+    self.headline:SetPoint("TOPLEFT", self.ring, "TOPRIGHT", 12, -6)
+    self.headline:SetPoint("RIGHT", self.head, "RIGHT", -right, 0)
+    self.headsub:ClearAllPoints()
+    self.headsub:SetPoint("TOPLEFT", self.headline, "BOTTOMLEFT", 0, -4)
+    self.headsub:SetPoint("RIGHT", self.head, "RIGHT", -right, 0)
+    local function H(label) return math.ceil(label:GetStringHeight() or 0) end
+    return math.max(self.HEAD_H, 6 + H(self.headline) + 4 + H(self.headsub) + 8)
+end
+
+--- Put the two buttons in place: on the right of the head while compact,
+--- else in their own line at `y`. Gives back how far down they take.
+function ZoneBoardUI:PlaceButtons(first, second, y, onHead)
+    first:ClearAllPoints()
+    second:ClearAllPoints()
+    if onHead then
+        second:SetPoint("RIGHT", self.head, "RIGHT", -2, 0)
+        first:SetPoint("RIGHT", second, "LEFT", -6, 0)
+        return 0
+    end
+    first:SetPoint("TOPLEFT", self.PAD, -y)
+    second:SetPoint("LEFT", first, "RIGHT", 6, 0)
+    return self.BUTTON_H + 6
 end
 
 --------------------------------------------------------------------------------
@@ -748,27 +862,49 @@ function ZoneBoardUI:Draw()
         self.following = nil
     end
 
+    local open = self.IsOpen()
+    local picked = self:Picked(data)
+    -- The hunted mob picked: Next Mob and Stop where Take Me There and
+    -- Skip sit.
+    local onTarget = target ~= nil and picked ~= nil and picked.name == target.name
+    local first = onTarget and self.nextMob or self.go
+    local second = onTarget and self.stop or finish and self.skip or self.save
+    self.go:SetShown(not onTarget)
+    self.nextMob:SetShown(onTarget)
+    self.stop:SetShown(onTarget)
+    self.skip:SetShown(finish and not onTarget)
+    self.save:SetShown(not finish)
+    if onTarget then
+        self.nextMob:SetEnabled(self.after ~= nil)
+    else
+        self.go:SetEnabled(picked ~= nil and (finish and not picked.done or not finish))
+    end
+    second:SetEnabled(onTarget or picked ~= nil)
+
     self.head:SetShown(finish)
-    self.ticks:SetShown(finish)
+    self.ticks:SetShown(finish and open)
     if finish then
         self.head:ClearAllPoints()
         self.head:SetPoint("TOPLEFT", pad, -pad - 34)
         self.head:SetPoint("TOPRIGHT", -pad, -pad - 34)
-        self.head:SetHeight(self.HEAD_H)
         self.ring:SetShare(unlocked, total)
-        local first, second = ZoneBoardUI.HeadLines(unlocked, total)
-        self.headline:SetText(first)
-        self.headsub:SetText(second)
-        y = y + self.HEAD_H
-        self.ticks:ClearAllPoints()
-        self.ticks:SetPoint("TOPLEFT", pad, -y)
-        self.ticks:SetPoint("TOPRIGHT", -pad, -y)
-        self.near:SetChecked(board.NearFirst())
-        self.showDone:SetChecked(board.ShowDone())
-        y = y + self.TICK_H + 2
+        local line1, line2 = ZoneBoardUI.HeadLines(unlocked, total)
+        self.headline:SetText(line1)
+        self.headsub:SetText(line2)
+        local headH = self:LayHead()
+        self.head:SetHeight(headH)
+        y = y + headH
+        if open then
+            self.ticks:ClearAllPoints()
+            self.ticks:SetPoint("TOPLEFT", pad, -y)
+            self.ticks:SetPoint("TOPRIGHT", -pad, -y)
+            self.near:SetChecked(board.NearFirst())
+            self.showDone:SetChecked(board.ShowDone())
+            y = y + self.TICK_H + 2
+        end
     end
 
-    local shown = math.min(self.ROWS, #data)
+    local shown = math.min(self:RowsShown(), #data)
     self.offset = math.max(0, math.min(self.offset or 0, #data - shown))
     self.body:ClearAllPoints()
     self.body:SetPoint("TOPLEFT", pad, -y)
@@ -776,7 +912,6 @@ function ZoneBoardUI:Draw()
     local rowH = self:RowH()
     local bodyH = math.max(shown, 1) * rowH
     self.body:SetHeight(bodyH)
-    local picked = self:Picked(data)
     for index, row in ipairs(self.rows) do
         row.index = index
         local d = data[index + self.offset]
@@ -821,50 +956,39 @@ function ZoneBoardUI:Draw()
     self.empty:SetShown(empty ~= nil)
     y = y + bodyH + 6
 
-    -- The hunted mob picked: Next Mob and Stop where Take Me There and
-    -- Skip sit.
-    local onTarget = target ~= nil and picked ~= nil and picked.name == target.name
-    local first = onTarget and self.nextMob or self.go
-    self.go:SetShown(not onTarget)
-    self.nextMob:SetShown(onTarget)
-    first:ClearAllPoints()
-    first:SetPoint("TOPLEFT", pad, -y)
-    if onTarget then
-        self.nextMob:SetEnabled(self.after ~= nil)
-    else
-        self.go:SetEnabled(picked ~= nil and (finish and not picked.done or not finish))
-    end
-    local second = onTarget and self.stop or finish and self.skip or self.save
-    self.stop:SetShown(onTarget)
-    self.skip:SetShown(finish and not onTarget)
-    self.save:SetShown(not finish)
-    second:ClearAllPoints()
-    second:SetPoint("LEFT", first, "RIGHT", 6, 0)
-    second:SetEnabled(onTarget or picked ~= nil)
-    y = y + self.BUTTON_H + 6
+    -- Compact FINISH: the buttons sit on the head. Open, or on BEST (no
+    -- head), they take their own line under the rows.
+    y = y + self:PlaceButtons(first, second, y, finish and not open)
 
-    self.foot:ClearAllPoints()
-    self.foot:SetPoint("TOPLEFT", pad, -y)
-    self.foot:SetWidth(self.WIDTH - pad * 2)
-    local footText
-    if finish then
-        footText = L["Rare mobs, bosses and town guards are left out."]
-    else
-        footText = ZoneBoardUI.BestFoot(best and #best.mysteries or 0)
-    end
-    -- Mobs hidden here: how many, and Show Again to bring them back.
-    local hidden = zone and board.SkipCount(zone) or 0
+    self:FillStrip()
+    self.foot:SetShown(open)
     self.showAgain.zone = zone
-    self.showAgain:SetShown(hidden > 0)
-    if hidden > 0 then
-        footText = footText .. " " .. L.Format("%d hidden here.", hidden)
-        self.showAgain:ClearAllPoints()
-        self.showAgain:SetPoint("TOPRIGHT", -pad, -y)
-        self.foot:SetWidth(self.WIDTH - pad * 2 - self.showAgain.width - 8)
+    if not open then
+        self.showAgain:Hide()
+        frame:SetHeight(y + self.STRIP_H)
+    else
+        self.foot:ClearAllPoints()
+        self.foot:SetPoint("TOPLEFT", pad, -y)
+        self.foot:SetWidth(self.WIDTH - pad * 2)
+        local footText
+        if finish then
+            footText = L["Rare mobs, bosses and town guards are left out."]
+        else
+            footText = ZoneBoardUI.BestFoot(best and #best.mysteries or 0)
+        end
+        -- Mobs hidden here: how many, and Show Again to bring them back.
+        local hidden = zone and board.SkipCount(zone) or 0
+        self.showAgain:SetShown(hidden > 0)
+        if hidden > 0 then
+            footText = footText .. " " .. L.Format("%d hidden here.", hidden)
+            self.showAgain:ClearAllPoints()
+            self.showAgain:SetPoint("TOPRIGHT", -pad, -y)
+            self.foot:SetWidth(self.WIDTH - pad * 2 - self.showAgain.width - 8)
+        end
+        self.foot:SetText(footText)
+        local footH = math.max(14, math.ceil(self.foot:GetStringHeight() or 0))
+        frame:SetHeight(y + footH + pad + self.STRIP_H)
     end
-    self.foot:SetText(footText)
-    local footH = math.max(14, math.ceil(self.foot:GetStringHeight() or 0))
-    frame:SetHeight(y + footH + pad)
     self.ticksSince = 0
     -- The row under the click-to-target button may show another mob now.
     if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Follow() end
@@ -923,10 +1047,20 @@ function ZoneBoardUI:Tick()
 end
 
 function ZoneBoardUI:Scroll(by)
-    -- GRIND TO 60 shows its three camps whole: nothing to scroll.
-    if Board().Tab() == "grind" then return end
+    if Board().Tab() == "grind" then
+        -- Open, GRIND TO 60 shows its three camps whole: nothing to scroll.
+        -- Compact, the wheel steps through the NOW camp's mobs.
+        if self.IsOpen() then return end
+        local most = math.max(0, (self.grindNowCount or 0) - self.COMPACT_ROWS)
+        local offset = math.max(0, math.min(most, (self.grindOffset or 0) + by))
+        if offset ~= (self.grindOffset or 0) then
+            self.grindOffset = offset
+            self:Draw()
+        end
+        return
+    end
     local data = self.data or {}
-    local most = math.max(0, #data - self.ROWS)
+    local most = math.max(0, #data - self:RowsShown())
     local offset = math.max(0, math.min(most, (self.offset or 0) + by))
     if offset ~= self.offset then
         self.offset = offset
@@ -1063,7 +1197,8 @@ function ZoneBoardUI:ResetPlace()
     if frame then
         Widgets.ApplySize(frame, 100)
         frame:ClearAllPoints()
-        frame:SetPoint("CENTER", UIParent, "CENTER", -320, 60)
+        local home = self.HOME
+        frame:SetPoint(home[1], UIParent, home[2], home[3], home[4])
     end
 end
 

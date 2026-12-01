@@ -22,6 +22,10 @@ local L = ns.L
 -- (GrindKilled); yards move once a second for rows on screen; the camps
 -- are put in order again every RESORT seconds out of a fight.
 --
+-- Compact (the Zone Board's Show Less, UI/ZoneBoard.lua): the head with the
+-- two buttons on its right, the NOW camp's heading and its first
+-- COMPACT_ROWS mobs, the wheel stepping through the rest of that camp.
+--
 -- The note (ShowNote): "Tirisfal Glades is done" before a new zone, or
 -- "You've measured them all", with Take Me There and Not Now.
 
@@ -310,6 +314,7 @@ function ZoneBoardUI:DrawGrind(zone)
     local grind = self:BuildGrind()
     local board, plan = Board(), Plan()
     local pad, y = self.PAD, self.PAD + 34
+    local open = self.IsOpen()
     -- The FINISH parts that have no place here.
     self.ticks:Hide()
     self.save:Hide()
@@ -344,19 +349,21 @@ function ZoneBoardUI:DrawGrind(zone)
         self.headline:SetText("")
         self.headsub:SetText("")
     end
-    local headH = math.max(self.HEAD_H, math.ceil(14 + 4 + (self.headsub:GetStringHeight() or 0) + 8))
+    local headH = self:LayHead()
     self.head:SetHeight(headH)
     y = y + headH
 
-    -- The order.
-    grind.orderLabel:ClearAllPoints()
-    grind.orderLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", pad + 2, -(y + 5))
-    grind.orderLabel:Show()
-    grind.order:ClearAllPoints()
-    grind.order:SetPoint("LEFT", grind.orderLabel, "RIGHT", 8, 0)
-    grind.order:SetValue(plan.Order())
-    grind.order:Show()
-    y = y + self.GRIND_ORDER_H
+    -- The order (open only).
+    grind.orderLabel:SetShown(open)
+    grind.order:SetShown(open)
+    if open then
+        grind.orderLabel:ClearAllPoints()
+        grind.orderLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", pad + 2, -(y + 5))
+        grind.order:ClearAllPoints()
+        grind.order:SetPoint("LEFT", grind.orderLabel, "RIGHT", 8, 0)
+        grind.order:SetValue(plan.Order())
+        y = y + self.GRIND_ORDER_H
+    end
 
     -- The steps.
     local items = seq and seq.items or {}
@@ -365,8 +372,8 @@ function ZoneBoardUI:DrawGrind(zone)
     grind.steps:ClearAllPoints()
     grind.steps:SetPoint("TOPLEFT", pad, -y)
     grind.steps:SetPoint("TOPRIGHT", -pad, -y)
-    grind.steps:SetShown(seq ~= nil)
-    if seq then
+    grind.steps:SetShown(seq ~= nil and open)
+    if seq and open then
         self:FillSteps(seq, current)
         y = y + self.GRIND_STEPS_H + 4
     end
@@ -378,7 +385,14 @@ function ZoneBoardUI:DrawGrind(zone)
     local rowH = self:RowH()
     local by, used, data = 0, 0, {}
     local words = { L["NOW"], L["NEXT"], L["THEN"] }
-    local shownCamps = math.min(plan.SHOWN, #items)
+    local shownCamps = math.min(open and plan.SHOWN or 1, #items)
+    -- Compact: the NOW camp's mobs from where the wheel left off.
+    self.grindNowCount = items[1] and #items[1].entries or 0
+    local skip = 0
+    if not open then
+        skip = math.max(0, math.min(self.grindOffset or 0, self.grindNowCount - self.COMPACT_ROWS))
+        self.grindOffset = skip
+    end
     for index = 1, shownCamps do
         local item = items[index]
         local head = self:GrindHead(index)
@@ -388,9 +402,10 @@ function ZoneBoardUI:DrawGrind(zone)
         head.label:SetText(Util.Colored("accent", words[index]) .. " " .. ZoneBoardUI.CampPlace(item.camp, p.zone))
         head:Show()
         by = by + self.GRIND_HEAD_ROW
-        local most = self.GRIND_ROWS[index] or 2
-        for n, entry in ipairs(item.entries) do
-            if n > most then break end
+        local most = open and (self.GRIND_ROWS[index] or 2) or self.COMPACT_ROWS
+        for n = skip + 1, #item.entries do
+            local entry = item.entries[n]
+            if n > skip + most then break end
             used = used + 1
             local row = self.rows[used] or self:MakeRow(used)
             row:ClearAllPoints()
@@ -424,7 +439,7 @@ function ZoneBoardUI:DrawGrind(zone)
     end
 
     -- What is left after THEN.
-    local more = seq and ZoneBoardUI.MoreLine(seq, shownCamps, p.zone, plan.Order()) or ""
+    local more = open and seq and ZoneBoardUI.MoreLine(seq, shownCamps, p.zone, plan.Order()) or ""
     grind.more:SetShown(more ~= "")
     if more ~= "" then
         grind.more:ClearAllPoints()
@@ -450,8 +465,6 @@ function ZoneBoardUI:DrawGrind(zone)
     local first = onTarget and self.nextMob or self.go
     self.go:SetShown(not onTarget)
     self.nextMob:SetShown(onTarget)
-    first:ClearAllPoints()
-    first:SetPoint("TOPLEFT", pad, -y)
     if onTarget then
         self.nextMob:SetEnabled(#items > 1 or (items[1] and #items[1].entries > 1) or false)
     else
@@ -460,10 +473,19 @@ function ZoneBoardUI:DrawGrind(zone)
     local second = onTarget and self.stop or self.skip
     self.stop:SetShown(onTarget)
     self.skip:SetShown(not onTarget)
-    second:ClearAllPoints()
-    second:SetPoint("LEFT", first, "RIGHT", 6, 0)
     second:SetEnabled(onTarget or picked ~= nil)
-    y = y + self.BUTTON_H + 6
+    -- Compact: on the right of the head. Open: their own line.
+    y = y + self:PlaceButtons(first, second, y, not open)
+
+    self:FillStrip()
+    self.foot:SetShown(open)
+    if not open then
+        grind.showAgain:Hide()
+        frame:SetHeight(y + self.STRIP_H)
+        self.ticksSince = 0
+        if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Follow() end
+        return
+    end
 
     -- The foot: left out here, and Show Again.
     local leftOut = 0
@@ -488,7 +510,7 @@ function ZoneBoardUI:DrawGrind(zone)
     end
     self.foot:SetText(ZoneBoardUI.GrindFoot(leftOut))
     local footH = math.max(14, math.ceil(self.foot:GetStringHeight() or 0))
-    frame:SetHeight(y + footH + pad)
+    frame:SetHeight(y + footH + pad + self.STRIP_H)
     self.ticksSince = 0
     if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Follow() end
 end
