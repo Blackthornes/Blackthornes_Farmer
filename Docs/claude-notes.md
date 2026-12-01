@@ -4412,3 +4412,67 @@ Window Locations: Set Default and Kills & Loot's own Set Default clear
 `trackerBottom` too (`SettingsUI:ResetPositions`, `ResetTrackerSpot`), and
 `KeepBottom` with none kept takes the bottom the panel has now. Before,
 the panel went back to its old height on screen (bug pass, 2026-12-01).
+
+## Work kept out of one frame (2026-12-01)
+
+The owner asked for a look at hitches, then said build all six fixes.
+Timed in the fake game against a real-sized save (33,000 drop rows, 1,000
+mobs killed, 1,600 harvest records); the fake game's empty save hides all
+of this. No words, settings or saved keys changed, and nothing looks or
+works differently. Tested in `tools/test_hitches.lua`.
+
+- **The mob spots over frames.** `Grinding:Mobs()` lays every mob spot out
+  and is stale after each looted corpse (its stamp holds
+  `Harvest:CountCorpses`). The Zone Board asked for it on
+  `ZONE_CHANGED_NEW_AREA` and on a mob's 20th kill with the board put
+  away: 110 to 145 ms in one frame. Now `Grinding:MobsSoon(done)` lays it
+  out `Grinding.SLICE` (600) rows a frame in a coroutine and calls `done`;
+  `Grinding:Kept()` is the last list however old, and
+  `Grinding:KeptFits()` says whether it is only kills behind (false once
+  the data, the hide list, the mob types or Skinning moved).
+  `ZoneBoard:Build` and `List(zone, true)` read the kept list;
+  `ZoneBoard:Freshen` asks for a new one on a new zone, the board opening,
+  `ZoneBoard.WARM` (5) seconds after login, and when the kept one no
+  longer fits, never on a plain redraw (killing would keep it being laid
+  out). `ZoneBoard.OnMobs` draws the board again when it is ready.
+  `Grinding:Mobs()` still answers at once for the Grind tab and a click.
+  The harvest record keys are read before the walk: a kill between two
+  frames may add a record.
+- **The index by name kept in step.** `DB:ByName()` was laid out again
+  after every `DB.changes` (35 to 42 ms), and the guild's drops arriving
+  move it. `AddSource`, `RemoveSource`, `RegisterItem` and `RemoveItem`
+  now put the one row in or lift it out when the index stands
+  (`IndexAdd`, `IndexRemove` in Data/Database.lua), in the place laying it
+  all out would give (`byRank`, each item's place in the order). What it
+  cannot follow drops the index and it is laid out again when read, as
+  before: an item's first skinning row, an ID that could put an item on
+  the hide list, a row standing in for one of another name. The table
+  `ByName` hands back stays the same one, so what is kept from it by mob
+  (`Rankings:Spot`, `Value:RatedRows`) asks `DB:RowsMoved(name)` and works
+  only that mob out again. `DB:ByID()` follows `idChanges` (an item added,
+  taken out or given its ID), not `changes`.
+- **After login.** `DB:ByNameSoon(done)` lays the index out
+  `DB.INDEX_SLICE` (1,500) rows a frame; the rank order waits for it
+  (`RankUp:OnEnable`), where its first slice took 50 ms. If the data moves
+  under it, it starts over `DB.INDEX_TRIES` (3) times, then lays it out in
+  one go. `GuildShare.PUBLISH_SLICE` is 25 records a frame, down from 100
+  (9 to 12 ms a frame).
+- **The rank-up look.** `RankUp:Compare` built `Tracker:Tallies()`,
+  copied the order and sorted it all a second after kills. It now walks
+  the lines with `Tracker:EachLine(fn)` (no table), stops when nothing on
+  the board moved, and lifts each changed mob out of the order and puts it
+  back by `ByValue` (no two entries compare the same, so it is the order a
+  full sort gives). The order is changed in place; while an auction scan
+  holds it to compare with (`building.old`), a copy takes the change.
+- **The shipped world drops.** `WorldDrops:Shipped` summed 1,500 rows on
+  every kill (`Harvest.changes` moves each kill): about 2.8 ms once the
+  client names the items. Kept for `KEEP_FOR` (`shippedKept`), and not at
+  all while the client has yet to say what an item is.
+
+Measured after: a new zone after a kill 3 to 4 ms in its frame (the spots
+follow over about 75 frames at 2 ms); the worst frame in the first 15
+seconds after login 7 ms, down from 54. Still as it was: the Kills & Loot
+panel builds every card's lines on each kill (about 2.5 ms with 12 kinds
+of mob this session, 7 with 60), and the Grind tab open on a zone line
+still lays the spots out at once. The timing rig is in the project folder
+(Docs/handoff/farmer-hitches).

@@ -168,3 +168,16 @@ Check: Lua's letter classes know A to Z only. A word the client gives
   letters and may have no space beside it. Match it as plain text.
 Why: Coin words read with `%a+` after a space were never read on Russian
   and Chinese clients, so a group's coin share never counted (2026-12-01).
+
+## A kept list and what makes it stale
+Lines: CountCorpses|Harvest.changes|DB.changes|CountSources
+Check: A list kept until a number moves is laid out again each time it
+  does. A number every kill moves (corpses, harvest changes) or every row
+  added moves (DB.changes) must not stand over work that walks the whole
+  data in one frame: lay it out over frames (Grinding:MobsSoon,
+  DB:ByNameSoon), put the one change in (the index by name), or let a list
+  a few kills old stand in (Grinding:Kept). Time it against a save with a
+  thousand mobs, not the fake game's empty one.
+Why: With the Zone Board on, a new zone after any kill laid 33,000 rows
+  out in one frame (110 to 145 ms), and the guild's drops arriving laid the
+  index by name out again (35 to 42 ms) (2026-12-01).
