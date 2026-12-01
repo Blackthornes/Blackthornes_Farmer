@@ -23,6 +23,13 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.40.1
+
+Fixes and changes:
+- The Stats tab counts a dear item at its real auction price once that price holds on a later day.
+- Coin from a kill shows in the loot feed on Russian and Chinese clients.
+- Set Default puts the Kills & Loot panel back at its default height when Grow Upward is on.
+
 ## 1.40.0
 
 - The Kills & Loot panel can keep its bottom edge where you put it and grow up as it fills. To turn it on: 1. Open Farmer. 2. Click Settings. 3. Open the Kills page. 4. Switch on Grow Upward:.
