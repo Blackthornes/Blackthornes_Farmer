@@ -89,6 +89,7 @@ Logic\Contribute.lua
 Logic\CSV.lua
 Logic\SavedFarms.lua
 Logic\ZoneBoard.lua
+Logic\GrindPlan.lua
 
 UI\Theme.lua
 UI\ItemLook.lua
@@ -135,6 +136,7 @@ UI\MobFaces.lua
 UI\ZoneBoard.lua
 UI\ZoneBoardFX.lua
 UI\ZoneBoardTarget.lua
+UI\GrindPlanView.lua
 UI\Stats.lua
 UI\SavedFarms.lua
 UI\SearchSuggest.lua

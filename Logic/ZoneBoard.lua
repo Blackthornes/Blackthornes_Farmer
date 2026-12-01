@@ -126,12 +126,15 @@ end
 
 function ZoneBoard.Tab()
     local tab = ns.db and ns.db.zoneBoardTab
+    -- GRIND TO 60 (Logic/GrindPlan.lua) only while it is switched on.
+    if tab == "grind" then return ns.GrindPlan and ns.GrindPlan.IsOn() and "grind" or "finish" end
     return tab == "best" and "best" or "finish"
 end
 
 function ZoneBoard:SetTab(tab)
     if not ns.db then return end
-    ns.db.zoneBoardTab = tab == "best" and "best" or nil
+    if tab == "grind" and not (ns.GrindPlan and ns.GrindPlan.IsOn()) then tab = nil end
+    ns.db.zoneBoardTab = (tab == "best" or tab == "grind") and tab or nil
 end
 
 --------------------------------------------------------------------------------
@@ -156,7 +159,11 @@ function ZoneBoard:Learn(unit, name)
         local ok, value = pcall(UnitClassification, unit)
         value = ok and Readable(value) or nil
         if value == "rare" or value == "rareelite" then kind = "rare"
-        elseif value == "worldboss" then kind = "boss" end
+        elseif value == "worldboss" then kind = "boss"
+        elseif value == "elite" and ns.GrindPlan then
+            -- Elites stay on the Zone Board; only Grind to 60 leaves them out.
+            ns.GrindPlan:NoteElite(name)
+        end
     end
     -- Forever gives some wild camps a side (Dalaran's mobs at Ambermill
     -- read as Alliance), so a mob you can attack is never taken for a guard,
@@ -563,6 +570,7 @@ end
 --- Forget the worth: an auction scan finished, or a mob unlocked.
 function ZoneBoard:Reprice()
     self.worth = nil
+    if ns.GrindPlan then ns.GrindPlan.worth = nil end
     Redraw()
 end
 
@@ -701,6 +709,8 @@ function ZoneBoard:Killed(name, place)
     if not ZoneBoard.IsOn() or type(name) ~= "string" then return end
     local zone = place and Spots().English(place)
     if not zone then return end
+    -- Grind to 60 reads the same kills (Logic/GrindPlan.lua).
+    if ns.GrindPlan then pcall(ns.GrindPlan.Killed, ns.GrindPlan, name, place) end
     local list = self.list
     if not (list and list.zone == zone and list.ready) then
         -- The board was never opened in this zone: only a 20th kill lays
@@ -788,6 +798,7 @@ function ZoneBoard:Watch()
     if type(prices) ~= "table" or type(prices.WatchScans) ~= "function" then return false end
     local ok, watching = pcall(prices.WatchScans, prices, function()
         ZoneBoard.worth = nil
+        if ns.GrindPlan then ns.GrindPlan.worth = nil end
         if not Fighting() then Redraw() end
     end)
     self.watching = ok and watching and true or false
@@ -838,6 +849,27 @@ ns.RegisterCommand("zone", L["the Zone Board: on, off or reset"], function(rest)
     if word == "on" or word == "off" then
         ZoneBoard:SetOn(word == "on")
         ns.Print(ZoneBoard.IsOn() and L["The Zone Board is on."] or L["The Zone Board is off."])
+        return
+    end
+    if word == "grind" then
+        -- /farm zone grind [on|off]: Grind to 60 (Logic/GrindPlan.lua).
+        local switch = (rest or ""):lower():match("^%s*%S+%s+(%S+)")
+        local Plan = ns.GrindPlan
+        if switch == "on" or switch == "off" then
+            Plan:SetOn(switch == "on")
+            ns.Print(Plan.Ticked() and L["Grind to 60 is on."] or L["Grind to 60 is off."])
+            return
+        end
+        if not ZoneBoard.IsOn() then
+            ns.Print(L["Turn on Zone Board in Settings first."])
+            return
+        end
+        if not Plan.IsOn() then
+            ns.Print(L["Turn on Grind to 60 in Settings first."])
+            return
+        end
+        ZoneBoard:SetTab("grind")
+        if ns.ZoneBoardUI then ns.ZoneBoardUI:Show() end
         return
     end
     if word == "reset" then
