@@ -4507,7 +4507,20 @@ of mob this session, 7 with 60), and the Grind tab open on a zone line
 still lays the spots out at once. The timing rig is in the project folder
 (Docs/handoff/farmer-hitches).
 
-## Grind to 60 on the Zone Board (2026-12-01)
+## Grind to 60 on the Zone Board (taken out 2026-12-01)
+
+Taken out the same day, before any release (the owner, 2026-12-01: FINISH
+on the Zone Board does the same job). Gone: `Logic/GrindPlan.lua`,
+`UI/GrindPlanView.lua`, `tools/test_grindplan.lua`, the GRIND TO 60 tab and
+its hooks in `Logic/ZoneBoard.lua` and `UI/ZoneBoard.lua`, `/farm zone
+grind`, the GRIND TO 60 rows on the Map page, and its words in every
+language. A save left on the tab (`zoneBoardTab = "grind"`) opens on FINISH.
+Saves may still hold `grindPlan`, `grindPlanOrder`, `grindPlanMoveOn`,
+`grindPlanAsk`, `grindPlanElites` and `grindPlanKeep`: nothing reads them,
+nothing wipes them, and the names are never reused. Restore Defaults no
+longer lists them. `tools/test_nogrindto60.lua` guards that it stays gone
+and the board still works. Do not bring it back without the owner asking.
+The notes below are how it was built.
 
 The owner said build it from in-game mockups whose words he approved
 (`Docs/mockups/farmer-grind-to-60-ingame-*` and `farmer-grind-to-60-v2.html`

@@ -352,7 +352,6 @@ SettingsUI.SETTING_KEYS = {
     "bagsFullNotice", "farmHud", "farmHudSize", "farmHudTurn", "fishingBar",
     "fishingPanel", "gatherRoute", "gatherRouteDraw", "gatherRouteZoneOnly",
     "goalSpotsDockMap", "goalSpotsSeeThrough", "goalsSeeThrough", "grindPins",
-    "grindPlan", "grindPlanAsk", "grindPlanMoveOn", "grindPlanOrder",
     "harvestPaused", "heatLevel", "heatMinimap", "heatWorld", "hideSkinning",
     "itemTooltip", "itemTooltipCraft", "keepPanel", "killPlates",
     "killPlatesSide", "killPlatesWorth", "killTooltip", "killTooltipDrops",
@@ -2246,43 +2245,6 @@ function SettingsUI:BuildMapPage()
     leftOut:SetText(L["Rare mobs, bosses, town guards, critters"])
     controls.zoneBoardLeftOut = leftOut
 
-    -- Grind to 60 (Logic/GrindPlan.lua; the owner said build it,
-    -- 2026-12-01): a GRIND TO 60 tab on the Zone Board. Off unless switched
-    -- on; moving on and asking before a new zone are on.
-    pages:Section("map", 2, L["GRIND TO 60"])
-    local grindRow = pages:Row("map", 2, L["Grind to 60:"],
-        L["Walks you through every mob near your level. Shows on the Zone Board."])
-    controls.grindPlan = Widgets.CreateSwitch(grindRow, nil, function(checked)
-        if ns.GrindPlan then ns.GrindPlan:SetOn(checked) end
-        SettingsUI:Refresh()
-    end, false)
-    controls.grindPlan:SetPoint("TOPLEFT", CONTROL_X, -2)
-
-    local orderRow = pages:Row("map", 2, L["Grind Order:"],
-        L["Which mobs come first. New Mobs First, This Zone First, Best Mob First or Nearest First."])
-    local orderNames, orderOptions, orderWidest = ns.GrindPlan.OrderNames(), {}, 0
-    for index, key in ipairs(ns.GrindPlan.ORDERS) do
-        orderOptions[#orderOptions + 1] = { text = orderNames[index], value = key }
-        orderWidest = math.max(orderWidest, Theme.TextWidth("small", orderNames[index]) or 0)
-    end
-    controls.grindPlanOrder = Widgets.CreateDropdown(orderRow, orderOptions, function(value)
-        ns.GrindPlan:SetOrder(value)
-    end, { width = math.max(140, math.ceil(orderWidest) + 34) })
-    controls.grindPlanOrder:SetPoint("TOPLEFT", CONTROL_X, 0)
-
-    local moveOnRow = pages:Row("map", 2, L["Move On by Itself:"],
-        L["At a 20th kill, the arrow moves to the next mob or camp."])
-    controls.grindPlanMoveOn = Widgets.CreateSwitch(moveOnRow, nil, function(checked)
-        ns.GrindPlan:SetMoveOn(checked)
-    end, true)
-    controls.grindPlanMoveOn:SetPoint("TOPLEFT", CONTROL_X, -2)
-
-    local askRow = pages:Row("map", 2, L["Ask Before a New Zone:"],
-        L["Shows a note before sending you to another zone."])
-    controls.grindPlanAsk = Widgets.CreateSwitch(askRow, nil, function(checked)
-        ns.GrindPlan:SetAsk(checked)
-    end, true)
-    controls.grindPlanAsk:SetPoint("TOPLEFT", CONTROL_X, -2)
 end
 
 --- Sharing: kills, drop rates and gathering with your other account.
@@ -2541,18 +2503,6 @@ function SettingsUI:Refresh()
         end
         if controls.zoneBoardShow and controls.zoneBoardShow.SetEnabled then
             controls.zoneBoardShow:SetEnabled(zoneOn)
-        end
-        local grind = ns.GrindPlan
-        if grind and controls.grindPlan then
-            local grindOn = grind.IsOn()
-            controls.grindPlan:SetChecked(grind.Ticked())
-            controls.grindPlan:SetDisabled(not zoneOn)
-            controls.grindPlanOrder:SetValue(grind.Order())
-            if controls.grindPlanOrder.SetEnabled then controls.grindPlanOrder:SetEnabled(grindOn) end
-            controls.grindPlanMoveOn:SetChecked(grind.MoveOnOn())
-            controls.grindPlanMoveOn:SetDisabled(not grindOn)
-            controls.grindPlanAsk:SetChecked(grind.AskOn())
-            controls.grindPlanAsk:SetDisabled(not grindOn)
         end
     end
     controls.nodeSparkle:SetChecked(db.nodeSparkle ~= false)

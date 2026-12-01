@@ -322,9 +322,6 @@ function ZoneBoardUI:Build()
     self.tabs = Widgets.CreateTabStrip(frame, {
         { key = "finish", text = L["FINISH"] },
         { key = "best", text = L["BEST"] },
-        -- Grind to 60 (UI/GrindPlanView.lua), only while it is switched on.
-        { key = "grind", text = L["GRIND TO 60"],
-            shown = function() return ns.GrindPlan ~= nil and ns.GrindPlan.IsOn() end },
     }, function(key)
         Board():SetTab(key)
         ZoneBoardUI.offset = 0
@@ -386,13 +383,10 @@ function ZoneBoardUI:Build()
         { height = self.BUTTON_H })
     self.save = Widgets.CreateButton(frame, L["Save Farm"], function() ZoneBoardUI:SavePicked() end,
         { height = self.BUTTON_H })
-    -- On GRIND TO 60 the two run Grind to 60's own run (Logic/GrindPlan.lua).
-    self.nextMob = Widgets.CreateButton(frame, L["Next Mob"], function()
-        if Board().Tab() == "grind" then ns.GrindPlan:NextMob(true) else Board():NextMob(true) end
-    end, { primary = true, height = self.BUTTON_H })
-    self.stop = Widgets.CreateButton(frame, L["Stop"], function()
-        if Board().Tab() == "grind" then ns.GrindPlan:Stop() else Board():StopHunt() end
-    end, { height = self.BUTTON_H })
+    self.nextMob = Widgets.CreateButton(frame, L["Next Mob"], function() Board():NextMob(true) end,
+        { primary = true, height = self.BUTTON_H })
+    self.stop = Widgets.CreateButton(frame, L["Stop"], function() Board():StopHunt() end,
+        { height = self.BUTTON_H })
     self.nextMob:Hide()
     self.stop:Hide()
     -- Transparent thins the buttons with the glass; their gold stays a little.
@@ -432,7 +426,6 @@ end
 --- Show More (true) or Show Less (false): saved, then one redraw.
 function ZoneBoardUI:SetOpen(on)
     if ns.db then ns.db.zoneBoardOpen = on and true or nil end
-    self.grindOffset = 0
     self:Draw()
 end
 
@@ -668,8 +661,6 @@ end
 
 function ZoneBoardUI:FillFinish(row, entry, role, sameCamp)
     row.data = entry
-    row.grindCamp = nil
-    if rawget(row, "killBar") then row.killBar:Hide() end
     row.role, row.sameCamp = role, sameCamp
     row.rank:SetText(entry.minLevel and entry.minLevel >= 0 and tostring(entry.minLevel) or "")
     local lead = self:Face(row, entry, 4)
@@ -709,8 +700,6 @@ end
 function ZoneBoardUI:FillBest(row, item, rank)
     local entry = item.entry or item
     row.data = entry
-    row.grindCamp = nil
-    if rawget(row, "killBar") then row.killBar:Hide() end
     row.role, row.sameCamp = nil, nil
     row.rank:Show()
     row.pointer:Hide()
@@ -839,11 +828,6 @@ function ZoneBoardUI:Draw()
         return
     end
     if plate and plate.SetTitle then plate:SetTitle(ZoneBoardUI.Title(zone)) end
-    if tab == "grind" and self.DrawGrind then
-        self.target, self.after = nil, nil
-        return self:DrawGrind(zone)
-    end
-    if self.HideGrind then self:HideGrind() end
 
     local pad, y = self.PAD, self.PAD + 34
     local data, best, unlocked, total = {}, nil, 0, 0
@@ -1003,8 +987,6 @@ function ZoneBoardUI:Killed(entry)
         if target and target.name == entry.name then self:Draw() end
         return
     end
-    -- GRIND TO 60's rows move through GrindKilled (UI/GrindPlanView.lua).
-    if Board().Tab() == "grind" then return end
     for _, row in ipairs(self.rows) do
         if row:IsShown() and row.data and row.data.name == entry.name then
             if Board().Tab() == "finish" then
@@ -1025,7 +1007,6 @@ function ZoneBoardUI:Tick()
     if ns.MobFaces and not (ns.FoldWindow and ns.FoldWindow.IsFolded and ns.FoldWindow:IsFolded(self.frame)) then
         ns.MobFaces:Tick(self.rows, self.frame)
     end
-    if Board().Tab() == "grind" and self.TickGrind then return self:TickGrind() end
     if Board().Tab() ~= "finish" then return end
     local board = Board()
     local here = board.Position()
@@ -1048,18 +1029,6 @@ function ZoneBoardUI:Tick()
 end
 
 function ZoneBoardUI:Scroll(by)
-    if Board().Tab() == "grind" then
-        -- Open, GRIND TO 60 shows its three camps whole: nothing to scroll.
-        -- Compact, the wheel steps through the NOW camp's mobs.
-        if self.IsOpen() then return end
-        local most = math.max(0, (self.grindNowCount or 0) - self.COMPACT_ROWS)
-        local offset = math.max(0, math.min(most, (self.grindOffset or 0) + by))
-        if offset ~= (self.grindOffset or 0) then
-            self.grindOffset = offset
-            self:Draw()
-        end
-        return
-    end
     local data = self.data or {}
     local most = math.max(0, #data - self:RowsShown())
     local offset = math.max(0, math.min(most, (self.offset or 0) + by))
@@ -1078,9 +1047,7 @@ function ZoneBoardUI:Go()
     local entry = self:Picked()
     if not entry then return end
     local board = Board()
-    if board.Tab() == "grind" then
-        ns.GrindPlan:Start(entry.name, entry.zone)
-    elseif board.Tab() == "finish" then
+    if board.Tab() == "finish" then
         board:StartHunt(entry.name)
     else
         local camp = board:Camp(entry)
