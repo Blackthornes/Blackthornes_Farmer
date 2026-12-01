@@ -133,6 +133,7 @@ Sections there:
 - Grind to 60 on the Zone Board (2026-12-01)
 - Compact Zone Board with Show More (2026-12-01)
 - The window stays on screen (2026-12-01)
+- Mobs pulled over a zone line (2026-12-01)
 
 ## Checking a change
 
