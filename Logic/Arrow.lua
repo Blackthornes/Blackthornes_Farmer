@@ -1026,6 +1026,7 @@ function Arrow:Check()
     ns.PrintRaw(("  in an instance: %s"):format(inside and "yes, so the arrow hides" or "no"))
     if ns.TomTom then ns.PrintRaw(ns.TomTom.CheckLine()) end
     if ns.Travel and ns.Travel.CorpseCheck then ns.PrintRaw(ns.Travel.CorpseCheck(self:Here())) end
+    if ns.Travel and ns.Travel.RideCheck then ns.PrintRaw(ns.Travel:RideCheck()) end
     if ns.Travel then
         local known, count = ns.Travel:KnownFlights(), 0
         for _ in pairs(known or {}) do count = count + 1 end
