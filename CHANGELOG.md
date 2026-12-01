@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.40.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** The Stats tab counts a dear item at its real auction price once that price holds on a later day.
+- **Fix.** Coin from a kill shows in the loot feed and counts toward a group's coin share on Russian and Chinese clients.
+- **Fix.** Window Locations: Set Default and the Kills & Loot panel's Set Default put the panel back at its default height when Grow Upward is on.
+
 ## 1.40.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
