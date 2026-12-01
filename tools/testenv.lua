@@ -38,6 +38,9 @@ local function Stub(fields)
     function frame:SetText(value) self._text = tostring(value or "") end
     function frame:SetTextColor(r, g, b) self._color = { r, g, b } end
     function frame:GetText() return self._text end
+    -- Recorded; the game's labels wrap unless told not to.
+    function frame:SetWordWrap(value) self._wrap = value and true or false end
+    function frame:GetWordWrap() return rawget(self, "_wrap") ~= false end
     -- About as wide as the game's small font: 6 pixels a character.
     function frame:GetStringWidth() return #(self._text or "") * 6 end
 

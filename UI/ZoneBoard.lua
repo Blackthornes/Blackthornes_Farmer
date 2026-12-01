@@ -344,6 +344,7 @@ function ZoneBoardUI:Build()
     self.headline = Theme.CreateLabel(head, "normal", "text")
     self.headline:SetPoint("TOPLEFT", self.ring, "TOPRIGHT", 12, -6)
     self.headline:SetPoint("RIGHT", head, "RIGHT", -4, 0)
+    self.headline:SetWordWrap(true) -- wrap, never "..."
     self.headsub = Theme.CreateLabel(head, "tiny", "muted")
     self.headsub:SetPoint("TOPLEFT", self.headline, "BOTTOMLEFT", 0, -4)
     self.headsub:SetPoint("RIGHT", head, "RIGHT", -4, 0)

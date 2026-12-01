@@ -136,14 +136,6 @@ function GrindPlan.OrderNames()
     return { L["New Mobs First"], L["This Zone First"], L["Best Mob First"], L["Nearest First"] }
 end
 
---- The line under each order: what it does.
-function GrindPlan.OrderLine(order)
-    if order == "zone" then return L["New mobs here, then your best mob here."] end
-    if order == "best" then return L["Your best mob near your level."] end
-    if order == "near" then return L["The closest camp, new or done."] end
-    return L["New mobs here first, then other zones."]
-end
-
 function GrindPlan.MoveOnOn() return not (ns.db and ns.db.grindPlanMoveOn == false) end
 function GrindPlan:SetMoveOn(on)
     if not ns.db then return end
