@@ -232,4 +232,132 @@ Grinding:SetGives("cloth")
 GrindingUI:Render()
 check("back on Cloth the list returns", not view.frame:IsShown() and GrindingUI.list:IsShown())
 
+--------------------------------------------------------------------------------
+-- Mob faces on the Rares list (the owner said build it, 2026-12-01)
+--------------------------------------------------------------------------------
+
+local Faces = ns.MobFaces
+local models = {}
+local create = _G.CreateFrame
+_G.CreateFrame = function(kind, name, parent, template)
+    local frame = create(kind, name, parent, template)
+    if kind == "PlayerModel" then
+        frame._calls = {}
+        for _, method in ipairs({ "SetCreature", "SetPortraitZoom", "SetKeepModelOnHide" }) do
+            frame[method] = function(self, ...) self._calls[#self._calls + 1] = { method, ... } end
+        end
+        models[#models + 1] = frame
+    end
+    return frame
+end
+local known, asks = {}, 0
+_G.C_TooltipInfo = { GetHyperlink = function(link)
+    asks = asks + 1
+    local id = tonumber(link:match("^unit:Creature%-0%-0%-0%-0%-(%d+)%-0000000000$"))
+    if id and known[id] then return { lines = { { leftText = "Known" } } } end
+    return { lines = {} }
+end }
+local clock = 500
+_G.GetTime = function() return clock end
+local function Rows()
+    local list = {}
+    for _, each in ipairs(view.list.rows) do
+        if each:IsShown() and each.data then list[#list + 1] = each end
+    end
+    return list
+end
+local function SetCreatureOf(model)
+    for _, call in ipairs(model._calls) do if call[1] == "SetCreature" then return call[2] end end
+end
+
+-- Rows filled earlier in this file start fresh, as on a new login.
+for _, each in ipairs(view.list.rows) do
+    local face = rawget(each, "face")
+    if face then face.s.name = nil end
+end
+Grinding:SetGives("rares")
+GrindingUI:Render()
+check("Mob Faces is on unless unticked", Faces.IsOn())
+local rows = Rows()
+check("rows on screen", #rows > 5, #rows)
+local allFaced = true
+for _, each in ipairs(rows) do
+    local face = rawget(each, "face")
+    if not (face and face:IsShown() and not each.icon:IsShown()) then allFaced = false end
+end
+check("each rare row shows a face in the icon's place", allFaced)
+local first = rows[1]
+check("the name moves right of the face", first.faced == true
+    and first.nameLeft == view.FACE_X + Faces.SIZE + 6, first.nameLeft)
+check("the RARE heading follows", view.nameHeading._point[2] == view.FACE_X + Faces.SIZE + 6)
+check("not known yet: an empty ring, still asking", first.face.s.look == "empty" and Faces.Waiting(rows) == #rows, tostring(first.face.s.look) .. " " .. Faces.Waiting(rows) .. "/" .. #rows)
+check("no model set for a creature the client lacks", #models == 0 or SetCreatureOf(models[1]) == nil)
+
+-- The client loads the first rare: the next look draws it by its own ID.
+known[first.data.id] = true
+clock = clock + 1
+view:LookAgain()
+local model = first.face.s.model
+check("the look again draws the model", first.face.s.look == "model" and model ~= nil)
+check("by the rare's own mob ID", model and SetCreatureOf(model) == first.data.id)
+check("one model per row, and only where needed", #models == 1, #models)
+check("the rest still ask", Faces.Waiting(rows) == #rows - 1)
+
+-- A redraw of the same rare sets nothing again.
+local calls = #model._calls
+view.key = nil
+view:Update()
+check("a redraw sets nothing again", #model._calls == calls)
+
+-- After WAIT seconds faces stop asking.
+clock = clock + Faces.WAIT + 1
+view:LookAgain()
+local before = asks
+view:LookAgain()
+check("after the wait no more asks", asks == before and Faces.Waiting(rows) == 0)
+
+-- Hidden: no work.
+view.frame:Hide()
+rows[2].face.s.waiting = true
+before = asks
+view:LookAgain()
+check("hidden: no asks", asks == before)
+view.frame:Show()
+
+-- The look runs from the view's own OnUpdate, once a second.
+before = asks
+view.frame:GetScript("OnUpdate")(view.frame, 0.5)
+check("not before a second", asks == before)
+view.frame:GetScript("OnUpdate")(view.frame, 0.6)
+check("then it asks again", asks > before)
+
+-- Unticked: plain rows with their icons, at once.
+Faces:SetOn(false)
+check("unticked: no faces, icons back", not first.face:IsShown() and first.icon:IsShown() and first.faced == false)
+check("the heading goes back", view.nameHeading._point[2] == 10 + view.ICON + 8)
+Faces:SetOn(true)
+check("ticked again: faces back", first.face:IsShown() and not first.icon:IsShown())
+
+-- Treasures never get faces.
+Grinding:SetGives("treasures")
+GrindingUI:Render()
+local chestFace = false
+for _, each in ipairs(Rows()) do
+    if rawget(each, "face") and each.face:IsShown() then chestFace = true end
+end
+check("chests have no faces", not chestFace and #Rows() > 0)
+before = asks
+view:LookAgain()
+check("and ask nothing", asks == before)
+
+-- The switch stays usable with the Zone Board off.
+local settingsSrc = io.open(lfs_cwd .. "/UI/Settings.lua"):read("*a")
+check("the Mob Faces switch is never greyed",
+    settingsSrc:find("controls.zoneBoardFaces:SetDisabled(false)", 1, true) ~= nil
+    and settingsSrc:find("controls.zoneBoardFaces:SetDisabled(not zoneOn)", 1, true) == nil)
+
+Grinding:SetGives("cloth")
+GrindingUI:Render()
+_G.CreateFrame, _G.C_TooltipInfo, _G.GetTime = create, nil, nil
+
 suite.done()

@@ -2229,9 +2229,10 @@ function SettingsUI:BuildMapPage()
     controls.zoneBoardAlertChat:SetPoint("TOPLEFT", CONTROL_X, -2)
 
     -- A small moving face for each mob (UI/MobFaces.lua; the owner said
-    -- build it, 2026-11-29). On unless unticked.
+    -- build it, 2026-11-29; the Rares list too, 2026-12-01). On unless
+    -- unticked.
     local facesRow = pages:Row("map", 1, L["Mob Faces:"],
-        L["Shows a small moving face for each mob on the Zone Board."])
+        L["Shows a small moving face for each mob on the Zone Board and the Rares list."])
     controls.zoneBoardFaces = Widgets.CreateSwitch(facesRow, nil, function(checked)
         if ns.MobFaces then ns.MobFaces:SetOn(checked) end
     end, true)
@@ -2498,8 +2499,9 @@ function SettingsUI:Refresh()
             end
         end
         if controls.zoneBoardFaces and ns.MobFaces then
+            -- Never greyed: the Rares list shows faces with the Zone Board off.
             controls.zoneBoardFaces:SetChecked(ns.MobFaces.IsOn())
-            controls.zoneBoardFaces:SetDisabled(not zoneOn)
+            controls.zoneBoardFaces:SetDisabled(false)
         end
         if controls.zoneBoardShow and controls.zoneBoardShow.SetEnabled then
             controls.zoneBoardShow:SetEnabled(zoneOn)

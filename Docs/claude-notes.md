@@ -4364,6 +4364,21 @@ head. `UI/MobFaces.lua` (a new file in the TOC, before `UI/ZoneBoard.lua`).
 - Tested in `tools/test_mobfaces.lua`. Not yet seen in game: the model's
   look at this size, and whether Forever answers the creature link.
 
+### On the Rares list too (2026-12-01)
+
+The owner asked if the Grind tab's Rares list could show the same faces,
+saw a mockup over his own screenshot and said build it (and leave the
+Levels boxes as they are). `UI/RaresView.lua` fills each rare's row with
+`MobFaces:Fill` in the icon's place (`RaresView.FACE_X`, the name moves
+right of it, `row.nameLeft`), noting the rare's own mob ID first
+(`MobFaces:Note`). Chests get none. Faces still waiting on the client ask
+again once a second from the view's own OnUpdate (`RaresView:LookAgain`
+calls `MobFaces:Tick`), so nothing runs while the view is hidden. The
+same "Mob Faces:" switch turns them off (`MobFaces:SetOn` redraws the view
+too); it is no longer greyed with the Zone Board off, and its line now
+reads "...on the Zone Board and the Rares list." in all six languages.
+Tested at the end of `tools/test_rares.lua`. Not yet seen in game.
+
 ## Kill rings on the Zone Board (2026-11-29)
 
 The owner asked (2026-11-29) after Mob Faces made the rows tighter and names
