@@ -149,6 +149,7 @@ UI\MapToggle.lua
 UI\Arrow.lua
 UI\TravelCard.lua
 UI\TravelMap.lua
+UI\TravelTrail.lua
 UI\RouteMap.lua
 UI\TooltipShift.lua
 UI\TooltipBlock.lua
