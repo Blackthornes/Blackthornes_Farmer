@@ -4567,9 +4567,10 @@ and `UI/ZoneBoardTarget.lua`).
   `GrindPlan:StillAimed()` (the arrow on, and still on our camp). Put away
   by its close gem, TomTom or another arrow, the run is forgotten for good
   (`Forget`); only Take Me There aims it again. Tested.
-- The tab (`ZoneBoardUI:DrawGrind`): the ring and head ("Level %d. Mobs %d
-  to %d count.", "%d of %d done near your level." and the order's line, or
-  "%s is done."), Grind Order: menu, the steps strip (NEW HERE, NEW
+- The tab (`ZoneBoardUI:DrawGrind`): the ring and head ("Level %d" only,
+  wrapping, nothing under it: the owner, 2026-12-01, said the lines under
+  it weren't needed and the title showed cut as "Level 15...."; their
+  strings and `GrindPlan.OrderLine` are gone), Grind Order: menu, the steps strip (NEW HERE, NEW
   ELSEWHERE, YOUR BEST, in the order's order, the NOW camp's step lit),
   NOW, NEXT and THEN camps (`GRIND_ROWS` 4, 3, 3 rows) with the board's own
   rows (face, level, name, a kill bar `row.killBar` with "11/20" or

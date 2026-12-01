@@ -247,9 +247,12 @@ check("the default saves nothing", ns.db.grindPlanOrder == nil)
 Board:SetTab("grind")
 check("the tab is picked and saved", Board.Tab() == "grind" and ns.db.zoneBoardTab == "grind")
 UI:Draw()
-check("the head says the band", UI.headline:GetText() == L.Format("Level %d. Mobs %d to %d count.", 12, 9, 14))
-check("and how many are done", (UI.headsub:GetText() or ""):find(L.Format("%d of %d done near your level.", 0, 8), 1, true) ~= nil,
-    UI.headsub:GetText())
+-- The owner, 2026-12-01: the ring and "Level 12", no lines under it, and
+-- the title wraps (it showed "Level 15...." beside the buttons).
+check("the head says only the level", UI.headline:GetText() == L.Format("Level %d", 12), UI.headline:GetText())
+check("no lines under the head", (UI.headsub:GetText() or "") == "", UI.headsub:GetText())
+check("the head's title wraps, never cut", UI.headline:GetWordWrap() == true)
+check("the ring is still there", UI.ring ~= nil)
 check("Grind Order: shows the order", UI.grind.order:IsShown() and UI.grind.order:GetValue() == "new")
 check("the steps strip, NEW HERE lit", UI.grind.step[1].title:GetText() == L["NEW HERE"]
     and UI.grind.step[1].sub:GetText() == L.Format("%d left", 4)

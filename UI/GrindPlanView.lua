@@ -6,8 +6,8 @@ local L = ns.L
 -- approved). Adds its drawing to ZoneBoardUI (UI/ZoneBoard.lua), which
 -- calls DrawGrind while the tab shows and HideGrind on the other tabs.
 --
---   The head   the ring (measured of all near your level), "Level 12. Mobs
---              9 to 14 count.", how many are done and what the order does.
+--   The head   the ring (measured of all near your level) and "Level 12",
+--              nothing under it (the owner, 2026-12-01: no more words).
 --   The order  "Grind Order:" and its menu.
 --   The steps  NEW HERE, NEW ELSEWHERE, YOUR BEST in the order picked, a
 --              count under each, the step you are on lit.
@@ -51,9 +51,9 @@ end
 -- Words
 --------------------------------------------------------------------------------
 
---- "Level 12. Mobs 9 to 14 count."
-function ZoneBoardUI.GrindHeadline(level, low, high)
-    return L.Format("Level %d. Mobs %d to %d count.", level, low, high)
+--- "Level 12". The ring says how many are done; nothing goes under it.
+function ZoneBoardUI.GrindHeadline(level)
+    return L.Format("Level %d", level)
 end
 
 --- The step's title and the line under it.
@@ -339,11 +339,8 @@ function ZoneBoardUI:DrawGrind(zone)
     self.head:SetPoint("TOPRIGHT", -pad, -y)
     if seq then
         self.ring:SetShare(seq.measured, seq.total)
-        self.headline:SetText(ZoneBoardUI.GrindHeadline(p.level, p.low, p.high))
-        local second = L.Format("%d of %d done near your level.", seq.measured, seq.total)
-        local third = plan.OrderLine(plan.Order())
-        if seq.hereTotal > 0 and seq.here == 0 then third = L.Format("%s is done.", ns.Spots.Show(p.zone)) end
-        self.headsub:SetText(second .. "\n" .. third)
+        self.headline:SetText(ZoneBoardUI.GrindHeadline(p.level))
+        self.headsub:SetText("")
     else
         self.ring:SetShare(0, 0)
         self.headline:SetText("")
