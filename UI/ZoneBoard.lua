@@ -1009,6 +1009,7 @@ function ZoneBoardUI:Show()
     if not Board().IsOn() then return false end
     self:Build()
     self.frame:Show()
+    if Board().Freshen then Board():Freshen() end
     Board():List()
     self:Draw()
     return true
