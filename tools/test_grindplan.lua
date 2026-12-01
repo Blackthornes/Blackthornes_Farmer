@@ -414,6 +414,36 @@ UI:HideMob(HERE, "Samuel Fipps")
 plan = Plan:Plan(true)
 check("a right-click hide takes it off", plan.byKey[HERE .. "|Samuel Fipps"] == nil)
 
+-- A mob left out at one spot here and seen in the open at another (the
+-- owner's Tirisfal Glades, 2026-12-01): it leaves the plan and its camp
+-- both. Kept on the camp, it was never counted, the sort of NOW's rows
+-- raised, and the tab stayed on "Reading this zone." or kept BEST's rows.
+SPOTS[#SPOTS + 1] = { name = "Test Ghoul", zone = HERE, location = "Ghoul Field", minLevel = 12, maxLevel = 12,
+    coords = { 40, 40 } }
+ns.Grinding.cacheShape = "test-ghoul"
+plan = Plan:Plan(true)
+check("a mob left out at one spot here is off the plan", plan.byKey[HERE .. "|Test Ghoul"] == nil)
+check("and off its camp", (function()
+    for _, camp in ipairs(plan.camps) do
+        for _, entry in ipairs(camp.entries) do
+            if entry.name == "Test Ghoul" then return false end
+        end
+    end
+    return true
+end)())
+local seqOk, seqErr = pcall(Plan.Sequence, Plan, plan, nil, "new")
+check("the order is worked out", seqOk, seqErr)
+Board:SetTab("grind")
+local drawOk, drawErr = pcall(UI.Draw, UI)
+check("the tab draws", drawOk, drawErr)
+check("with its own rows, not BEST's", UI.foot:GetText() == UI.GrindFoot((function()
+    local count = 0
+    for _, why in pairs(plan.leftHere) do if why then count = count + 1 end end
+    return count
+end)()) and not UI.empty:IsShown())
+table.remove(SPOTS)
+ns.Grinding.cacheShape = "test"
+
 -- Settings ------------------------------------------------------------------------
 ns.HandleSlash("settings")
 local controls = ns.SettingsUI.controls

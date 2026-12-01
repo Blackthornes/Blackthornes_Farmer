@@ -4559,6 +4559,13 @@ and `UI/ZoneBoardTarget.lua`).
   opens the board on the tab. Never rename the keys.
 - Six languages. Tested in `tools/test_grindplan.lua`. Not yet seen in
   game.
+- Fixed 2026-12-01 (the owner's screenshots): a mob left out at one spot
+  in your zone (a dungeon spot) but seen in the open at another left
+  `plan.entries` and stayed on its camp, with no kills read. Sorting NOW's
+  rows raised inside the board's quiet redraw, so the tab stayed on
+  "Reading this zone.", and on a tab click it raised half way and kept
+  BEST's rows. `Finish` now takes it off `byKey` and its camps, and drops
+  a camp left empty.
 
 ## Steady routes (2026-12-01)
 
