@@ -259,6 +259,9 @@ function SettingsUI:ResetPositions()
         "trackerPoint", "trackerX", "trackerY" }) do
         db[key] = defaults[key]
     end
+    -- Grow Upward's kept bottom edge goes too, or the panel went back to
+    -- its old height on screen (UI/Tracker.lua, KeepBottom).
+    db.trackerBottom = nil
 
     -- The search window's kept width goes too; the tabs grow it again from
     -- the next login, as wide as they need (UI:Claim).
@@ -753,6 +756,7 @@ function SettingsUI:ResetTrackerSpot()
     for _, key in ipairs({ "trackerPoint", "trackerX", "trackerY" }) do
         db[key] = defaults[key]
     end
+    db.trackerBottom = nil   -- Grow Upward's kept bottom edge
     -- Not in the defaults: the tally anchors to its own point when this is
     -- absent, which is where it started.
     db.trackerRelativePoint = nil
