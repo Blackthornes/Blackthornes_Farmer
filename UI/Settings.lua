@@ -348,7 +348,7 @@ end
 --- five addons share are left out on purpose. tools/test_restoredefaults.lua
 --- clicks every control and fails if one writes a key missing here.
 SettingsUI.SETTING_KEYS = {
-    "arrowRoute", "arrowShown", "arrowSize", "arrowTeleports", "arrowTurnedOff", "autoOpen",
+    "arrowDanger", "arrowRoute", "arrowShown", "arrowSize", "arrowTeleports", "arrowTurnedOff", "autoOpen",
     "bagsFullNotice", "farmHud", "farmHudSize", "farmHudTurn", "fishingBar",
     "fishingPanel", "gatherRoute", "gatherRouteDraw", "gatherRouteZoneOnly",
     "goalSpotsDockMap", "goalSpotsSeeThrough", "goalsSeeThrough", "grindPins",
@@ -2065,6 +2065,16 @@ function SettingsUI:BuildMapPage()
     end, true)
     controls.arrowTeleports:SetPoint("TOPLEFT", CONTROL_X, -2)
 
+    -- Walks go around zones far above your level and the other side's
+    -- towns (Logic/Travel.lua), on unless switched off.
+    local dangerRow = pages:Row("goals", 2, L["Walk Around Danger:"],
+        L["Walks go around zones far above your level and the other side's towns."])
+
+    controls.arrowDanger = Widgets.CreateSwitch(dangerRow, nil, function(checked)
+        ns.Travel:SetDanger(checked)
+    end, true)
+    controls.arrowDanger:SetPoint("TOPLEFT", CONTROL_X, -2)
+
     -- How big the whole arrow is drawn, 100% unless picked (the owner,
     -- 2026-10-26). The arrow keeps its spot.
     local arrowSizeRow = pages:Row("goals", 2, L["Arrow Size:"], nil)
@@ -2606,6 +2616,7 @@ function SettingsUI:Refresh()
     controls.tomtom:SetChecked(db.useTomTom ~= false)
     controls.arrowRoute:SetChecked(db.arrowRoute ~= false)
     controls.arrowTeleports:SetChecked(db.arrowTeleports ~= false)
+    controls.arrowDanger:SetChecked(db.arrowDanger ~= false)
     controls.arrowSize:SetValue(ns.ArrowUI and ns.ArrowUI.Size() or 100, true)
     controls.grindPins:SetChecked(db.grindPins ~= false)
 
@@ -2927,6 +2938,8 @@ if ns.SharedChoices then
             if ns.Travel then ns.Travel:SetOn(value and true or false) end
         elseif choice == "arrowTeleports" then
             if ns.Travel and ns.Travel.SetTeleports then ns.Travel:SetTeleports(value and true or false) end
+        elseif choice == "arrowDanger" then
+            if ns.Travel and ns.Travel.SetDanger then ns.Travel:SetDanger(value and true or false) end
         elseif choice == "arrowSize" then
             if ns.ArrowUI then ns.ArrowUI:SetSize(value) end
         elseif choice == "muteSounds" then
