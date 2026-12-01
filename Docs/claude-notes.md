@@ -2492,6 +2492,14 @@ with none kept, no more than `WILD_VENDOR` (50) times its vendor price. A
 wild price is never kept. An item with neither counts as it is. Tested in
 `tools/test_stats.lua`.
 
+A real price was held down for good (bug pass, 2026-12-01): a 100g item
+with a 5s vendor price counted as 2g 50s every time, and a price that rose
+over 10 times and stayed kept the old one. So the first wild price is
+noted with its day in `farmStats.odd[id] = { unit, day }` (never rename
+it), and one within `WILD_TIMES` of it on a later day becomes the item's
+worth (`units[id]`). The day it is first seen it still counts low. A sane
+price in between forgets the note.
+
 ## Loot inside dungeons
 
 Inside a dungeon the client hides the corpse's name and guid from addons,
@@ -2705,7 +2713,12 @@ goal set by the client's name keeps that name (`Goals:ResolveItem`;
 `C_TradeSkillUI.GetProfessionInfoBySkillLineID`). Zones: see "Zone names from
 the client" below. Creature types are kept in English (`Grinding.EnglishType`,
 `C_CreatureInfo.GetCreatureTypeInfo`), and coin words come from
-`COPPER_AMOUNT` and the like (`Harvest.CoinValue`). Loot records stay keyed
+`COPPER_AMOUNT` and the like (`Harvest.CoinValue`; `Harvest.ReadCoins`
+reads a coin text by plain match, since Lua's `%a` knows only A to Z and
+Russian and Chinese coin words were never read, bug pass 2026-12-01: a
+word may hold a dot or a space, follow its number with no space, or come
+in the game's "|4one:few:many;" form; `tools/test_coinwords.lua`, with
+stand-in words, the real client's not yet seen). Loot records stay keyed
 by the client's mob name, and fishing schools are still told by English
 name endings. Tested in `tools/test_german.lua`.
 Item names start coming in `DB.NAMES_START` seconds after login
@@ -4394,3 +4407,8 @@ up at login) still waits, hidden.
 ## Grow Upward on Kills & Loot (2026-11-30)
 
 The owner said build it as an option. Settings, Kills page, "Grow Upward:" (`trackerGrowUp`, off). On, Kills & Loot keeps its bottom edge (`trackerBottom`, written by `TrackerUI:SavePosition`) and its top moves as lines come and go (`TrackerUI:KeepBottom`, called after the height is set and after `RestorePosition`). The frame stays anchored by its top left, so the rest of the panel code is unchanged. A group spot, a drag and a grip drag leave it alone. Tested in `tools/test_tracker.lua`.
+
+Window Locations: Set Default and Kills & Loot's own Set Default clear
+`trackerBottom` too (`SettingsUI:ResetPositions`, `ResetTrackerSpot`), and
+`KeepBottom` with none kept takes the bottom the panel has now. Before,
+the panel went back to its old height on screen (bug pass, 2026-12-01).

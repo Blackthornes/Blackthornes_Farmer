@@ -160,3 +160,11 @@ Check: In a fight a plate's edges are secret and the game can refuse a
   PLAYER_REGEN_ENABLED. Hiding keeps the spot.
 Why: The quest count (1.9.2) and later the kill count (2026-11-30) went
   missing over plates that showed up mid-fight, most of all in a group.
+
+## Patterns over the client's words
+Lines: %a|%w|%l|%u
+Check: Lua's letter classes know A to Z only. A word the client gives
+  (a coin, a skill, a zone) in Russian or Chinese has none of those
+  letters and may have no space beside it. Match it as plain text.
+Why: Coin words read with `%a+` after a space were never read on Russian
+  and Chinese clients, so a group's coin share never counted (2026-12-01).
