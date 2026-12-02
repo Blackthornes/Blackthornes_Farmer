@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.42.3
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Windows.** Windows no longer have the pointed name plate on top. The name sits in the top left corner.
+
 ## 1.42.2
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
