@@ -110,7 +110,7 @@ function Rares.ItemName(id)
     return name, name
 end
 
---- "Boahn's Fang, Brambleweed Leggings", or "a Forever drop" when it gives
+--- "Boahn's Fang, Brambleweed Leggings", or "a new drop" when it gives
 --- only items with no name yet.
 function Rares.ItemsText(entry, most)
     local names = {}
@@ -119,7 +119,7 @@ function Rares.ItemsText(entry, most)
         if shown then names[#names + 1] = shown end
         if most and #names >= most then break end
     end
-    if #names == 0 then return entry.more and L["a Forever drop"] or "" end
+    if #names == 0 then return entry.more and L["a new drop"] or "" end
     return table.concat(names, ", ")
 end
 
