@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.42.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Mob faces on the Rares list.** Each rare on the Grind tab's Rares list shows its small moving face. To turn it off: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Switch off Mob Faces:. It starts on, and it covers the Zone Board and the Rares list together.
+- **Fix.** The Mob Faces switch is no longer greyed out when the Zone Board is off.
+
 ## 1.41.0
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.

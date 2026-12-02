@@ -5,6 +5,9 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "1.42.0", lines = {
+        "Each rare on the Grind tab's Rares list shows its small moving face. To turn faces off: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Switch off Mob Faces:.",
+    } },
     { version = "1.41.0", lines = {
         "The Zone Board starts short. Show More opens the whole board.",
         "The arrow keeps the way you are on unless a new one is clearly quicker, takes the Deeprun Tram, starts with a Mage or Druid teleport you know, and goes around zones far above your level and the other side's towns.",
@@ -15,8 +18,5 @@ ns.WHATS_NEW = {
     { version = "1.40.0", lines = {
         "The Kills & Loot panel can keep its bottom edge where you put it and grow up as it fills. To turn it on: 1. Open Farmer. 2. Click Settings. 3. Open the Kills page. 4. Switch on Grow Upward:.",
         "Type /farm charts reset confirm to clear the Stats tab. Kill tallies and drop records stay.",
-    } },
-    { version = "1.39.0", lines = {
-        "A Zone Board click that targets a mob plays a short sound and writes \"Next target:\" and the mob's name in chat. To change it: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Use Alert Sound: and Alert in Chat:.",
     } },
 }

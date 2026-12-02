@@ -23,6 +23,13 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.42.0
+
+- Each rare on the Grind tab's Rares list shows its small moving face. To turn faces off: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Switch off Mob Faces:.
+
+Fixes and changes:
+- The Mob Faces switch is no longer greyed out when the Zone Board is off.
+
 ## 1.41.0
 
 - The Zone Board starts short. Show More opens the whole board.
