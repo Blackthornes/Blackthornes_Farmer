@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.42.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** What is inside a trunk you open after a catch now counts toward a fishing spot's worth per cast and the gold on the Fishing Panel.
+
 ## 1.42.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
