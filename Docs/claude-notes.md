@@ -1840,6 +1840,16 @@ the save and skipped by every reader (`Containers:Entry`, `Holding`).
 Tested in `tools/test_containerworth.lua` and
 `tools/test_containers.lua`.
 
+Fished trunks and crates count the same way (a player's report, the
+owner asked 2026-12-02: trunks from schools are most of fishing gold). A
+window that names a bag item as its source and no game object or creature
+is never a catch (`Fishing.FromBagItem`, asked by `Fishing:IsCatch`), even
+where the client still calls it fishing loot, so it is an opening and not a
+second cast. Once 10 are opened, `Fishing:WorthPerCast` (the Grind tab's
+Fish view and the panel's Worth per cast) and the Fishing Panel's gold use
+`WorthOf`, as session gold already did. The contents still never join the
+loot list as their own items. Tested in `tools/test_fishedtrunks.lua`.
+
 Each counted opening shows a small note near the top of the screen
 (`UI/OpenNote.lua`, the owner asked 2026-10-15): "3 of 10 opened", then
 what one is worth; "Clams and sacks" on the Loot page (`openNote`, on
