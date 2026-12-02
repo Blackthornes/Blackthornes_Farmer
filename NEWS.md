@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.42.1
+
+Fixes and changes:
+- What is inside a trunk you open after a catch now counts toward a fishing spot's worth per cast and the gold on the Fishing Panel.
+
 ## 1.42.0
 
 - Each rare on the Grind tab's Rares list shows its small moving face. To turn faces off: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Switch off Mob Faces:.
