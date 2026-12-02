@@ -112,7 +112,7 @@ local function Dress(frame, onClose)
     local back = Theme.Fill(frame, "window")
     local trim
     if ns.Titanforged then
-        trim = ns.Titanforged:Dress(frame, { title = L["ROUTE"], close = onClose })
+        trim = ns.Titanforged:Dress(frame, { title = L["ROUTE"], unnamed = true, close = onClose })
         local left, right, top, bottom = ns.Titanforged.Reach(trim)
         if frame.SetClampRectInsets then pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom) end
     else

@@ -269,6 +269,14 @@ UI:Pick("Test Spider")
 check("and the hunted mob brings Next Mob back", UI.nextMob:IsShown() and UI.stop:IsShown())
 ns.FoldWindow:Fold(UI.frame)
 check("folded it names the mob", UI.trim.plate.title and UI.FoldTitle(ZONE, target) == L["FINISH"] .. " Test Spider 19/20")
+-- The title plate is gone (2026-12-02); the folded bar reads the unseen name.
+local isFolded = ns.FoldWindow.IsFolded
+ns.FoldWindow.IsFolded = function() return true end
+UI:Draw()
+ns.FoldWindow.IsFolded = isFolded
+check("the folded bar still gets that name", UI.trim.plate.label:GetText() == UI.FoldTitle(ZONE, target),
+    UI.trim.plate.label:GetText())
+check("with no title plate drawn", not UI.trim.plate:IsShown())
 ns.FoldWindow:Unfold(UI.frame)
 check("unfolded the rows come back", UI.rows[1]:IsShown() and UI.rows[1].role == "target")
 

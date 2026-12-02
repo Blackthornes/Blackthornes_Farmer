@@ -294,7 +294,7 @@ function ZoneBoardUI:Build()
     local back = Theme.Fill(frame, "window")
     if ns.SeeThrough then ns.SeeThrough:AddGlass("zoneboard", back) end
     if ns.Titanforged then
-        self.trim = ns.Titanforged:Dress(frame, { title = L["ZONE BOARD"], close = function() ZoneBoardUI:Hide() end })
+        self.trim = ns.Titanforged:Dress(frame, { title = L["ZONE BOARD"], unnamed = true, close = function() ZoneBoardUI:Hide() end })
         local left, right, top, bottom = ns.Titanforged.Reach(self.trim)
         if frame.SetClampRectInsets then pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom) end
     else

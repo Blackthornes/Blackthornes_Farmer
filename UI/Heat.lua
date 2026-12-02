@@ -492,13 +492,13 @@ end
 
 -- A card in the house frame in the world map's top left corner while the
 -- glow is for one mob or item (the owner picked the gold rim look,
--- 2026-10-18): the Kill Heat plate, the item's icon and name in its rarity
+-- 2026-10-18): the item's icon and name in its rarity
 -- colour under a small Showing heading, the mobs behind an item's glow in
 -- dark glass rows with their rate on the right, the colour key and a solid
 -- gold Stop Tracking. Our own frame, a child of the map so it comes and
 -- goes with it; nothing on the map is written. It sits in the top left
 -- corner until dragged, then where it was left (heatCardX, heatCardY, from
--- the map's top left; never rename them), kept inside the map, plate and
+-- the map's top left; never rename them), kept inside the map, rim and
 -- all. It starts at 70% of its full size and wears the house size grip
 -- beside its bottom right corner (the owner, 2026-11-18: too big on the
 -- small map), 50% to 150%, saved as heatCardScale (never rename it).
@@ -532,7 +532,7 @@ local function CardRatio(card, corner)
     return 1
 end
 
--- How far the plate and corners reach past the card's edges, so the card
+-- How far the corners reach past the card's edges, so the card
 -- is kept whole inside the map.
 local function Reach(card)
     if card.trim and ns.Titanforged and ns.Titanforged.Reach then
@@ -579,7 +579,7 @@ local function Card(map)
     end)
 
     if ns.Titanforged then
-        card.trim = ns.Titanforged:Dress(card, { title = L["Kill Heat"], level = 10 })
+        card.trim = ns.Titanforged:Dress(card, { title = L["Kill Heat"], unnamed = true, level = 10 })
     else
         Theme.Border(card, "borderLit")
     end
@@ -687,7 +687,7 @@ local function CardCorner(map)
 end
 
 -- The nearest the card's top left may come to the corner's, and how far it
--- may go, so it stays inside with its plate and corners.
+-- may go, so it stays inside with its corners.
 local function CardRoom(card, corner)
     local left, right, top, bottom = Reach(card)
     -- The size grip hangs past the right edge too.
@@ -824,8 +824,9 @@ function HeatUI:UpdateCard()
     local Theme = ns.Theme
     local width = PANEL_WIDTH - INSET * 2
 
-    -- The heading: the item's icon, then Showing over its name.
-    local y = -22
+    -- The heading: the item's icon, then Showing over its name. No name
+    -- or plate above it (taken off 2026-12-02), so it starts near the top.
+    local y = -14
     local textLeft = INSET
     if shows.item then
         if shows.id then
