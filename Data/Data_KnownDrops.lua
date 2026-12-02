@@ -230,10 +230,6 @@ DB:RegisterItem({ name = "Green Tea Leaf", id = 1401, sources = {
 DB:RegisterItem({ name = "Guardian Stone", id = 12809, category = "Mining", sources = {
     { name = "Stone Guardian", zone = "Un'Goro Crater", minLevel = 60, maxLevel = 61, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Guardsman Belt", id = 3429, sources = {
-    { name = "Jailor Eston", zone = "Hillsbrad Foothills", location = "Durnholde Keep", coords = { 79.1, 42.3 }, minLevel = 24, maxLevel = 24, searchOnly = true },
-    { name = "Jailor Marlgen", zone = "Hillsbrad Foothills", location = "Durnholde Keep", coords = { 78.0, 40.3 }, minLevel = 24, maxLevel = 24, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Gutrender", id = 1986, sources = {
     { name = "Mosh'Ogg Warmonger", zone = "Stranglethorn Vale", coords = { 48.8, 30.1 }, minLevel = 41, maxLevel = 42, searchOnly = true },
 } })
