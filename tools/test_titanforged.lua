@@ -2,8 +2,11 @@
 --
 -- What must hold:
 --   1. A dressed window gets its rim, four corner gems turned to their
---      corners, the name on a plate wide enough for it, the portrait with
---      the emblem, and a close gem that closes.
+--      corners, the portrait with the emblem, and a close gem that
+--      closes. No title plate across the top edge (the owner took it off
+--      every window, 2026-12-02): the name is plain words inside the top
+--      left corner, unseen beside the portrait or when the window asks,
+--      and the frame asks for no plate art.
 --   2. Its art comes from this addon's own Media\Frame folder.
 --   3. The light round the portrait runs once as the window opens and goes
 --      out; with Window effects off it never shows.
@@ -11,9 +14,9 @@
 --      window shows, never with effects Subtle or Off, and stops when the
 --      window hides.
 --   5. Hanging tabs: the one showing is taller and reaches up over the rim.
---   6. A long name steps the plate's lettering down rather than being cut.
+--   6. A long name steps down a size rather than being cut.
 --   7. Farmer's windows: the search window wears the whole frame with its
---      tabs hanging below; settings, export and the loot table the plate
+--      tabs hanging below; settings, export and the loot table their name
 --      and close gem; the goal picker and Where to farm the rim and close
 --      gem; the panels that stay up while playing keep their own look.
 --   8. Every piece of art the frame asks for is in Media\Frame.
@@ -171,9 +174,9 @@ check("from this addon's art", trim.corners[1].texture, [[Interface\AddOns\Black
 check("the top left one unturned", trim.corners[1].coords[1] == 0 and trim.corners[1].coords[2] == 1, true)
 check("the top right one turned to face it", trim.corners[2].coords[1] == 1 and trim.corners[2].coords[2] == 0, true)
 check("the bottom right one upside down too", trim.corners[3].coords[3] == 1 and trim.corners[3].coords[4] == 0, true)
-check("the name on the plate", trim.plate.label.text, "Blackthornes Farmer")
-check("which is wide enough for it", trim.plate.width >= #"Blackthornes Farmer" * 6 + 30, true)
-check("sat on the top edge", trim.plate.points[1][3], "TOP")
+check("the name is kept for the folded bar", trim.plate.label.text, "Blackthornes Farmer")
+check("but unseen, where the portrait sits", trim.plate.shown, false)
+check("and it reaches no higher than the portrait", select(3, Titanforged.Reach(trim)), 20)
 check("a portrait", trim.portrait ~= nil, true)
 check("its light starts out", trim.portrait.sweep.alpha, 0)
 check("drawn added, as light", trim.portrait.sweep.blend, "ADD")
@@ -262,20 +265,26 @@ check("picking another swaps them", strip.tabs[2].height > strip.tabs[1].height,
 --------------------------------------------------------------------------------
 
 local narrow = Region()
-narrow:SetSize(300, 200)
+narrow:SetSize(180, 200)
 local long = "Defias Pathstalker of the Deadmines"
 local fonts = {}
-local plate = Titanforged:Dress(narrow, { title = long }).plate
+local plate = Titanforged:Dress(narrow, { title = long, close = function() end }).plate
+check("a name shows", plate.shown, true)
+check("inside the top left corner", plate.points[1][1] == "TOPLEFT" and plate.points[1][3] == "TOPLEFT"
+    and plate.points[1][4] > 0 and plate.points[1][5] < 0, true)
+check("never on a plate across the top edge", plate.points[1][3] ~= "TOP", true)
+check("so the window reaches up only by its corners", select(3, Titanforged.Reach(narrow.titan)), 3)
 local SetFont = plate.label.SetFont
 plate.label.SetFont = function(self, font, size) fonts[#fonts + 1] = size end
 plate:SetTitle(long)
-check("a name too long for a narrow window steps down a size", fonts[#fonts], Theme.sizes.large)
+check("a name too long to clear the close gem steps down a size", fonts[#fonts], Theme.sizes.small)
 check("and all of it is still there", plate.label.text, long)
-check("on a plate wide enough for it at that size",
-    plate.width >= Theme.TextWidth("large", long) + 30, true)
 plate:SetTitle("Export")
-check("a short one keeps the full size", fonts[#fonts], Theme.sizes.title)
+check("a short one keeps its size", fonts[#fonts], Theme.sizes.normal)
 plate.label.SetFont = SetFont
+local hidden = Titanforged:Dress(Region(), { title = "Zone Board", unnamed = true }).plate
+check("a window whose contents fill the top keeps its name unseen", hidden.shown, false)
+check("for the folded bar", hidden.label.text, "Zone Board")
 
 Motion:FinishAll()
 
@@ -316,17 +325,17 @@ local function Plated(trim, title)
 end
 
 farmer.SettingsUI:Build()
-check("settings has a plate and a close gem", Plated(Raw(farmer.SettingsUI.frame, "titan"),
+check("settings has its name and a close gem", Plated(Raw(farmer.SettingsUI.frame, "titan"),
     "Blackthornes Farmer"), true)
 
 UI:ShowExport("a line", "Export -- test")
-check("export names what it hands over on its plate",
+check("export names what it hands over",
     Plated(Raw(UI.exportFrame, "titan"), "Export -- test"), true)
 UI:HideExport()
 
 farmer.LootTableUI:Build()
 local loot = Raw(farmer.LootTableUI.frame, "titan")
-check("the loot table has a plate and a close gem", Raw(loot, "plate") ~= nil
+check("the loot table has its name and a close gem", Raw(loot, "plate") ~= nil
     and Raw(loot, "closeButton") ~= nil, true)
 check("and closes from it", farmer.LootTableUI.closeButton, loot.closeButton)
 
@@ -350,6 +359,7 @@ check("so does the kills panel", Raw(farmer.TrackerUI.frame, "titan"), nil)
 --------------------------------------------------------------------------------
 
 local source = assert(io.open(lfs_cwd .. "/UI/Titanforged.lua")):read("*a")
+check("the frame never asks for the title plate's art", source:find("TitlePlate", 1, true), nil)
 local asked = 0
 for name in source:gmatch('Art%([%w%.]+, "(%w+)"') do
     asked = asked + 1
