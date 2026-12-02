@@ -137,6 +137,7 @@ Sections there:
 - The window stays on screen (2026-12-01)
 - Mobs pulled over a zone line (2026-12-01)
 - Learned paths (2026-12-01)
+- Tags from a merged release PR (2026-12-02)
 
 ## Checking a change
 
