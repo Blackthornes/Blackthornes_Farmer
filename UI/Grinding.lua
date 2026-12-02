@@ -56,7 +56,7 @@ GrindingUI.LAYOUTS = {
 local ALL_KEYS = { "type", "mob", "level", "skill", "gives", "worth", "count", "kills", "spots", "respawn", "hour",
     "badge" }
 
-local BASE_WIDTH = { type = 74, mob = 190, level = 46, gives = 110, worth = 90, badge = 50,
+local BASE_WIDTH = { type = 74, mob = 190, level = 46, gives = 110, worth = 90, badge = 8,
     skill = 50, count = 60, kills = 76, spots = 44, respawn = 70, hour = 76 }
 local MAX_WIDTH = { type = 110, mob = 320, gives = 240, worth = 160, skill = 160, count = 90, kills = 110,
     respawn = 110, hour = 120 }
@@ -70,7 +70,6 @@ GrindingUI.WIDTH = 980
 -- The sort arrow beside a heading's words and the gap past it.
 GrindingUI.ARROW_ROOM = 16
 
-local BADGE_TEXT = "Forever"
 local INDENT = "     "
 
 --- The view the list is in: "mobs", "leather", "nodes" or "fish".
@@ -1144,10 +1143,6 @@ function GrindingUI:UpdateRow(row, data)
         or (texts.worth:sub(1, 1) == "~" and "muted" or "good")))
     row.kills:SetTextColor(Theme.Unpack(texts.killsShort and "loss" or "text"))
 
-    if mob.forever then
-        row.badge:SetText(BADGE_TEXT)
-        row.badge:Show()
-    end
 end
 
 function GrindingUI:ShowRowTooltip(row, data)

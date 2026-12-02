@@ -23,11 +23,11 @@ DB.changes = 0
 -- Where a row's facts came from. Everything seeded from Classic is "classic"
 -- until somebody actually confirms it on Forever, because Forever is classic
 -- content on a retail engine and its drop tables are nobody's to assume. A
--- wrong farming spot costs an hour of someone's evening, so the window says
--- which rows have been checked rather than presenting all of them as equal.
+-- wrong farming spot costs an hour of someone's evening, so a row players
+-- have seen ranks first. No row is labeled "Forever" (the owner, 2026-12-02).
 DB.PROVENANCE = {
     classic = "from Classic data",
-    forever = "confirmed on Forever",
+    forever = "seen by players",
     guild   = "measured by your guild",
 }
 

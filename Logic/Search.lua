@@ -831,12 +831,6 @@ function Search:SourceLine(source)
 
     line = line .. " " .. Util.Colored("accent", "(" .. detail .. ")")
 
-    -- Only confirmed rows are marked. Tagging every Classic row instead would
-    -- put a label on almost every line and say nothing.
-    if source.provenance == "forever" then
-        line = line .. " " .. Util.Colored("good", "[Forever]")
-    end
-
     if source.note then
         line = line .. " " .. Util.Colored("muted", source.note)
     end
@@ -1148,7 +1142,7 @@ ns.RegisterCommand("data", L["where the data came from"], function()
     end
 
     ns.PrintRaw(Util.Colored("muted",
-        L["  Classic spots are only a guide. Forever can be different."]))
+        L["  Spots no one has seen yet are only a guide."]))
 end)
 
 ns.RegisterCommand("list", L["list every item in the database"], function()

@@ -161,8 +161,8 @@ UI.TAB_INSET = TAB_INSET
 -- Column widths, left to right, at their narrowest. The source, where and
 -- drop columns widen to fit what a search turns up, and the window with them:
 -- the game's font runs wider than widths picked by eye, and names were being
--- cut off. The last slot holds the [Forever] badge, as wide as its text when
--- a row has one, so a long "needs" in the drop column never runs under it.
+-- cut off. The badge slot is a small gap before the map slot (no row shows a
+-- badge since 2026-12-02: every spot is treated the same).
 -- The map slot holds a mob's Map button (Show on Map), only while the kill
 -- heat map is on the world map; otherwise it takes no room at all.
 local COLUMN_ORDER = { "kind", "name", "where", "level", "drop", "value", "badge", "map" }
@@ -176,7 +176,6 @@ local MAX_WIDTH = { name = 320, where = 520, drop = 220, value = 140 }
 local COLUMN_GAP = 6
 
 local DROP_BAR_WIDTH = 46
-local BADGE_TEXT = "Forever"
 
 -- A row is this much narrower than the window: the window's padding, the
 -- list's inset in its panel, and the scrollbar beside the rows.
@@ -745,9 +744,6 @@ function UI:FitColumns(rows)
             if worth then
                 widths.value = math.max(widths.value, Theme.TextWidth("small", worth) + 6)
             end
-            if row.source.provenance == "forever" then
-                widths.badge = math.max(widths.badge, Theme.TextWidth("tiny", BADGE_TEXT))
-            end
             if UI.MapsMob(row.source) then widths.map = MAP_BUTTON_WIDTH end
         elseif row.type == "zone" then
             -- A zone's heading takes the where column's room and more; it
@@ -1291,11 +1287,6 @@ function UI:UpdateRow(row, data, index)
     if worth then
         row.value:SetText(worth)
         row.value:Show()
-    end
-
-    if source.provenance == "forever" then
-        row.badge:SetText(BADGE_TEXT)
-        row.badge:Show()
     end
 
     local mapKind, mapName = UI.MapTarget(data)

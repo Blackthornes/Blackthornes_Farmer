@@ -4901,3 +4901,15 @@ come before any upload. A tag that exists is never moved. A tag pushed by
 hand still works. So never title a PR "Changelog for X.Y.Z", or merge
 one, before the owner's go-ahead. The same files are in all five addons; a
 fix belongs in all. Tested in `tools/test_release_tag.py`.
+
+## No Forever labels (2026-12-02)
+
+The owner, 2026-12-02: the addons are made for Forever, so nothing is
+tagged, labeled or sorted apart as "Forever" or "Forever's own". The search
+rows and the Grind tab no longer show the green "Forever" badge, `/farm`
+search lines lose "[Forever]", a rare whose drops have no name yet reads
+"a new drop", and `/farm data` calls looted rows "seen by players". Rows
+players have seen still rank first (`DB.RANK`, the Grind sort); that is not
+shown as a label. `tools/test_noforeverlabel.lua` fails on any quoted
+string in Core, UI or Logic that holds "Forever", outside comments, the
+About note and the export header. The same rule and test are in every addon.

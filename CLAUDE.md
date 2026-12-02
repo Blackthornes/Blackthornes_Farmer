@@ -222,6 +222,9 @@ before work that leans on it.
   a timer or OnUpdate rebuilds a whole list, map or set of markers when one
   thing moved; coalesce event bursts; skip work for hidden windows; spread
   work over hundreds of items across frames.
+- **Made for Forever** (the owner, 2026-12-02): no badge, tag, note,
+  filter or sort sets Forever's content apart as "Forever" or "Forever's
+  own". `tools/test_noforeverlabel.lua` guards player text.
 - **The client is WoW: Forever, a retail engine** (`## Interface: 16001`),
   not 1.12. Read client values inside a pcall; instances hand out secret
   values that raise when touched.

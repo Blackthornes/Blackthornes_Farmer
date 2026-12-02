@@ -98,15 +98,16 @@ local _, occurrences = herbLine:gsub("herb node", "")
 
 suite.check("an unnamed node does not repeat its kind", occurrences == 1, herbLine)
 
--- Only confirmed rows carry the marker.
-suite.check("Classic rows are unmarked",
-    not Util.StripColor(Search:SourceLine(sorted[1])):find("[Forever]", 1, true))
+-- No row is tagged "Forever" (the owner, 2026-12-02: the addon is made for
+-- Forever, so nothing is set apart as Forever's).
+suite.check("a row from the data is untagged",
+    not Util.StripColor(Search:SourceLine(sorted[1])):find("Forever", 1, true))
 
 local confirmed = { kind = "mob", name = "a checked mob", zone = "Durotar",
     minLevel = 5, maxLevel = 8, provenance = "forever" }
 
-suite.check("a confirmed row is marked",
-    Util.StripColor(Search:SourceLine(confirmed)):find("[Forever]", 1, true) ~= nil)
+suite.check("a row players have seen is untagged too",
+    not Util.StripColor(Search:SourceLine(confirmed)):find("Forever", 1, true))
 
 local lines, total = Search:BuildLines("copper ore", 12)
 suite.check("building lines produces output", #lines > 1, #lines)

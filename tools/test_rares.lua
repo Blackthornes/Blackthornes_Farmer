@@ -34,6 +34,9 @@ check("every rare has a name", noName == 0, noName)
 local boahn
 for _, entry in ipairs(rares) do if entry.name == "Boahn" then boahn = entry end end
 check("Boahn is a rare in The Barrens", boahn and boahn.zone == "The Barrens" and boahn.low == 20)
+check("an unnamed drop is not called a Forever drop",
+    not Rares.ItemsText({ items = {}, more = true }):find("Forever", 1, true),
+    Rares.ItemsText({ items = {}, more = true }))
 check("with what it can drop, named", boahn and Rares.ItemsText(boahn):find("Boahn's Fang", 1, true) ~= nil,
     boahn and Rares.ItemsText(boahn))
 
