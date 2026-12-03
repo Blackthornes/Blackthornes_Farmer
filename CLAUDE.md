@@ -138,6 +138,7 @@ Sections there:
 - Mobs pulled over a zone line (2026-12-01)
 - Learned paths (2026-12-01)
 - Tags from a merged release PR (2026-12-02)
+- Run Recap: Card, Chat Line or Off (2026-12-03)
 - My data only on Rankings (2026-12-03)
 
 ## Checking a change

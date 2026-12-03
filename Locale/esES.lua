@@ -2214,6 +2214,14 @@ L["made"] = "ganado"
 L["an hour"] = "por hora"
 L["Coin and everything else"] = "Monedas y todo lo demás"
 
+-- Run Recap: card, chat line or off (2026-12-03)
+L["What you see when a run ends."] = "Lo que ves cuando termina una ronda."
+L["Card"] = "Tarjeta"
+L["Chat Line"] = "Línea de chat"
+L["Your run: %s. %s made, %s an hour, %d kills."] = "Tu ronda: %s. %s ganado, %s por hora, %d muertes."
+L["Last time: %s. %s made, %s an hour, %d kills."] = "La última vez: %s. %s ganado, %s por hora, %d muertes."
+L["Best: %s"] = "Lo mejor: %s"
+
 -- Move Windows (UI/MoveWindows.lua)
 L["Move Windows:"] = "Mover ventanas:"
 L["Shows every Farmer piece at once so you can drag each one into place."] = "Muestra todas las piezas de Farmer a la vez para que puedas colocar cada una."

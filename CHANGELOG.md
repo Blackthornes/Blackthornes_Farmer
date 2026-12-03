@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.43.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Run Recap.** Your Run can show as a card, as one chat line, or not at all. The chat line gives the time and zone, gold made, gold an hour, kills and your best drop. To change it: 1. Open Farmer. 2. Click Settings. 3. Open the Kills page and find Run Recap:. 4. Pick Card, Chat Line or Off. It starts on Card.
+- **Fix.** The Fishing window keeps its words showing when you point at the Caught, Total and Gold an Hour strip, and at the lure rows.
+
 ## 1.42.3
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

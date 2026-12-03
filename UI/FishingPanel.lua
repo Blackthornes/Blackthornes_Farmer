@@ -377,9 +377,15 @@ function FishingPanel:BuildStrip(parent)
     edge:SetPoint("BOTTOMLEFT")
     edge:SetWidth(2)
     edge:SetColorTexture(Theme.Unpack("gold"))
-    local hover = strip:CreateTexture(nil, "HIGHLIGHT")
+    -- Under the words: the game draws HIGHLIGHT above every layer, labels
+    -- too, so a solid hover color there blanked the strip.
+    local hover = strip:CreateTexture(nil, "BACKGROUND", nil, 1)
     hover:SetAllPoints(strip)
     hover:SetColorTexture(Theme.Unpack("glassHover"))
+    hover:Hide()
+    strip.hoverLight = hover
+    strip:SetScript("OnEnter", function(self) self.hoverLight:Show() end)
+    strip:SetScript("OnLeave", function(self) self.hoverLight:Hide() end)
 
     strip.top = Theme.CreateLabel(strip, "small", "text", "LEFT")
     strip.top:SetPoint("TOPLEFT", 8, -4)
