@@ -192,3 +192,12 @@ Check: A list kept until a number moves is laid out again each time it
 Why: With the Zone Board on, a new zone after any kill laid 33,000 rows
   out in one frame (110 to 145 ms), and the guild's drops arriving laid the
   index by name out again (35 to 42 ms) (2026-12-01).
+
+## A hover color on the HIGHLIGHT layer
+Lines: CreateTexture\([^)]*"HIGHLIGHT"
+Check: The game draws HIGHLIGHT above every layer, labels too. A solid
+  color there (`glassHover` and the like, alpha 1) hides the words under the
+  mouse. Put the hover light on BACKGROUND (sublevel 1) and show it on
+  OnEnter, hide it on OnLeave; keep HIGHLIGHT for faint glows or ADD blends.
+Why: The Fishing window's Caught and Gold an Hour strip went blank under the
+  mouse (2026-12-03). Guarded by `tools/test_fishinghover.lua`.

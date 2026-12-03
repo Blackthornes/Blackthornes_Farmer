@@ -619,14 +619,20 @@ function FishingBar:Row(index)
     rule:SetHeight(1)
     rule:SetColorTexture(Theme.Unpack("border", 0.6))
 
-    local hover = row:CreateTexture(nil, "HIGHLIGHT")
+    -- Under the words: the game draws HIGHLIGHT above every layer, labels
+    -- too, so a solid hover color there blanked the row.
+    local hover = row:CreateTexture(nil, "BACKGROUND", nil, 1)
     hover:SetAllPoints(row)
     hover:SetColorTexture(Theme.Unpack("glassHover"))
-    local edge = row:CreateTexture(nil, "HIGHLIGHT")
+    hover:Hide()
+    row.hoverLight = hover
+    local edge = row:CreateTexture(nil, "ARTWORK", nil, 7)
     edge:SetPoint("TOPLEFT")
     edge:SetPoint("BOTTOMLEFT")
     edge:SetWidth(2)
     edge:SetColorTexture(Theme.Unpack("accentHi"))
+    edge:Hide()
+    row.hoverEdge = edge
 
     local icon = row:CreateTexture(nil, "ARTWORK")
     icon:SetSize(20, 20)
@@ -649,6 +655,8 @@ function FishingBar:Row(index)
     row.name = name
 
     row:HookScript("OnEnter", function(self)
+        self.hoverLight:Show()
+        self.hoverEdge:Show()
         local data = self.data
         if not (data and GameTooltip) then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -659,7 +667,11 @@ function FishingBar:Row(index)
         end
         GameTooltip:Show()
     end)
-    row:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    row:HookScript("OnLeave", function(self)
+        self.hoverLight:Hide()
+        self.hoverEdge:Hide()
+        if GameTooltip then GameTooltip:Hide() end
+    end)
     -- The list goes once a lure is picked.
     row:SetScript("PostClick", function(self)
         if self.data and self.data.usable and not InCombat() then FishingBar:HideList() end
