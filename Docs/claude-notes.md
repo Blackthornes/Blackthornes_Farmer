@@ -4957,3 +4957,27 @@ and Stop on the session timer. Chat Line prints `RecapUI.ChatLine` through
 `ns.Print`: time and zone, gold made, gold an hour, kills, and the best
 drop as an item link once the game told us its ID. Run Recap Stays greys
 out unless Card is picked. Tested in `tools/test_recapchoice.lua`.
+
+## My data only on Rankings (2026-12-03)
+
+The owner said build it, from a mockup: a fourth tick on the Rankings tick
+row, "My data only", after "Near my level", and a "My Data Only:" switch
+under "Near My Level:" in Settings. Off unless ticked, saved account wide as
+`rankingsMineOnly` (never rename it; on the Restore Defaults list).
+
+Ticked, the tab's board (`Rankings:Entry`, so `Build` and `BuildSoon`) runs
+inside `Tracker:MineOnly(fn, ...)`. There `Tracker:Tally` reads a mob's
+whole tally less every pasted-in ledger's counts (`shareIn["import:<id>"]`,
+kind "import", `credit.k[name]`: kills, copper, coinKills and the items,
+qty, stacks and places maps), as a copy kept for that one call
+(`Tracker:Mine`, `Tracker.PastedIn`). Saved counts never change. A zone's
+line holds no pasted counts, so it reads as is. Only pastes are left out:
+the player's other account and the guild stay counted (ask the owner before
+changing that). A mob that falls under `MIN_KILLS` goes to Not Ranked Yet.
+Estimates, World Drops, the rank-up pop-up and the top 15 are unchanged.
+
+`RankingsUI:HeadWidth` now sizes the chips row (chips and price note) and
+the tick row apart, since the ticks have a row of their own; before, the
+tick row's width was added to the price note's and a fourth tick pushed the
+window past the one size every tab shares. Tested in
+`tools/test_rankingsmine.lua`.
