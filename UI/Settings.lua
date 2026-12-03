@@ -364,7 +364,7 @@ SettingsUI.SETTING_KEYS = {
     "nodeSparkleStylePicked", "nodeVoice", "oneKeyFishing", "openButton",
     "openNote", "otherPriceAddons", "panelStyle", "priceOrder",
     "questMobCount", "questMobCountMine", "questMobCountSide",
-    "rankingsExclude", "rankingsNearLevel", "rankingsOutside",
+    "rankingsExclude", "rankingsMineOnly", "rankingsNearLevel", "rankingsOutside",
     "rankingsSkipUncommon", "rankingsVendorOnly", "rankUpPopup",
     "rankUpSeeThrough", "rankUpSound", "rarePins", "rareSound",
     "recapSeeThrough", "recapStays", "routeWindow", "routeWindowSeeThrough",
@@ -1172,6 +1172,14 @@ function SettingsUI:BuildWindowsPage()
         ns.Rankings:SetNearLevel(checked)
     end, false)
     controls.rankingsNearLevel:SetPoint("TOPLEFT", CONTROL_X, -2)
+
+    -- The owner, 2026-12-03: Rankings with only the kills you made.
+    local mineRow = pages:Row("panels", 1, L["My Data Only:"],
+        L["Rankings count only kills you made yourself. Kills pasted in from a friend are left out."])
+    controls.rankingsMineOnly = Widgets.CreateSwitch(mineRow, nil, function(checked)
+        ns.Rankings:SetMineOnly(checked)
+    end, false)
+    controls.rankingsMineOnly:SetPoint("TOPLEFT", CONTROL_X, -2)
 
     local _, statsButton = CommandRow(pages, "panels", 1, L["Stats:"], nil, L["Open"], "charts")
     controls.statsTab = statsButton
@@ -2573,6 +2581,7 @@ function SettingsUI:Refresh()
     controls.rankingsExclude:SetValue(ns.Rankings.Exclude())
     controls.rankingsVendorOnly:SetChecked(db.rankingsVendorOnly == true)
     if controls.rankingsNearLevel then controls.rankingsNearLevel:SetChecked(db.rankingsNearLevel == true) end
+    if controls.rankingsMineOnly then controls.rankingsMineOnly:SetChecked(db.rankingsMineOnly == true) end
     controls.trashCan:SetChecked(db.trashCan ~= false)
     controls.openNote:SetChecked(db.openNote ~= false)
     controls.lootFeed:SetChecked(db.lootFeed == true)
