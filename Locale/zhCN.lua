@@ -2301,3 +2301,13 @@ L["Next target: %s"] = "下一个目标：%s"
 -- The Zone Board's strip: compact or open.
 L["Show More"] = "显示更多"
 L["Show Less"] = "显示更少"
+
+-- Kill Time: how long this character takes to kill a mob.
+L["KILL TIME"] = "击杀用时"
+L["Kill Time:"] = "击杀用时："
+L["Kill Time: %s"] = "击杀用时：%s"
+L["Kill Time: %d of %d fights"] = "击杀用时：%d/%d 场战斗"
+L["%d sec"] = "%d秒"
+L["%d min %d sec"] = "%d分%d秒"
+L["Hover a mob to see how long you take to kill it."] = "鼠标指向怪物，看看你杀它要多久。"
+L["Sort by how long a kill takes, fastest first."] = "按击杀用时排序，最快的在前。"

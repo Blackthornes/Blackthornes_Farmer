@@ -4981,3 +4981,29 @@ the tick row apart, since the ticks have a row of their own; before, the
 tick row's width was added to the price note's and a fourth tick pushed the
 window past the one size every tab shares. Tested in
 `tools/test_rankingsmine.lua`.
+
+## Kill Time (2026-12-03)
+
+The owner said build it, from a mockup, and may take it back out. How long
+this character takes to kill a mob: "Kill Time: 14 sec" (or "1 min 12 sec")
+on the mob's tooltip under the kill count, grey "Kill Time: 2 of 5 fights"
+before 5 clean fights, nothing before the first. Rankings has a sortable
+KILL TIME column after FROM, blank under 5 fights (fastest first, blanks
+last). Map & Goals page, under Tooltips: "Kill Time:" Off, Shift or Always
+(`killTimeTooltip`, default on, Shift key `killTime`; never rename). No
+master switch.
+
+All in `Logic/KillTime.lua`, so it comes out with that file, its TOC line,
+its block in `KillTooltip:Decorate`, the `killTime` column in
+`UI/Rankings.lua` and its Settings row. A fight runs from
+PLAYER_REGEN_DISABLED to the target's death: `UNIT_HEALTH` on its own frame
+through `RegisterUnitEvent(..., "target")`, only during a fight, asking
+`UnitIsDead` only (Forever makes health secret, see Pets'
+FOREVER_API_FINDINGS); without unit filtering, PLAYER_REGEN_ENABLED times
+it. Left out: a group or raid, `IsInInstance`, an unreadable GUID, a switch
+to a second live mob, still in combat `GRACE` (2) seconds after the death,
+a tap-denied mob, the player dead, over 10 minutes. Saved account wide as
+`killTime[character GUID][tally key] = { n, avg }` (never rename), a running
+mean over the last `KEEP` (20) fights. The Stats pace (time between kills)
+is untouched. Not yet seen in game: whether UNIT_HEALTH fires for the target
+on Forever. Tested in `tools/test_killtime.lua`.

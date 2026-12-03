@@ -2311,3 +2311,13 @@ L["Next target: %s"] = "Следующая цель: %s"
 -- The Zone Board's strip: compact or open.
 L["Show More"] = "Показать больше"
 L["Show Less"] = "Показать меньше"
+
+-- Kill Time: how long this character takes to kill a mob.
+L["KILL TIME"] = "ВРЕМЯ БОЯ"
+L["Kill Time:"] = "Время боя:"
+L["Kill Time: %s"] = "Время боя: %s"
+L["Kill Time: %d of %d fights"] = "Время боя: %d из %d боёв"
+L["%d sec"] = "%d сек."
+L["%d min %d sec"] = "%d мин. %d сек."
+L["Hover a mob to see how long you take to kill it."] = "Наведи курсор на противника, чтобы увидеть, как долго ты его убиваешь."
+L["Sort by how long a kill takes, fastest first."] = "Сортировать по времени боя, сначала самые быстрые."
