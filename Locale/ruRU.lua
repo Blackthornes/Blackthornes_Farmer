@@ -2212,6 +2212,14 @@ L["made"] = "заработано"
 L["an hour"] = "в час"
 L["Coin and everything else"] = "Монеты и всё остальное"
 
+-- Run Recap: card, chat line or off (2026-12-03)
+L["What you see when a run ends."] = "Что ты видишь в конце захода."
+L["Card"] = "Карточка"
+L["Chat Line"] = "Строка в чате"
+L["Your run: %s. %s made, %s an hour, %d kills."] = "Твой заход: %s. Заработано %s, %s в час, убийств: %d."
+L["Last time: %s. %s made, %s an hour, %d kills."] = "В прошлый раз: %s. Заработано %s, %s в час, убийств: %d."
+L["Best: %s"] = "Лучшее: %s"
+
 -- Move Windows (UI/MoveWindows.lua)
 L["Move Windows:"] = "Двигать окна:"
 L["Shows every Farmer piece at once so you can drag each one into place."] = "Показывает все части Farmer сразу, чтобы ты перетащил каждую на место."

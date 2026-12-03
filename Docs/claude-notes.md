@@ -4938,3 +4938,18 @@ players have seen still rank first (`DB.RANK`, the Grind sort); that is not
 shown as a label. `tools/test_noforeverlabel.lua` fails on any quoted
 string in Core, UI or Logic that holds "Forever", outside comments, the
 About note and the export header. The same rule and test are in every addon.
+
+## Run Recap: Card, Chat Line or Off (2026-12-03)
+
+A player asked to turn the Your Run card off or have a chat line instead;
+the owner said build it from the mockup farmer-run-recap-choice. "Run
+Recap:" on the Kills page of Farmer Settings picks Card (the default),
+Chat Line or Off, saved as `recapShow` ("card", "chat", "off"; never
+rename it). Unset, it reads Off for a player who turned Milestone Fanfare
+off (`trackerCelebrate == false`), since that switch used to hide the card,
+else Card. Every recap goes through `RecapUI:Deliver(summary, title, last)`:
+the quiet-run recap and the "Last time" one at login (Logic/Moments.lua)
+and Stop on the session timer. Chat Line prints `RecapUI.ChatLine` through
+`ns.Print`: time and zone, gold made, gold an hour, kills, and the best
+drop as an item link once the game told us its ID. Run Recap Stays greys
+out unless Card is picked. Tested in `tools/test_recapchoice.lua`.
