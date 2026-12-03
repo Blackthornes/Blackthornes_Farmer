@@ -1175,7 +1175,7 @@ function SettingsUI:BuildWindowsPage()
 
     -- The owner, 2026-12-03: Rankings with only the kills you made.
     local mineRow = pages:Row("panels", 1, L["My Data Only:"],
-        L["Rankings count only kills you made yourself. Kills pasted in from a friend are left out."])
+        L["Rankings count only kills you made yourself."])
     controls.rankingsMineOnly = Widgets.CreateSwitch(mineRow, nil, function(checked)
         ns.Rankings:SetMineOnly(checked)
     end, false)
