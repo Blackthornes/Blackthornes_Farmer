@@ -23,6 +23,13 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.43.0
+
+- Your Run can show as a card, as one chat line, or not at all. To change it: 1. Open Farmer. 2. Click Settings. 3. Open the Kills page and find Run Recap:. 4. Pick Card, Chat Line or Off.
+
+Fixes and changes:
+- The Fishing window keeps its words showing when you point at the Caught, Total and Gold an Hour strip, and at the lure rows.
+
 ## 1.42.3
 
 Fixes and changes:

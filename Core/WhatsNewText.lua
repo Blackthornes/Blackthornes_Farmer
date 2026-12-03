@@ -5,6 +5,9 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "1.43.0", lines = {
+        "Your Run can show as a card, as one chat line, or not at all. To change it: 1. Open Farmer. 2. Click Settings. 3. Open the Kills page and find Run Recap:. 4. Pick Card, Chat Line or Off.",
+    } },
     { version = "1.42.0", lines = {
         "Each rare on the Grind tab's Rares list shows its small moving face. To turn faces off: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Zone Board. 4. Switch off Mob Faces:.",
     } },
@@ -14,9 +17,5 @@ ns.WHATS_NEW = {
         "Boat and zeppelin steps tell you when the next one leaves, after your first ride. Walks over a zone line follow the roads and tunnels you have walked.",
         "When you die, the arrow points to your body, and gold dots on the minimap show the walk ahead.",
         "To change any of these: 1. Open Farmer. 2. Click Settings. 3. Open the Goals page. 4. Find Use Teleports:, Walk Around Danger:, Trail on Minimap: and Lead Me to My Body: next to Guide Me:.",
-    } },
-    { version = "1.40.0", lines = {
-        "The Kills & Loot panel can keep its bottom edge where you put it and grow up as it fills. To turn it on: 1. Open Farmer. 2. Click Settings. 3. Open the Kills page. 4. Switch on Grow Upward:.",
-        "Type /farm charts reset confirm to clear the Stats tab. Kill tallies and drop records stay.",
     } },
 }
