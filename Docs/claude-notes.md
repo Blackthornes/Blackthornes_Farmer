@@ -640,6 +640,10 @@ wide, never rename them: `fishingPanel`, `fishingPanelBest` (`[spot key]`
 Never name or copy the addon the player showed. Tested in
 `tools/test_fishingpanel.lua`.
 
+The strip and the lure rows light under the mouse on BACKGROUND, shown
+on OnEnter (2026-12-03): a solid `glassHover` on HIGHLIGHT drew over the
+words and blanked the strip. Tested in `tools/test_fishinghover.lua`.
+
 ## The gold plaque
 
 Buttons that sit out on the screen on their own wear the gold plaque (the
