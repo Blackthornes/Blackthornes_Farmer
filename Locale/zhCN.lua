@@ -2202,6 +2202,14 @@ L["made"] = "赚到"
 L["an hour"] = "每小时"
 L["Coin and everything else"] = "钱币和其他一切"
 
+-- Run Recap: card, chat line or off (2026-12-03)
+L["What you see when a run ends."] = "一轮结束时你会看到的内容。"
+L["Card"] = "卡片"
+L["Chat Line"] = "聊天消息"
+L["Your run: %s. %s made, %s an hour, %d kills."] = "你的这一轮：%s。赚了%s，每小时%s，击杀%d。"
+L["Last time: %s. %s made, %s an hour, %d kills."] = "上一次：%s。赚了%s，每小时%s，击杀%d。"
+L["Best: %s"] = "最佳：%s"
+
 -- Move Windows (UI/MoveWindows.lua)
 L["Move Windows:"] = "移动窗口："
 L["Shows every Farmer piece at once so you can drag each one into place."] = "一次显示 Farmer 的所有部件，让你把每个拖到想要的位置。"

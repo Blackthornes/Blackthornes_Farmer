@@ -367,7 +367,7 @@ SettingsUI.SETTING_KEYS = {
     "rankingsExclude", "rankingsNearLevel", "rankingsOutside",
     "rankingsSkipUncommon", "rankingsVendorOnly", "rankUpPopup",
     "rankUpSeeThrough", "rankUpSound", "rarePins", "rareSound",
-    "recapSeeThrough", "recapStays", "routeWindow", "routeWindowSeeThrough",
+    "recapSeeThrough", "recapShow", "recapStays", "routeWindow", "routeWindowSeeThrough",
     "runGraph", "savedFarms", "searchNames", "sessionTimer",
     "sessionTimerAutoPause", "settingsDescriptions", "shareData",
     "sharedChatNotice", "shareDrops", "shareGuild", "snapPanels",
@@ -1350,6 +1350,25 @@ function SettingsUI:BuildTallyPage()
         ns.TrackerUI:SetGrowUp(checked)
     end, false)
     controls.trackerGrowUp:SetPoint("TOPLEFT", CONTROL_X, -2)
+
+    -- Run Recap: the card, a chat line or nothing (the owner said build it
+    -- from the mockup farmer-run-recap-choice, 2026-12-03).
+    local recapRow = pages:Row("tally", 1, L["Run Recap:"],
+        L["What you see when a run ends."])
+    local recapOptions = {
+        { text = L["Card"], plain = L["Card"], value = "card" },
+        { text = L["Chat Line"], plain = L["Chat Line"], value = "chat" },
+        { text = L["Off"], plain = L["Off"], value = "off" },
+    }
+    local recapWidest = 0
+    for _, option in ipairs(recapOptions) do
+        recapWidest = math.max(recapWidest, Theme.TextWidth("small", option.plain) or 0)
+    end
+    controls.recapShow = Widgets.CreatePickDropdown(recapRow, recapOptions, function(value)
+        ns.RecapUI:SetMode(value)
+        if controls.recapStays then controls.recapStays:SetDisabled(value ~= "card") end
+    end, { width = math.max(120, math.ceil(recapWidest) + 34) })
+    controls.recapShow:SetPoint("TOPLEFT", CONTROL_X, 0)
 
     local staysRow = pages:Row("tally", 1, L["Run Recap Stays:"],
         L["The Run Recap stays until you close it."])
@@ -2606,6 +2625,8 @@ function SettingsUI:Refresh()
     controls.runGraph:SetChecked(db.runGraph ~= false)
     controls.trackerGrowUp:SetChecked(db.trackerGrowUp == true)
     controls.recapStays:SetChecked(db.recapStays ~= false)
+    controls.recapShow:SetValue(ns.RecapUI.Mode())
+    controls.recapStays:SetDisabled(ns.RecapUI.Mode() ~= "card")
     controls.searchNames:SetChecked(db.searchNames ~= false)
     controls.seeThrough:SetValue(db.trackerSeeThrough == true and ns.TrackerUI:SeeThroughLevel() or 0, true)
     controls.goalsSeeThrough:SetValue(ns.SeeThrough:Level("goals"), true)
