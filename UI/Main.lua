@@ -63,7 +63,7 @@ UI.WIDEST_KEPT = 1600
 function UI:WindowWidth()
     local width = math.max(WIDTH, ns.GrindingUI and ns.GrindingUI.WIDTH or 0,
         ns.StatsUI and ns.StatsUI.WIDTH or 0, self.widest or 0,
-        tonumber(ns.db and ns.db.windowWidth) or 0, UI.SettingsNeed(1))
+        tonumber(ns.db and ns.db.windowWidth) or 0)
     width = math.min(width, UI.WIDEST_KEPT)
     local room = self.ScreenRoom and self:ScreenRoom()
     if room then width = math.max(WIDTH, math.min(width, room)) end
@@ -72,7 +72,7 @@ end
 
 --- The height every tab draws at: the Stats tab's charts want the most.
 function UI:WindowHeight()
-    local want = math.max(HEIGHT, ns.StatsUI and ns.StatsUI.HEIGHT or 0, UI.SettingsNeed(2))
+    local want = math.max(HEIGHT, ns.StatsUI and ns.StatsUI.HEIGHT or 0)
     local room = UI:ScreenHeightRoom()
     if room then want = math.min(want, math.max(room, HEIGHT)) end
     return want
@@ -88,12 +88,6 @@ function UI:ScreenHeightRoom()
         return nil
     end
     return math.floor(height / scale) - 80
-end
-
---- What the Settings tab needs at least (1 its width, 2 its height), or 0.
-function UI.SettingsNeed(index)
-    local need = ns.SettingsUI and rawget(ns.SettingsUI, "need")
-    return type(need) == "table" and tonumber(need[index]) or 0
 end
 
 --- A tab needs this much room: the shared width grows to it (and is kept)
@@ -149,8 +143,6 @@ function UI.Tabs() return TABS end
 --- window's tabs and Settings' (the window leaves it if it showed).
 function UI:RefreshTabs()
     if self.tabStrip and self.tabStrip.Relayout then self.tabStrip:Relayout() end
-    local settings = ns.SettingsUI and rawget(ns.SettingsUI, "tabStrip")
-    if settings and settings.Relayout then settings:Relayout() end
     if self.tab == "farms" and not (ns.SavedFarms and ns.SavedFarms.On()) and self.frame then
         self:ShowTab("search")
     end
@@ -1729,17 +1721,6 @@ function UI:Show()
         return
     end
 
-    -- Settings up as the window's tab: it steps aside, and this opens in its
-    -- place (the same spot keys, size and scale), without the opening rise.
-    local settings = ns.SettingsUI and rawget(ns.SettingsUI, "frame")
-    local switching = settings and settings:IsShown()
-    if switching then
-        ns.SettingsUI.switching, FarmerTabs.switching = true, true
-        pcall(ns.SettingsUI.SavePosition, ns.SettingsUI)
-        settings:Hide()
-        ns.SettingsUI.switching, FarmerTabs.switching = false, false
-    end
-
     if FarmerTabs.area then
         FarmerTabs:LayIn(self)
         self:ApplySize()
@@ -1748,7 +1729,7 @@ function UI:Show()
         self:ApplySize()
         self:RestorePosition()
         self.frame:Show()
-        if not switching then ns.Motion:Open(self.frame) end
+        ns.Motion:Open(self.frame)
     end
     -- A light runs round the portrait as it opens.
     if ns.Titanforged then ns.Titanforged:Opened(self.frame) end
@@ -1773,13 +1754,6 @@ function UI:Toggle()
 
     if self.frame:IsShown() then
         self:Hide()
-        return
-    end
-
-    -- Settings showing is the window too: the button closes it.
-    local settings = ns.SettingsUI and rawget(ns.SettingsUI, "frame")
-    if settings and settings:IsShown() then
-        ns.SettingsUI:Hide()
         return
     end
 
@@ -2074,9 +2048,9 @@ FarmerTabs.wanted = nil
 FarmerTabs.leaving = false
 FarmerTabs.switching = false
 
--- Farmer's two windows: the main one and Settings.
+-- Farmer's window in the one window (Settings has its own window now).
 local function Windows()
-    return { UI, ns.SettingsUI }
+    return { UI }
 end
 
 local function FrameOf(window)
@@ -2284,7 +2258,7 @@ end
 
 --- The tab up now, Settings included, or nil when no window shows.
 function FarmerTabs:SwapTab()
-    if Shown(FrameOf(ns.SettingsUI)) then return "settings" end
+    if ns.SettingsUI and ns.SettingsUI:IsShown() then return "settings" end
     if Shown(FrameOf(UI)) then return rawget(UI, "tab") end
     return nil
 end
