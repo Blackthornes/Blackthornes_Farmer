@@ -376,11 +376,11 @@ suite.check("the key is in Bindings.xml", bindings:find("BLACKTHORNESFARMER_HUD"
 -- Settings
 --------------------------------------------------------------------------------
 
-ns.SettingsUI:Build()
-local controls = ns.SettingsUI.controls
-suite.check("the Map page has the box", controls.farmHud ~= nil)
-suite.check("and the size", controls.farmHudSize ~= nil)
+local hudSwitch = env.SettingsControl(ns, "farmer", "map", "Farm HUD:")
+suite.check("the Map page has the switch", hudSwitch ~= nil)
+suite.check("and the size", env.SettingsControl(ns, "farmer", "map", "Size:") ~= nil)
 ns.SettingsUI:Refresh()
-suite.check("the box starts clear", controls.farmHud:GetChecked() == false)
+suite.check("the switch starts off", hudSwitch:GetChecked() == false)
+ns.SettingsUI:Hide()
 
 suite.done()

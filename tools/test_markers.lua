@@ -502,14 +502,13 @@ ns.HandleSlash("markers off")
 suite.check("/farm markers off turns both off", not ns.db.markersWorld and not ns.db.markersMinimap)
 
 -- The settings page is the same switch.
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
-suite.check("the page shows them off", not controls.markersWorld:GetChecked()
-    and not controls.markersMinimap:GetChecked())
-controls.markersWorld:GetScript("OnClick")(controls.markersWorld)
-suite.check("ticking World map turns it on", ns.db.markersWorld == true)
-controls.markersMinimap:GetScript("OnClick")(controls.markersMinimap)
-suite.check("ticking Minimap turns it on", ns.db.markersMinimap == true)
+local worldSwitch = env.SettingsControl(ns, "farmer", "map", "World Map:")
+local miniSwitch = env.SettingsControl(ns, "farmer", "map", "Minimap:")
+suite.check("the page shows them off", not worldSwitch:GetChecked() and not miniSwitch:GetChecked())
+env.Click(worldSwitch)
+suite.check("World Map on turns it on", ns.db.markersWorld == true)
+env.Click(miniSwitch)
+suite.check("Minimap on turns it on", ns.db.markersMinimap == true)
 ns.SettingsUI:Hide()
 
 --------------------------------------------------------------------------------
