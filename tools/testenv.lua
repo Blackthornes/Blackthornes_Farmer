@@ -72,8 +72,26 @@ local function Stub(fields)
 
     -- Recorded so a test can check where something was anchored.
     function frame:SetPoint(...) self._point = { ... } end
-    function frame:SetParent(parent) self._parent = parent end
+    -- Children, in the order made or moved in, as the game's GetChildren
+    -- gives them.
+    function frame:SetParent(parent)
+        local before = rawget(self, "_parent")
+        if before == parent and rawget(self, "_adopted") then return end
+        if type(before) == "table" and rawget(before, "_children") then
+            for i, child in ipairs(before._children) do
+                if child == self then table.remove(before._children, i) break end
+            end
+        end
+        self._parent = parent
+        self._adopted = true
+        if type(parent) == "table" then
+            local kids = rawget(parent, "_children") or {}
+            rawset(parent, "_children", kids)
+            kids[#kids + 1] = self
+        end
+    end
     function frame:GetParent() return rawget(self, "_parent") end
+    function frame:GetChildren() return unpack(rawget(self, "_children") or {}) end
     function frame:GetCenter() return self._cx or 0, self._cy or 0 end
     function frame:GetEffectiveScale() return 1 end
 
@@ -150,7 +168,8 @@ function env.InstallClient()
     }
 
     _G.CreateFrame = function(_, name, parent)
-        local frame = Stub({ _parent = parent })
+        local frame = Stub()
+        frame:SetParent(parent)
         if name then _G[name] = frame end
         return frame
     end
@@ -456,7 +475,6 @@ local UI_FILES = {
     "UI/OneSettings.lua",
     "UI/About.lua",
     "UI/WhatsNew.lua",
-    "UI/SettingsPages.lua",
     "UI/Main.lua",
     "UI/Export.lua",
     "UI/Import.lua",
@@ -611,6 +629,65 @@ function env.NewSuite(name)
     end
 
     return suite
+end
+
+--------------------------------------------------------------------------------
+-- The one Settings window (UI/OneSettings.lua): rows and controls by label
+--------------------------------------------------------------------------------
+
+--- A page's rows: byLabel (label -> row frame) and the list in order.
+function env.SettingsRows(ns, addonKey, pageKey)
+    local One = ns.OneSettings
+    One:Open(addonKey, pageKey)
+    local Window = One.Window
+    Window:ShowPage(addonKey, pageKey)
+    local list, byLabel = {}, {}
+    for _, row in ipairs(Window:Content(addonKey, pageKey).kit.rows) do
+        list[#list + 1] = row
+        if row.label and not byLabel[row.label] then byLabel[row.label] = row.frame end
+    end
+    return byLabel, list
+end
+
+--- One row's control on the one Settings window, by its label (the
+--- `nth` row with that label, when two share it).
+function env.SettingsControl(ns, addonKey, pageKey, label, nth)
+    local _, list = env.SettingsRows(ns, addonKey, pageKey)
+    local seen = 0
+    for _, row in ipairs(list) do
+        if row.label == label then
+            seen = seen + 1
+            if seen == (nth or 1) then return row.frame and row.frame.control, row.frame end
+        end
+    end
+end
+
+--- Every frame under `frame`, its children's children too, in order.
+function env.Descendants(frame, into)
+    into = into or {}
+    if type(frame) ~= "table" or type(rawget(frame, "GetChildren") or frame.GetChildren) ~= "function" then return into end
+    for _, child in ipairs({ frame:GetChildren() }) do
+        into[#into + 1] = child
+        env.Descendants(child, into)
+    end
+    return into
+end
+
+--- Click a switch the way the player does.
+function env.Click(control)
+    local click = control and control:GetScript("OnClick")
+    if click then click(control, "LeftButton") end
+end
+
+--- A frame on one of the one Settings window's pages by the words on it
+--- (a chip or a button, whose label reads `text`), or nil.
+function env.SettingsFind(ns, addonKey, pageKey, text)
+    env.SettingsRows(ns, addonKey, pageKey)
+    local shown = ns.OneSettings.Window:Content(addonKey, pageKey)
+    for _, frame in ipairs(env.Descendants(shown.kit.content)) do
+        local label = rawget(frame, "label")
+        if type(label) == "table" and label.GetText and label:GetText() == text then return frame end
+    end
 end
 
 return env

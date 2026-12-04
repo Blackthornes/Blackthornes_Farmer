@@ -112,15 +112,16 @@ local keys = {}
 for _, key in ipairs(ns.SettingsUI.SETTING_KEYS) do keys[key] = true end
 suite.check("Set Default puts it back", keys.recapShow)
 Recap:SetMode("chat")
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
-suite.check("it has its row", controls.recapShow ~= nil)
+local recapRow = env.SettingsControl(ns, "farmer", "tally", "Run Recap:")
+suite.check("it has its row", recapRow ~= nil)
 ns.SettingsUI:Refresh()
-suite.check("the row shows the choice", controls.recapShow:GetValue() == "chat", tostring(controls.recapShow:GetValue()))
-suite.check("Run Recap Stays greys out unless Card", controls.recapStays.disabled == true)
-Recap:SetMode("card")
-ns.SettingsUI:Refresh()
-suite.check("with Card, Run Recap Stays can be used", controls.recapStays.disabled == false)
+suite.check("the row shows the choice", recapRow:GetValue() == "chat", tostring(recapRow:GetValue()))
+-- Card Stays is one of the choices: the card, kept up.
+recapRow.choose("stays")
+suite.check("Card Stays picks the card and keeps it", Recap.Mode() == "card" and Recap.Stays() == true)
+recapRow.choose("card")
+suite.check("Card picks the card that goes", Recap.Mode() == "card" and not Recap.Stays())
+ns.SettingsUI:Hide()
 
 -- Stop on the session timer asks for the recap, so the card shows for a
 -- player with Milestone Fanfare off who never picked a Run Recap. It showed

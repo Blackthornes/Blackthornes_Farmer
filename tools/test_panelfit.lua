@@ -167,11 +167,16 @@ suite.check("the goals panel shows", goals:IsShown())
 suite.check("hung under the kill panel", goals._point and goals._point[2] == TUI.frame,
     goals._point and tostring(goals._point[2]))
 
-ns.SettingsUI:Show()
-suite.check("the Settings page shows the panel on", ns.SettingsUI.controls.tracker:GetChecked())
+-- The Show switch on the Panels table's Kills & Loot line.
+local _, trackerLine = env.SettingsControl(ns, "farmer", "panels", "Kills & Loot")
+local trackerShow
+for _, frame in ipairs(env.Descendants(trackerLine)) do
+    if rawget(frame, "isSwitch") and not trackerShow then trackerShow = frame end
+end
+suite.check("the Settings page shows the panel on", trackerShow and trackerShow:GetChecked())
 TUI.closeButton:GetScript("OnClick")(TUI.closeButton, "LeftButton")
 suite.check("the X hides the panel", not TUI.frame:IsShown() and ns.db.trackerHidden == true)
-suite.check("and the open Settings page says so", ns.SettingsUI.controls.tracker:GetChecked() == false)
+suite.check("and the open Settings page says so", trackerShow:GetChecked() == false)
 suite.check("the goals panel no longer hangs under it", goals._point and goals._point[2] ~= TUI.frame,
     goals._point and tostring(goals._point[2]))
 ns.SettingsUI:Hide()

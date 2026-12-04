@@ -156,18 +156,16 @@ suite.check("the tab's drop-down follows the command", drop:GetValue() == "uncom
 ns.HandleSlash("rankings uncommon off")
 suite.check("/farm rankings uncommon off goes back to Nothing", Rankings.Exclude() == "none")
 
-ns.HandleSlash("settings")
-local controls = ns.SettingsUI.controls
-suite.check("Settings has the drop-down", controls and controls.rankingsExclude ~= nil
-    and controls.rankingsSkipUncommon == nil)
-if controls and controls.rankingsExclude then
-    local box = controls.rankingsExclude
-    box:GetScript("OnMouseDown")(box)
-    box.entries[2]:GetScript("OnClick")()
+local box = env.SettingsControl(ns, "farmer", "tally", "Leave Out Drops:")
+suite.check("Settings has the pick", box ~= nil and box.choose ~= nil)
+if box then
+    box.choose("epic")
     suite.check("picking Epic and Above in Settings sets it", Rankings.Exclude() == "epic")
     ns.HandleSlash("rankings exclude rare")
+    ns.SettingsUI:Refresh()
     suite.check("Settings follows the command", box:GetValue() == "rare")
 end
+ns.SettingsUI:Hide()
 
 -- A rarity the game hasn't sent yet (the owner, 2026-11-24: with Uncommon
 -- and Above picked, greens and blues stayed as Best Drop until the

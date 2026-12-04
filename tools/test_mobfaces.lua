@@ -309,12 +309,9 @@ if ns.ZoneBoardTarget then
 end
 
 -- 1. Settings and words.
-local controls = ns.SettingsUI and ns.SettingsUI.controls
-if ns.SettingsUI and ns.SettingsUI.Build then pcall(ns.SettingsUI.Build, ns.SettingsUI) end
-controls = ns.SettingsUI and ns.SettingsUI.controls
 local src = io.open(lfs_cwd .. "/UI/Settings.lua"):read("*a")
 check("Settings has the Mob Faces switch",
-    src:find('controls.zoneBoardFaces = Widgets.CreateSwitch(facesRow', 1, true) ~= nil)
+    src:find('kit:Switch(L["Mob Faces:"]', 1, true) ~= nil)
 check("Set Default clears the key", src:find('"zoneBoardFaces"', 1, true) ~= nil)
 for _, lang in ipairs({ "deDE", "frFR", "esES", "ruRU", "zhCN" }) do
     local text = io.open(lfs_cwd .. "/Locale/" .. lang .. ".lua"):read("*a")

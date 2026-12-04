@@ -146,11 +146,10 @@ suite.check("leather's tooltip says nothing", ns.ItemTooltip:LineFor(leather, ns
 -- Settings
 --------------------------------------------------------------------------------
 
-ns.SettingsUI:Show()
-local box = ns.SettingsUI.controls.hideSkinning
-suite.check("the Hide skinning box is ticked", box:GetChecked() == true)
-box:GetScript("OnClick")(box)
-suite.check("unticking it shows skinning again", DB:ShowsSkinning() and ns.db.hideSkinning == false)
+local box = env.SettingsControl(ns, "farmer", "loot", "Skip Skinning Drops:")
+suite.check("the Skip Skinning Drops switch is on", box:GetChecked() == true)
+env.Click(box)
+suite.check("switching it off shows skinning again", DB:ShowsSkinning() and ns.db.hideSkinning == false)
 suite.check("Grind's Skinning comes back", ns.Grinding:Gives() == "skinning")
 ns.SettingsUI:Hide()
 

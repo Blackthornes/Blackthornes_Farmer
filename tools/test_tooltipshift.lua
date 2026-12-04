@@ -70,8 +70,10 @@ end
 suite.check("nothing is written for a player who never picks", ns.db.tooltipShift == nil)
 suite.check("no line is on Shift", not Shift:AnyShift())
 
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
+-- The rows on All Addons, Tooltips, in the one Settings window.
+local function Row(label) return env.SettingsControl(ns, "all", "tooltips", label) end
+local controls = { itemTooltip = Row("Where to Farm:"), killTooltip = Row("Kill Count:"),
+    killTooltipDrops = Row("Best Drops:") }
 suite.check("Where to Farm shows Always", controls.itemTooltip:GetValue() == 2)
 suite.check("Kill Count shows Always", controls.killTooltip:GetValue() == 2)
 ns.db.killTooltipDrops = false
@@ -85,7 +87,7 @@ ns.SettingsUI:Refresh()
 -- Shift, Off and Always
 --------------------------------------------------------------------------------
 
-controls.itemTooltip:SetValue(1)
+controls.itemTooltip.choose(1)
 suite.check("Shift is kept", ns.db.tooltipShift and ns.db.tooltipShift.whereToFarm == true)
 suite.check("the line stays on", ns.db.itemTooltip == true)
 suite.check("it reads as Shift", Shift:Mode(ns.db.itemTooltip, "whereToFarm") == Shift.SHIFT)
@@ -103,16 +105,16 @@ hint:Clear()
 Shift:Held(hint)
 suite.check("and again once the tooltip is cleared", Count(hint, "Hold Shift for more.") == 1)
 
-controls.itemTooltip:SetValue(0)
+controls.itemTooltip.choose(0)
 suite.check("Off turns the line off", ns.db.itemTooltip == false)
 suite.check("Off reads as Off", Shift:Mode(ns.db.itemTooltip, "whereToFarm") == Shift.OFF)
-controls.itemTooltip:SetValue(2)
+controls.itemTooltip.choose(2)
 suite.check("Always turns it back on", ns.db.itemTooltip == true)
 suite.check("and clears Shift", ns.db.tooltipShift.whereToFarm == nil)
 suite.check("it reads as Always", Shift:Mode(true, "whereToFarm") == Shift.ALWAYS)
-controls.itemTooltip:SetValue(1)
-controls.itemTooltip:SetValue(0)
-controls.itemTooltip:SetValue(1)
+controls.itemTooltip.choose(1)
+controls.itemTooltip.choose(0)
+controls.itemTooltip.choose(1)
 suite.check("Off and back to Shift keeps Shift", Shift:Mode(ns.db.itemTooltip, "whereToFarm") == Shift.SHIFT)
 ns.SettingsUI:Refresh()
 suite.check("Settings shows Shift after a refresh", controls.itemTooltip:GetValue() == 1)

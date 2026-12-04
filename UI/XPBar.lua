@@ -449,9 +449,7 @@ end
 
 function XPBarUI:OpenSettings()
     if not ns.SettingsUI then return end
-    ns.SettingsUI:Show()
-    local pages = ns.SettingsUI.pages
-    if pages and pages.Show then pcall(pages.Show, pages, "tally") end
+    ns.SettingsUI:Show("tally")
 end
 
 --------------------------------------------------------------------------------

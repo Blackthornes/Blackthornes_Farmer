@@ -283,14 +283,14 @@ Code over 1500 lines:
 - `Logic/Harvest.lua` 2345 lines, 92 KB: drop records.
 - `UI/Main.lua` 2119 lines, 79 KB: main window and its tabs.
 - `UI/Goals.lua` 2100 lines, 79 KB: goals panel.
-- `UI/Settings.lua` 1944 lines, 86 KB: Settings pages.
+- `UI/Settings.lua` about 1320 lines: saved keys, Set Default, window sizes, slash commands and Farmer's pages in the one Settings window.
 - `Logic/Tracker.lua` 1824 lines, 72 KB: kill tally.
 - `UI/TrackerFX.lua` 1830 lines, 68 KB: panel effects.
 - `UI/Grinding.lua` 1743 lines, 71 KB: Grind tab.
 
-Over 800 lines or 30 KB, same rule: `UI/Rankings.lua`, `UI/Stats.lua`, `UI/XPBar.lua`, `UI/NodeSparkle.lua`, `UI/WhatsNew.lua`, `UI/MapMarkers.lua`, `UI/SharedWindow.lua`, `UI/LootTable.lua`, `UI/Heat.lua`, `UI/SettingsPages.lua`, `UI/FishingBar.lua`, `Logic/Share.lua`, `Logic/Arrow.lua`, `Logic/Search.lua`, `Logic/Gathering.lua`, `Logic/Stats.lua`, `Logic/Travel.lua`, `Logic/Value.lua`, `Logic/Fishing.lua`, `CHANGELOG.md` (1169 lines).
+Over 800 lines or 30 KB, same rule: `UI/Rankings.lua`, `UI/Stats.lua`, `UI/XPBar.lua`, `UI/NodeSparkle.lua`, `UI/WhatsNew.lua`, `UI/MapMarkers.lua`, `UI/SharedWindow.lua`, `UI/LootTable.lua`, `UI/Heat.lua`, `UI/FishingBar.lua`, `Logic/Share.lua`, `Logic/Arrow.lua`, `Logic/Search.lua`, `Logic/Gathering.lua`, `Logic/Stats.lua`, `Logic/Travel.lua`, `Logic/Value.lua`, `Logic/Fishing.lua`, `CHANGELOG.md` (1169 lines).
 
-The same file lives in several addons: `UI/SharedWindow.lua`, `UI/OneSettings.lua` (FILE_VERSION 1, see "One Settings window (2026-12-04)"), `UI/WhatsNew.lua`, `UI/SettingsPages.lua`, `Logic/Travel.lua`, `UI/TooltipBlock.lua` (not Pets). A fix to one belongs in all.
+The same file lives in several addons: `UI/SharedWindow.lua`, `UI/OneSettings.lua` (FILE_VERSION 3, see "One Settings window (2026-12-04)"), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `UI/TooltipBlock.lua` (not Pets). A fix to one belongs in all.
 
 ## Window spots
 

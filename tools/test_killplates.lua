@@ -193,17 +193,18 @@ suite.check("/farm plates worth on turns the worth on", ns.db.killPlatesWorth ==
 ns.HandleSlash("plates worth off")
 suite.check("/farm plates worth off turns it off", ns.db.killPlatesWorth == false)
 
-ns.SettingsUI:Show()
-local box = ns.SettingsUI.controls.killPlates
-suite.check("the settings page shows it on", box:GetChecked())
-box:GetScript("OnClick")(box)
-suite.check("unticking it turns it off", ns.db.killPlates == false)
-box:GetScript("OnClick")(box)
-suite.check("and ticking it back on", ns.db.killPlates == true)
-local worthBox = ns.SettingsUI.controls.killPlatesWorth
-suite.check("the worth box starts unticked", not worthBox:GetChecked())
-worthBox:GetScript("OnClick")(worthBox)
-suite.check("ticking it turns the worth on", ns.db.killPlatesWorth == true)
+-- The second Kill Count on Tooltips is the one beside nameplates.
+local box = env.SettingsControl(ns, "all", "tooltips", "Kill Count:", 2)
+suite.check("the settings page shows it on", box:GetValue() ~= "off", box:GetValue())
+local sideWas = box:GetValue()
+box.choose("off")
+suite.check("Off turns it off", ns.db.killPlates == false)
+box.choose(sideWas)
+suite.check("and a side turns it back on", ns.db.killPlates == true)
+local worthBox = env.SettingsControl(ns, "all", "tooltips", "Kill Worth:")
+suite.check("the worth switch starts off", not worthBox:GetChecked())
+env.Click(worthBox)
+suite.check("a click turns the worth on", ns.db.killPlatesWorth == true)
 ns.SettingsUI:Hide()
 
 -- Counter Position: where the count sits beside the plate.
@@ -277,12 +278,12 @@ ns.QuestMobs:Hide(namePlate)
 KillPlates:SetSide("right")
 KillPlates:SetSide("sideways")
 suite.check("a side that isn't one is left alone", ns.db.killPlatesSide == "right")
-ns.SettingsUI:Show()
-local sideStepper = ns.SettingsUI.controls.killPlatesSide
-suite.check("Settings shows the side picked", sideStepper:GetValue() == 4)
-sideStepper:SetValue(1)
-suite.check("the stepper picks the side", ns.db.killPlatesSide == "above")
-sideStepper:SetValue(3)
+local sideStepper = env.SettingsControl(ns, "all", "tooltips", "Kill Count:", 2)
+ns.SettingsUI:Refresh()
+suite.check("Settings shows the side picked", sideStepper:GetValue() == "right", sideStepper:GetValue())
+sideStepper.choose("above")
+suite.check("the pick sets the side", ns.db.killPlatesSide == "above")
+sideStepper.choose("left")
 suite.check("and back to left", ns.db.killPlatesSide == "left")
 ns.SettingsUI:Hide()
 

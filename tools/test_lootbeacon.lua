@@ -134,16 +134,16 @@ suite.check("and nothing shows", Face("Dire Mottled Boar", BOAR) == "off")
 ns.HandleSlash("sparkle on")
 
 -- Settings rows.
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
-suite.check("the Settings rows are there", controls.lootBeacon and controls.lootBeaconColor
-    and controls.lootBeaconHeight and controls.lootBeaconWidth)
+local beaconSwitch = env.SettingsControl(ns, "farmer", "loot", "Loot Beacons:")
+local colorPick = env.SettingsControl(ns, "farmer", "loot", "Color:")
+suite.check("the Settings rows are there", beaconSwitch and colorPick
+    and env.SettingsControl(ns, "farmer", "loot", "Height:") and env.SettingsControl(ns, "farmer", "loot", "Width:"))
 ns.HandleSlash("lootbeacon on")
 ns.HandleSlash("lootbeacon color blue")
 ns.SettingsUI:Refresh()
-suite.check("the tick box follows", controls.lootBeacon:GetChecked() == true)
-suite.check("the colour follows", controls.lootBeaconColor:GetValue() == 4)
-controls.lootBeaconColor:Pick(6)
+suite.check("the switch follows", beaconSwitch:GetChecked() == true)
+suite.check("the colour follows", colorPick:GetValue() == "blue", colorPick:GetValue())
+colorPick.choose("red")
 suite.check("picking red saves it", ns.db.lootBeaconColor == "red")
 
 ns.HandleSlash("sparkle check")

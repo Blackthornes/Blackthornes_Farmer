@@ -252,13 +252,12 @@ local danger = Travel:Danger()
 local walk = danger and Travel.ZoneWalk(danger, "Elwynn Forest", "Stranglethorn Vale")
 suite.check("no way round Duskwood counts slower", walk and walk.ratio > 2, walk and walk.ratio)
 
-ns.SettingsUI:Show()
-local switch = ns.SettingsUI.controls.arrowDanger
-suite.check("Walk Around Danger: is on the Map page, on", switch and switch:GetChecked() == true)
-if switch then switch:Click() end
+local switch = env.SettingsControl(ns, "all", "arrows", "Walk Around Danger:")
+suite.check("Walk Around Danger: is on the Arrows page, on", switch and switch:GetChecked() == true)
+if switch then env.Click(switch) end
 suite.check("switching it off is saved", ns.db.arrowDanger == false, ns.db.arrowDanger)
 suite.check("and nothing is gone round", Travel:Danger() == nil)
-if switch then switch:Click() end
+if switch then env.Click(switch) end
 suite.check("switching it on again", ns.db.arrowDanger == true and Travel:Danger() ~= nil, ns.db.arrowDanger)
 ns.SettingsUI:Hide()
 _G.UnitLevel = nil

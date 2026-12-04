@@ -5102,3 +5102,33 @@ right end, with the hand-drawn scroll bar.
 - Tested in `tools/test_onesettings.lua`, which also checks that every row
   of the old Tooltips, Sounds and Sharing pages has a place on the new
   ones.
+
+### The old pages out (step 5, 2026-12-04)
+
+The old Settings window and its pages are gone: `UI/SettingsPages.lua`
+(and its TOC line), `tools/test_settingsscroll.lua` and the page code in
+`UI/Settings.lua`. What stays in `UI/Settings.lua`: window sizes and
+spots (`ApplyWindowScale`, `ApplyTrackerScale`, `ResetPositions`,
+`ResetTrackerSpot`, `ResetSpotsSpot`), `SETTING_KEYS` and
+`RestoreDefaults` (the "Farmer Settings:" Set Default on All Addons,
+Panels), `ConfirmButton`, the game's AddOns options entry, the slash
+commands, Farmer's pages (`SettingsUI.OnePage`), `WriteShared` and the
+Join.
+
+- `SettingsUI:Show(pageKey)` opens the one window on Farmer's pages. Old
+  page names map through `SettingsUI.OLD_PAGES`: `windows`, `general` and
+  `advanced` are Panels, `experimental` is Kills & Loot, and `tooltips`,
+  `sounds`, `sharing`, `all` and `about` open All Addons. `Hide`,
+  `IsShown`, `Toggle` and `ShowAllAddons` ask the one window, and
+  `Refresh` calls `OneSettings:Refresh()`.
+- Settings is no longer a tab window of Farmer's. The Settings tab
+  (`UI:ShowTab("settings")`, `FarmerTabs:Open("settings")`) opens the one
+  window and keeps the tab showing lit; the main window stays up. The XP
+  bar's Settings opens Kills & Loot. `UI.SettingsNeed` is gone.
+- `Widgets.FitStepper` (the See-Through pick on the Panels table) moved
+  from the old pages into `UI/Widgets.lua`.
+- `UI/OneSettings.lua` is FILE_VERSION 3, the same as in the other four.
+- Tests reach rows through `env.SettingsRows`, `env.SettingsControl`
+  (with an `nth` for a label used twice on a page), `env.Descendants`,
+  `env.Click` and `env.SettingsFind`. The fake game's `SetParent` keeps
+  children, so a row's controls are found under it.

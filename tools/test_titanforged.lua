@@ -324,9 +324,6 @@ local function Plated(trim, title)
         and Raw(trim, "closeButton") ~= nil and Raw(trim, "portrait") == nil
 end
 
-farmer.SettingsUI:Build()
-check("settings has its name and a close gem", Plated(Raw(farmer.SettingsUI.frame, "titan"),
-    "Blackthornes Farmer"), true)
 
 UI:ShowExport("a line", "Export -- test")
 check("export names what it hands over",

@@ -29,19 +29,20 @@ for _, module in ipairs(ns.moduleOrder) do
 end
 
 --------------------------------------------------------------------------------
--- Ways in
+-- Ways in: every one opens the one Settings window on Farmer's pages
 --------------------------------------------------------------------------------
 
-suite.check("it starts closed", not (SettingsUI.frame and SettingsUI.frame:IsShown()))
+local Window = ns.OneSettings.Window
+suite.check("it starts closed", not SettingsUI:IsShown())
 
 ns.HandleSlash("settings")
-suite.check("/farm settings opens it", SettingsUI.frame:IsShown())
+suite.check("/farm settings opens it", SettingsUI:IsShown() and Window.addon == "farmer")
 
 ns.HandleSlash("settings")
-suite.check("typing it again closes it", not SettingsUI.frame:IsShown())
+suite.check("typing it again closes it", not SettingsUI:IsShown())
 
 ns.HandleSlash("options")
-suite.check("/farm options is the same command", SettingsUI.frame:IsShown())
+suite.check("/farm options is the same command", SettingsUI:IsShown())
 SettingsUI:Hide()
 
 -- The aliases are not printed as separate lines in /farm help.
@@ -52,17 +53,17 @@ suite.check("help does not repeat it as options", not listed.options)
 
 local click = UI.minimapButton:GetScript("OnClick")
 click(UI.minimapButton, "RightButton")
-suite.check("right-clicking the minimap button opens it", SettingsUI.frame:IsShown())
-suite.check("and does not open the search window", not UI.frame:IsShown())
+suite.check("right-clicking the minimap button opens it", SettingsUI:IsShown())
+suite.check("and does not open the search window", not (UI.frame and UI.frame:IsShown()))
 click(UI.minimapButton, "RightButton")
-suite.check("right-clicking again closes it", not SettingsUI.frame:IsShown())
+suite.check("right-clicking again closes it", not SettingsUI:IsShown())
 
 click(UI.minimapButton, "LeftButton")
 suite.check("left-click still opens the search window", UI.frame:IsShown())
 UI:Hide()
 
 UI:ShowTab("settings")
-suite.check("the window's Settings tab opens it", SettingsUI.frame:IsShown())
+suite.check("the window's Settings tab opens it", SettingsUI:IsShown())
 SettingsUI:Hide()
 
 suite.check("it is in the game's AddOns options", #registered == 1, #registered)
@@ -73,40 +74,38 @@ suite.check("under the addon's name",
 -- Controls write what the commands write
 --------------------------------------------------------------------------------
 
-SettingsUI:Show()
-local controls = SettingsUI.controls
-
-local function Toggle(control)
-    control:GetScript("OnClick")(control)
+local L = ns.L
+local function Control(page, label, addon)
+    return (env.SettingsControl(ns, addon or "farmer", page, L[label]))
 end
+local Click = env.Click
 
 -- The minimap button always shows (the owner, 2026-10-15): no row here.
-suite.check("there is no minimap row", controls.minimap == nil)
 suite.check("the minimap button shows", UI.minimapButton:IsShown())
 
-Toggle(controls.report)
-suite.check("chat report writes the /farm report setting", ns.db.trackerReport == true)
+Click(Control("tally", "Kills in Chat:"))
+suite.check("Kills in Chat writes the /farm report setting", ns.db.trackerReport == true)
 
-
-Toggle(controls.tracker)
-suite.check("the tally box writes the /farm tracker setting", ns.db.trackerHidden == true)
-Toggle(controls.tracker)
+local show
+for _, frame in ipairs(env.Descendants(select(2, env.SettingsControl(ns, "farmer", "panels", L["Kills & Loot"])))) do
+    if rawget(frame, "isSwitch") then show = frame end
+end
+Click(show)
+suite.check("the Kills & Loot switch writes the /farm tracker setting", ns.db.trackerHidden == true)
+Click(show)
 suite.check("and back", ns.db.trackerHidden == false)
 
--- Marker Size on the Map page (the owner said build it, 2026-11-17).
-suite.check("Marker Size shows Normal", controls.markerSize:GetValue() == 2)
-controls.markerSize:Pick(1)
+-- Mark Size on the Map page (the owner said build it, 2026-11-17).
+local mark = Control("map", "Mark Size:")
+suite.check("Mark Size shows Normal", mark and mark:GetValue() == "normal", tostring(mark and mark:GetValue()))
+mark.choose("small")
 suite.check("picking Small writes the /farm markers size setting", ns.db.markerSize == "small")
 ns.HandleSlash("markers size large")
-SettingsUI:Refresh()
-suite.check("and the row follows the command", controls.markerSize:GetValue() == 3)
-controls.markerSize:Pick(2)
+suite.check("and the row follows the command", Control("map", "Mark Size:"):GetValue() == "large")
+Control("map", "Mark Size:").choose("normal")
 suite.check("Normal saves nothing", ns.db.markerSize == nil)
 
 -- Debug and the checks are typed only (the owner, 2026-10-23).
-suite.check("there is no debug box", controls.debug == nil)
-suite.check("nor a check button", controls.arrowCheck == nil and controls.sparkleCheck == nil
-    and controls.harvestCheck == nil and controls.gatheringCheck == nil)
 ns.HandleSlash("debug")
 suite.check("/farm debug turns debug output on", ns.db.debug == true)
 ns.HandleSlash("debug off")
@@ -117,16 +116,16 @@ for _, name in ipairs(ns.commandOrder) do
 end
 suite.check("help does not list it", not helpListsDebug)
 
-suite.check("the sister addons box starts ticked", controls.sisters:GetChecked())
-Toggle(controls.sisters)
-suite.check("unticking it turns the note off", ns.db.sisterNote == false)
-Toggle(controls.sisters)
-suite.check("and ticking it turns it back on", ns.db.sisterNote == true)
+suite.check("the Sister Addons switch starts on", Control("whatsnew", "Sister Addons:", "all"):GetChecked())
+Click(Control("whatsnew", "Sister Addons:", "all"))
+suite.check("turning it off turns the note off", ns.db.sisterNote == false)
+Click(Control("whatsnew", "Sister Addons:", "all"))
+suite.check("and on again turns it back on", ns.db.sisterNote == true)
 
 -- Recording.
-suite.check("recording starts on", ns.Harvest.enabled and controls.record:GetChecked())
-Toggle(controls.record)
-suite.check("unticking it pauses recording", ns.Harvest.enabled == false)
+suite.check("recording starts on", ns.Harvest.enabled and Control("loot", "Record Drops:"):GetChecked())
+Click(Control("loot", "Record Drops:"))
+suite.check("turning it off pauses recording", ns.Harvest.enabled == false)
 suite.check("and remembers that for next login", ns.db.harvestPaused == true)
 
 env.Loot(ns, { name = "Dalaran Apprentice", level = 22, guid = "paused-1" },
@@ -134,145 +133,18 @@ env.Loot(ns, { name = "Dalaran Apprentice", level = 22, guid = "paused-1" },
 suite.check("a paused recorder records nothing", ns.Harvest:CountCorpses() == 0,
     ns.Harvest:CountCorpses())
 
-Toggle(controls.record)
-suite.check("ticking it resumes", ns.Harvest.enabled and ns.db.harvestPaused == false)
+Click(Control("loot", "Record Drops:"))
+suite.check("turning it on resumes", ns.Harvest.enabled and ns.db.harvestPaused == false)
 
-Toggle(controls.celebrate)
-suite.check("the fanfare box writes the /farm celebrate setting", ns.db.trackerCelebrate == false)
-Toggle(controls.celebrate)
+Click(Control("sounds", "Drop Rates Unlocked:", "all"))
+suite.check("the fanfare switch writes the /farm celebrate setting", ns.db.trackerCelebrate == false)
+Click(Control("sounds", "Drop Rates Unlocked:", "all"))
 suite.check("and back", ns.db.trackerCelebrate == true)
 
-Toggle(controls.goalsBank)
-suite.check("the bank box writes the /farm goal bank setting", ns.Goals:CountsBank() == true)
-Toggle(controls.goalsBank)
+Click(Control("goals", "Count the Bank:"))
+suite.check("the bank switch writes the /farm goal bank setting", ns.Goals:CountsBank() == true)
+Click(Control("goals", "Count the Bank:"))
 suite.check("and back", ns.Goals:CountsBank() == false)
-
---------------------------------------------------------------------------------
--- The pages along the top, as Tradeskills' Settings tab has them
---------------------------------------------------------------------------------
-
-local pages = SettingsUI.pages
-suite.check("it opens on the first page", pages.shown == "tally", pages.shown)
-suite.check("with the kill rows showing", pages.pages.tally.content:IsShown()
-    and not pages.pages.panels.content:IsShown())
-suite.check("All Addons sits just before About, ten pages in all",
-    #pages.defs == 10 and pages.defs[9].key == "all" and pages.defs[10].key == "about")
-local tallyPart, generalPart
-for _, part in ipairs(pages.switch) do
-    if part.key == "tally" then tallyPart = part end
-    if part.key == "panels" then generalPart = part end
-end
-generalPart.button:GetScript("OnClick")(generalPart.button)
-suite.check("a click on the switch shows that page", pages.pages.panels.content:IsShown()
-    and not pages.pages.tally.content:IsShown())
-tallyPart.button:GetScript("OnClick")(tallyPart.button)
-suite.check("and the page is remembered", ns.db.settingsPage == "tally")
-suite.check("the page picked is gold", tallyPart.label._color[1] == ns.Theme.colors.accent[1])
-SettingsUI:Hide()
-SettingsUI:Show()
-suite.check("it opens again on the page left", pages.shown == "tally", pages.shown)
-
--- What a setting does is a tooltip until Show descriptions is ticked.
-local reportRow = controls.report._parent
-suite.check("descriptions start hidden", ns.db.settingsDescriptions == false
-    and not reportRow.hint:IsShown())
-GameTooltip._lines = {}
-reportRow:GetScript("OnEnter")(reportRow)
-suite.check("a row lights under the mouse", reportRow.hover:IsShown())
-suite.check("and says what it does in a tooltip", GameTooltip._lines[1] ~= nil
-    and GameTooltip._lines[1]:find("for each kill", 1, true) ~= nil, GameTooltip._lines[1])
-local before = SettingsUI.frame:GetHeight()
-pages.describe:GetScript("OnClick")(pages.describe)
-suite.check("Show descriptions is saved", ns.db.settingsDescriptions == true)
-suite.check("and puts the words under the rows", reportRow.hint:IsShown())
-suite.check("and the window grows to fit them", SettingsUI.frame:GetHeight() > before)
-pages.describe:GetScript("OnClick")(pages.describe)
-suite.check("unticked, the window goes back", SettingsUI.frame:GetHeight() == before)
-
--- The kill tally's size buttons sit under its stepper, then Full Panel or
--- Slim Bar (2026-11-26), over its words.
-local sizeRow = controls.trackerScale._parent
-suite.check("the tally size row makes room for its buttons", sizeRow.compactHeight == 74
-    and sizeRow.hint._point[3] == -74, sizeRow.compactHeight)
-
--- Find a setting.
-pages.find:SetText("tomtom")
-pages:Search("tomtom")
-suite.check("the search shows the page that has it", pages.shown == "goals", pages.shown)
-local lit = 0
-for _, entry in ipairs(pages.searchables) do
-    if entry.glow:IsShown() then lit = lit + 1 end
-end
-suite.check("and lights only what matches", lit == 1, lit)
-pages:Search("export")
-suite.check("the export button can be found too", pages.shown == "loot", pages.shown)
-pages:Search("")
-lit = 0
-for _, entry in ipairs(pages.searchables) do
-    if entry.glow:IsShown() then lit = lit + 1 end
-end
-suite.check("an empty search lights nothing", lit == 0)
-
--- Text size, saved as a word, waits for a reload.
-controls.textSize:Pick(controls.textSize:GetValue() + 1)
-suite.check("Text size saves Large", ns.db.textSize == "large")
-suite.check("and offers Reload", controls.textSize.reload:IsShown())
-suite.check("under the stepper, at its right edge", controls.textSize.reload._point[1] == "TOPRIGHT"
-    and controls.textSize.reload._point[2] == controls.textSize
-    and controls.textSize.reload._point[3] == "BOTTOMRIGHT")
-suite.check("the Window style's Reload sits the same way", controls.windowStyle.reload._point[1] == "TOPRIGHT"
-    and controls.windowStyle.reload._point[2] == controls.windowStyle
-    and controls.windowStyle.reload._point[3] == "BOTTOMRIGHT")
-controls.textSize:Pick(controls.textSize:GetValue() - 1)
-suite.check("back to Normal needs no reload", ns.db.textSize == "normal"
-    and not controls.textSize.reload:IsShown())
-
--- Every /farm command has a button or control here.
-local ran = {}
-local realSlash = ns.HandleSlash
-ns.HandleSlash = function(text) ran[#ran + 1] = text end
-local buttons = {
-    rankings = "rankings", lootTable = "loot",
-    goals = "goals", goalsDock = "goals dock", arrowNext = "arrow next",
-    shareSync = "share sync",
-    shareGive = "give",
-    shareTake = "take",
-    hidden = "hidden",
-    whatsnew = "whatsnew",
-    rankUpShow = "rankup show",
-    xpBarTry = "xpbar try",
-    topFarmTry = "topfarm test",
-    lootFeedMove = "lootfeed move",
-    moveWindows = "move",
-    lootFeedReset = "lootfeed reset",
-    routeWindowReset = "routewindow reset",
-    zoneBoardShow = "zone", zoneBoardReset = "zone reset",
-    xpBarReset = "xpbar reset",
-    statsTab = "charts",
-    killGoal = "killgoal", killGoalSummary = "killgoal summary",
-    resetPositions = "windows reset",
-}
-local wrong = {}
-for key, command in pairs(buttons) do
-    ran = {}
-    controls[key]:GetScript("OnClick")(controls[key])
-    if ran[1] ~= command then wrong[#wrong + 1] = key end
-end
-ns.HandleSlash = realSlash
-suite.check("the command buttons run their commands", #wrong == 0, table.concat(wrong, ", "))
-
--- Open it opens the search window and leaves it open: /farm on its own
--- toggles, which closed a window already open.
-do
-    local shown, tab = 0, nil
-    local realShow, realShowTab = ns.UI.Show, ns.UI.ShowTab
-    ns.UI.Show = function() shown = shown + 1 end
-    ns.UI.ShowTab = function(_, key) tab = key end
-    controls.openSearch:GetScript("OnClick")(controls.openSearch)
-    controls.openSearch:GetScript("OnClick")(controls.openSearch)
-    ns.UI.Show, ns.UI.ShowTab = realShow, realShowTab
-    suite.check("Open it opens the search window, never closes it", shown == 2 and tab == "search")
-end
 
 -- Each command a player can type is reached from the page: by a button
 -- above, a control that writes the same setting, or the window itself.
@@ -282,7 +154,12 @@ local covered = {
     seethrough = true, transparent = true, arrow = true, openbutton = true, fishbar = true, fishpanel = true, grind = true, trash = true, opennote = true, bagsfull = true, mute = true, export = true, sisters = true, skinning = true, hide = true, unhide = true, route = true,
     farms = true, ["repeat"] = true, hud = true,
 }
-for _, command in pairs(buttons) do covered[command:match("^(%S*)")] = true end
+-- Run by buttons on the pages.
+for _, command in ipairs({ "rankings", "loot", "goals", "arrow", "share", "give", "take", "hidden",
+    "whatsnew", "rankup", "xpbar", "topfarm", "lootfeed", "move", "routewindow", "zone", "charts",
+    "killgoal", "windows" }) do
+    covered[command] = true
+end
 -- Chat-only commands are typed only (the owner, 2026-10-15): the ones that
 -- just list things in chat have no button here.
 local chatOnly = {
@@ -307,41 +184,35 @@ suite.check("every /farm command has a button or control", #missing == 0, table.
 --------------------------------------------------------------------------------
 
 local scaled
+UI:Build()
 UI.frame.SetScale = function(_, value) scaled = value end
 
-local stepper = controls.windowScale
-suite.check("the size starts at 100%", stepper:GetValue() == 100, stepper:GetValue())
-suite.check("and says so", stepper.text:GetText() == "100%", stepper.text:GetText())
+local function Stepper() return Control("panels", "Window Size:", "all") end
+suite.check("the size starts at 100%", Stepper():GetValue() == 100, Stepper():GetValue())
 
-stepper.plus:GetScript("OnClick")(stepper.plus)
+Stepper().plus:GetScript("OnClick")(Stepper().plus)
 suite.check("+ steps the size up", ns.db.windowScale == 110, ns.db.windowScale)
 suite.check("and resizes the window", scaled and math.abs(scaled - 1.1) < 1e-9, scaled)
 
-for _ = 1, 20 do stepper.plus:GetScript("OnClick")(stepper.plus) end
+for _ = 1, 20 do Stepper().plus:GetScript("OnClick")(Stepper().plus) end
 suite.check("it stops at the top of its range", ns.db.windowScale == 150, ns.db.windowScale)
+for _ = 1, 20 do Stepper().minus:GetScript("OnClick")(Stepper().minus) end
+suite.check("and at the bottom", ns.db.windowScale == (ns.Widgets.SIZE_MIN or 70), ns.db.windowScale)
+for _ = 1, 20 do
+    if ns.db.windowScale >= 100 then break end
+    Stepper().plus:GetScript("OnClick")(Stepper().plus)
+end
+suite.check("back at 100%", ns.db.windowScale == 100, ns.db.windowScale)
 
-for _ = 1, 20 do stepper.minus:GetScript("OnClick")(stepper.minus) end
-suite.check("and at the bottom, where the grip stops", ns.db.windowScale == 50, ns.db.windowScale)
-
-stepper:SetValue(103)
-suite.check("a dragged size shows as it is", ns.db.windowScale == 103, ns.db.windowScale)
-stepper:SetValue(100)
-
-local trackerScaled
-ns.TrackerUI:Build().SetScale = function(_, value) trackerScaled = value end
-controls.trackerScale.minus:GetScript("OnClick")(controls.trackerScale.minus)
-suite.check("the tally has its own size", ns.db.trackerScale == 90 and ns.db.windowScale == 100)
-suite.check("which resizes the tally", trackerScaled and math.abs(trackerScaled - 0.9) < 1e-9,
-    trackerScaled)
-
--- Its saved spot is in its own, scaled units: a new size converts it, so the
--- panel stays where it is on screen rather than jumping.
+-- The tally's saved spot is in its own, scaled units: a new size converts
+-- it, so the panel stays where it is on screen rather than jumping.
 local function Near(a, b) return type(a) == "number" and math.abs(a - b) < 1e-9 end
+ns.db.trackerScale = 100
 ns.db.trackerX, ns.db.trackerY = 9, -180
 ns.db.trackerGroupX, ns.db.trackerGroupY = 270, 540
-controls.trackerScale.plus:GetScript("OnClick")(controls.trackerScale.plus)
+SettingsUI:ApplyTrackerScale(90)
 suite.check("a bigger tally keeps its spot on screen",
-    ns.db.trackerScale == 100 and Near(ns.db.trackerX, 8.1) and Near(ns.db.trackerY, -162),
+    Near(ns.db.trackerX, 8.1) and Near(ns.db.trackerY, -162),
     tostring(ns.db.trackerX) .. ", " .. tostring(ns.db.trackerY))
 suite.check("its spot for groups too",
     Near(ns.db.trackerGroupX, 243) and Near(ns.db.trackerGroupY, 486),
@@ -355,57 +226,37 @@ suite.check("putting the size back at login leaves the spot alone", ns.db.tracke
 
 -- The search window the same way.
 ns.db.x, ns.db.y = 110, 44
-stepper.plus:GetScript("OnClick")(stepper.plus)
+Stepper().plus:GetScript("OnClick")(Stepper().plus)
 suite.check("a bigger search window keeps its spot on screen",
     ns.db.windowScale == 110 and Near(ns.db.x, 100) and Near(ns.db.y, 40),
     tostring(ns.db.x) .. ", " .. tostring(ns.db.y))
-stepper.minus:GetScript("OnClick")(stepper.minus)
+Stepper().minus:GetScript("OnClick")(Stepper().minus)
 suite.check("and back", ns.db.windowScale == 100 and Near(ns.db.x, 110), tostring(ns.db.x))
 
 -- Open, it is drawn again, so its columns fit the screen at the new size.
 local render = UI.Render
 local drawn = 0
 UI.Render = function() drawn = drawn + 1 end
-UI:Build()
 UI.frame:Show()
 UI.tab = "search"
-stepper.plus:GetScript("OnClick")(stepper.plus)
+Stepper().plus:GetScript("OnClick")(Stepper().plus)
 suite.check("an open search window is drawn again at its new size", drawn == 1, drawn)
 UI.frame:Hide()
-stepper.minus:GetScript("OnClick")(stepper.minus)
+Stepper().minus:GetScript("OnClick")(Stepper().minus)
 suite.check("a closed one waits until it opens", drawn == 1, drawn)
 UI.Render = render
-
--- The docked goals panel is as wide as the tally on screen: a new size
--- redraws it straight away, not on the next kill.
-local GoalsUI = ns.GoalsUI
-local goalsFrame, goalsRender = GoalsUI.frame, GoalsUI.Render
-local redrawn = false
-GoalsUI.frame = env.Stub({ _shown = true })
-GoalsUI.lastBase = -1
-GoalsUI.Render = function(self) redrawn = true; self.lastBase = self:Width() end
-local goalsX = ns.db.goalsX
-ns.db.goalsX = nil
-controls.trackerScale.minus:GetScript("OnClick")(controls.trackerScale.minus)
-suite.check("a new tally size redraws the docked goals panel", redrawn)
-controls.trackerScale.plus:GetScript("OnClick")(controls.trackerScale.plus)
-GoalsUI.frame, GoalsUI.Render, ns.db.goalsX = goalsFrame, goalsRender, goalsX
 
 --------------------------------------------------------------------------------
 -- The page follows the saved values
 --------------------------------------------------------------------------------
 
 ns.HandleSlash("report off")
-suite.check("typing a command while it is open updates the page",
-    controls.report:GetChecked() == false)
-
-
-
+suite.check("typing a command updates the page", Control("tally", "Kills in Chat:"):GetChecked() == false)
 ns.HandleSlash("harvest off")
-suite.check("/farm harvest off unticks recording", controls.record:GetChecked() == false)
+suite.check("/farm harvest off turns recording off", Control("loot", "Record Drops:"):GetChecked() == false)
 suite.check("and is remembered", ns.db.harvestPaused == true)
 ns.HandleSlash("harvest on")
-suite.check("/farm harvest on ticks it", controls.record:GetChecked() == true)
+suite.check("/farm harvest on turns it on", Control("loot", "Record Drops:"):GetChecked() == true)
 
 --------------------------------------------------------------------------------
 -- Positions
@@ -437,44 +288,34 @@ env.Loot(ns, { name = "Dalaran Apprentice", level = 22, guid = "kept-1" },
 local corpses = ns.Harvest:CountCorpses()
 suite.check("recording works again", corpses == 1, corpses)
 
--- Every button and box on the page, pressed.
-for _, control in pairs(controls) do
-    local onClick = control.GetScript and control:GetScript("OnClick")
-    if onClick then onClick(control) end
+-- Every button and switch on Farmer's pages, pressed.
+_G.C_Timer.After = function() end
+for _, page in ipairs(ns.OneSettings.hub.entries.farmer.pages) do
+    local _, rows = env.SettingsRows(ns, "farmer", page.key)
+    for _, row in ipairs(rows) do
+        for _, frame in ipairs(env.Descendants(row.frame)) do
+            local onClick = frame.GetScript and frame:GetScript("OnClick")
+            if onClick then pcall(onClick, frame, "LeftButton") end
+        end
+    end
 end
-
-suite.check("no control on the page clears recorded loot",
+suite.check("no control on the pages clears recorded loot",
     ns.Harvest:CountCorpses() == corpses, ns.Harvest:CountCorpses())
 
--- Mute All Sounds (2026-11-12): the box and /farm mute write the same.
+-- Mute All Sounds (2026-11-12): the switch and /farm mute write the same.
 SettingsUI:SetMuteSounds(false)
-suite.check("sounds start on", not ns.Muted() and not controls.muteSounds:GetChecked())
-Toggle(controls.muteSounds)
-suite.check("ticking Mute All Sounds quiets every sound", ns.Muted() and ns.db.muteSounds == true)
+local function Mute() return Control("sounds", "Mute All Sounds:", "all") end
+suite.check("sounds start on", not ns.Muted() and not Mute():GetChecked())
+Click(Mute())
+suite.check("turning on Mute All Sounds quiets every sound", ns.Muted() and ns.db.muteSounds == true)
 suite.check("and keeps when it was set", type(ns.db.muteSoundsAt) == "number")
 suite.check("a muted sound is not played", ns.Tracker.PlayFile("x.ogg") == false)
 ns.HandleSlash("mute off")
 suite.check("/farm mute off brings them back", not ns.Muted() and ns.db.muteSounds == false)
-suite.check("and the box follows", not controls.muteSounds:GetChecked())
+suite.check("and the switch follows", not Mute():GetChecked())
 ns.HandleSlash("mute")
 suite.check("/farm mute alone flips it", ns.Muted())
 ns.HandleSlash("mute off")
-
---------------------------------------------------------------------------------
--- The export hint stays inside the window
---
--- On one line it ran past the window's right edge in the game's font.
---------------------------------------------------------------------------------
-
-local hint = SettingsUI.exportHint
-local exportButton = hint._point[2]
--- A settings column's width, 310 or more when the switch along the top
--- makes the window wider.
-local columnWidth = SettingsUI.pages.opts.columnWidth
-suite.check("the export hint is kept to its column beside the button",
-    exportButton:GetWidth() + 8 + hint:GetWidth() <= columnWidth, hint:GetWidth())
-suite.check("and has room for its text on two lines",
-    ns.Theme.TextWidth("tiny", hint:GetText()) <= 2 * hint:GetWidth(), hint:GetText())
 
 --------------------------------------------------------------------------------
 -- A client without the options API
@@ -494,87 +335,5 @@ SettingsUI.optionsPanel = nil
 ok, result = pcall(SettingsUI.RegisterGameOptions, SettingsUI)
 suite.check("an options API that raises is not an error either", ok and result == false, result)
 _G.Settings = nil
-
--- A gap below the item above is a step down: a positive one moved the
--- About page's share box up over the Butler line (2026-10-17).
-do
-    local file = io.open("UI/Settings.lua", "r")
-    local source = file and file:read("*a") or ""
-    if file then file:close() end
-    local upward = {}
-    for gap in source:gmatch("pages:Place%b(),?") do
-        local n = gap:match(",%s*(%-?%d+)%)$")
-        if n and tonumber(n) > 0 then upward[#upward + 1] = gap end
-    end
-    suite.check("no setting is placed above the one before it", #upward == 0,
-        table.concat(upward, " "))
-end
-
---------------------------------------------------------------------------------
--- The switch never runs under the search box (2026-11-17)
---------------------------------------------------------------------------------
-
--- Seen in game in Tradeskills: the last page name was drawn on the search
--- box. Laid into a window narrower than the bar asked for, the switch lays
--- itself out again at the bar's real width.
-do
-    local pages = SettingsUI.pages
-    local bar = pages.bar
-    local before = pages.lines or 1
-    local wide = pages.need[1]
-    bar:SetWidth(420)
-    bar:GetScript("OnSizeChanged")(bar)
-    local room = 420 - pages.opts.padding * 2 - pages:ToolsWidth()
-    local right, line, clear = 0, 0, true
-    for _, part in ipairs(pages.switch) do
-        if part.button:IsShown() then
-            local _, relativeTo, _, x = part.button:GetPoint()
-            if relativeTo == bar then line, right = line + 1, 0 else right = right + x end
-            right = right + part.button:GetWidth()
-            if line == 1 and right > room then clear = false end
-        end
-    end
-    suite.check("a narrow bar keeps the switch clear of the search box", clear)
-    suite.check("by putting the rest on more lines", (pages.lines or 1) > before, pages.lines)
-    bar:SetWidth(wide)
-    bar:GetScript("OnSizeChanged")(bar)
-    suite.check("and back to as many lines as before at the full width", (pages.lines or 1) == before, pages.lines)
-end
-
---------------------------------------------------------------------------------
--- Even +/- boxes and no empty strip on the right (2026-10-22)
---------------------------------------------------------------------------------
-
-do
-    local pages = SettingsUI.pages
-    local opts = pages.opts
-    local columns = opts.padding * 2 + opts.columnWidth * 2 + opts.columnGap
-    suite.check("the two columns reach the switch's width, with no strip left over",
-        columns >= pages:BarWidth() - 1, columns .. " vs " .. pages:BarWidth())
-    suite.check("the second column starts after the first",
-        pages.columnX[2] == opts.padding + opts.columnWidth + opts.columnGap, pages.columnX[2])
-
-    local widths, count = {}, 0
-    local seen = {}
-    for _, control in pairs(SettingsUI.controls) do
-        if type(control) == "table" and control.SetValue and control.GetWidth
-            and rawget(control, "value") ~= nil and not seen[control]
-            -- A pick bar is as wide as its words (Widgets.CreatePickBar).
-            and not rawget(control, "isPickBar") then
-            seen[control] = true
-            count = count + 1
-            widths[math.floor(control:GetWidth() + 0.5)] = true
-        end
-    end
-    local kinds = 0
-    for _ in pairs(widths) do kinds = kinds + 1 end
-    suite.check("every +/- box and drop-down on the pages is one width", count > 0 and kinds == 1, count .. " boxes, " .. kinds .. " widths")
-
-    local made = SettingsUI.EvenSteppers({
-        { w = 100, GetWidth = function(s) return s.w end, SetWidth = function(s, w) s.w = w end },
-        { w = 160, GetWidth = function(s) return s.w end, SetWidth = function(s, w) s.w = w end },
-    }, 140)
-    suite.check("the widest wins, kept inside the column", made == 140, made)
-end
 
 suite.done()

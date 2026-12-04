@@ -87,11 +87,10 @@ clock = clock + MapMarkers.KNOWN_EVERY + 1
 suite.check("read again after KNOWN_EVERY", Kinds() == "ore", Kinds())
 
 -- The Settings tick is the same switch.
-ns.SettingsUI:Show()
-local box = ns.SettingsUI.controls.markersMine
-suite.check("the page shows it ticked", box and box:GetChecked())
-box:GetScript("OnClick")(box)
-suite.check("unticking saves it off", ns.db.markersMyProfessions == false)
+local box = env.SettingsControl(ns, "farmer", "map", "My Professions Only:")
+suite.check("the page shows it on", box and box:GetChecked())
+env.Click(box)
+suite.check("switching it off saves it off", ns.db.markersMyProfessions == false)
 ns.SettingsUI:Hide()
 
 suite.done()

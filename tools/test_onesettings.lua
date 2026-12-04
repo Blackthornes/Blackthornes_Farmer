@@ -11,7 +11,7 @@ for _, module in ipairs(ns.moduleOrder) do
 end
 
 local One = ns.OneSettings
-suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 1)
+suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 3)
 suite.check("Farmer joined", One.hub.entries.farmer ~= nil and One.hub.entries.farmer.name == "Farmer")
 suite.check("this copy draws the window", One.Drawer().api == One)
 
@@ -90,35 +90,6 @@ for _, label in ipairs({ "Your Other Account:", "Other Accounts Characters:", "S
     suite.check("Sharing has Farmer's " .. label, Has(sharing, label), table.concat(sharing, ","))
 end
 
--- Nothing lost: every row of the old Tooltips, Sounds and Sharing pages has
--- a place on the new ones (the two side rows folded into their counts).
-local folded = {
-    ["TOOLTIPS"] = true, ["NAMEPLATES"] = true, ["KILLS AND LOOT"] = true, ["XP BAR"] = true, ["NODES"] = true,
-    ["YOUR OTHER ACCOUNT"] = true, ["WITH ANOTHER PLAYER"] = true, ["YOUR GUILD"] = true,
-    ["Quest Count Position:"] = "Quest Count:", ["Counter Position:"] = "Kill Count:",
-    ["Nameplate Kills:"] = "Kill Count:", ["Nameplate Worth:"] = "Kill Worth:",
-    ["Milestone Fanfare:"] = "Drop Rates Unlocked:", ["Rare Drop Sound:"] = "Green or Better Drop:",
-    ["Chime Every Tenth:"] = "Every 10% of a Level:", ["Node Sound:"] = "Node Found:",
-    ["Share With Your Other Account:"] = "Your Other Account:", ["Share With Guild:"] = "Your Guild:",
-    ["Chat Notice:"] = "Guild Drops in Chat:", ["Guild Status:"] = true,
-    -- A card, not a sound: it stays with the XP bar on Kills & Loot.
-    ["Level-Up Cheer:"] = true,
-}
-ns.HandleSlash("settings")
-local old = ns.SettingsUI.pages
-local everyNew = {}
-for _, list in ipairs({ tips, sounds, sharing }) do
-    for _, label in ipairs(list) do everyNew[label] = true end
-end
-for _, page in ipairs({ "tooltips", "sounds", "sharing" }) do
-    for _, row in ipairs(old.pages[page].rows) do
-        local label = row.labelText
-        local goes = folded[label]
-        local ok = goes == true or (type(goes) == "string" and everyNew[goes]) or everyNew[label]
-        suite.check("the old " .. page .. " row " .. tostring(label) .. " has a place", ok)
-    end
-end
-
 -- Rows write the saved keys they always have.
 local function Control(addon, page, label, nth)
     local row = RowOf(addon, page, label, nth)
@@ -191,67 +162,28 @@ for _, item in ipairs(Window.pageItems) do if item:IsShown() ~= false then farme
 suite.check("Farmer's pages, in order",
     table.concat(farmerPages, " ") == "tally loot map sparkles zoneboard goals panels", table.concat(farmerPages, " "))
 
--- Nothing lost: every row of the old Kills, Loot, Map, Goals and Windows
--- pages has a place. "page:Label" names where it went; "cut" is a row the
--- owner took out (it only opened a window).
-local moved = {
-    tally = { ["Move in a Group:"] = "tally:Move Aside in a Group:", ["Rank-Up Pop-Up:"] = "tally:Top 15 Pop-Up:",
-        ["Run Graph:"] = "tally:Gold Graph:", ["Grow Upward:"] = "panels:Grow Upward:",
-        ["Run Recap Stays:"] = "tally:Run Recap:", ["After an Auction Scan:"] = "tally:Update After a Scan:" },
-    loot = { ["TSM and Auctionator:"] = "loot:Other Price Addons:", ["Price Order:"] = "loot:Other Price Addons:",
-        ["World Drops:"] = "loot:World Drop Rates:", ["Show For:"] = "loot:Stays For:",
-        ["Show Worth:"] = "loot:Item Worth:", ["Feed Place:"] = "loot:Spot on Screen:",
-        ["Hide Skinning:"] = "loot:Skip Skinning Drops:", ["Open Button:"] = "loot:Open Clams and Sacks:",
-        ["Open Automatically:"] = "loot:Open Clams and Sacks:", ["Beacon Color:"] = "loot:Color:",
-        ["Beacon Height:"] = "loot:Height:", ["Beacon Width:"] = "loot:Width:" },
-    map = { ["Marker Size:"] = "map:Mark Size:", ["Map Button:"] = "map:Button on the World Map:",
-        ["Farm HUD Size:"] = "map:Size:", ["Farm HUD Turns With You:"] = "map:Turns With You:",
-        ["Sparkles:"] = "sparkles:Sparkles:", ["Sparkle Look:"] = "sparkles:Look:", ["Sparkle Colors:"] = "sparkles:Colors:",
-        ["Skinnable Corpses:"] = "sparkles:Bodies to Skin:", ["Bobber Beam:"] = "sparkles:Bobber Beam:",
-        ["Hide Game Icon:"] = "sparkles:Hide Game Icon:", ["Rare Seen Sound:"] = "all/sounds:Rare Seen:",
-        ["Heat on World Map:"] = "map:World Map:", ["Heat on Minimap:"] = "map:Minimap:", ["Heat Strength:"] = "map:Strength:",
-        ["Current Zone Only:"] = "map:This Zone Only:", ["Zone Board:"] = "panels:Zone Board",
-        ["Zone Done Banner:"] = "zoneboard:Zone Done Banner:", ["Click to Target:"] = "zoneboard:Click to Target:",
-        ["Mark With a Skull:"] = "zoneboard:Mark With a Skull:", ["Ping It:"] = "zoneboard:Ping It:",
-        ["Alert Sound:"] = "all/sounds:Zone Board Target:", ["Alert in Chat:"] = "zoneboard:Target in Chat:",
-        ["Mob Faces:"] = "zoneboard:Mob Faces:", ["Left Out:"] = "zoneboard:Left Out:" },
-    goals = { ["Dock to the Map:"] = "goals:Where to Farm on the Map:", ["Next Place:"] = "goals:Goal Arrow:",
-        ["Use TomTom:"] = "all/arrows:Use TomTom:", ["Guide Me:"] = "all/arrows:Lead Me There:",
-        ["Use Teleports:"] = "all/arrows:Use Teleports:", ["Walk Around Danger:"] = "all/arrows:Walk Around Danger:",
-        ["Trail on Minimap:"] = "all/arrows:Trail on Minimap:", ["Lead Me to My Body:"] = "all/arrows:Lead Me to My Body:",
-        ["Arrow Size:"] = "all/arrows:Arrow Size:" },
-    panels = { ["Route Window:"] = "panels:Route", ["Kills and Loot Size:"] = "panels:Size:",
-        ["Window Size:"] = "all/panels:Window Size:", ["Farmer:"] = "cut", ["Stats:"] = "cut",
-        ["Names As You Type:"] = "loot:Search Suggestions:", ["Rankings:"] = "tally:Rankings:",
-        ["Skip Dungeon Mobs:"] = "tally:Skip Dungeon Mobs:", ["Exclude Rarity:"] = "tally:Leave Out Drops:",
-        ["Vendor Prices Only:"] = "tally:Vendor Prices Only:", ["Near My Level:"] = "tally:Near My Level:",
-        ["My Data Only:"] = "tally:My Data Only:" },
-}
-local function Where(spot)
-    local page, label = spot:match("^(.-):(.*)$")
-    local addon = "farmer"
-    if page:find("^all/") then addon, page = "all", page:sub(5) end
-    return addon, page, label
-end
-for _, page in ipairs({ "tally", "loot", "map", "goals", "panels" }) do
-    for _, row in ipairs(old.pages[page].rows) do
-        local label = row.labelText
-        local spot = moved[page][label]
-        if spot ~= "cut" then
-            if not spot then
-                -- Kept its words: on the page of the same name, or a Panels
-                -- table line without its colon.
-                spot = page .. ":" .. label
-                if page == "panels" and not Has(Labels("farmer", "panels"), label) then
-                    spot = "panels:" .. label:gsub(":$", "")
-                end
-            end
-            local addon, newPage, newLabel = Where(spot)
-            suite.check("the old " .. page .. " row " .. tostring(label) .. " has a place",
-                Has(Labels(addon, newPage), newLabel), spot)
-        end
-    end
-end
+-- Step 5: the old pages are gone. The old ways in open the one window on
+-- the right page.
+suite.check("the old page builder is gone", ns.SettingsUI.pages == nil and ns.SettingsPages == nil)
+Window:Hide()
+ns.SettingsUI:Show()
+suite.check("Settings opens Farmer's pages", ns.SettingsUI:IsShown() and Window.addon == "farmer", tostring(Window.addon))
+ns.SettingsUI:Show("windows")
+suite.check("the old Windows page opens Panels", Window.addon == "farmer" and Window.page == "panels", tostring(Window.page))
+ns.SettingsUI:Show("tally")
+suite.check("a page of its own opens by its key", Window.addon == "farmer" and Window.page == "tally", tostring(Window.page))
+ns.SettingsUI:Show("tooltips")
+suite.check("the old Tooltips page opens All Addons", Window.addon == "all", tostring(Window.addon))
+ns.SettingsUI:Hide()
+suite.check("Hide closes it", not ns.SettingsUI:IsShown())
+ns.HandleSlash("settings")
+suite.check("/farm settings opens it", ns.SettingsUI:IsShown())
+ns.HandleSlash("settings")
+suite.check("and closes it", not ns.SettingsUI:IsShown())
+ns.FarmerTabs:Open("settings")
+suite.check("the Settings tab opens it", ns.SettingsUI:IsShown() and Window.addon == "farmer")
+ns.SettingsUI:Hide()
+Window:Open()
 
 -- Folded rows write both of their old keys.
 Window:ShowPage("farmer", "tally")

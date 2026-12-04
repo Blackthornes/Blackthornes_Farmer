@@ -157,9 +157,8 @@ local realProfessions = _G.GetProfessions
 _G.GetProfessions = nil
 suite.check("on: skills the client won't give show everything", Face("Kupfervorkommen", Vein(1)) == "shown")
 _G.GetProfessions = realProfessions
-ns.SettingsUI:Show()
-suite.check("Settings shows it ticked", ns.SettingsUI.controls.nodeSparkleMine
-    and ns.SettingsUI.controls.nodeSparkleMine:GetChecked())
+local mineSwitch = env.SettingsControl(ns, "farmer", "sparkles", ns.L["My Professions Only:"])
+suite.check("Settings shows it on", mineSwitch and mineSwitch:GetChecked())
 ns.HandleSlash("sparkle mine off")
 suite.check("off again", ns.db.nodeSparkleMine == false)
 book = {}

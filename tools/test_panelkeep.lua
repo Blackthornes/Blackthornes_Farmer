@@ -275,8 +275,9 @@ suite.check("a cleared panel saves nothing", save.panelSessions[me] == nil)
 -- Settings
 --------------------------------------------------------------------------------
 
-ns.SettingsUI:Show()
-local button = ns.SettingsUI.controls.clearPanel
+_G.C_Timer.After = function() end
+_G.GetTime = function() return 100 end
+local button = env.SettingsControl(ns, "farmer", "tally", "Clear Panel:")
 suite.check("Settings has a Clear panel button", button ~= nil)
 Loot(ns, "Mangy Wolf", { MEAT })
 button:GetScript("OnClick")(button)
@@ -284,7 +285,7 @@ suite.check("its first click only asks", ns.Tracker.session["Mangy Wolf"] == 1)
 button:GetScript("OnClick")(button)
 suite.check("its second clears the panel", next(ns.Tracker.session) == nil)
 
-local keepBox = ns.SettingsUI.controls.keepPanel
-suite.check("Settings has the Keep it box, ticked here", keepBox ~= nil and keepBox:GetChecked())
+local keepBox = env.SettingsControl(ns, "farmer", "tally", "Keep After Logout:")
+suite.check("Settings has the Keep After Logout switch, on here", keepBox ~= nil and keepBox:GetChecked())
 
 suite.done()

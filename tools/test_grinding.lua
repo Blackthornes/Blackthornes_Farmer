@@ -453,13 +453,17 @@ check("/farm grind sort busiest", Grinding.Sort() == "busiest")
 --------------------------------------------------------------------------------
 
 local SettingsUI = ns.SettingsUI
-SettingsUI:Show()
-local controls = SettingsUI.controls
-check("Settings shows the map switch as saved", controls.grindPins:GetChecked() == false)
-controls.grindPins:GetScript("OnClick")(controls.grindPins)
+local grindSwitch, grindRow = env.SettingsControl(ns, "farmer", "map", "Grinding Camps:")
+check("Settings shows the map switch as saved", grindSwitch:GetChecked() == false)
+env.Click(grindSwitch)
 check("and turns it back on", GrindPins.IsOn(), ns.db.grindPins)
 UI:Hide()
-controls.grindOpen:GetScript("OnClick")(controls.grindOpen, "LeftButton")
+local grindOpen
+for _, frame in ipairs(env.Descendants(grindRow)) do
+    local label = rawget(frame, "label")
+    if type(label) == "table" and label.GetText and label:GetText() == "Open" then grindOpen = frame end
+end
+grindOpen:GetScript("OnClick")(grindOpen, "LeftButton")
 check("its Open button opens the tab", UI.frame:IsShown() and UI.tab == "grind")
 SettingsUI:Hide()
 

@@ -544,11 +544,12 @@ local function Listed(name)
     return false
 end
 
-ns.SettingsUI:Build()
+ns.SettingsUI:Show()
 suite.check("the search window closes on Escape", Listed("BlackthornesFarmerFrame"))
-suite.check("so does the settings window", Listed("BlackthornesFarmerSettings"))
+suite.check("so does the Settings window", Listed("BlackthornesOneSettingsFrame"))
 suite.check("neither takes the keyboard",
     ns.UI.frame:GetScript("OnKeyDown") == nil
-        and ns.SettingsUI.frame:GetScript("OnKeyDown") == nil)
+        and ns.OneSettings:Frame():GetScript("OnKeyDown") == nil)
+ns.SettingsUI:Hide()
 
 suite.done()

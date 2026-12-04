@@ -212,11 +212,10 @@ bagWindow._scripts.OnShow()
 -- 7.
 ns.HandleSlash("trash")
 suite.check("/farm trash turns it off", ns.db.trashCan == false and not Showing())
-ns.SettingsUI:Show()
-local box = ns.SettingsUI.controls.trashCan
-suite.check("the Settings box shows it off", box ~= nil and not box:GetChecked())
-box:GetScript("OnClick")(box)
-suite.check("ticking it turns it back on", ns.db.trashCan == true and Showing())
+local box = env.SettingsControl(ns, "farmer", "loot", "Trash Can:")
+suite.check("the Settings switch shows it off", box ~= nil and not box:GetChecked())
+env.Click(box)
+suite.check("switching it on turns it back on", ns.db.trashCan == true and Showing())
 
 -- 8. A grey trade good a little cheaper than the pelt leaves the pelt.
 bagWindow._shown = true

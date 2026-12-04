@@ -431,7 +431,8 @@ local source = io.open(lfs_cwd .. "/UI/Settings.lua", "r")
 local settings = source and source:read("*a") or ""
 if source then source:close() end
 for _, key in ipairs({ "zoneBoardTarget", "zoneBoardSkull", "zoneBoardPing" }) do
-    check("Settings has the " .. key .. " switch", settings:find("controls." .. key .. " = Widgets.CreateSwitch", 1, true) ~= nil)
+    check("Settings has the " .. key .. " switch", settings:find(({ zoneBoardTarget = 'L["Click to Target:"]',
+        zoneBoardSkull = 'L["Mark With a Skull:"]', zoneBoardPing = 'L["Ping It:"]' })[key], 1, true) ~= nil)
     check("Set Default clears " .. key, settings:find('"' .. key .. '"', 1, true) ~= nil)
 end
 
@@ -584,9 +585,9 @@ for _, word in ipairs({ "Alert Sound:", "Plays a short sound when a click target
     end
 end
 check("Settings has the Alert Sound switch",
-    settings:find("controls.zoneBoardAlertSound = Widgets.CreateSwitch", 1, true) ~= nil)
+    settings:find('kit:Switch(L["Zone Board Target:"]', 1, true) ~= nil)
 check("Settings has the Alert in Chat choice",
-    settings:find("controls.zoneBoardAlertChat = Widgets.CreatePickBar", 1, true) ~= nil)
+    settings:find('kit:Pick(L["Target in Chat:"]', 1, true) ~= nil)
 for _, key in ipairs({ "zoneBoardAlertSound", "zoneBoardAlertChat" }) do
     check("Set Default clears " .. key, settings:find('"' .. key .. '"', 1, true) ~= nil)
 end

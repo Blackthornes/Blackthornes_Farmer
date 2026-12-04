@@ -3,13 +3,12 @@
 -- it, 2026-11-19).
 --
 -- What must hold:
---   1. Farmer's main window and Settings carry a join gem; the one window a
---      split gem.
+--   1. Farmer's main window carries a join gem; the one window a split gem.
 --   2. Split from the one window on Rankings: the one window closes, Farmer
 --      opens on its own on Rankings, with its rim, and the All Addons box
---      reads unticked.
---   3. Join from Farmer's own Settings: Settings moves into the one window,
---      still on Settings, and the box reads ticked.
+--      switch reads off.
+--   3. Join from Farmer's own window: it moves into the one window, still
+--      on Rankings, and the switch reads on.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("swapwindows")
@@ -45,9 +44,6 @@ suite.check("the one window has the split gem", oneGem and rawget(oneGem, "join"
 local mainGem = rawget(UI.frame, "blackthornesSwap")
 suite.check("Farmer's main window has the join gem", mainGem and rawget(mainGem, "join") == true
     and rawget(mainGem, "swapKey") == "farmer")
-SettingsUI:Build()
-local settingsGem = rawget(SettingsUI.frame, "blackthornesSwap")
-suite.check("and so does Settings", settingsGem and rawget(settingsGem, "join") == true)
 suite.check("on Rankings in the one window", Tabs:Hosted() and UI.tab == "rankings")
 
 -- 2.
@@ -58,19 +54,19 @@ suite.check("Farmer opens on its own", not Tabs:Hosted() and UI.frame:IsShown()
     and UI.frame:GetParent() == UIParent)
 suite.check("on the same tab", UI.tab == "rankings")
 suite.check("with its own rim and gems again", UI.trim:IsShown())
-UI:ShowTab("settings")
-suite.check("the One Window box reads unticked", SettingsUI.controls.oneWindow:GetChecked() == false)
+local oneSwitch = env.SettingsControl(ns, "all", "panels", "All Addons in One Window:")
+suite.check("the One Window switch reads off", oneSwitch and oneSwitch:GetChecked() == false)
+SettingsUI:Hide()
 
 -- 3.
-suite.check("Settings is up on its own", SettingsUI.frame:IsShown() and SettingsUI.frame:GetParent() == UIParent)
-settingsGem:GetScript("OnClick")(settingsGem)
+mainGem:GetScript("OnClick")(mainGem)
 suite.check("join: the choice is on", SW.On() and ns.db.oneWindow == true)
 suite.check("the one window opens on Farmer", hub.frame:IsShown() and hub.current == hub.entries.farmer)
-suite.check("still on Settings, inside it", Tabs:Hosted() and SettingsUI.frame:IsShown()
-    and SettingsUI.frame:GetParent() == hub.frame.area)
-suite.check("the main window stays out of the way", not UI.frame:IsShown())
-SettingsUI:Refresh()
-suite.check("the One Window box reads ticked", SettingsUI.controls.oneWindow:GetChecked() == true)
+suite.check("still on Rankings, inside it", Tabs:Hosted() and UI.tab == "rankings"
+    and UI.frame:GetParent() == hub.frame.area)
+oneSwitch = env.SettingsControl(ns, "all", "panels", "All Addons in One Window:")
+suite.check("the One Window switch reads on", oneSwitch and oneSwitch:GetChecked() == true)
+SettingsUI:Hide()
 
 SW.SetOn(false)
 _G.BlackthornesWindow = nil
