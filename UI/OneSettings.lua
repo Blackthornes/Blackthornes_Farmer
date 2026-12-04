@@ -28,6 +28,7 @@
 --   order     its place in the left column
 --   icon      its icon texture
 --   db        function() -> its saved table, nil until loaded
+--   get       function(choice) -> its value (optional; else db[choice])
 --   write     function(choice, value): a shared choice written its own way,
 --             quietly (the function it gave UI/SharedChoices.lua)
 --   set       function(choice, value): windowScale, oneWindow, combine and
@@ -393,6 +394,7 @@ function Kit:Confirm(label, hover, text, onConfirm)
     local function Disarm()
         armed = 0
         if button.SetText then button:SetText(text) end
+        if button.SetConfirming then button:SetConfirming(false) end
     end
     button = Widgets.CreateButton(row, text, function()
         local now = (GetTime and GetTime()) or 0
@@ -403,6 +405,7 @@ function Kit:Confirm(label, hover, text, onConfirm)
         end
         armed = now
         if button.SetText then button:SetText(L["Confirm"]) end
+        if button.SetConfirming then button:SetConfirming(true) end
         if C_Timer and C_Timer.After then
             C_Timer.After(OneSettings.CONFIRM_WAIT, function()
                 if armed == now then Disarm() end
@@ -510,8 +513,13 @@ end
 --- What the addons' saves say for `choice`, from the first that knows.
 function OneSettings.Read(choice, fallback)
     for _, entry in ipairs(OneSettings.Entries()) do
-        local db = SaveOf(entry)
-        if db and db[choice] ~= nil then return db[choice] end
+        if type(entry.get) == "function" then
+            local ok, value = pcall(entry.get, choice)
+            if ok and value ~= nil then return value end
+        else
+            local db = SaveOf(entry)
+            if db and db[choice] ~= nil then return db[choice] end
+        end
     end
     return fallback
 end
