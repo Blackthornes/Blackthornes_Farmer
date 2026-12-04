@@ -182,6 +182,10 @@ their "!", and `About.NOTE` is the owner's own wording. Full wording under
 "Standing rules in full" in `Docs/claude-notes.md`.
 A hover says only what the player needs: no second sentence that
 restates the first or says why (the owner, 2026-12-03).
+Cut taglines, helper text and secondary labels. If a screen needs them
+to make sense, fix the layout. Keep a one-sentence hover where a control
+can't explain itself. This covers new and changed screens only; do not
+sweep old ones (the owner, 2026-12-04).
 
 Plain prose everywhere (the owner, 2026-11-21): notes, commits, PRs and
 replies too. Say plainly what you mean, no stock figures of speech. Short
