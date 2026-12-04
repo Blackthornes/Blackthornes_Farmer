@@ -4958,6 +4958,8 @@ and Stop on the session timer. Chat Line prints `RecapUI.ChatLine` through
 drop as an item link once the game told us its ID. Run Recap Stays greys
 out unless Card is picked. Tested in `tools/test_recapchoice.lua`.
 
+Stop on the session timer passes `asked` to `RecapUI:Deliver` (2026-12-04): with no pick made (`recapShow` unset) it shows the card even with Milestone Fanfare off, as it did before the choice. A run that ends by itself still follows the fanfare then. Tested in `tools/test_recapchoice.lua`.
+
 ## My data only on Rankings (2026-12-03)
 
 The owner said build it, from a mockup: a fourth tick on the Rankings tick
@@ -4981,6 +4983,8 @@ the tick row apart, since the ticks have a row of their own; before, the
 tick row's width was added to the price note's and a fourth tick pushed the
 window past the one size every tab shares. Tested in
 `tools/test_rankingsmine.lua`.
+
+`Rankings:Entry` follows the tick wherever it is asked, so `SetMineOnly` moves `Rankings.outsideVersion` like the other ticks (2026-12-04): the rank-up order (the cards' ranks, the pop-up) is laid out again. Before, it kept the old order until login. Tested in `tools/test_rankingsmine.lua`.
 
 ## Kill Time (2026-12-03)
 
@@ -5007,3 +5011,5 @@ a tap-denied mob, the player dead, over 10 minutes. Saved account wide as
 mean over the last `KEEP` (20) fights. The Stats pace (time between kills)
 is untouched. Not yet seen in game: whether UNIT_HEALTH fires for the target
 on Forever. Tested in `tools/test_killtime.lua`.
+
+A mob killed in a second zone changes key from its name to the zone's (`Tracker:IsSplit`). A zone's line with no fights of its own reads the name's record, and its first fight carries on from a copy of it (2026-12-04), so the time does not start over. The name's record is left as it was. Tested in `tools/test_killtime.lua`.
