@@ -152,18 +152,23 @@ ns.HandleSlash("seethrough places nonsense")
 suite.check("a word it doesn't know changes nothing", ns.db.goalSpotsSeeThrough == 1)
 
 -- Settings writes the same keys.
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
-for control, id in pairs({ goalsSeeThrough = "goals", goalSpotsSeeThrough = "places",
-    rankUpSeeThrough = "rankup", recapSeeThrough = "recap", xpBarSeeThrough = "xpbar",
-    lootFeedSeeThrough = "lootfeed", routeWindowSeeThrough = "route",
-    zoneBoardSeeThrough = "zoneboard" }) do
-    suite.check(control .. " is on the page", controls[control] ~= nil, control)
-    if controls[control] then
-        controls[control]:SetValue(3)
-        suite.check(control .. " writes " .. id, SeeThrough:Level(id) == 3, control)
-        controls[control]:SetValue(0)
-        suite.check(control .. " turns it off", SeeThrough:Level(id) == 0, control)
+-- Each line of the Panels table holds its see-through pick.
+local function SeePick(label)
+    local _, line = env.SettingsControl(ns, "farmer", "panels", label)
+    for _, frame in ipairs(env.Descendants(line)) do
+        if rawget(frame, "SetValue") and rawget(frame, "value") ~= nil and not rawget(frame, "isSwitch") then return frame end
+    end
+end
+for label, id in pairs({ ["Goals"] = "goals", ["Where to Farm"] = "places",
+    ["Top 15"] = "rankup", ["Run Recap"] = "recap", ["XP Bar"] = "xpbar",
+    ["Loot Feed"] = "lootfeed", ["Route"] = "route", ["Zone Board"] = "zoneboard" }) do
+    local pick = SeePick(label)
+    suite.check(label .. " is on the page", pick ~= nil, label)
+    if pick then
+        pick:SetValue(3)
+        suite.check(label .. " writes " .. id, SeeThrough:Level(id) == 3, label)
+        pick:SetValue(0)
+        suite.check(label .. " turns it off", SeeThrough:Level(id) == 0, label)
     end
 end
 -- The XP bar thins as a whole, not only its well; its gold keeps enough
@@ -185,28 +190,18 @@ SeeThrough:Set("xpbar", 0)
 Settle()
 suite.check("off puts the bar back", Near(xp.fill._alpha, 1) and Near(xp.rested._alpha, 1))
 
--- They sit together in the Windows table (2026-11-16; on General before).
-for _, control in ipairs({ "seeThrough", "goalsSeeThrough", "goalSpotsSeeThrough",
-    "rankUpSeeThrough", "recapSeeThrough", "xpBarSeeThrough", "lootFeedSeeThrough",
-    "routeWindowSeeThrough", "zoneBoardSeeThrough" }) do
-    local found
-    for _, entry in ipairs(ns.SettingsUI.pages.searchables or {}) do
-        if entry.frame == controls[control]._parent then found = entry.page end
-    end
-    suite.check(control .. " is on the Windows page", found == "panels", tostring(found))
-end
-
--- The Kills & Loot row is one stepper over its two keys.
-controls.seeThrough:SetValue(3)
+-- The Kills & Loot line is one pick over its two keys.
+local trackerSee = SeePick("Kills & Loot")
+trackerSee:SetValue(3)
 suite.check("Kills & Loot Most turns it on", ns.db.trackerSeeThrough == true
     and ns.db.trackerSeeThroughLevel == 3)
-controls.seeThrough:SetValue(0)
+trackerSee:SetValue(0)
 suite.check("Off turns it off and keeps the level", ns.db.trackerSeeThrough == false
     and ns.db.trackerSeeThroughLevel == 3)
-controls.seeThrough:SetValue(1)
+trackerSee:SetValue(1)
 suite.check("Some turns it on again", ns.db.trackerSeeThrough == true
     and ns.db.trackerSeeThroughLevel == 1)
-controls.seeThrough:SetValue(0)
+trackerSee:SetValue(0)
 ns.SettingsUI:Hide()
 
 -- The Zone Board (the owner asked 2026-11-18): the window's glass and

@@ -134,20 +134,9 @@ suite.check("/farm tracker size tiny changes nothing", ns.db.trackerScale == 115
 suite.check("and says what it takes", env.chat[#env.chat]:find("50%% to 150%%"), env.chat[#env.chat])
 suite.check("size is not a show or hide", not ns.db.trackerHidden)
 
-ns.HandleSlash("settings")
-local controls = SettingsUI.controls
-suite.check("the stepper shows 115% as it is", controls.trackerScale.text:GetText() == "115%",
-    controls.trackerScale.text:GetText())
-controls.trackerScale.minus:GetScript("OnClick")(controls.trackerScale.minus)
-suite.check("and steps to the next on the list", ns.db.trackerScale == 110, ns.db.trackerScale)
-suite.check("down to 50%", (function()
-    for _ = 1, 10 do controls.trackerScale.minus:GetScript("OnClick")(controls.trackerScale.minus) end
-    return ns.db.trackerScale == 50
-end)(), ns.db.trackerScale)
-local sizes = controls.trackerSizes
-suite.check("Small, Normal and Large under it", #sizes == 3 and sizes[1].percent == 80 and sizes[3].percent == 120)
-sizes[3]._scripts.OnClick(sizes[3], "LeftButton")
-suite.check("Large draws it at 120%", ns.db.trackerScale == 120 and near(frame._scale, 1.2))
-suite.check("and the stepper says so", controls.trackerScale.text:GetText() == "120%")
+-- The one Settings window has no size row for the panel (2026-12-04):
+-- its grip and /farm tracker size set it.
+ns.HandleSlash("tracker size large")
+suite.check("/farm tracker size large draws it at 120%", ns.db.trackerScale == 120 and near(frame._scale, 1.2))
 
 suite.done()
