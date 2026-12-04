@@ -4,6 +4,16 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.44.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **Kill Time.** Mob tooltips show how long you take to kill that mob, once you have five fights on it. Rankings has a Kill Time column. To change the tooltip line: 1. Open Farmer. 2. Click Settings. 3. Open the Tooltips page and find Kill Time:. 4. Pick Off, Shift or Always.
+- **My Data Only.** Rankings has a new My Data Only box that counts only kills you made yourself. It starts off. To turn it on: 1. Open Farmer. 2. Click the Rankings tab. 3. Tick My Data Only. You can also use My Data Only: on the Windows page of Settings.
+- **Fix.** The rank on the Kills & Loot cards and the rank-up pop-up follow My Data Only as soon as you tick or untick it.
+- **Fix.** Kill Time keeps its fights for a mob that is killed in a second zone.
+- **Fix.** Stop on the session timer shows the Run Recap card when you have not picked a recap style.
+
 ## 1.43.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
