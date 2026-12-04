@@ -1927,6 +1927,19 @@ the commands are `/farm transparent ...` and `/farm tracker transparent ...`.
 list; the code, the module and the saved keys keep their see-through
 names. Never announce the wording change.
 
+Brighter words, thin outline (the owner picked it, 2026-12-04): while a
+panel is see-through and the mouse is off it (or always, under Like Quest
+List), every word gets the font's OUTLINE flag and the greys (`muted`,
+`dim`) turn `mutedSeeThrough` (#EFE6CF). `Theme.WordsOverWorld(frame, on)`
+in `UI/Theme.lua` does it and keeps each word's own flags and color; it
+wraps that word's `SetTextColor` and `SetFont` once, so a redraw while
+see-through keeps the look and still updates what comes back. Words that
+already have OUTLINE or THICKOUTLINE are left alone. SeeThrough's `Fade`
+and `Apply` and TrackerUI's `FadeGlass` and `ApplySeeThrough` call it;
+the shadow keeps its old rule. The step box (`UI/TravelCard.lua`) colors
+its grey lines parchment as it makes them. Tested in
+`tools/test_seethroughwords.lua` and `tools/test_stepbox.lua`.
+
 ## Kill heat map (a test feature)
 
 The owner asked (2026-10-17, from a mockup in `previews/mob-heatmap/` in the

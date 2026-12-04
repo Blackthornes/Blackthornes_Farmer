@@ -952,6 +952,9 @@ function TrackerUI:FadeGlass(solid)
     local keep = TrackerUI.SEE_THROUGH_LEVELS[self:SeeThroughLevel()]
     local target = solid and 1 or keep
     self.glassSolid = solid
+    -- Brighter, outlined words while the world shows through; their own
+    -- look once the glass comes back.
+    if self.frame then ns.Theme.WordsOverWorld(self.frame, not solid) end
     ns.Motion:Blend(GLASS, "seeThrough", target, TrackerUI.SEE_THROUGH_FADE,
         function(value) TrackerUI:SetGlass(value) end)
 end
@@ -972,6 +975,7 @@ function TrackerUI:ApplySeeThrough()
         ns.Motion:SetValue(GLASS, "seeThrough", 0)
         self:SetGlass(0)
         ShadeAll(frame, true)
+        ns.Theme.WordsOverWorld(frame, true)
         if self.fadeTop then self.fadeTop:Hide() end
         if self.fadeBottom then self.fadeBottom:Hide() end
         return
@@ -995,6 +999,7 @@ function TrackerUI:ApplySeeThrough()
     else
         watch:SetScript("OnUpdate", nil)
         self.glassSolid = nil
+        ns.Theme.WordsOverWorld(frame, false)
         ns.Motion:Stop(GLASS, "seeThrough")
         ns.Motion:SetValue(GLASS, "seeThrough", 1)
         self:SetGlass(1)
@@ -1653,6 +1658,9 @@ function TrackerUI:CreateLine(parent, index)
 
     -- A line made while the panel is see-through gets the shadow under its words.
     if self:SeeThroughOn() or self.glassBare then ShadeAll(row, true) end
+    if self.glassBare or (self:SeeThroughOn() and not self.glassSolid) then
+        ns.Theme.WordsOverWorld(row, true)
+    end
     return row
 end
 
