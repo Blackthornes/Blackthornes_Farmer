@@ -3172,6 +3172,531 @@ SettingsUI.OneSettingsParts = {
     end,
 }
 
+
+--------------------------------------------------------------------------------
+-- Farmer's own pages in the one Settings window (step 2, 2026-12-04): Kills
+-- & Loot, Loot, Map, Sparkles, Zone Board, Goals and Panels. Every row
+-- writes the saved key the old page wrote.
+--------------------------------------------------------------------------------
+
+SettingsUI.ONE_PAGES = {
+    { key = "tally", text = L["Kills & Loot"] },
+    { key = "loot", text = L["Loot"] },
+    { key = "map", text = L["Map"] },
+    { key = "sparkles", text = L["Sparkles"] },
+    { key = "zoneboard", text = L["Zone Board"] },
+    { key = "goals", text = L["Goals"] },
+    { key = "panels", text = L["Panels"] },
+}
+
+local function OneMeasure(text)
+    local measure = ns.OneSettings and ns.OneSettings.Measure
+    local ok, width = pcall(measure or Theme.TextWidth, "small", text)
+    return math.ceil(ok and tonumber(width) or 60)
+end
+
+--- A small button left of a row's control (Try, Summary, Next).
+local function SideButton(row, text, onClick)
+    local button = Widgets.CreateButton(row, text, function()
+        if type(onClick) == "function" then onClick() else ns.HandleSlash(onClick) end
+    end, { width = math.max(56, OneMeasure(text) + 24), height = 20 })
+    button:SetPoint("RIGHT", row.control, "LEFT", -8, 0)
+    local ok, width = pcall(button.GetWidth, button)
+    width = ok and tonumber(width) or 60
+    local ok2, controlWidth = pcall(row.control.GetWidth, row.control)
+    controlWidth = ok2 and tonumber(controlWidth) or 60
+    row.label:SetPoint("RIGHT", row, "RIGHT", -(26 + controlWidth + 8 + width + 10), 0)
+    return button
+end
+
+local function Picks(names, first)
+    local list = {}
+    for index = first or 1, #names do list[#list + 1] = { text = names[index], value = index } end
+    return list
+end
+
+local function Steps(min, max, step, format)
+    local list = {}
+    for value = min, max, step do list[#list + 1] = { text = format(value), value = value } end
+    return list
+end
+
+local OnePage = {}
+
+function OnePage.tally(kit)
+    local db = function() return ns.db end
+    kit:Section(L["Kills & Loot"])
+    local clearRow = kit:Row(L["Clear Panel:"], nil)
+    kit:Place(clearRow, ns.TrackerUI.ClearButton(clearRow, 64, 20))
+    kit:Switch(L["Keep After Logout:"], L["Keeps the panel's kills and loot until you clear it."],
+        function() return db().keepPanel == true end, function(on) db().keepPanel = on end)
+    kit:Switch(L["Move Aside in a Group:"], L["Drag it while in a group to pick the spot."],
+        function() return db().trackerDodgeGroup ~= false end, function(on) ns.TrackerUI:SetDodgeGroup(on) end)
+    kit:Switch(L["Kills in Chat:"], nil,
+        function() return db().trackerReport == true end, function(on) db().trackerReport = on end)
+    kit:Switch(L["Top 15 Pop-Up:"], L["Shows your top 15 for a moment when a kill moves a mob up."],
+        function() return ns.RankUp == nil or ns.RankUp.On() end,
+        function(on)
+            db().rankUpPopup = on
+            if not on and ns.RankUpUI then ns.RankUpUI:Hide() end
+        end)
+    kit:Button(L["Loot Table:"], L["The full loot table of the mob you last looted."], L["Open"],
+        function() ns.HandleSlash("loot") end)
+
+    kit:Section(L["Session Timer"])
+    local _, timer = kit:Switch(L["Session Timer:"], nil,
+        function() return db().sessionTimer == true end,
+        function(on) ns.SessionTimer:SetOn(on); kit:Sync() end)
+    local _, away = kit:Switch(L["Pause When Away:"], L["Stops the clock on flights, loading screens and when you're away."],
+        function() return db().sessionTimerAutoPause ~= false end,
+        function(on) ns.SessionTimer:SetAutoPause(on) end)
+    kit:OnSync(function() away:SetDisabled(db().sessionTimer ~= true) end)
+    kit:Switch(L["Gold Graph:"], nil,
+        function() return db().runGraph ~= false end, function(on) ns.RunGraph:SetOn(on) end)
+    -- Card Stays folds Run Recap Stays into the choice; both keys stay.
+    kit:Pick(L["Run Recap:"], nil, {
+        { text = L["Card"], value = "card" }, { text = L["Card Stays"], value = "stays" },
+        { text = L["Chat Line"], value = "chat" }, { text = L["Off"], value = "off" },
+    }, function()
+        local mode = ns.RecapUI.Mode()
+        if mode == "card" and ns.RecapUI.Stays() then return "stays" end
+        return mode
+    end, function(value)
+        if value == "stays" then
+            ns.RecapUI:SetMode("card")
+            ns.RecapUI:SetStays(true)
+        elseif value == "card" then
+            ns.RecapUI:SetMode("card")
+            ns.RecapUI:SetStays(false)
+        else
+            ns.RecapUI:SetMode(value)
+        end
+    end, { maxWidth = 320 })
+
+    kit:Section(L["Rankings"])
+    kit:Button(L["Rankings:"], nil, L["Open"], function() ns.HandleSlash("rankings") end)
+    local topRow = kit:Switch(L["Update After a Scan:"], L["Uses the new auction prices."],
+        function() return ns.TopFarm.On() end, function(on) ns.TopFarm:SetOn(on) end)
+    SideButton(topRow, L["Try"], "topfarm test")
+    kit:Switch(L["Skip Dungeon Mobs:"], nil,
+        function() return db().rankingsOutside == true end, function(on) ns.Rankings:SetOutsideOnly(on) end)
+    local excludes = {}
+    for _, option in ipairs(ns.Rankings.ExcludeOptions()) do
+        excludes[#excludes + 1] = { text = option.text, value = option.value }
+    end
+    kit:Pick(L["Leave Out Drops:"], L["Worth per kill leaves out drops this rare or better."], excludes,
+        function() return ns.Rankings.Exclude() end, function(value) ns.Rankings:SetExclude(value) end)
+    kit:Switch(L["Vendor Prices Only:"], L["Counts what a vendor pays instead of the auction house."],
+        function() return db().rankingsVendorOnly == true end, function(on) ns.Rankings:SetVendorOnly(on) end)
+    kit:Switch(L["Near My Level:"], L.Format("Rankings show only mobs from %d levels below you to %d above.",
+            ns.Rankings.NEAR_BELOW, ns.Rankings.NEAR_ABOVE),
+        function() return db().rankingsNearLevel == true end, function(on) ns.Rankings:SetNearLevel(on) end)
+    kit:Switch(L["My Data Only:"], L["Rankings count only kills you made yourself."],
+        function() return db().rankingsMineOnly == true end, function(on) ns.Rankings:SetMineOnly(on) end)
+
+    kit:Section(L["XP Bar"])
+    local cheerRow = kit:Switch(L["Level-Up Card:"], nil,
+        function() return ns.XPBarUI == nil or ns.XPBarUI.CheerOn() end, function(on) db().xpBarCheer = on end)
+    SideButton(cheerRow, L["Try"], "xpbar try")
+    kit:Switch(L["Hide Game's XP Bar:"], L["Also hides the reputation bar."],
+        function() return ns.XPBarUI ~= nil and ns.XPBarUI.HidesGame() end, function(on) ns.XPBarUI:SetHideGame(on) end)
+end
+
+function OnePage.loot(kit)
+    local db = function() return ns.db end
+    kit:Section(L["Drops and Search"])
+    local _, record = kit:Switch(L["Record Drops:"], L["Counts what each body drops."],
+        function() return not db().harvestPaused end, function(on) SettingsUI:SetRecording(on) end)
+    kit:OnSync(function() record:SetDisabled(not ns.Harvest:Capabilities().usable) end)
+    local holder = kit:Note(function()
+        local corpses = ns.Harvest:CountCorpses()
+        if corpses == 0 then return L["Nothing recorded yet."] end
+        return L.Format("%s recorded from %s.", Util.Plural(corpses, L["corpse"], L["corpses"]),
+            Util.Plural(ns.Harvest:CountMobs(), L["mob"], L["mobs"]))
+    end)
+    local export = Widgets.CreateButton(holder, L["Export"], function()
+        ns.UI:ShowExport(ns.Harvest:ExportAll(), L["Export: everything you looted"])
+    end, { width = math.max(80, OneMeasure(L["Export"]) + 28), height = 20 })
+    export:SetPoint("RIGHT", holder, "RIGHT", -26, 0)
+    kit:Button(L["Spreadsheet (CSV):"], L["Your loot, kills, gathering and fishing counts to paste into a spreadsheet."],
+        L["Export"], function() ns.HandleSlash("export csv") end)
+    kit:Switch(L["World Drop Rates:"], L["Green or better drops, by mob level."],
+        function() return db().worldDrops ~= false end, function(on) ns.WorldDrops:SetEnabled(on) end)
+    kit:Switch(L["Skip Skinning Drops:"], L["Leaves leather, hides and scales out of worth, Rankings and Grind."],
+        function() return db().hideSkinning ~= false end, function(on) ns.DB:SetShowSkinning(not on) end)
+    kit:Button(L["Hidden:"], L["Mobs, nodes and items you hid. Right-click one in a list to hide it."],
+        L["Show"], function() ns.HandleSlash("hidden") end)
+    kit:Switch(L["Search Suggestions:"], nil,
+        function() return db().searchNames ~= false end, function(on) ns.Search.SetSuggestOn(on) end)
+    if ns.Contribute and ns.Contribute:InRegion() then
+        kit:Switch(L["Share your data with Blackthornes to improve the Farmer AddOn."], nil,
+            function() return db().shareDrops == true end, function(on) ns.Contribute:SetOn(on) end)
+    end
+
+    kit:Section(L["Prices"])
+    -- Off, TSM First or Auctionator First: the old switch and order, one choice.
+    kit:Pick(L["Other Price Addons:"], L["Used only when Tradeskills is off."], {
+        { text = L["Off"], value = "off" }, { text = L["TSM First"], value = "tsm" },
+        { text = L["Auctionator First"], value = "auctionator" },
+    }, function()
+        if db().otherPriceAddons == false then return "off" end
+        return ns.Value:PriceOrder() == "auctionator" and "auctionator" or "tsm"
+    end, function(value)
+        if value == "off" then
+            ns.Value:SetUsesOtherAddons(false)
+        else
+            ns.Value:SetPriceOrder(value)
+            ns.Value:SetUsesOtherAddons(true)
+        end
+        kit:Sync()
+    end, { maxWidth = 320 })
+    local _, source = kit:Box(L["TSM Price Source:"], L["Like DBMarket, or one of your own."], "DBRecent",
+        function() return db().tsmPriceSource or "" end,
+        function(text) ns.Value:SetTSMSource(text); kit:Sync() end)
+    kit:Note(function()
+        return ns.Value:TSMSourceRefused() and L["TSM doesn't know that price. Using DBRecent."] or ""
+    end)
+    local _, gear = kit:Box(L["TSM BoE Price Source:"], L["For gear that binds when worn. Leave empty to use the one above."], "DBRecent",
+        function() return db().tsmGearPriceSource or "" end,
+        function(text) ns.Value:SetTSMGearSource(text); kit:Sync() end)
+    kit:Note(function()
+        return ns.Value:TSMGearSourceRefused() and L["TSM doesn't know that price. Using your TSM Price Source."] or ""
+    end)
+    kit:OnSync(function()
+        local on = db().otherPriceAddons ~= false
+        for _, box in ipairs({ source, gear }) do
+            if box.editBox then box.editBox:EnableMouse(on) end
+            if box.SetAlpha then box:SetAlpha(on and 1 or 0.4) end
+        end
+    end)
+
+    kit:Section(L["Loot Feed"])
+    local Feed = ns.LootFeed
+    kit:Stepper(L["Stays For:"], nil, { min = Feed.HOLD_MIN, max = Feed.HOLD_MAX, step = 1,
+        format = function(value) return L.Format("%d seconds", value) end },
+        function() return Feed:Hold() end, function(value) Feed:SetHold(value) end)
+    kit:Switch(L["Item Worth:"], nil,
+        function() return db().lootFeedWorth ~= false end, function(on) Feed:SetShowsWorth(on) end)
+    kit:Button(L["Spot on Screen:"], nil, L["Move"], function() ns.HandleSlash("lootfeed move") end)
+
+    kit:Section(L["Fishing"])
+    kit:Switch(L["Fishing Buttons:"], L["Cast and Add Lure, while you hold a pole."],
+        function() return db().fishingBar == true end, function(on) ns.FishingBar:SetEnabled(on) end)
+    kit:Switch(L["One Key Fishing:"], L["Your Fish key lures, casts and reels in. Set it in Key Bindings."],
+        function() return db().oneKeyFishing == true end, function(on) ns.OneKeyFishing:SetEnabled(on) end)
+
+    kit:Section(L["Bags"])
+    kit:Switch(L["Trash Can:"], L["When bags are full, a gold can marks your cheapest item."],
+        function() return db().trashCan ~= false end, function(on) ns.Trash:SetEnabled(on) end)
+    kit:Switch(L["Opening Note:"], L["A note when you open a clam, sack or lockbox."],
+        function() return db().openNote ~= false end, function(on) ns.OpenNote:SetEnabled(on) end)
+    local fullRow = kit:Switch(L["Bags Full Notice:"], nil,
+        function() return db().bagsFullNotice ~= false end, function(on) ns.BagsFull:SetEnabled(on) end)
+    SideButton(fullRow, L["Try"], "bagsfull test")
+    -- Off, Button or Automatically: the old Open Button and Open
+    -- Automatically switches, one choice; both keys stay.
+    kit:Pick(L["Open Clams and Sacks:"], nil, {
+        { text = L["Off"], value = "off" }, { text = L["Button"], value = "button" },
+        { text = L["Automatically"], value = "auto" },
+    }, function()
+        if db().autoOpen == true then return "auto" end
+        return db().openButton ~= false and "button" or "off"
+    end, function(value)
+        ns.OpenButton:SetAuto(value == "auto")
+        ns.OpenButton:SetEnabled(value ~= "off")
+    end, { maxWidth = 320 })
+
+    kit:Section(L["Loot Beacons"])
+    local Sparkle = ns.NodeSparkle
+    kit:Switch(L["Loot Beacons:"], L["A beam of light over bodies you can loot."],
+        function() return db().lootBeacon == true end, function(on) Sparkle:SetLoot(on) end)
+    local colors = {}
+    for _, key in ipairs(Sparkle.LOOT_COLOR_ORDER) do colors[#colors + 1] = { text = Sparkle.LootColorLabel(key), value = key } end
+    kit:Pick(L["Color:"], nil, colors, function() return Sparkle:LootColorName() end,
+        function(value) Sparkle:SetLootColor(value) end, { maxWidth = 320 })
+    kit:Stepper(L["Height:"], nil, { min = Sparkle.LOOT_SIZE_MIN, max = Sparkle.LOOT_SIZE_MAX,
+        step = Sparkle.LOOT_SIZE_STEP, format = Percent },
+        function() return Sparkle:LootHeight() end, function(value) Sparkle:SetLootHeight(value) end)
+    kit:Stepper(L["Width:"], nil, { min = Sparkle.LOOT_SIZE_MIN, max = Sparkle.LOOT_SIZE_MAX,
+        step = Sparkle.LOOT_SIZE_STEP, format = Percent },
+        function() return Sparkle:LootWidth() end, function(value) Sparkle:SetLootWidth(value) end)
+end
+
+function OnePage.map(kit)
+    local db = function() return ns.db end
+    local Markers = ns.MapMarkers
+    kit:Section(L["Gathered Spots"])
+    kit:Switch(L["World Map:"], L["Marks where you gathered."],
+        function() return db().markersWorld ~= false end, function(on) Markers:SetWorld(on) end)
+    kit:Switch(L["Minimap:"], L["Hover a mark to see when you gathered it."],
+        function() return db().markersMinimap ~= false end, function(on) Markers:SetMinimap(on) end)
+    local sizes = {}
+    for _, size in ipairs(Markers.SIZES) do sizes[#sizes + 1] = { text = Markers.SizeName(size), value = size } end
+    kit:Pick(L["Mark Size:"], nil, sizes, function() return Markers.Size() end,
+        function(value) Markers:SetSize(value) end, { maxWidth = 320 })
+    kit:Switch(L["Button on the World Map:"], nil,
+        function() return db().mapButton ~= false end,
+        function(on) if ns.MapToggle then ns.MapToggle:SetButton(on) end end)
+    kit:Switch(L["My Professions Only:"], L["Only spots for skills this character knows."],
+        function() return db().markersMyProfessions ~= false end, function(on) Markers:SetMineOnly(on) end)
+
+    local HUD = ns.FarmHUD
+    if HUD then
+        kit:Section(L["Farm HUD"])
+        kit:Switch(L["Farm HUD:"], L["A see-through ring on screen with nearby herbs, ore and fishing spots."],
+            function() return HUD.IsOn() end, function(on) HUD:SetOn(on, true) end)
+        local hudSizes = {}
+        for _, size in ipairs(HUD.SIZES) do hudSizes[#hudSizes + 1] = { text = HUD.SizeName(size), value = size } end
+        kit:Pick(L["Size:"], nil, hudSizes, function() return HUD.Size() end,
+            function(value) HUD:SetSize(value) end, { maxWidth = 320 })
+        kit:Switch(L["Turns With You:"], L["The way you face is up."],
+            function() return HUD.TurnsWithYou() end, function(on) HUD:SetTurn(on) end)
+    end
+
+    kit:Section(L["Grinding and Rares"])
+    local grindRow = kit:Switch(L["Grinding Camps:"], L["Where mobs of one level and type hang out."],
+        function() return db().grindPins ~= false end, function(on) ns.GrindPins:SetOn(on) end)
+    SideButton(grindRow, L["Open"], function() ns.Grinding:Command("") end)
+    if ns.Rares then
+        kit:Switch(L["Rares on the Map:"], nil,
+            function() return ns.Rares.PinsOn("rare") end, function(on) ns.Rares:SetPins("rare", on) end)
+        kit:Switch(L["Treasures on the Map:"], nil,
+            function() return ns.Rares.PinsOn("treasure") end, function(on) ns.Rares:SetPins("treasure", on) end)
+    end
+
+    kit:Section(L["Kill Heat"])
+    kit:Switch(L["World Map:"], L["Glows where you kill what you're tracking."],
+        function() return db().heatWorld == true end, function(on) ns.Heat:SetWorld(on) end)
+    kit:Switch(L["Minimap:"], L["The same glow around you, softer."],
+        function() return db().heatMinimap == true end, function(on) ns.Heat:SetMinimap(on) end)
+    kit:Pick(L["Strength:"], nil, Picks({ L["Some"], L["More"], L["Most"] }),
+        function() return ns.Heat:Level() end, function(value) ns.Heat:SetLevel(value) end)
+
+    local Route = ns.GatherRoute
+    if Route then
+        kit:Section(L["Gather Route"])
+        kit:Switch(L["Gather Route:"], L["Adds Route Mode to the Grind tab's Herbs, Ore and Leather pages."],
+            function() return Route.IsOn() end, function(on) Route:SetOn(on); kit:Sync() end)
+        local _, zoneOnly = kit:Switch(L["This Zone Only:"], nil,
+            function() return Route.ZoneOnly() end, function(on) Route:SetZoneOnly(on) end)
+        local _, draw = kit:Switch(L["Draw on Maps:"], L["Gold is ready. Grey dashes are still growing back."],
+            function() return Route.DrawsOnMaps() end, function(on) Route:SetDraw(on) end)
+        kit:OnSync(function()
+            zoneOnly:SetDisabled(not Route.IsOn())
+            draw:SetDisabled(not Route.IsOn())
+        end)
+    end
+end
+
+function OnePage.sparkles(kit)
+    local db = function() return ns.db end
+    local Sparkle = ns.NodeSparkle
+    kit:Section(L["Sparkles"])
+    kit:Switch(L["Sparkles:"], L["Lights up the herb, ore, fishing school, chest, quest object or bobber in front of you. Needs the game's Interact Key, which Farmer turns on for you."],
+        function() return db().nodeSparkle ~= false end, function(on) Sparkle:SetEnabled(on) end)
+    local words = { beacon = L["Beam"], sparkles = L["Twinkle"] }
+    local looks = {}
+    for _, style in ipairs(Sparkle.STYLES) do looks[#looks + 1] = { text = words[style] or style, value = style } end
+    kit:Pick(L["Look:"], nil, looks, function() return Sparkle:Style() end, function(value) Sparkle:SetStyle(value) end)
+    kit:Switch(L["Colors:"], L["Herbs and ore use your skill color, quest things blue, the rest white."],
+        function() return db().nodeSparkleColors ~= false end, function(on) Sparkle:SetColors(on) end)
+    kit:Switch(L["Bodies to Skin:"], nil,
+        function() return db().nodeSparkleCorpses == true end, function(on) Sparkle:SetCorpses(on) end)
+    kit:Switch(L["My Professions Only:"], nil,
+        function() return db().nodeSparkleMine == true end, function(on) Sparkle:SetMine(on) end)
+    kit:Switch(L["Bobber Beam:"], nil,
+        function() return db().nodeSparkleBobber ~= false end, function(on) Sparkle:SetBobber(on) end)
+    kit:Switch(L["Hide Game Icon:"], L["Hides the game's icon over what you face, unless you use a controller."],
+        function() return db().nodeSparkleHideIcon ~= false end, function(on) Sparkle:SetHideIcon(on) end)
+end
+
+function OnePage.zoneboard(kit)
+    local Board, Target = ns.ZoneBoard, ns.ZoneBoardTarget
+    kit:Section(L["Zone Board"])
+    local _, banner = kit:Switch(L["Zone Done Banner:"], nil,
+        function() return Board.BannerOn() end, function(on) Board:SetBanner(on) end)
+    if ns.MobFaces then
+        kit:Switch(L["Mob Faces:"], L["Also on the Rares list."],
+            function() return ns.MobFaces.IsOn() end, function(on) ns.MobFaces:SetOn(on) end)
+    end
+    local leftOut = kit:Row(L["Left Out:"], nil)
+    local words = Theme.CreateLabel(leftOut, "small", "muted")
+    words:SetText(L["Rare mobs, bosses, town guards, critters"])
+    kit:Place(leftOut, words)
+    kit:OnSync(function() banner:SetDisabled(not Board.IsOn()) end)
+
+    if not Target then return end
+    kit:Section(L["Clicking a Mob"])
+    local _, target = kit:Switch(L["Click to Target:"], L["Only when it's close by."],
+        function() return Target.IsOn() end, function(on) Target:SetOn(on); kit:Sync() end)
+    local _, skull = kit:Switch(L["Mark With a Skull:"], nil,
+        function() return Target.SkullOn() end, function(on) Target:SetSkull(on) end)
+    local _, ping = kit:Switch(L["Ping It:"], L["Your party sees it too."],
+        function() return Target.PingOn() end, function(on) Target:SetPing(on) end)
+    local chats = {}
+    for index, text in ipairs(Target.ChatNames()) do chats[#chats + 1] = { text = text, value = index } end
+    kit:Pick(L["Target in Chat:"], nil, chats, function() return Target.ChatIndex() end,
+        function(value) Target:SetChat(value) end, { maxWidth = 320 })
+    kit:OnSync(function()
+        local zoneOn = Board.IsOn()
+        local targetOn = Target.IsOn()
+        target:SetDisabled(not zoneOn)
+        skull:SetDisabled(not (zoneOn and targetOn))
+        ping:SetDisabled(not (zoneOn and targetOn and Target.CanPing()))
+    end)
+end
+
+function OnePage.goals(kit)
+    local db = function() return ns.db end
+    kit:Section(L["Goals"])
+    kit:Switch(L["Where to Farm on the Map:"], L["Sits on the map's right edge while it's open."],
+        function() return ns.MapDock ~= nil and ns.MapDock:IsOn() end,
+        function(on) if ns.MapDock then ns.MapDock:SetOn(on) end end)
+    local killRow = kit:Button(L["Kill Goal:"], nil, L["Open"], function() ns.HandleSlash("killgoal") end)
+    SideButton(killRow, L["Summary"], "killgoal summary")
+    kit:Switch(L["Count the Bank:"], nil,
+        function()
+            local ok, bank = pcall(function() return ns.Goals:CountsBank() end)
+            return ok and bank == true
+        end, function(on) if ns.Goals then ns.Goals:SetCountsBank(on) end end)
+    local arrowRow = kit:Switch(L["Goal Arrow:"], L["Points to the nearest place to gather a goal."],
+        function() return db().arrowShown == true end, function(on) ns.Arrow:SetOn(on) end)
+    SideButton(arrowRow, L["Next"], "arrow next")
+
+    kit:Section(L["Saved Farms"])
+    kit:Switch(L["Saved Farms:"], L["Adds a Farms tab to save and repeat farms."],
+        function() return db().savedFarms ~= false end,
+        function(on) if ns.SavedFarms then ns.SavedFarms:SetOn(on) end; kit:Sync() end)
+    local _, last = kit:Switch(L["Last Farm on Search:"], L["With a Repeat button."],
+        function() return db().lastFarmOnSearch ~= false end,
+        function(on) if ns.SavedFarms then ns.SavedFarms:SetLastOnSearch(on) end end)
+    kit:OnSync(function() last:SetDisabled(db().savedFarms == false) end)
+end
+
+--- One line of the Panels table: the window's name, then Show, See-Through
+--- and Reset in columns that line up from the right.
+local SHOW_SLOT, GAP = 74, 12
+local function TableLine(kit, cols, label, hover, show, seeThrough, reset)
+    local row = kit:Row(label, hover)
+    local right = 26
+    if reset then
+        local button = Widgets.CreateButton(row, L["Reset"], function()
+            if type(reset) == "function" then reset() else ns.HandleSlash(reset) end
+        end, { width = cols.reset, height = 20 })
+        button:SetPoint("RIGHT", row, "RIGHT", -right, 0)
+    end
+    right = right + cols.reset + GAP
+    if seeThrough then
+        local names = ns.SeeThrough.Names()
+        local pick = Widgets.CreatePickBar(row, {
+            min = 0, max = #ns.SeeThrough.LEVELS, step = 1, value = 0,
+            format = function(index) return names[index] end,
+            onChange = function(index) seeThrough.set(index) end,
+        })
+        ns.SettingsPages.FitStepper(pick, { names[0], names[1], names[2], names[3] })
+        pick:ClearAllPoints()
+        pick:SetPoint("RIGHT", row, "RIGHT", -right, 0)
+        kit:OnSync(function() pick:SetValue(seeThrough.get(), true) end)
+    end
+    right = right + cols.see + GAP
+    if show then
+        show:SetParent(row)
+        show:ClearAllPoints()
+        show:SetPoint("CENTER", row, "RIGHT", -(right + SHOW_SLOT / 2), 0)
+    end
+    right = right + SHOW_SLOT + 10
+    row.label:SetPoint("RIGHT", row, "RIGHT", -right, 0)
+    row.label:SetWordWrap(true)
+    return row
+end
+
+function OnePage.panels(kit)
+    local db = function() return ns.db end
+    local names = ns.SeeThrough.Names()
+    local seeWidth = 0
+    for index = 0, 3 do seeWidth = seeWidth + OneMeasure(names[index]) + 16 end
+    local cols = { reset = math.max(70, OneMeasure(L["Reset"]) + 28), see = seeWidth }
+
+    local head = kit:Section(L["Window"])
+    for _, column in ipairs({
+        { L["Show"], 26 + cols.reset + GAP + cols.see + GAP + SHOW_SLOT / 2, "CENTER" },
+        { L["See-Through"], 26 + cols.reset + GAP + cols.see / 2, "CENTER" },
+    }) do
+        local text = Theme.CreateLabel(head, "small", "heading")
+        text:SetPoint(column[3], head, "BOTTOMRIGHT", -column[2], 14)
+        text:SetText(column[1])
+    end
+
+    local function Switch(get, set)
+        local switch = Widgets.CreateSwitch(kit.content, nil, function(on) set(on) end, get())
+        kit:OnSync(function() switch:SetChecked(get()) end)
+        return switch
+    end
+    local function ShowButton(command)
+        return Widgets.CreateButton(kit.content, L["Show"], function() ns.HandleSlash(command) end,
+            { width = math.max(56, OneMeasure(L["Show"]) + 24), height = 20 })
+    end
+    local function See(id)
+        return { get = function() return ns.SeeThrough:Level(id) end,
+            set = function(index) ns.SeeThrough:Set(id, index) end }
+    end
+
+    TableLine(kit, cols, L["Kills & Loot"], L["Goes dark again while your mouse is on it."],
+        Switch(function() return not db().trackerHidden end, function(on) SettingsUI:SetTrackerShown(on) end),
+        { get = function() return db().trackerSeeThrough == true and ns.TrackerUI:SeeThroughLevel() or 0 end,
+          set = function(index)
+              if index > 0 then ns.TrackerUI:SetSeeThroughLevel(index) end
+              ns.TrackerUI:SetSeeThrough(index > 0)
+          end },
+        function() SettingsUI:ResetTrackerSpot() end)
+    TableLine(kit, cols, L["Goals"], nil, ShowButton("goals"), See("goals"), "goals dock")
+    local with = Theme.CreateLabel(kit.content, "small", "muted")
+    with:SetText(L["With Goals"])
+    TableLine(kit, cols, L["Where to Farm"], nil, with, See("places"), function() SettingsUI:ResetSpotsSpot() end)
+    TableLine(kit, cols, L["Top 15"], nil, ShowButton("rankup show"), See("rankup"), "rankup reset")
+    TableLine(kit, cols, L["Run Recap"], nil, nil, See("recap"), nil)
+    TableLine(kit, cols, L["XP Bar"], nil,
+        Switch(function() return ns.XPBarUI ~= nil and ns.XPBarUI.On() end, function(on) ns.XPBarUI:SetOn(on) end),
+        See("xpbar"), "xpbar reset")
+    TableLine(kit, cols, L["Loot Feed"], nil,
+        Switch(function() return db().lootFeed == true end, function(on) ns.LootFeed:SetEnabled(on) end),
+        See("lootfeed"), "lootfeed reset")
+    if ns.RouteWindow then
+        local route = Switch(function() return ns.RouteWindow.IsOn() end, function(on) ns.RouteWindow:SetOn(on) end)
+        kit:OnSync(function() route:SetDisabled(not (ns.GatherRoute and ns.GatherRoute.IsOn())) end)
+        TableLine(kit, cols, L["Route"], L["Shows while a route is running."], route, See("route"), "routewindow reset")
+    end
+    if ns.FishingPanel then
+        TableLine(kit, cols, L["Fishing Panel"], nil,
+            Switch(function() return db().fishingPanel == true end, function(on) ns.FishingPanel:SetEnabled(on) end),
+            nil, function() ns.FishingPanel:ResetPlace() end)
+    end
+    if ns.ZoneBoard then
+        TableLine(kit, cols, L["Zone Board"], nil,
+            Switch(function() return ns.ZoneBoard.IsOn() end, function(on) ns.ZoneBoard:SetOn(on); kit:Sync() end),
+            See("zoneboard"), "zone reset")
+    end
+
+    kit:Section(L["Kills & Loot"])
+    kit:Pick(L["Size:"], nil, { { text = L["Full"], value = 1 }, { text = L["Slim Bar"], value = 2 } },
+        function() return ns.SlimBar:Index() end, function(value) ns.SlimBar:Set(value) end)
+    kit:Switch(L["Grow Upward:"], L["Kills & Loot keeps its bottom edge where you put it and grows up."],
+        function() return db().trackerGrowUp == true end, function(on) ns.TrackerUI:SetGrowUp(on) end)
+
+    kit:Section(L["Layout"])
+    if ns.PanelStyle then
+        kit:Pick(L["Panel Style:"], nil, { { text = L["Blackthornes"], value = 1 }, { text = L["Quest List"], value = 2 } },
+            function() return ns.PanelStyle:Index() end, function(value) ns.PanelStyle:Set(value) end)
+    end
+    kit:Switch(L["Snap Panels:"], nil,
+        function() return not ns.PanelSnap or ns.PanelSnap:IsOn() end,
+        function(on) if ns.PanelSnap then ns.PanelSnap:SetOn(on) end end)
+    kit:Button(L["Move Windows:"], L["Shows every Farmer piece at once so you can drag each one into place."],
+        L["Move"], function() ns.HandleSlash("move") end)
+end
+
+SettingsUI.OnePage = OnePage
+
 if ns.OneSettings then
     ns.OneSettings:Join("farmer", {
         name = "Farmer",
@@ -3196,5 +3721,10 @@ if ns.OneSettings then
         restoreHover = L["Puts Farmer's settings back to how they started. Your kills, loot, farms and goals stay."],
         open = function() SettingsUI:Show() end,
         parts = SettingsUI.OneSettingsParts,
+        pages = SettingsUI.ONE_PAGES,
+        page = function(pageKey, kit)
+            local build = OnePage[pageKey]
+            if build then build(kit) end
+        end,
     })
 end
