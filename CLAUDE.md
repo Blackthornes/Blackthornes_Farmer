@@ -146,8 +146,9 @@ Sections there:
 
 Before every PR, follow `.claude/skills/verify/SKILL.md`: a bug fix starts
 with a test that fails the way the game failed; act the steps out in the
-fake game; run `python tools/check_house_rules.py` (player words, dark glass
-and color numbers outside Theme.lua, lines this change adds) and `python tools/checklist_for_change.py`
+fake game; run `python tools/check_house_rules.py` (player words, labels, dots,
+dark glass, colors, Settings switches, muted sounds and German lines, on
+lines this change adds) and `python tools/checklist_for_change.py`
 (the items in `Docs/change-checklist.md` this change touches). Every PR
 body ends with `Checked:` and `Not checked:` lines. After three failed
 rounds, stop and ask the owner. A miss a diff could have shown gets a
@@ -167,8 +168,7 @@ in `Docs/claude-notes.md`; read it before touching character keys.
 
 ## Mute All Sounds
 
-Every `PlaySound` and `PlaySoundFile` asks `ns.Muted()` first, fallbacks
-too; a new sound must as well. Saved as `muteSounds` and `muteSoundsAt`
+`check_house_rules.py` flags a new sound that skips `ns.Muted()`. Saved as `muteSounds` and `muteSoundsAt`
 (never rename them). Details under "Mute All Sounds" in
 `Docs/claude-notes.md`.
 
