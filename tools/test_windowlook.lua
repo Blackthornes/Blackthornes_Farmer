@@ -403,6 +403,12 @@ local function Contrast(a, b)
     return (la + 0.05) / (lb + 0.05)
 end
 
+-- A Bronze Plate face is a gradient; its lighter top is where words read
+-- worst, so that is the color checked. A face of its own is flat.
+local function Face(b)
+    return Raw(b.background, "plateTop") or Raw(b.background, "_rgba")
+end
+
 local kinds = {
     { "a plain button", {}, 4.5 },
     { "a primary button", { primary = true }, 4.5 },
@@ -415,23 +421,54 @@ for _, kind in ipairs(kinds) do
     local b = Widgets.CreateButton(UIParent, "Set Goal", nil, kind[2])
     b.Light(0)
     suite.check(kind[1] .. " is readable at rest",
-        Contrast(Raw(b.label, "_color"), Raw(b.background, "_rgba")) >= kind[3],
-        Contrast(Raw(b.label, "_color"), Raw(b.background, "_rgba")))
+        Contrast(Raw(b.label, "_color"), Face(b)) >= kind[3],
+        Contrast(Raw(b.label, "_color"), Face(b)))
     b:GetScript("OnEnter")(b)
     Motion:FinishAll()
     suite.check(kind[1] .. " is readable under the mouse",
-        Contrast(Raw(b.label, "_color"), Raw(b.background, "_rgba")) >= kind[3],
-        Contrast(Raw(b.label, "_color"), Raw(b.background, "_rgba")))
+        Contrast(Raw(b.label, "_color"), Face(b)) >= kind[3],
+        Contrast(Raw(b.label, "_color"), Face(b)))
     b:GetScript("OnLeave")(b)
     Motion:FinishAll()
 end
 
 local primary = Widgets.CreateButton(UIParent, "Set Goal", nil, { primary = true })
 primary.Light(0)
-suite.check("a primary button is solid gold with dark lettering",
-    Same(Raw(primary.background, "_rgba"), Color("accent")) and Same(Raw(primary.label, "_color"), Color("ink")))
-suite.check("and glows a little even at rest", Raw(primary, "haloRest") ~= nil
-    and primary.haloTextures[1]:IsShown())
+suite.check("a primary button is bronze with bright gold words",
+    Same(Raw(primary.background, "plateTop"), Color("bronzeTop"))
+    and Same(Raw(primary.background, "plateBottom"), Color("bronzeBottom"))
+    and Same(Raw(primary.label, "_color"), Color("accentHi")))
+suite.check("in a metal edge with a bright top edge",
+    Same(Raw(primary.borderTextures[2], "_rgba"), Color("metal"))
+    and Same(Raw(primary.borderTextures[1], "_rgba"), Color("accent")))
+suite.check("and no glow at rest", Raw(primary, "haloTextures") == nil)
+primary:GetScript("OnEnter")(primary)
+Motion:FinishAll()
+suite.check("under the mouse the bronze lights and the edge turns gold",
+    Same(Raw(primary.background, "plateTop"), Color("bronzeLitTop"))
+    and Same(Raw(primary.borderTextures[2], "_rgba"), Color("accent"))
+    and Same(Raw(primary.borderTextures[1], "_rgba"), Color("accentHi")))
+primary:GetScript("OnLeave")(primary)
+Motion:FinishAll()
+
+local plain = Widgets.CreateButton(UIParent, "Later", nil, {})
+plain.Light(0)
+suite.check("a plain button is a dark plate with gold words",
+    Same(Raw(plain.background, "plateTop"), Color("plateTop"))
+    and Same(Raw(plain.borderTextures[2], "_rgba"), Color("border"))
+    and Same(Raw(plain.label, "_color"), Color("accent")))
+plain:GetScript("OnEnter")(plain)
+Motion:FinishAll()
+suite.check("under the mouse its edge goes gold and its words bright",
+    Same(Raw(plain.borderTextures[2], "_rgba"), Color("accent"))
+    and Same(Raw(plain.label, "_color"), Color("accentHi")))
+local before = Raw(plain.background, "plateTop")[1]
+plain:GetScript("OnMouseDown")(plain)
+suite.check("held, its face drops a step darker", Raw(plain.background, "plateTop")[1] < before)
+plain:GetScript("OnMouseUp")(plain)
+suite.check("let go, it comes back", Raw(plain.background, "plateTop")[1] == before)
+plain:GetScript("OnLeave")(plain)
+Motion:FinishAll()
 
 -- The search window's Goal button turns gold for a goal's count, by hand.
 local goal = Widgets.CreateButton(UIParent, "23/40", nil, { width = 44 })
@@ -439,13 +476,13 @@ goal:SetLabelColor("accent")
 goal:GetScript("OnEnter")(goal)
 Motion:FinishAll()
 suite.check("a label coloured by hand stays readable under the mouse",
-    Contrast(Raw(goal.label, "_color"), Raw(goal.background, "_rgba")) >= 4.5)
+    Contrast(Raw(goal.label, "_color"), Face(goal)) >= 4.5)
 goal:GetScript("OnLeave")(goal)
 Motion:FinishAll()
 suite.check("and goes back to the colour it was given",
     Same(Raw(goal.label, "_color"), Color("accent")))
 goal:SetLabelColor(nil)
-suite.check("nil puts back the button's own gold", Same(Raw(goal.label, "_color"), Color("gilt")))
+suite.check("nil puts back the button's own gold", Same(Raw(goal.label, "_color"), Color("accent")))
 
 -- A stepper's end of the range stays dim under the mouse: nothing to press.
 local stepper = Widgets.CreateStepper(UIParent, { min = 1, max = 3, value = 1 })
