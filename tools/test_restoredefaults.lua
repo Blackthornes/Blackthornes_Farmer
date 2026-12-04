@@ -14,8 +14,17 @@ for _, module in ipairs(ns.moduleOrder) do
     if module.OnEnable then module:OnEnable() end
 end
 
-SettingsUI:Show()
-local controls = SettingsUI.controls
+-- Every control on Farmer's pages of the one Settings window, the ones
+-- inside a row's holder too.
+local controls = {}
+for _, page in ipairs(ns.OneSettings.hub.entries["farmer"].pages) do
+    local _, rows = env.SettingsRows(ns, "farmer", page.key)
+    for index, row in ipairs(rows) do
+        for depth, frame in ipairs(env.Descendants(row.frame)) do
+            controls[("%s %02d %s %02d"):format(page.key, index, tostring(row.label), depth)] = frame
+        end
+    end
+end
 
 --------------------------------------------------------------------------------
 -- Poke every control and see which saved keys it writes.
@@ -55,6 +64,14 @@ end
 -- drop-downs and steppers hold a setting.
 local function Poke(control)
     if type(control) ~= "table" then return false end
+    -- A choice row of the one Settings window: another choice.
+    if rawget(control, "choose") and rawget(control, "options") then
+        local now = control.GetValue and control:GetValue()
+        for _, option in ipairs(control.options) do
+            if option.value ~= now then control.choose(option.value) return true end
+        end
+        return false
+    end
     if rawget(control, "Pick") and rawget(control, "options") then
         local now = control.GetValue and control:GetValue()
         for _, option in ipairs(control.options) do
@@ -108,6 +125,10 @@ local KEPT = {
     exportId = true, guildIn = true,
 }
 
+local count = 0
+for _ in pairs(written) do count = count + 1 end
+suite.check("the pages' controls write saved keys", count > 20, count)
+
 local listed = {}
 for _, key in ipairs(SettingsUI.SETTING_KEYS) do listed[key] = true end
 local missing = {}
@@ -136,10 +157,14 @@ ns.db.someKillData = { [123] = 4 }
 local reloads = 0
 _G.ReloadUI = function() reloads = reloads + 1 end
 
-local button = controls.restoreDefaults
-suite.check("the Set Default button is on the page", button ~= nil)
+-- Hold timers here: the fake game runs them at once, which would put the
+-- Confirm words straight back.
+_G.C_Timer.After = function() end
+_G.GetTime = function() return 100 end
+local button = env.SettingsControl(ns, "all", "panels", "Farmer Settings:")
+suite.check("the Set Default button is on the All Addons page", button ~= nil)
 button:GetScript("OnClick")(button)
-suite.check("the first click asks to confirm", button.armed == true and button.label:GetText() == "Confirm",
+suite.check("the first click asks to confirm", button.label:GetText() == "Confirm",
     button.label:GetText())
 suite.check("and changes nothing yet", ns.db.trackerHidden == true and reloads == 0)
 
@@ -157,8 +182,7 @@ for _, key in ipairs(SettingsUI.SETTING_KEYS) do
     end
 end
 suite.check("the game reloads once", reloads == 1, reloads)
-suite.check("the button is back to Set Default", button.armed == false
-    and button.label:GetText() == "Set Default")
+suite.check("the button is back to Set Default", button.label:GetText() == "Set Default")
 
 local changed = {}
 for key, value in pairs(before) do
@@ -189,6 +213,6 @@ suite.check("and forgets it said so", ns.db.settingsRestored == nil)
 -- A first click left alone goes back to Set Default with nothing changed.
 ns.db.lootFeed = true
 button:GetScript("OnClick")(button)
-suite.check("armed again", button.armed == true)
+suite.check("armed again", button.label:GetText() == "Confirm")
 
 suite.done()
