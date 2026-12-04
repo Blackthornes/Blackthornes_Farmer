@@ -177,8 +177,7 @@ suite.check("an old run shows its best drop", #rows == 1 and rows[1][1] == "Best
 local keys = {}
 for _, key in ipairs(ns.SettingsUI.SETTING_KEYS) do keys[key] = true end
 suite.check("Set Default puts both back", keys.runGraph and keys.recapStays)
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
-suite.check("both have their switch", controls.runGraph ~= nil and controls.recapStays ~= nil)
+suite.check("both have their row", env.SettingsControl(ns, "farmer", "tally", "Gold Graph:") ~= nil
+    and env.SettingsControl(ns, "farmer", "tally", "Run Recap:") ~= nil)
 
 suite.done()

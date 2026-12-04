@@ -136,11 +136,11 @@ suite.check("and on again", ns.db.itemTooltip == true)
 for _, module in ipairs(ns.moduleOrder) do
     if module.OnEnable then pcall(module.OnEnable, module) end
 end
-ns.SettingsUI:Show()
-suite.check("the settings page shows it on (Always)", ns.SettingsUI.controls.itemTooltip:GetValue() == 2)
+local whereRow = env.SettingsControl(ns, "all", "tooltips", "Where to Farm:")
+suite.check("the settings page shows it on (Always)", whereRow:GetValue() == 2)
 ns.db.itemTooltip = false
 ns.SettingsUI:Refresh()
-suite.check("and follows the saved value", ns.SettingsUI.controls.itemTooltip:GetValue() == 0)
+suite.check("and follows the saved value", whereRow:GetValue() == 0)
 ns.db.itemTooltip = true
 ns.SettingsUI:Hide()
 

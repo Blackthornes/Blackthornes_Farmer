@@ -150,8 +150,9 @@ TrackerUI:Place()
 suite.check("then in a group it is beside the party frames again", Corner() == 148, Corner())
 
 -- What the settings checkbox calls.
-ns.SettingsUI:Build()
-suite.check("the settings page has the switch", ns.SettingsUI.controls.dodgeGroup ~= nil)
+suite.check("the settings page has the switch",
+    env.SettingsControl(ns, "farmer", "tally", "Move Aside in a Group:") ~= nil)
+ns.SettingsUI:Hide()
 TrackerUI:SetDodgeGroup(false)
 suite.check("the switch turns it off", ns.db.trackerDodgeGroup == false and Corner() == 8,
     Corner())

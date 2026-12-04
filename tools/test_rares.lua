@@ -356,8 +356,8 @@ check("and ask nothing", asks == before)
 -- The switch stays usable with the Zone Board off.
 local settingsSrc = io.open(lfs_cwd .. "/UI/Settings.lua"):read("*a")
 check("the Mob Faces switch is never greyed",
-    settingsSrc:find("controls.zoneBoardFaces:SetDisabled(false)", 1, true) ~= nil
-    and settingsSrc:find("controls.zoneBoardFaces:SetDisabled(not zoneOn)", 1, true) == nil)
+    settingsSrc:find('kit:Switch(L["Mob Faces:"]', 1, true) ~= nil
+    and settingsSrc:find("zoneBoardFaces:SetDisabled", 1, true) == nil)
 
 Grinding:SetGives("cloth")
 GrindingUI:Render()
