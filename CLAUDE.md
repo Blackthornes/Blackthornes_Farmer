@@ -141,6 +141,7 @@ Sections there:
 - Run Recap: Card, Chat Line or Off (2026-12-03)
 - My data only on Rankings (2026-12-03)
 - Kill Time (2026-12-03)
+- Bronze Plate buttons (2026-12-04)
 
 ## Checking a change
 
@@ -205,6 +206,10 @@ before work that leans on it.
   the mouse, `glassActive` and a gold left edge when picked. Never
   `row`/`rowAlt`. Gradients fade through `Theme.LightGradient` or are
   hidden, never SetAlpha alone.
+- **Bronze Plate buttons** (the owner, 2026-12-04): every button is a dark
+  metal face in a 1 px edge with gold words; the main one is bronze. Drawn
+  by `Widgets.CreateButton` from Theme keys. See "Bronze Plate buttons
+  (2026-12-04)" in Docs/claude-notes.md.
 - **Every arrow can be put away** (the owner, 2026-11-29): the red close
   gem cancels what the arrow tracked and takes its map marker off, and
   taking its waypoint off TomTom (or off TomTom's arrow) does the same,
