@@ -2799,6 +2799,11 @@ end
 --- A tab under Settings was clicked: another opens the main window here.
 --- Open Settings on the All Addons page (the one window's gear).
 function SettingsUI:ShowAllAddons()
+    -- The one Settings window holds the All Addons pages (2026-12-04).
+    if ns.OneSettings then
+        ns.OneSettings:Open("all")
+        return
+    end
     self:Show()
     if self.pages then self.pages:Show("all") end
 end
@@ -2935,35 +2940,40 @@ ns.commands.config = ns.commands.settings
 -- made in a sister is written here the way this addon writes it itself.
 --------------------------------------------------------------------------------
 
+--- A choice made in a sister (or on the one Settings window), written here
+--- the way this addon writes it itself, without telling the others again.
+local function WriteShared(choice, value)
+    if not ns.db then return end
+    if choice == "textSize" then
+        if ns.Theme.TEXT_STEPS and ns.Theme.TEXT_STEPS[value] then ns.db.textSize = value end
+    elseif choice == "windowStyle" then
+        if value == "titanforged" or value == "blizzard" then ns.db.windowStyle = value end
+    elseif choice == "effects" then
+        if value == "full" or value == "subtle" or value == "off" then if ns.TrackerFX then ns.TrackerFX:SetLevel(value) end end
+    elseif choice == "useTomTom" then
+        if ns.TomTom then ns.TomTom:SetOn(value and true or false) end
+    elseif choice == "arrowRoute" then
+        if ns.Travel then ns.Travel:SetOn(value and true or false) end
+    elseif choice == "arrowTeleports" then
+        if ns.Travel and ns.Travel.SetTeleports then ns.Travel:SetTeleports(value and true or false) end
+    elseif choice == "arrowDanger" then
+        if ns.Travel and ns.Travel.SetDanger then ns.Travel:SetDanger(value and true or false) end
+    elseif choice == "arrowTrail" then
+        if ns.Travel and ns.Travel.SetTrail then ns.Travel:SetTrail(value and true or false) end
+    elseif choice == "arrowCorpse" then
+        if ns.Travel and ns.Travel.SetCorpse then ns.Travel:SetCorpse(value and true or false) end
+    elseif choice == "arrowSize" then
+        if ns.ArrowUI then ns.ArrowUI:SetSize(value) end
+    elseif choice == "muteSounds" then
+        ns.db.muteSounds = value == true
+        ns.db.muteSoundsAt = ns.SharedChoices.board.mute.at
+    end
+    if ns.SettingsUI and ns.SettingsUI.Refresh and ns.SettingsUI.frame and ns.SettingsUI.frame:IsShown() then pcall(ns.SettingsUI.Refresh, ns.SettingsUI) end
+end
+SettingsUI.WriteShared = WriteShared
+
 if ns.SharedChoices then
-    ns.SharedChoices:Join("Farmer", function(choice, value)
-        if not ns.db then return end
-        if choice == "textSize" then
-            if ns.Theme.TEXT_STEPS and ns.Theme.TEXT_STEPS[value] then ns.db.textSize = value end
-        elseif choice == "windowStyle" then
-            if value == "titanforged" or value == "blizzard" then ns.db.windowStyle = value end
-        elseif choice == "effects" then
-            if value == "full" or value == "subtle" or value == "off" then if ns.TrackerFX then ns.TrackerFX:SetLevel(value) end end
-        elseif choice == "useTomTom" then
-            if ns.TomTom then ns.TomTom:SetOn(value and true or false) end
-        elseif choice == "arrowRoute" then
-            if ns.Travel then ns.Travel:SetOn(value and true or false) end
-        elseif choice == "arrowTeleports" then
-            if ns.Travel and ns.Travel.SetTeleports then ns.Travel:SetTeleports(value and true or false) end
-        elseif choice == "arrowDanger" then
-            if ns.Travel and ns.Travel.SetDanger then ns.Travel:SetDanger(value and true or false) end
-        elseif choice == "arrowTrail" then
-            if ns.Travel and ns.Travel.SetTrail then ns.Travel:SetTrail(value and true or false) end
-        elseif choice == "arrowCorpse" then
-            if ns.Travel and ns.Travel.SetCorpse then ns.Travel:SetCorpse(value and true or false) end
-        elseif choice == "arrowSize" then
-            if ns.ArrowUI then ns.ArrowUI:SetSize(value) end
-        elseif choice == "muteSounds" then
-            ns.db.muteSounds = value == true
-            ns.db.muteSoundsAt = ns.SharedChoices.board.mute.at
-        end
-        if ns.SettingsUI and ns.SettingsUI.Refresh and ns.SettingsUI.frame and ns.SettingsUI.frame:IsShown() then pcall(ns.SettingsUI.Refresh, ns.SettingsUI) end
-    end, function()
+    ns.SharedChoices:Join("Farmer", WriteShared, function()
         if not ns.db then return nil end
         return ns.db.muteSounds == true, ns.db.muteSoundsAt
     end)
@@ -3008,4 +3018,183 @@ end)
 -- Kept folded through a /reload, its round button opens it (UI/FoldWindow.lua).
 if ns.FoldWindow and ns.FoldWindow.Opener then
     ns.FoldWindow:Opener("Settings", { open = function() SettingsUI:Show() end })
+end
+
+--------------------------------------------------------------------------------
+-- The one Settings window (UI/OneSettings.lua, the owner said build it,
+-- 2026-12-04): Farmer joins with how it writes the choices every addon
+-- shares, its Set Default, and its rows on the All Addons pages Tooltips,
+-- Sounds and Sharing. Every row writes the same saved key it always has.
+--------------------------------------------------------------------------------
+
+--- Off, Shift or Always for one tooltip line (UI/TooltipShift.lua).
+local function ShiftRow(kit, label, hover, key, isOn, setOn)
+    local Shift = ns.TooltipShift
+    return kit:Pick(label, hover, {
+        { text = Shift.NAMES[0], value = 0 }, { text = Shift.NAMES[1], value = 1 }, { text = Shift.NAMES[2], value = 2 },
+    }, function() return Shift:Mode(isOn(), key) end,
+    function(mode) Shift:Apply(mode, key, isOn(), setOn) end)
+end
+
+--- Off, or a side of the nameplate: one choice for a count that can be
+--- turned off and placed (`isOn`, `setOn`, `side`, `setSide`).
+local function SideRow(kit, label, hover, isOn, setOn, side, setSide, sides)
+    local names = { above = L["Above"], below = L["Below"], left = L["Left"], right = L["Right"] }
+    local choices = { { text = L["Off"], value = "off" } }
+    for _, each in ipairs(sides) do choices[#choices + 1] = { text = names[each] or each, value = each } end
+    return kit:Pick(label, hover, choices, function()
+        if not isOn() then return "off" end
+        return side()
+    end, function(value)
+        if value == "off" then
+            setOn(false)
+        else
+            setSide(value)
+            if not isOn() then setOn(true) end
+        end
+    end)
+end
+
+SettingsUI.OneSettingsParts = {
+    tooltips = function(kit)
+        ShiftRow(kit, L["Where to Farm:"], L["The best place to farm a material."], "whereToFarm",
+            function() return ns.db.itemTooltip ~= false end,
+            function(on)
+                ns.db.itemTooltip = on
+                if ns.ItemTooltip then ns.ItemTooltip.ForgetKept() end
+            end)
+        ShiftRow(kit, L["Craft or Sell:"], L["What an hour of farming pays, sold or crafted. Needs Tradeskills."], "craftOrSell",
+            function() return ns.db.itemTooltipCraft ~= false end,
+            function(on) ns.ItemTooltip:SetCraftEnabled(on) end)
+        ShiftRow(kit, L["Kill Count:"], nil, "killCount",
+            function() return ns.db.killTooltip ~= false end,
+            function(on) ns.KillTooltip:SetEnabled(on) end)
+        ShiftRow(kit, L["Kill Time:"], nil, "killTime",
+            function() return ns.db.killTimeTooltip ~= false end,
+            function(on) ns.KillTooltip:SetKillTimeEnabled(on) end)
+        ShiftRow(kit, L["Best Drops:"], L["A mob's three best drops."], "bestDrops",
+            function() return ns.db.killTooltipDrops ~= false end,
+            function(on) ns.KillTooltip:SetDropsEnabled(on) end)
+
+        kit:Section(L["Farmer Nameplates"])
+        SideRow(kit, L["Quest Count:"], nil,
+            function() return ns.db.questMobCount ~= false end,
+            function(on) ns.QuestMobs:SetEnabled(on) end,
+            function() return ns.QuestMobs:Side() end,
+            function(side) ns.QuestMobs:SetSide(side) end, ns.QuestMobs.SIDES)
+        kit:Switch(L["Only My Quests:"], L["Not your group's."],
+            function() return ns.db.questMobCountMine == true end,
+            function(on) ns.QuestMobs:SetMineOnly(on) end)
+        SideRow(kit, L["Kill Count:"], nil,
+            function() return ns.db.killPlates ~= false end,
+            function(on) ns.KillPlates:SetEnabled(on) end,
+            function() return ns.KillPlates:Side() end,
+            function(side) ns.KillPlates:SetSide(side) end, ns.KillPlates.SIDES)
+        kit:Switch(L["Kill Worth:"], L["Shows once you have 20 kills."],
+            function() return ns.db.killPlatesWorth == true end,
+            function(on) ns.KillPlates:SetWorthEnabled(on) end)
+    end,
+
+    sounds = function(kit)
+        kit:Switch(L["Drop Rates Unlocked:"], nil,
+            function() return ns.db.trackerCelebrate ~= false end,
+            function(on) ns.db.trackerCelebrate = on end)
+        kit:Switch(L["Green or Better Drop:"], nil,
+            function() return ns.TrackerFX.RareSoundOn() end,
+            function(on) ns.db.trackerRareSound = on end)
+        kit:Switch(L["Every 10% of a Level:"], nil,
+            function() return ns.XPBarUI and ns.XPBarUI.ChimeOn() end,
+            function(on) ns.db.xpBarChime = on end)
+        local Sparkle = ns.NodeSparkle
+        local voiceNames = { off = L["Off"], character = L["Character"], peon = L["Peon"], ping = L["Ping"] }
+        local voices = {}
+        for _, voice in ipairs(Sparkle.VOICES) do voices[#voices + 1] = { text = voiceNames[voice] or voice, value = voice } end
+        kit:Pick(L["Node Found:"], nil, voices,
+            function() return Sparkle:Voice() end,
+            function(voice)
+                Sparkle:SetVoice(voice)
+                Sparkle:SayFound(nil, true)
+            end)
+        kit:Switch(L["Rank-Up Sound:"], L["A chime when a mob moves up your top 15."],
+            function() return ns.RankUp and ns.RankUp.SoundOn() end,
+            function(on) ns.db.rankUpSound = on end)
+        kit:Switch(L["Best Session Cheer:"], L["A cheer when you beat your best gold an hour."],
+            function() return ns.db.statsBestCheer ~= false end,
+            function(on) ns.db.statsBestCheer = on end)
+        kit:Switch(L["Voice Lines:"], L["A voice cheers big drops and finished goals."],
+            function() return ns.TrackerFX.VoiceOn() end,
+            function(on) ns.db.trackerVoice = on end)
+        kit:Switch(L["Rare Seen:"], nil,
+            function() return ns.Rares and ns.Rares.SoundOn() end,
+            function(on)
+                ns.Rares:SetSound(on)
+                if on then ns.Rares.PlaySeen(true) end
+            end)
+        kit:Switch(L["Zone Board Target:"], L["Plays a short sound when a click targets a mob."],
+            function() return ns.ZoneBoardTarget and ns.ZoneBoardTarget.SoundOn() end,
+            function(on) if ns.ZoneBoardTarget then ns.ZoneBoardTarget:SetSound(on) end end)
+    end,
+
+    sharing = function(kit)
+        kit:Switch(L["Your Other Account:"],
+            L["Swaps your kill counts, drop rates, gathering and fishing with your other account while both are logged in. What comes in merges with your totals and can't be taken back out."],
+            function() return ns.db.shareData == true end,
+            function(on)
+                ns.Share:SetEnabled(on)
+                kit:Sync()
+            end)
+        kit:Box(L["Other Accounts Characters:"],
+            L["Type your other account's characters, first and last name, with commas. Name one of yours in Farmer there too."],
+            L["Ana Smith, Bob Jones"],
+            function() return ns.db.shareNames or "" end,
+            function(text)
+                ns.Share:SetNames(text)
+                kit:Sync()
+            end)
+        kit:Note(function() return ns.Share:Status() or "" end)
+        kit:Button(L["Sync Now:"], L["Swaps anything new right now. It also does this every ten minutes."], L["Sync"],
+            function() ns.HandleSlash("share sync") end)
+        kit:Button(L["Give My Data:"], L["Turns your counts into text you can send to another player."], L["Export"],
+            function() ns.HandleSlash("give") end)
+        kit:Button(L["Take Their Data:"], L["Paste what another player gave you. You'll see what it adds before anything changes."], L["Import"],
+            function() ns.HandleSlash("take") end)
+        kit:Switch(L["Your Guild:"],
+            L["Swaps drops with guildmates who use Farmer. Their drop rates fill in until you have your own. Your kills and Rankings stay yours."],
+            function() return ns.db.shareGuild == true end,
+            function(on)
+                ns.GuildShare:SetOn(on)
+                kit:Sync()
+            end)
+        kit:Switch(L["Guild Drops in Chat:"], nil,
+            function() return ns.db.sharedChatNotice == true end,
+            function(on) ns.db.sharedChatNotice = on == true end)
+        kit:Note(function() return ns.GuildShare:Status() or "" end)
+    end,
+}
+
+if ns.OneSettings then
+    ns.OneSettings:Join("farmer", {
+        name = "Farmer",
+        order = 1,
+        icon = [[Interface\Icons\Trade_Mining]],
+        db = function() return ns.db end,
+        write = WriteShared,
+        set = function(choice, value)
+            if not ns.db then return end
+            if choice == "windowScale" then
+                local previous = ns.db.windowScale or 100
+                ns.db.windowScale = value
+                SettingsUI:ApplyWindowScale(previous)
+            elseif choice == "oneWindow" then
+                SettingsUI:SetOneWindow(value == true)
+            elseif choice == "resetWindows" then
+                SettingsUI:ResetAllWindows()
+            end
+        end,
+        restore = function() SettingsUI:RestoreDefaults() end,
+        restoreLabel = L["Farmer Settings:"],
+        restoreHover = L["Puts Farmer's settings back to how they started. Your kills, loot, farms and goals stay."],
+        open = function() SettingsUI:Show() end,
+        parts = SettingsUI.OneSettingsParts,
+    })
 end

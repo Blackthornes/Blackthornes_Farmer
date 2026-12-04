@@ -453,6 +453,7 @@ local UI_FILES = {
     "UI/SharedChoices.lua",
     "UI/SharedMinimap.lua",
     "UI/SharedWindow.lua",
+    "UI/OneSettings.lua",
     "UI/About.lua",
     "UI/WhatsNew.lua",
     "UI/SettingsPages.lua",
@@ -537,6 +538,8 @@ function env.Load(opts)
     -- The suites share one Lua state; a one window left by an earlier suite
     -- would hold that suite's save.
     _G.BlackthornesWindow = nil
+    -- And the one Settings window, which would hold that suite's pages.
+    _G.BlackthornesOneSettings = nil
 
     env.InstallClient()
     if opts.unknownEvents then

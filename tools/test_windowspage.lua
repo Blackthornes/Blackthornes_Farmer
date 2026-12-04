@@ -101,8 +101,12 @@ SettingsUI:Refresh()
 suite.check("After Updates shows what is saved", controls.whatsNewAfter:GetValue() == "off",
     tostring(controls.whatsNewAfter:GetValue()))
 ns.WhatsNew:SetOn(true)
+-- The gear opens the one Settings window's All Addons pages (2026-12-04,
+-- tools/test_onesettings.lua); the old page still opens by name.
 SettingsUI:ShowAllAddons()
-suite.check("the one window's gear opens Settings on All Addons", pages.shown == "all", pages.shown)
+suite.check("the one window's gear opens the one Settings window", ns.OneSettings:IsShown())
+pages:Show("all")
+suite.check("the old All Addons page still opens by name", pages.shown == "all", pages.shown)
 pages:Search("node sound")
 suite.check("Node Sound is found on the Sounds page", pages.shown == "sounds", pages.shown)
 pages:Search("dock to the map")
