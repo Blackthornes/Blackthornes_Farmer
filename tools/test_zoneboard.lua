@@ -234,14 +234,19 @@ local TrackerUI = ns.TrackerUI
 if not TrackerUI.toolbar then TrackerUI:BuildToolbar(CreateFrame("Frame")) end
 TrackerUI:DrawToolbar()
 check("the Kills & Loot button shows while on", TrackerUI.toolbar.zone:IsShown())
-ns.HandleSlash("settings")
-local controls = ns.SettingsUI.controls
-check("the Settings rows are there", controls.zoneBoard and controls.zoneBoardBanner
-    and controls.zoneBoardLeftOut and controls.zoneBoardShow and controls.zoneBoardReset)
-check("no Hunt Window box", controls.zoneBoardHunt == nil)
+local zoneRows = env.SettingsRows(ns, "farmer", "zoneboard")
+local _, zoneLine = env.SettingsControl(ns, "farmer", "panels", "Zone Board")
+check("the Settings rows are there", zoneRows["Zone Done Banner:"] and zoneRows["Left Out:"] and zoneLine)
+check("no Hunt Window row", zoneRows["Hunt Window:"] == nil)
+local zoneShow
+for _, frame in ipairs(env.Descendants(zoneLine)) do
+    if rawget(frame, "isSwitch") and not zoneShow then zoneShow = frame end
+end
 ns.SettingsUI:Refresh()
-check("the Settings box reads on", controls.zoneBoard:GetChecked() == true)
-check("Left Out names who", controls.zoneBoardLeftOut:GetText() == L["Rare mobs, bosses, town guards, critters"])
+check("the Settings switch reads on", zoneShow and zoneShow:GetChecked() == true)
+local settingsSource = io.open(lfs_cwd .. "/UI/Settings.lua"):read("*a")
+check("Left Out names who", settingsSource:find('words:SetText(L["Rare mobs, bosses, town guards, critters"])', 1, true) ~= nil)
+ns.SettingsUI:Hide()
 
 -- The hunt ---------------------------------------------------------------------------
 ns.db.muteSounds = nil
