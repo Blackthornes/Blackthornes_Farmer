@@ -120,10 +120,8 @@ suite.check("the tab's box shows it off", box and not box:GetChecked())
 box:GetScript("OnClick")(box)
 suite.check("ticking the tab's box turns it on", Rankings.MineOnly())
 
-ns.SettingsUI:Build()
-local switch = ns.SettingsUI.controls.rankingsMineOnly
+local switch = env.SettingsControl(ns, "farmer", "tally", "My Data Only:")
 suite.check("Settings has the switch", switch ~= nil)
-ns.SettingsUI.frame:Show()
 ns.SettingsUI:Refresh()
 suite.check("the switch shows it on", switch and switch:GetChecked() == true)
 

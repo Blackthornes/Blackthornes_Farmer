@@ -370,11 +370,11 @@ ns.SessionTimer:Stop()
 suite.check("Your Run shows Save This Farm", rawget(ns.RecapUI.frame, "saveFarm") and ns.RecapUI.frame.saveFarm:IsShown())
 
 -- Settings.
-ns.SettingsUI:Show()
-local controls = ns.SettingsUI.controls
-suite.check("the Saved Farms box is on the Goals page", controls.savedFarms ~= nil and controls.lastFarmOnSearch ~= nil)
+local savedSwitch = env.SettingsControl(ns, "farmer", "goals", "Saved Farms:")
+suite.check("the Saved Farms switch is on the Goals page", savedSwitch ~= nil
+    and env.SettingsControl(ns, "farmer", "goals", "Last Farm on Search:") ~= nil)
 ns.SettingsUI:Refresh()
-suite.check("it shows the setting", controls.savedFarms.checked == true)
+suite.check("it shows the setting", savedSwitch:GetChecked() == true)
 
 -- Unticked: the tab goes, the farms stay.
 F:SetOn(false)

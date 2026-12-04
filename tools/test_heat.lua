@@ -7,7 +7,7 @@
 --   3. The save stays small: cell and mob caps.
 --   4. Hidden mobs are left out, and one mob can be picked.
 --   5. /farm heat turns it on and off and forgets only on "clear confirm".
---   6. The Settings controls exist.
+--   6. The Settings rows exist.
 --   7. Show on Map: a mob or an item from the search aims the glow, an
 --      item's mobs weighted by your own drop rate; the map opens where the
 --      glow is; the same row again, or the card's button, stops tracking.
@@ -357,9 +357,11 @@ suite.check("it hides with the heat map off the world map", not LTU.mapButton:Is
 LTU.mob = nil
 
 -- 6.
-ns.SettingsUI:Show()
-local c = ns.SettingsUI.controls
-suite.check("Settings has the controls", c.heatWorld ~= nil and c.heatMinimap ~= nil and c.heatLevel ~= nil)
+-- Kill Heat's rows come after the markers' World Map and Minimap.
+suite.check("Settings has the controls", env.SettingsControl(ns, "farmer", "map", "World Map:", 2) ~= nil
+    and env.SettingsControl(ns, "farmer", "map", "Minimap:", 2) ~= nil
+    and env.SettingsControl(ns, "farmer", "map", "Strength:") ~= nil)
+ns.SettingsUI:Hide()
 
 -- 7. Kills kept under a map inside the one shown (the owner saw no glow on
 -- Ashenvale, 2026-10-18): the game can name a smaller map where you stood.

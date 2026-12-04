@@ -70,8 +70,6 @@ end
 local windows = {
     { name = "search window", key = "windowScale",
       build = function() return ns.UI:Build() end, grip = function() return ns.UI.sizeGrip end },
-    { name = "settings", key = "windowScale",
-      build = function() return ns.SettingsUI:Build() end, grip = function() return ns.SettingsUI.sizeGrip end },
     { name = "loot table", key = "lootTableScale", saved = 90,
       build = function() return ns.LootTableUI:Build() end, grip = function() return ns.LootTableUI.sizeGrip end },
     { name = "export", key = "exportScale", saved = 120,
@@ -159,9 +157,10 @@ end
 
 -- Settings' Search window size row shows a dragged size as it is.
 ns.db.windowScale = 87
-ns.HandleSlash("settings")
-suite.check("Settings shows a dragged size", ns.SettingsUI.controls.windowScale.text:GetText() == "87%",
-    ns.SettingsUI.controls.windowScale.text:GetText())
+local sizeStepper = env.SettingsControl(ns, "all", "panels", "Window Size:")
+suite.check("Settings shows a dragged size", sizeStepper and tonumber(sizeStepper:GetValue()) == 87,
+    sizeStepper and sizeStepper:GetValue())
+ns.SettingsUI:Hide()
 
 -- A size that would not fit the screen is drawn as big as fits.
 local Widgets = ns.Widgets
