@@ -2296,11 +2296,11 @@ function FarmerTabs:SwapShow(key)
     FarmerTabs:Open(key)
 end
 
---- Close Farmer's own windows.
+--- Close Farmer's own window (Settings is the one Settings window, which
+--- stays as it is).
 function FarmerTabs:SwapHide()
     if self.area then return end
     UI:Hide()
-    if ns.SettingsUI then ns.SettingsUI:Hide() end
 end
 
 -- Kept folded through a /reload, its round button opens it (UI/FoldWindow.lua).

@@ -210,14 +210,12 @@ local keys = {}
 for _, key in ipairs(ns.SettingsUI.SETTING_KEYS) do keys[key] = true end
 suite.check("Set Default puts it back", keys.trackerSlimBar == true)
 
-local Settings = ns.SettingsUI
-Settings:Show()
-local choice = Settings.controls.trackerSlimBar
+local choice = env.SettingsControl(ns, "farmer", "panels", "Size:")
 suite.check("Settings has the choice", choice ~= nil)
 if choice then
-    choice:SetValue(2)
+    choice.choose(2)
     suite.check("picking Slim Bar in Settings turns it on", Slim.On() and Slim:Folded())
-    choice:SetValue(1)
+    choice.choose(1)
     suite.check("and Full Panel off", not Slim.On())
 end
 

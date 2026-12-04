@@ -214,7 +214,8 @@ UI:ShowTab("search")
 -- Settings fades up as it opens and lands fully drawn.
 ns.SettingsUI:Show()
 Motion:FinishAll()
-suite.check("settings opens", ns.SettingsUI.frame:IsShown())
+suite.check("settings opens", ns.SettingsUI:IsShown())
+ns.SettingsUI:Hide()
 
 -- Opened again before the first opening lands, a window starts from where it
 -- was put, not from a few pixels down, so it never creeps down the screen.

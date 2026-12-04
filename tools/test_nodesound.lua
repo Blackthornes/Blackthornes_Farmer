@@ -104,14 +104,13 @@ suite.check("the command alone steps to the next", ns.db.nodeVoice == "ping")
 ns.HandleSlash("sparkle sound off")
 suite.check("and off again", ns.db.nodeVoice == "off")
 
-ns.SettingsUI:Show()
-local control = ns.SettingsUI.controls and ns.SettingsUI.controls.nodeVoice
-suite.check("Settings has the drop-down", control ~= nil)
+local control = env.SettingsControl(ns, "all", "sounds", "Node Found:")
+suite.check("Settings has the pick", control ~= nil)
 if control then
     ns.db.nodeVoice = "character"
     ns.SettingsUI:Refresh()
-    suite.check("it shows the pick", control:GetValue() == 2)
-    control:Pick(3)
+    suite.check("it shows the pick", control:GetValue() == "character", control:GetValue())
+    control.choose("peon")
     suite.check("picking in Settings saves it", ns.db.nodeVoice == "peon")
 end
 ns.SettingsUI:Hide()

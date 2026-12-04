@@ -2576,6 +2576,17 @@ local function NewPickBar(parent, onPick)
     return bar
 end
 
+--- A stepper as wide as its longest word (moved here from the old
+--- Settings pages, 2026-12-04).
+function Widgets.FitStepper(stepper, words)
+    local widest = 0
+    for _, word in pairs(words) do
+        local ok, width = pcall(Theme.TextWidth, "small", word)
+        if ok and type(width) == "number" and width > widest then widest = width end
+    end
+    stepper:SetWidth(math.max(100, math.ceil(widest) + 22 * 2 + 4 * 2 + 12))
+end
+
 --- A pick bar for two to four short choices (Off, Shift, Always). It takes
 --- CreateChoice's opts (min, max, step, value, format, onChange) and answers
 --- its calls (SetValue(value, silent), GetValue(), Pick(value), SetEnabled,

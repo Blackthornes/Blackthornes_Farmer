@@ -220,19 +220,18 @@ end
 suite.check("the tooltip shows the time", Has(Hover("Worg"), "Kill Time: 14 sec"))
 suite.check("on by default", ns.DEFAULTS.killTimeTooltip == true)
 
-ns.SettingsUI:Show()
-local stepper = ns.SettingsUI.controls.killTime
+local stepper = env.SettingsControl(ns, "all", "tooltips", "Kill Time:")
 suite.check("the Settings row is there", stepper ~= nil)
-stepper:SetValue(0)
+stepper.choose(0)
 suite.check("Off takes the line away", not Has(Hover("Worg"), "Kill Time: 14 sec"))
 suite.check("and keeps the kill count", ns.db.killTimeTooltip == false and ns.db.killTooltip ~= false)
-stepper:SetValue(1)
+stepper.choose(1)
 suite.check("Shift holds the line back", not Has(Hover("Worg"), "Kill Time: 14 sec"))
 local shiftDown = _G.IsShiftKeyDown
 _G.IsShiftKeyDown = function() return true end
 suite.check("and shows it with Shift held", Has(Hover("Worg"), "Kill Time: 14 sec"))
 _G.IsShiftKeyDown = shiftDown
-stepper:SetValue(2)
+stepper.choose(2)
 suite.check("Always brings it back", Has(Hover("Worg"), "Kill Time: 14 sec"))
 
 --------------------------------------------------------------------------------

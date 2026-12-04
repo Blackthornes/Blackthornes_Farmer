@@ -108,7 +108,6 @@ UI\Notice.lua
 UI\SharedChoices.lua
 UI\About.lua
 UI\WhatsNew.lua
-UI\SettingsPages.lua
 UI\SharedMinimap.lua
 UI\SharedWindow.lua
 UI\OneSettings.lua
