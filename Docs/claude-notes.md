@@ -4610,6 +4610,46 @@ of mob this session, 7 with 60), and the Grind tab open on a zone line
 still lays the spots out at once. The timing rig is in the project folder
 (Docs/handoff/farmer-hitches).
 
+## Looting kept light (2026-12-05)
+
+The owner still felt hitches while looting. Timed in the fake game against
+a real-sized save set up as his: the Loot tab up, see-through, 11 items on
+the hide list (rig in the project folder, Docs/handoff/farmer-hitches,
+`s9.lua`). Each kill drew the Kills & Loot panel twice, made about 9,200
+calls to the game and 560 KB of garbage, and both grew with the session,
+since the Loot tab lists every item looted. No words, settings or saved
+keys changed. Tested in `tools/test_loothitches.lua`.
+
+- **Each line measured once.** `TrackerUI:Render` drew every line on the
+  spare row to see how wide the panel must be. `TrackerUI:Needs` now keeps
+  the answer by what the width hangs on (style, the words, the count of
+  small icons) in `needsKept`, dropped on a new font or past
+  `NEEDS_KEPT_MAX` (1,500). A new field that changes a line's width goes
+  in that key. `TrackerUI.linesMeasured` counts for the tests.
+- **Each text laid out once.** `Theme.TextWidth` keeps widths by size and
+  text for one font (`MEASURED_MAX` 4,000, then it starts over). A width
+  of 0 (a font not loaded yet) is never kept. `Theme.measuredTexts` counts.
+- **The hide list by name.** `DB:IsHiddenItem` keeps its answer for a name
+  while `hiddenVersion`, `idChanges`, `namesVersion` and the count of
+  items stand, and only once it can no longer change: the name is on the
+  list, or its suffix is settled (`Harvest.rollBase`). `DB.hiddenLooks`
+  counts the looks that were worked out.
+- **No second redraw when no rank moved.** `RankUp:Changed` drew the whole
+  panel a second after every kill. `TrackerUI:Lines` notes the ranks the
+  cards show (`rankDrawn`; none on the Loot tab) and
+  `TrackerUI:RanksStand` says whether the board still gives them.
+
+Measured after, Loot tab, 200 kills of 25 kinds of mob: about 1,100 calls
+to the game a kill (from 9,200), 230 KB of garbage (from 560), 2.5 ms of
+Lua (from 5.5). The slow frames the rig showed (15 to 27 ms) were the
+garbage collector catching up; with it held off no frame passed 5 ms
+before or after. Still as it was: on the Farm tab every card's worth is
+worked out again each kill (`Value:FromTally`, about 0.14 ms a card here)
+and the rank check draws the panel again when a card's rank moved, which
+it does on most kills; `RankUp:Compare` still looks at every tally a
+second after a kill (about 1 ms with 1,100 mobs). Keeping a mob's worth
+between redraws needs a way to know a price moved, which nothing gives yet.
+
 ## Grind to 60 on the Zone Board (taken out 2026-12-01)
 
 Taken out the same day, before any release (the owner, 2026-12-01: FINISH
