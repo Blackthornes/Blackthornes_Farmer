@@ -80,7 +80,7 @@ function LevelUp:SetOn(on)
 end
 
 function LevelUp:SetAlert(on)
-    ns.db.levelUpMoveOnAlert = (not on) and false or nil
+    if on then ns.db.levelUpMoveOnAlert = nil else ns.db.levelUpMoveOnAlert = false end
 end
 
 function LevelUp:SetMini(on)

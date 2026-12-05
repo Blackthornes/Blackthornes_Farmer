@@ -280,17 +280,17 @@ function LevelUpView.FillLead(lead, view)
     local faced = LevelUpView.Face(lead.holder, row.name)
     lead.tag:SetPoint("TOPLEFT", faced and (lead.compact and 60 or 80) or 16, lead.compact and -8 or -12)
     if row.measured then
-        if lead.statKey then lead.statKey:SetText(L["Per Kill:"]) end
+        if rawget(lead, "statKey") then lead.statKey:SetText(L["Per Kill:"]) end
         lead.value:SetText(LevelUpView.PerKillText(row))
         lead.bar:Hide()
     else
-        if lead.statKey then lead.statKey:SetText(L["Kills:"]) end
+        if rawget(lead, "statKey") then lead.statKey:SetText(L["Kills:"]) end
         lead.value:SetText(LevelUpView.KillsText(row))
         lead.bar:SetShare((row.kills or 0) / ns.Tracker.MIN_KILLS)
         lead.bar:Show()
     end
     lead.yards:SetText(LevelUpView.YardsText(row))
-    if lead.first then
+    if rawget(lead, "first") then
         local first, second = LevelUpView.ButtonWords(mode)
         lead.first:SetText(first)
         lead.second:SetText(second)
