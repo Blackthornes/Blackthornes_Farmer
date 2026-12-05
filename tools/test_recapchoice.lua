@@ -30,14 +30,14 @@ local function ClearChat() for index = #env.chat, 1, -1 do env.chat[index] = nil
 
 suite.check("the card by default", Recap.Mode() == "card" and ns.db.recapShow == nil)
 ClearChat()
-Recap:Deliver(summary, "YOUR RUN")
+Recap:Deliver(summary, "Your Run:")
 suite.check("the default shows the card", Recap:IsShown() and #env.chat == 0)
 Recap:Hide()
 
 Recap:SetMode("chat")
 suite.check("Chat Line is saved", ns.db.recapShow == "chat" and Recap.Mode() == "chat")
 ClearChat()
-Recap:Deliver(summary, "YOUR RUN")
+Recap:Deliver(summary, "Your Run:")
 local line = Said("Your run:")
 suite.check("Chat Line prints one line", line ~= nil and #env.chat == 1, tostring(line))
 suite.check("and shows no card", not Recap:IsShown())
@@ -61,13 +61,13 @@ suite.check("no best drop, the line ends after the kills", plain:find("12 kills.
 
 -- Picking Chat Line while the card shows puts it away.
 Recap:SetMode("card")
-Recap:Show(summary, "YOUR RUN")
+Recap:Show(summary, "Your Run:")
 Recap:SetMode("chat")
 suite.check("switching to Chat Line closes the card", not Recap:IsShown())
 
 Recap:SetMode("off")
 ClearChat()
-Recap:Deliver(summary, "YOUR RUN")
+Recap:Deliver(summary, "Your Run:")
 suite.check("Off shows nothing", not Recap:IsShown() and #env.chat == 0)
 
 -- A player who turned Milestone Fanfare off before starts on Off.
@@ -135,7 +135,7 @@ Timer:Start()
 Timer:Stop()
 suite.check("Stop shows the card with the fanfare off", Recap:IsShown() and #env.chat == 0)
 Recap:Hide()
-Recap:Deliver(summary, "YOUR RUN")
+Recap:Deliver(summary, "Your Run:")
 suite.check("a run that ends by itself still shows nothing then", not Recap:IsShown() and #env.chat == 0)
 ns.db.recapShow = "off"
 Timer:Start()

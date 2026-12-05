@@ -210,6 +210,18 @@ Fire("TIME_PLAYED_MSG", 90000, 3000)
 local total, level = XP:Played()
 suite.check("played time read", total == 90000 and level == 3000, tostring(total) .. " " .. tostring(level))
 
+-- One line over the bar (2026-12-04); the rest is on the hover card.
+Bar:Refresh()
+suite.check("nothing under the bar", (Bar.labels.bottomLeft:GetText() or "") == ""
+    and (Bar.labels.bottomRight:GetText() or "") == "")
+suite.check("no | on the bar", not (Bar.labels.bar:GetText() or ""):find("|  ", 1, true), Bar.labels.bar:GetText())
+local status = Bar.StatusLine(XP:Summary())
+local plainSub = ns.Util.StripColor(status.sub)
+suite.check("the hover card leads with the level line", status.title == Bar.labels.bar:GetText())
+suite.check("and has played time, this level and the session",
+    plainSub:find("Played: ", 1, true) and plainSub:find("This Level: ", 1, true)
+    and plainSub:find("This Session: ", 1, true), plainSub)
+
 local guid = ns.Goals:Owner()
 local record = ns.db.xpProgress[guid]
 suite.check("kept by the character's GUID", type(record) == "table" and guid:find("^Player%-"), guid)

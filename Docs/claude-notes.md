@@ -5132,3 +5132,27 @@ Join.
   (with an `nth` for a label used twice on a page), `env.Descendants`,
   `env.Click` and `env.SettingsFind`. The fake game's `SetParent` keeps
   children, so a row's controls are found under it.
+
+## Screens with less clutter (2026-12-04)
+
+The owner approved before/after mockups for each Farmer screen on
+2026-12-04 and asked for them built. Rules: section names in Title Case one
+size up (column headings stay caps, as on Rankings); no helper or second
+lines a hover or the layout can carry; no "A · B" or "|" joiners;
+Label: Value; one number leads. Built in batches:
+
+- Kills & Loot (`UI/Tracker.lua`): headings This Session, Fishing,
+  Gathering at `normal` size; the toolbar no longer says This session; the
+  This session / All time line shows once (`TrackerUI.columnsShown`); a
+  card's "N more kills for drop rates" is the bar line's `tip`, shown on its
+  hover (the row takes the mouse but never lights).
+- Slim Bar (`UI/SlimBar.lua`): wide spaces instead of "|"; "Click the bar
+  to keep the list open." is a tooltip as the list opens (`SlimBar:Tip`).
+  The timer's Pause hover is one sentence.
+- Run Recap (`UI/Recap.lua`): title "Your Run: 42m in Zone" (or "Last
+  Time:"), what you made leads (`RecapUI.made`) with "+N%" beside it, the
+  usual on its hover, then "An Hour: / Kills:" (`RecapUI.stats`).
+- XP bar (`UI/XPBar.lua`): one line over the bar ("Level 12 in about 1h
+  43m" left, hand-in right), "Level 11: x / y (z%)" on it, nothing under
+  it. Played, This Level, the pace and This Session are the hover card's
+  first row (`XPBarUI.StatusLine`).

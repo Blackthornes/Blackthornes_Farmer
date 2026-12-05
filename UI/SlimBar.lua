@@ -120,7 +120,8 @@ function SlimBar.Seconds()
     return math.max(0, now - started)
 end
 
-local SEPARATOR = "  |cff7a715e||r  "
+-- Wide spaces between the numbers, no "|" (2026-12-04).
+local SEPARATOR = "      "
 
 --- The bar's numbers: gold an hour (once there is one), this run and
 --- kills. Read when the panel redraws (something changed), never on the
@@ -305,8 +306,27 @@ function SlimBar:Draw(ui)
     self.wide = math.max(self.wide or 0, SlimBar.WidthFor(text))
     frame:SetWidth(self.wide)
     frame:SetHeight(SlimBar.HEIGHT)
+    self:Tip(ui, false)
     self.shape = "bar"
     self.shown = text
+end
+
+--- The bar's hover while only the mouse holds the list open.
+function SlimBar:Tip(ui, show)
+    local frame = ui and ui.frame
+    if not (frame and GameTooltip) then return end
+    if show then
+        pcall(function()
+            GameTooltip:SetOwner(frame, "ANCHOR_TOP")
+            GameTooltip:AddLine(L["Click the bar to keep the list open."], 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        self.tipShown = true
+    elseif self.tipShown then
+        self.tipShown = nil
+        local ok, owned = pcall(GameTooltip.IsOwned, GameTooltip, frame)
+        if ok and owned then GameTooltip:Hide() end
+    end
 end
 
 --- The list is open: the panel as it always is, with the bar's words on
@@ -331,7 +351,14 @@ function SlimBar:Open(ui)
     self:ReadNumbers()
     local text = self:BarText()
     ui.title:SetText(text)
-    ui.titleRow.left:SetText(self.pinned and "" or L["Click the bar to keep the list open."])
+    ui.titleRow.left:SetText("")
+    -- How to keep it open sits on the bar's hover (2026-12-04), shown once
+    -- as the list opens, never over a row's own hover.
+    if self.pinned then
+        self:Tip(ui, false)
+    elseif self.shape ~= "open" then
+        self:Tip(ui, true)
+    end
     self.shape = "open"
     self.shown = text
 end
@@ -342,6 +369,7 @@ function SlimBar:Restore(ui)
     ui.header:SetHeight(ui.HEADER)
     ui.title:SetText(L["Kills & Loot"])
     ui.titleRow.left:SetText("")
+    self:Tip(ui, false)
     for _, part in ipairs({ ui.titleRow, ui.grip, ui.sizeGrip }) do
         if part then part:Show() end
     end

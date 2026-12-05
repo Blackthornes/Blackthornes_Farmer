@@ -148,7 +148,7 @@ ns.RecapUI.Show = function(_, summary, title) shown = { summary = summary, title
 local stopped, summary = T:Stop()
 suite.check("Stop ends the run", stopped == true and T.state == "ready")
 suite.check("Stop shows Your Run with the time paused",
-    shown and shown.title == "YOUR RUN" and shown.summary.paused > 0)
+    shown and shown.title == "Your Run:" and shown.summary.paused > 0)
 suite.check("Stop on ready does nothing", T:Stop() == false)
 ns.RecapUI.Show = oldShow
 

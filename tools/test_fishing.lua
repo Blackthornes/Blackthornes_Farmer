@@ -76,6 +76,8 @@ end
 local function Line(left)
     for index, line in ipairs(ns.TrackerUI.shown or {}) do
         if line.left == left then return line, index end
+        -- A countdown sits on its bar's hover (2026-12-04).
+        if line.tip == left then return line, index end
         -- An item on an open card is an icon: its number is its right.
         for _, icon in ipairs(line.icons or {}) do
             if icon.item == left then return { left = icon.item, right = icon.text, icon = icon }, index end
@@ -94,7 +96,7 @@ env.world.subZone = "Crystal Lake"
 -- Before any fishing
 --------------------------------------------------------------------------------
 
-suite.check("no Fishing section before you fish", Line("FISHING") == nil)
+suite.check("no Fishing section before you fish", Line("Fishing") == nil)
 suite.check("the panel still says nothing is killed yet",
     Line("Nothing killed yet this session.") ~= nil)
 
@@ -120,9 +122,9 @@ suite.check("the fishing skill is noted",
     lake.spot.minSkill == 45 and lake.spot.maxSkill == 45, lake.spot.minSkill)
 suite.check("so is where you stood", type(lake.spot.coords) == "table")
 
-suite.check("the Fishing section appears once you have fished", Line("FISHING") ~= nil)
-suite.check("it counts this session's casts", Line("FISHING").right == "1 cast",
-    Line("FISHING").right)
+suite.check("the Fishing section appears once you have fished", Line("Fishing") ~= nil)
+suite.check("it counts this session's casts", Line("Fishing").right == "1 cast",
+    Line("Fishing").right)
 suite.check("the empty-panel note is gone", Line("Nothing killed yet this session.") == nil)
 suite.check("the spot is on a band", Line("Open water") ~= nil)
 suite.check("which opens nothing when clicked", Line("Open water").mob == nil)
@@ -233,15 +235,15 @@ env.world.loot = { { name = "Chunk of Boar Meat", id = 769 } }
 fire(ns.eventFrame, "LOOT_OPENED")
 fire(ns.eventFrame, "LOOT_CLOSED")
 
-local _, kills = Line("THIS SESSION")
-local _, fishing = Line("FISHING")
+local _, kills = Line("This Session")
+local _, fishing = Line("Fishing")
 suite.check("after a kill, kills are on top", kills and fishing and kills < fishing,
     tostring(kills) .. " " .. tostring(fishing))
 
 Cast()
 Catch({ SMALLFISH })
-_, kills = Line("THIS SESSION")
-_, fishing = Line("FISHING")
+_, kills = Line("This Session")
+_, fishing = Line("Fishing")
 suite.check("after a cast, fishing is on top", fishing < kills)
 suite.check("a catch is not in the kills' loot",
     ns.Tracker.sessionLoot[SMALLFISH.name] == nil)
@@ -356,7 +358,7 @@ suite.check("the record is in saved variables",
 -- A reload: session counts go, the record stays.
 Fishing.session, Fishing.recent, Fishing.sessionCasts = {}, {}, 0
 ns.TrackerUI:Refresh()
-suite.check("after a reload the Fishing section waits for a cast", Line("FISHING") == nil)
+suite.check("after a reload the Fishing section waits for a cast", Line("Fishing") == nil)
 suite.check("but the record is still there", Fishing:Summary(LAKE).casts == 22)
 
 local mark = #env.chat

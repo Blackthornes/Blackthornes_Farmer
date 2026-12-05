@@ -611,7 +611,7 @@ function Moments:CheckRecapNow()
 
     self.run = nil
     if ns.RecapUI then
-        local ok, err = pcall(ns.RecapUI.Deliver, ns.RecapUI, summary, L["YOUR RUN"])
+        local ok, err = pcall(ns.RecapUI.Deliver, ns.RecapUI, summary, L["Your Run:"])
         if not ok then ns.Debug("recap:", tostring(err)) end
     end
 end
@@ -640,7 +640,7 @@ function Moments:ShowLast()
     local now, at = Clock(), Number(saved.at)
     if now and at and now - at > Moments.RECAP_KEEP then return end
     if not ns.RecapUI then return end
-    local ok, err = pcall(ns.RecapUI.Deliver, ns.RecapUI, saved, L["LAST TIME"], true)
+    local ok, err = pcall(ns.RecapUI.Deliver, ns.RecapUI, saved, L["Last Time:"], true)
     if not ok then ns.Debug("recap:", tostring(err)) end
 end
 

@@ -200,7 +200,7 @@ function SessionTimer:Stop()
     local summary = self:Summary()
     self:Reset()
     local RecapUI = ns.RecapUI
-    if RecapUI and RecapUI.Deliver then pcall(RecapUI.Deliver, RecapUI, summary, L["YOUR RUN"], nil, true) end
+    if RecapUI and RecapUI.Deliver then pcall(RecapUI.Deliver, RecapUI, summary, L["Your Run:"], nil, true) end
     self:Changed()
     return true, summary
 end

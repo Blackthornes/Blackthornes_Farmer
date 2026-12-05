@@ -144,12 +144,12 @@ local summary = { kills = 102, copper = 142000, seconds = 2520, rate = 201700, z
               { name = "Silk Cloth", count = 46, worth = 55200 } },
     rest = 68300 }
 suite.check("the Run Recap stays unless unticked", Recap.Stays() and ns.db.recapStays == nil)
-Recap:Show(summary, "YOUR RUN")
-suite.check("it says how long and where",
-    ns.Util.StripColor(Recap.sub:GetText()):find("42m in Duskwood", 1, true) ~= nil, Recap.sub:GetText())
-suite.check("what you made, an hour and kills",
-    Recap.big[1].caption:GetText() == "made" and Recap.big[2].caption:GetText() == "an hour"
-    and Recap.big[3].value:GetText() == "102")
+Recap:Show(summary, "Your Run:")
+suite.check("the title says how long and where",
+    ns.Util.StripColor(Recap.frame.title:GetText()) == "Your Run: 42m in Duskwood", Recap.frame.title:GetText())
+suite.check("what you made leads", ns.Util.StripColor(Recap.made:GetText()) == ns.Util.StripColor(ns.Value.Coins(142000)))
+suite.check("then an hour and kills on one line",
+    ns.Util.StripColor(Recap.stats:GetText()):find("^An Hour: .+Kills: 102$") ~= nil, Recap.stats:GetText())
 suite.check("the drops, with how many",
     ns.Util.StripColor(Recap.lines[2].left:GetText()) == "Silk Cloth x46", Recap.lines[2].left:GetText())
 suite.check("then the coin and everything else", Recap.lines[3].left:GetText() == "Coin and everything else")
@@ -160,7 +160,7 @@ Recap.closeButton:Click()
 suite.check("Close puts it away", not Recap:IsShown())
 
 Recap:SetStays(false)
-Recap:Show(summary, "YOUR RUN")
+Recap:Show(summary, "Your Run:")
 suite.check("unticked, it counts down", Recap.holding == Recap.HOLD and ns.db.recapStays == false)
 Recap:SetStays(true)
 suite.check("ticked while it shows, it stays", Recap.holding == nil)
