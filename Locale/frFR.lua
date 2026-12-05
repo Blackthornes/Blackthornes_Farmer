@@ -22,7 +22,7 @@ if not (ok and locale == "frFR") then return end
 -- ======================================================================
 -- Core, sharing and giving data
 -- ======================================================================
-L["Saved for Claude, /reload to write it."] = "Gardé pour Claude, /reload pour l'écrire."
+L["Saved. /reload to write it."] = "Gardé, /reload pour l'écrire."
 L["module %s:%s failed"] = "le module %s:%s a échoué"
 L["search for something to farm"] = "cherche quelque chose à farmer"
 L["show this list"] = "affiche cette liste"
