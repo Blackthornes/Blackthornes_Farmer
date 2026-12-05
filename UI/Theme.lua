@@ -317,6 +317,16 @@ function Theme.KeepOwnLook(label, keep)
     if was.r and was.g and was.b then pcall(label.SetTextColor, label, was.r, was.g, was.b, was.a) end
 end
 
+--- A rank number on a gold, silver or bronze medal (`onMedal` true): dark
+--- ink that keeps its own look while see-through, since an outline and
+--- shadow smudge it. Off a medal it takes the see-through look again and
+--- the caller sets its color. Every ranked list draws its numbers this way.
+function Theme.MedalNumber(label, onMedal)
+    if type(label) ~= "table" then return end
+    Theme.KeepOwnLook(label, onMedal)
+    if onMedal then label:SetTextColor(0.06, 0.06, 0.07, 1) end
+end
+
 --- True while `label` keeps its own look (Theme.KeepOwnLook).
 function Theme.HasOwnLook(label) return ownLook[label] == true end
 

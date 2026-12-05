@@ -2749,8 +2749,9 @@ function TrackerUI:DrawLootParts(row, line)
     if medal then
         row.medal:SetColorTexture(medal[1], medal[2], medal[3], 0.95)
         row.medal:Show()
-        row.rank:SetTextColor(0.1, 0.08, 0.03, 1)
+        Theme.MedalNumber(row.rank, true)
     else
+        Theme.MedalNumber(row.rank, false)
         row.rank:SetTextColor(Theme.Unpack("muted"))
     end
 

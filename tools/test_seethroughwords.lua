@@ -144,4 +144,29 @@ SeeThrough.ShadeAll(numberBox, false)
 suite.check("see-through off: the medal number is unchanged", number.flags == ""
     and Near(number.color[1], 0.06) and number.shadow[1] == 0)
 
+-- The Loot tab (2026-12-05): the same dark numbers on its gold, silver and
+-- bronze medals smudged while see-through, sharp only under the mouse.
+ns.db.trackerLootSort = "value"
+local lootRow = TUI:CreateLine(TUI.list or TUI.frame, 99)
+local lootNumber = Word("muted")
+function lootNumber:SetText(text) self.text = text end
+function lootNumber:ClearAllPoints() end
+function lootNumber:SetPoint() end
+function lootNumber:Show() end
+lootRow.rank = lootNumber
+local lootBox = Holder(lootNumber)
+Theme.WordsOverWorld(lootBox, true)
+SeeThrough.ShadeAll(lootBox, true)
+TUI:DrawLootParts(lootRow, { item = "Raptor Flesh", rank = 1, count = 3 })
+suite.check("Loot tab: a number on a medal has no outline while see-through",
+    lootNumber.flags == "", lootNumber.flags)
+suite.check("Loot tab: a number on a medal has no shadow", lootNumber.shadow[1] == 0)
+suite.check("Loot tab: a number on a medal stays dark", lootNumber.color[1] < 0.2
+    and lootNumber.color[2] < 0.2 and lootNumber.color[3] < 0.2)
+TUI:DrawLootParts(lootRow, { item = "Raptor Flesh", rank = 4, count = 3 })
+suite.check("Loot tab: off the medals the number takes the see-through look",
+    lootNumber.flags == "OUTLINE" and Same(lootNumber.color, "mutedSeeThrough"))
+Theme.WordsOverWorld(lootBox, false)
+SeeThrough.ShadeAll(lootBox, false)
+
 suite.done()
