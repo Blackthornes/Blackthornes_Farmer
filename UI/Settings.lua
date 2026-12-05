@@ -232,7 +232,7 @@ SettingsUI.SETTING_KEYS = {
     "harvestPaused", "heatLevel", "heatMinimap", "heatWorld", "hideSkinning",
     "itemTooltip", "itemTooltipCraft", "keepPanel", "killPlates",
     "killPlatesSide", "killPlatesWorth", "killTimeTooltip", "killTooltip", "killTooltipDrops",
-    "lastFarmOnSearch", "lootBeacon", "lootBeaconColor", "lootBeaconHeight",
+    "lastFarmOnSearch", "levelUpMini", "levelUpMiniSeeThrough", "levelUpMoveOnAlert", "levelUpTab", "lootBeacon", "lootBeaconColor", "lootBeaconHeight",
     "lootBeaconWidth", "lootFeed", "lootFeedHold", "lootFeedHoldPicked",
     "lootFeedSeeThrough", "lootFeedWorth", "mapButton", "markerSize",
     "markersMinimap", "markersMyProfessions", "markersWorld", "nodeSparkle",
@@ -1038,6 +1038,13 @@ function OnePage.map(kit)
     local grindRow = kit:Switch(L["Grinding Camps:"], L["Where mobs of one level and type hang out."],
         function() return db().grindPins ~= false end, function(on) ns.GrindPins:SetOn(on) end)
     SideButton(grindRow, L["Open"], function() ns.Grinding:Command("") end)
+    if ns.LevelUp then
+        kit:Switch(L["Level Up Tab:"], nil,
+            function() return ns.LevelUp.IsOn() end, function(on) ns.LevelUp:SetOn(on); kit:Sync() end)
+        local _, alert = kit:Switch(L["Move On Alert:"], nil,
+            function() return ns.LevelUp.AlertOn() end, function(on) ns.LevelUp:SetAlert(on) end)
+        kit:OnSync(function() alert:SetDisabled(not ns.LevelUp.IsOn()) end)
+    end
     if ns.Rares then
         kit:Switch(L["Rares on the Map:"], nil,
             function() return ns.Rares.PinsOn("rare") end, function(on) ns.Rares:SetPins("rare", on) end)
@@ -1256,6 +1263,12 @@ function OnePage.panels(kit)
         TableLine(kit, cols, L["Zone Board"], nil,
             Switch(function() return ns.ZoneBoard.IsOn() end, function(on) ns.ZoneBoard:SetOn(on); kit:Sync() end),
             See("zoneboard"), "zone reset")
+    end
+    if ns.LevelUp then
+        local mini = Switch(function() return ns.LevelUp.MiniOn() end, function(on) ns.LevelUp:SetMini(on) end)
+        kit:OnSync(function() mini:SetDisabled(not ns.LevelUp.IsOn()) end)
+        TableLine(kit, cols, L["Level Up"], nil, mini, See("levelup"),
+            function() if ns.LevelUpMini then ns.LevelUpMini:ResetPlace() end end)
     end
 
     kit:Section(L["Kills & Loot"])

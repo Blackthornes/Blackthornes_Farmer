@@ -122,4 +122,14 @@ for _, lang in ipairs({ "deDE", "esES", "frFR", "ruRU", "zhCN" }) do
         and not text:find('L["Grind to 60:"]', 1, true) and not text:find('L["Grind Order:"]', 1, true))
 end
 
+-- 6. The Level Up view (the owner, 2026-12-05) may live in the Grind tab,
+-- but it never reads or writes the old keys.
+check("the Level Up view is there", ns.LevelUp ~= nil and ns.LevelUpView ~= nil)
+for _, path in ipairs({ "Logic/LevelUp.lua", "UI/LevelUpView.lua", "UI/LevelUpMini.lua" }) do
+    local text = Read(path) or ""
+    local code = text:gsub("%-%-[^\n]*", "")
+    check(path .. " uses none of the old keys", not code:find("grindTo60", 1, true)
+        and not code:find("grindPlan", 1, true) and not code:find("grindElites", 1, true))
+end
+
 suite.done()

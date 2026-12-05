@@ -278,7 +278,12 @@ do
     for _, word in ipairs({ "cloth", "leather", "ore", "herbs" }) do
         ns.HandleSlash("grind " .. word)
         widths[#widths + 1] = UI.frame:GetWidth()
-        local point = GrindingUI.givesChips[1]._point
+        -- Cloth: the Level Up chip ahead of it is hidden while its switch is off.
+        local cloth
+        for _, chip in ipairs(GrindingUI.givesChips) do
+            if chip.givesKey == "cloth" then cloth = chip end
+        end
+        local point = cloth._point
         spots[#spots + 1] = point and (point[4] .. "," .. point[5]) or "?"
         lines[#lines + 1] = GrindingUI.chipLines
     end

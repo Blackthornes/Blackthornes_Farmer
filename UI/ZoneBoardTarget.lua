@@ -73,6 +73,15 @@ end
 
 local function UI() return ns.ZoneBoardUI end
 
+--- The window a row belongs to: the Zone Board, or another list that
+--- handed itself in through Watch (the Level Up view and its mini panel,
+--- 2026-12-05). A host has `frame`, and may have Pick(name), Go(),
+--- RowMenu(data), Stripe(row), RowPlace(row) and Wheel(delta).
+local function Host(row)
+    local host = type(row) == "table" and rawget(row, "targetHost")
+    return host or UI()
+end
+
 --------------------------------------------------------------------------------
 -- Settings (account wide; never rename the keys)
 --------------------------------------------------------------------------------
@@ -333,12 +342,12 @@ function ZoneTarget:OnClicked(mouse, down)
     local row = self.row
     local data = row and row.data
     if not data then return end
-    local board = UI()
+    local board = Host(row)
     if mouse == "RightButton" then
-        if board then board:RowMenu(data) end
+        if board and board.RowMenu then board:RowMenu(data) end
         return
     end
-    if board then board:Pick(data.name) end
+    if board and board.Pick then board:Pick(data.name) end
     -- "type1" answers only a plain left click: with Shift, Ctrl or Alt held
     -- no macro ran, so there is nothing to report.
     local mod = rawget(_G, "IsModifierKeyDown")
@@ -355,10 +364,10 @@ end
 function ZoneTarget:OnDoubleClicked()
     local row = self.row
     local data = row and row.data
-    local board = UI()
+    local board = Host(row)
     if data and board then
-        board:Pick(data.name)
-        board:Go()
+        if board.Pick then board:Pick(data.name) end
+        if board.Go then board:Go() end
     end
 end
 
@@ -369,7 +378,7 @@ end
 local function Hover(row, on)
     if not row then return end
     row.hover = on or nil
-    local board = UI()
+    local board = Host(row)
     if board and board.Stripe then board.Stripe(row) end
 end
 
@@ -378,7 +387,7 @@ function ZoneTarget:ShowTip()
     if not (tip and button and row and row.data) then return end
     tip:SetOwner(button, "ANCHOR_RIGHT")
     tip:AddLine(row.data.name, 1, 1, 1)
-    local board = UI()
+    local board = Host(row)
     local place = board and board.RowPlace and board.RowPlace(row)
     if place then tip:AddLine(place, ns.Theme.Unpack("muted")) end
     tip:AddLine(L["Click to target it."], 1, 1, 1, true)
@@ -410,7 +419,8 @@ function ZoneTarget:MakeButton()
     end)
     pcall(button.EnableMouseWheel, button, true)
     button:SetScript("OnMouseWheel", function(_, delta)
-        local board = UI()
+        local board = Host(ZoneTarget.row)
+        if board and board.Wheel then board.Wheel(delta) return end
         local frame = board and board.frame
         local wheel = frame and frame:GetScript("OnMouseWheel")
         if wheel then wheel(frame, delta) end
@@ -444,7 +454,7 @@ end
 function ZoneTarget:Ready(row)
     if not (row and row.data and row:IsShown()) then return false end
     if not self.IsOn() or Fighting() then return false end
-    local board = UI()
+    local board = Host(row)
     local frame = board and board.frame
     if not (frame and frame:IsShown()) then return false end
     if ns.FoldWindow and ns.FoldWindow.IsFolded and ns.FoldWindow:IsFolded(frame) then return false end
@@ -485,8 +495,12 @@ end
 -- Hooks into the board
 --------------------------------------------------------------------------------
 
---- Called by the board for each row it makes.
-function ZoneTarget:Watch(row)
+--- Called by the board for each row it makes. Another window hands itself
+--- in as `host`; `armOnly` leaves the OnEnter to the caller, who calls Arm
+--- itself (a row list that sets its own OnEnter after the row is made).
+function ZoneTarget:Watch(row, host, armOnly)
+    if host then row.targetHost = host end
+    if armOnly then return end
     row:HookScript("OnEnter", function(self) ZoneTarget:Arm(self) end)
 end
 

@@ -157,8 +157,11 @@ function GatherRouteUI:Build(panel)
         if ns.GrindingUI and ns.GrindingUI.Refresh then ns.GrindingUI:Refresh() end
     end
     self.ticks = {}
-    local function Tick(key, text, getter, setter)
-        local box = Widgets.CreateCheckbox(frame, text, function(checked)
+    -- Current Zone Only, Draw on Maps and Leveling Mode are switches (the
+    -- owner, 2026-12-05).
+    local function Tick(key, text, getter, setter, switch)
+        local make = switch and Widgets.CreateSwitch or Widgets.CreateCheckbox
+        local box = make(frame, text, function(checked)
             setter(checked)
             GatherRouteUI.key = nil
             Refresh()
@@ -175,15 +178,15 @@ function GatherRouteUI:Build(panel)
     Tick("skins", L["Skins"], function() return Route().Ticked("skins") end,
         function(on) Route():SetTicked("skins", on) end)
     Tick("zone", L["Current Zone Only:"], function() return Route().ZoneOnly() end,
-        function(on) Route():SetZoneOnly(on) end)
+        function(on) Route():SetZoneOnly(on) end, true)
     Tick("draw", L["Draw on Maps:"], function() return Route().DrawsOnMaps() end,
         function(on)
             Route():SetDraw(on)
             if ns.RouteMap and ns.RouteMap.Refresh then pcall(ns.RouteMap.Refresh, ns.RouteMap) end
-        end)
+        end, true)
     local leveling = Tick("leveling", L["Leveling Mode:"],
         function() local gives = Route().PageGives(); return gives ~= nil and Route().Leveling(gives) end,
-        function(on) local gives = Route().PageGives(); if gives then Route():SetLeveling(gives, on) end end)
+        function(on) local gives = Route().PageGives(); if gives then Route():SetLeveling(gives, on) end end, true)
     GatherRouteUI.TipLeveling(leveling)
 
     -- The best zone strip.

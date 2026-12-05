@@ -92,6 +92,8 @@ local function Redraw()
         return
     end
     if ns.ZoneBoardUI and ns.ZoneBoardUI.Refresh then pcall(ns.ZoneBoardUI.Refresh, ns.ZoneBoardUI) end
+    -- The Level Up view reads the same list (Logic/LevelUp.lua).
+    if ns.LevelUp and ns.LevelUp.Redraw then ns.LevelUp.Redraw() end
 end
 
 local function Others()
@@ -788,6 +790,9 @@ function ZoneBoard:Watch()
     if type(prices) ~= "table" or type(prices.WatchScans) ~= "function" then return false end
     local ok, watching = pcall(prices.WatchScans, prices, function()
         ZoneBoard.worth = nil
+        -- The Level Up view's Per Kill asks again too (Logic/LevelUp.lua).
+        ZoneBoard.worthVersion = (ZoneBoard.worthVersion or 0) + 1
+        if ns.LevelUp then ns.LevelUp.kept = nil end
         if not Fighting() then Redraw() end
     end)
     self.watching = ok and watching and true or false

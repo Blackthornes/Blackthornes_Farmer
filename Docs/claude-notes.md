@@ -5286,3 +5286,43 @@ Label: Value; one number leads. Built in batches:
   and spots on its hover (`GatherRouteUI.BestTip`), no stops footer. Gather
   to Cap: "Mining: 87 / 150"; the gold note is the row's hover. STOP, AWAY
   and STATUS stay caps (column headings).
+
+## Level Up tab (2026-12-05)
+
+The owner said "build it" from mockups whose words he approved (handoff
+brief farmer-level-up-tab.md in the project files). This is the third try at
+"grind 1 to 60"; nothing of "Grind to 60 (taken out)" comes back. It lives in
+the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
+
+- `Logic/LevelUp.lua`: the band (`Rankings.NEAR_BELOW` under to `NEAR_ABOVE`
+  over, through `Rankings.PlayerLevel`), the rows (from `ZoneBoard:List`, so
+  rares, bosses, guards, critters, strays and dungeon mobs stay out; elites
+  seen in game go to `levelUpLeftOut`, kept apart so the Zone Board keeps
+  them), the order (still to measure first, nearest first; then measured by
+  Per Kill, Rankings' own number, cached by key and kills), the lead line and
+  Move On (current mob measured and a better one leads, or a level up brings
+  a new mob in; Stay Here keeps the pair; a kill of the new mob or standing
+  within 35 yd makes it Kill Now), the chat line and sound (`ns.Muted()`
+  first), Skip and Stay Here (this session only), Take Me There, the arrow
+  (a `ZoneBoard:Camp` with `levelUp = name`; it waits for Show the Way, then
+  Move On turns it).
+- `UI/LevelUpView.lua`: drawn over the Grind tab's list like RaresView. The
+  lead line pieces (`MakeLead`, `FillLead`) are shared with the mini panel.
+  Headings sort (`levelUpSort`; PER KILL is the lead order).
+- `UI/LevelUpMini.lua`: the mini panel. Gold words "Level Up", round
+  See-Through button, fold gem, gold switch that turns it off (no red X).
+  Spot `farmer.levelupmini`, fold key `LevelUpMini`, see-through id
+  `levelup` (`levelUpMiniSeeThrough`; the button flips Off and
+  `levelUpMiniLast`, More by default).
+- `UI/ZoneBoardTarget.lua` now takes a host: `Watch(row, host, armOnly)`.
+  A host has `frame` and may have Pick, Go, RowMenu, Stripe, RowPlace and
+  Wheel. The Zone Board passes none and works as before.
+- Saved keys: `levelUpTab` (nil off), `levelUpMoveOnAlert` (nil on),
+  `levelUpMini`, `levelUpMiniSeeThrough`, `levelUpMiniLast`, `levelUpSort`,
+  `levelUpLeftOut`. Never `grindTo60*`, `grindElites` or `grindPlan*`.
+- `grindGives = "levelup"` is the chip, first in its own group, read only
+  while the switch is on. Route Mode, Current Zone Only, Draw on Maps and
+  Leveling Mode became switches at the same time.
+- Arrival put-away comes from the all-arrows change ("Goal arrow puts
+  itself away a moment after you arrive"), which covers this arrow too.
+- Tests: `tools/test_levelup.lua`, `tools/test_seethroughpanels.lua`.

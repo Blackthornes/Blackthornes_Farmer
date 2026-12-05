@@ -765,6 +765,11 @@ function Tracker:Record(mobName, guid, items, quantities, copper, place, haul, s
         local ok, err = pcall(ns.ZoneBoard.Killed, ns.ZoneBoard, mobName, corpse[2])
         if not ok then ns.Debug("zone board:", tostring(err)) end
     end
+    -- The Level Up view's kills moved (Logic/LevelUp.lua).
+    if newKill and ns.LevelUp and not skinning then
+        local ok, err = pcall(ns.LevelUp.Killed, ns.LevelUp, mobName, corpse[2])
+        if not ok then ns.Debug("level up:", tostring(err)) end
+    end
     -- The kill goal counts it, with what it gave (Logic/KillGoal.lua). A
     -- skinning window is never a kill and its leather never a drop there.
     if ns.KillGoal and not skinning then
