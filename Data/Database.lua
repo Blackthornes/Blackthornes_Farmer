@@ -955,16 +955,41 @@ function DB:IsHiddenSource(name)
     return key ~= nil and self:HiddenList("source")[key] ~= nil
 end
 
+-- IsHiddenItem's answers by name. A redraw of the Kills & Loot panel asks
+-- several times for every item looted this session, and each look read the
+-- item, its look and its suffix again (smooth play). Kept while the hide
+-- list, the items and the client's names stand as they were
+-- (`hiddenKept.at`), and only once the answer can no longer change: the
+-- name is on the list, or its suffix is settled (Harvest.rollBase).
+local hiddenKept = { at = nil, list = nil, names = {} }
+DB.hiddenLooks = 0
+
 --- Is the item (or item named `name`) on the hide list? A random suffix
 --- ("Primal Leggings of the Monkey") is hidden with its item: the lists
 --- show the item once (Harvest.RollBase), so that is the name hidden, while
 --- the tally keeps each suffix under its own name.
 function DB:IsHiddenItem(name)
     if not self:HidesAny("item") then return false end
+    local list = self:HiddenList("item")
+    local byName = type(name) == "string"
+    if byName then
+        local at = self.hiddenVersion .. ":" .. (self.idChanges or 0) .. ":" .. (self.namesVersion or 0)
+            .. ":" .. #self.order
+        if hiddenKept.at ~= at or hiddenKept.list ~= list then
+            hiddenKept.at, hiddenKept.list, hiddenKept.names = at, list, {}
+        end
+        local known = hiddenKept.names[name]
+        if known ~= nil then return known end
+    end
+    -- Counted, so a test can see a redraw asks once a name.
+    self.hiddenLooks = self.hiddenLooks + 1
+
     local key = ItemKey(name)
     if key == nil then return false end
-    local list = self:HiddenList("item")
-    if list[key] ~= nil then return true end
+    if list[key] ~= nil then
+        if byName then hiddenKept.names[name] = true end
+        return true
+    end
 
     local Harvest = ns.Harvest
     if type(name) ~= "string" or not (Harvest and Harvest.RollBase) then return false end
@@ -973,7 +998,10 @@ function DB:IsHiddenItem(name)
     local id = type(look) == "table" and look.id or type(item) == "table" and item.id or nil
     local base = Harvest.RollBase(name, id)
     local baseKey = base and ItemKey(base)
-    return baseKey ~= nil and list[baseKey] ~= nil
+    local hidden = baseKey ~= nil and list[baseKey] ~= nil
+    -- An item the client has yet to name may still turn out a suffix.
+    if Harvest.rollBase and Harvest.rollBase[name] ~= nil then hiddenKept.names[name] = hidden end
+    return hidden
 end
 
 --- Is the item named `name` (or the item itself) left out right now: from
