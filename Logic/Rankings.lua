@@ -643,6 +643,9 @@ function Rankings:BuildSoon(done, each)
         at = 1,
         board = { measured = {}, estimate = {}, pending = {} },
         level = self.NearLevel() and self.PlayerLevel() or nil,
+        -- Each item's price, kept for the whole build: the slices share it.
+        units = {},
+        worth = {},
     }
     self.job = job
     local sliced = type(after) == "function"
@@ -669,10 +672,17 @@ function Rankings:BuildSoon(done, each)
     local function Step()
         if self.job ~= job then return end
 
-        -- Each slice is a pass of its own (Value:BeginPass): an item is
-        -- priced once a slice, and no pass is left open between frames.
+        -- Each slice is a pass of its own (Value:BeginPass), so no pass is
+        -- left open between frames. The prices it learns are the build's,
+        -- handed to the next slice: an item is priced once a build, not
+        -- once a slice. With small slices Linen Cloth was priced again
+        -- every frame, and the board took seconds to come in (2026-12-05).
         local Value = ns.Value
         local mine = Value and Value.BeginPass and Value:BeginPass()
+        if mine and type(Value.pass) == "table" then
+            Value.pass.units = job.units
+            Value.pass.worth = job.worth
+        end
         local ok, err = pcall(Slice)
         if mine then Value:EndPass() end
         if not ok then

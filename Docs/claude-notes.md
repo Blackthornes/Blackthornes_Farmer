@@ -4193,6 +4193,15 @@ and no frame of the build runs past about 14 ms.
   asks in a session (about 37 ms in the fake game), here or in the search.
 - Tested in `tools/test_rankingssoon.lua`, with timers that wait for the
   test to let a frame pass.
+- Each item is priced once a build, not once a slice (2026-12-05). A
+  player said the tab took about 10 seconds to fill the first time, and as
+  long again after ticking My Data Only. Each slice opened a new
+  `Value:BeginPass`, so its price list was thrown away every frame: with
+  the owner's save a sliced build asked Tradeskills for a price about
+  12,000 times against 2,300 in one go. The job now keeps `units` and
+  `worth` and hands them to each slice's pass. The slice stays 5 ms, so no
+  frame holds longer. My Data Only only rebuilds the board; it never cost
+  more than any other build.
 
 ## Rares and Treasures (2026-11-27)
 
