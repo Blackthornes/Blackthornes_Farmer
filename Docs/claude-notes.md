@@ -4537,6 +4537,18 @@ Wins" branch of `ArrowUI:Draw`, where before it waited hidden and came back
 when the newer one went. One that never showed yet (another arrow already
 up at login) still waits, hidden.
 
+Put away on arrival (the owner, 2026-12-05: "Arrows in our addon should
+stay for a moment and put themselves away once the location is reached by
+default"). `ArrowUI:PutAwayOnArrival` times how long the pill has said
+"You're there" at the same place (`ArrowUI.ARRIVED_HOLD`, 3 seconds; a gap
+of over a second between draws starts the count again) and then calls
+`Arrow:Arrived(target)`. A node spot is one stop of a gathering walk: the
+list is worked out again and the next spot comes up. Anywhere else it
+calls `Arrow:SetOn(false, true)`: the same as the close gem (tracking and
+map marker forgotten, goals kept) except `arrowTurnedOff` stays unset, so
+a new goal can still turn the arrow on. It works with TomTom's arrow too.
+No setting and no chat line. Tested in `tools/test_arrow.lua`.
+
 ## Grow Upward on Kills & Loot (2026-11-30)
 
 The owner said build it as an option. Settings, Kills page, "Grow Upward:" (`trackerGrowUp`, off). On, Kills & Loot keeps its bottom edge (`trackerBottom`, written by `TrackerUI:SavePosition`) and its top moves as lines come and go (`TrackerUI:KeepBottom`, called after the height is set and after `RestorePosition`). The frame stays anchored by its top left, so the rest of the panel code is unchanged. A group spot, a drag and a grip drag leave it alone. Tested in `tools/test_tracker.lua`.
