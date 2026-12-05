@@ -27,6 +27,7 @@ ns.XPBarUI:Build()
 ns.LootFeed:Build()
 ns.RouteWindow:Build()
 ns.ZoneBoardUI:Build()
+ns.LevelUpMini:Build()
 
 local function Near(a, b) return type(a) == "number" and math.abs(a - b) < 0.001 end
 local function Settle() ns.Motion:FinishAll() end
@@ -62,10 +63,10 @@ end
 -- Each key is its own.
 local keys = {}
 for _, id in ipairs(SeeThrough.ORDER) do keys[SeeThrough.PANELS[id].key] = true end
-suite.check("eight keys of their own", (function()
+suite.check("nine keys of their own", (function()
     local n = 0
     for _ in pairs(keys) do n = n + 1 end
-    return n == 8 and not keys.trackerSeeThrough
+    return n == 9 and not keys.trackerSeeThrough
 end)())
 
 for _, id in ipairs(SeeThrough.ORDER) do
@@ -161,7 +162,8 @@ local function SeePick(label)
 end
 for label, id in pairs({ ["Goals"] = "goals", ["Where to Farm"] = "places",
     ["Top 15"] = "rankup", ["Run Recap"] = "recap", ["XP Bar"] = "xpbar",
-    ["Loot Feed"] = "lootfeed", ["Route"] = "route", ["Zone Board"] = "zoneboard" }) do
+    ["Loot Feed"] = "lootfeed", ["Route"] = "route", ["Zone Board"] = "zoneboard",
+    ["Level Up"] = "levelup" }) do
     local pick = SeePick(label)
     suite.check(label .. " is on the page", pick ~= nil, label)
     if pick then
@@ -225,6 +227,29 @@ do
     Settle()
     suite.check("off puts the Zone Board back", ns.db.zoneBoardSeeThrough == 0 and AllAt("zoneboard", 1))
     suite.check("no hunt panel any more", SeeThrough.PANELS.hunt == nil)
+end
+
+-- The Level Up mini panel (2026-12-05): its glass and rows thin out, the
+-- round button flips Off and the last level (More unless picked), and the
+-- command writes the same key.
+do
+    local mini = ns.LevelUpMini
+    local rowGlass = false
+    for _, part in ipairs(SeeThrough.states.levelup.parts) do
+        if part.texture == mini.rows[1].stripe then rowGlass = true end
+    end
+    suite.check("a mini panel row is glass", rowGlass)
+    suite.check("off by default", ns.db.levelUpMiniSeeThrough == 0)
+    mini:FlipSeeThrough()
+    suite.check("the round button turns it on at More", ns.db.levelUpMiniSeeThrough == 2)
+    ns.HandleSlash("transparent levelup most")
+    suite.check("/farm transparent levelup most", ns.db.levelUpMiniSeeThrough == 3)
+    mini:FlipSeeThrough()
+    suite.check("the round button turns it off", ns.db.levelUpMiniSeeThrough == 0)
+    mini:FlipSeeThrough()
+    suite.check("and back to the last level", ns.db.levelUpMiniSeeThrough == 3)
+    ns.HandleSlash("transparent levelup off")
+    suite.check("/farm transparent levelup off", ns.db.levelUpMiniSeeThrough == 0)
 end
 
 suite.done()

@@ -146,6 +146,7 @@ Sections there:
 - One Settings window (2026-12-04)
 - Screens with less clutter (2026-12-04)
 - The Polestar tab (2026-12-05)
+- Level Up tab (2026-12-05)
 
 ## Checking a change
 

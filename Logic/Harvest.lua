@@ -805,6 +805,7 @@ function Harvest:NoteUnit(unit)
     if ns.Grinding then ns.Grinding:Learn(unit, name) end
     -- Rares, bosses and town guards, left off the Zone Board.
     if ns.ZoneBoard then ns.ZoneBoard:Learn(unit, name) end
+    if ns.LevelUp then ns.LevelUp:Learn(unit, name) end
 end
 
 --- Does the client plainly say `unit` is alive? Anything unreadable is no.

@@ -1,0 +1,629 @@
+-- Blackthornes Farmer -- UI/LevelUpView.lua
+-- The Grind tab's Level Up view (Logic/LevelUp.lua; the owner said build
+-- it, 2026-12-05, from mockups whose words he approved).
+--
+-- One bold thing on top, the lead line: the mob's face, "Kill Now:" or
+-- "Move On:", its name and levels; on the right its kills with a bar (still
+-- measuring) or Per Kill (measured), how far, and two buttons: Show the Way
+-- or Forget Arrow, and Skip (Stay Here while it says Move On). Under it the
+-- zone's mobs in your band in the Rankings look: a medal on the top three
+-- measured, MOB, LEVEL, KILLS, PER KILL, WHERE and DISTANCE, every heading
+-- sorting (`levelUpSort`).
+--
+-- A left-click on a mob targets it, skulls and pings it (the Zone Board's
+-- click to target, UI/ZoneBoardTarget.lua, with its switches); a
+-- right-click opens Take Me There and Skip.
+--
+-- Drawn over the Grind tab's list the way UI/RaresView.lua is, only while
+-- it shows. The rows are filled again only when the view's stamp moved; a
+-- once a second look while shown updates the yards and the faces.
+--
+-- The lead line's pieces are made by LevelUpView.MakeLead and filled by
+-- FillLead, which the mini panel (UI/LevelUpMini.lua) shares.
+
+local _, ns = ...
+local L = ns.L
+
+local LevelUpView = ns.NewModule("LevelUpView")
+ns.LevelUpView = LevelUpView
+
+local Theme = ns.Theme
+local Widgets = ns.Widgets
+local Util = ns.Util
+
+LevelUpView.LEAD_H = 64
+LevelUpView.HEADING_H = 20
+LevelUpView.ROW_H = 30
+LevelUpView.FACE_SCALE = 1.7   -- the lead line's face, from the rows' size
+LevelUpView.LOOK = 1           -- seconds between looks while shown
+LevelUpView.BAR_W = 70
+
+local MEDALS = {
+    { 1.00, 0.82, 0.30 },
+    { 0.78, 0.80, 0.84 },
+    { 0.80, 0.52, 0.30 },
+}
+LevelUpView.MEDALS = MEDALS
+
+local function LU() return ns.LevelUp end
+
+local function ButtonWidth(...)
+    local width = 0
+    for _, text in ipairs({ ... }) do
+        local ok, w = pcall(Theme.TextWidth, "small", text)
+        width = math.max(width, math.ceil(ok and tonumber(w) or 60))
+    end
+    return width + 26
+end
+
+--------------------------------------------------------------------------------
+-- Words
+--------------------------------------------------------------------------------
+
+function LevelUpView.LevelText(row)
+    local low, high = tonumber(row and row.minLevel), tonumber(row and row.maxLevel)
+    if not low then return "" end
+    if high and high ~= low then return ("%d-%d"):format(low, high) end
+    return tostring(low)
+end
+
+function LevelUpView.KillsText(row)
+    return ("%d/%d"):format(math.min(row.kills or 0, ns.Tracker.MIN_KILLS), ns.Tracker.MIN_KILLS)
+end
+
+function LevelUpView.YardsText(row)
+    if not (row and row.yards and ns.Arrow) then return "" end
+    return ns.Arrow.Yards(row.yards)
+end
+
+function LevelUpView.PerKillText(row)
+    if not (row and row.perKill) then return "--" end
+    return ns.Coins.Text(row.perKill)
+end
+
+--- The top row of the Grind tab: "Zone: Stranglethorn Vale  Levels: 45 to 50".
+function LevelUpView.TopLine(view)
+    view = view or {}
+    local parts = {}
+    if view.zone then
+        parts[#parts + 1] = Util.Colored("muted", L["Zone:"]) .. " " .. ns.Spots.Show(view.zone)
+    end
+    if view.low and view.high then
+        parts[#parts + 1] = Util.Colored("muted", L["Levels:"]) .. " "
+            .. ("%d %s %d"):format(view.low, L["to"], view.high)
+    end
+    return table.concat(parts, "     ")
+end
+
+--- What the view says with no rows, or nil.
+function LevelUpView.EmptyText(view)
+    if not view or view.state == "dungeon" then return L["Waits until you leave the dungeon."] end
+    if view.state == "empty" then return L["No mobs near your level here."] end
+    return nil
+end
+
+--------------------------------------------------------------------------------
+-- Small pieces
+--------------------------------------------------------------------------------
+
+--- A thin bar: a dark well and a gold fill.
+function LevelUpView.Bar(parent, width, colorKey)
+    local bar = CreateFrame("Frame", nil, parent)
+    bar:SetSize(width, 4)
+    bar.back = bar:CreateTexture(nil, "BACKGROUND")
+    bar.back:SetAllPoints()
+    bar.back:SetColorTexture(Theme.Unpack("border", 0.9))
+    bar.fill = bar:CreateTexture(nil, "ARTWORK")
+    bar.fill:SetPoint("TOPLEFT")
+    bar.fill:SetPoint("BOTTOMLEFT")
+    bar.fill:SetColorTexture(Theme.Unpack(colorKey or "accentHi"))
+    function bar:SetShare(share)
+        share = math.max(0, math.min(1, share or 0))
+        self.fill:SetWidth(math.max(0.001, width * share))
+        self.fill:SetShown(share > 0)
+    end
+    return bar
+end
+
+--- A medal behind ranks 1 to 3; a grey number after.
+function LevelUpView.MakeMedal(parent)
+    local medal = CreateFrame("Frame", nil, parent)
+    medal:SetSize(16, 14)
+    medal.back = medal:CreateTexture(nil, "ARTWORK")
+    medal.back:SetAllPoints()
+    medal.text = Theme.CreateLabel(medal, "tiny", "muted", "CENTER")
+    medal.text:SetPoint("CENTER", 0, 0)
+    function medal:SetRank(rank)
+        local color = rank and MEDALS[rank]
+        if color then
+            self.back:SetColorTexture(color[1], color[2], color[3], 0.95)
+            self.back:Show()
+            Theme.MedalNumber(self.text, true)
+        else
+            self.back:Hide()
+            Theme.MedalNumber(self.text, false)
+            self.text:SetTextColor(Theme.Unpack("muted"))
+        end
+        self.text:SetText(rank and tostring(rank) or "")
+    end
+    return medal
+end
+
+--- The face in a row or the lead line (UI/MobFaces.lua), or nothing.
+function LevelUpView.Face(holder, name)
+    local faces = ns.MobFaces
+    if not faces then return false end
+    local face = faces:Fill(holder, name)
+    return face:IsShown()
+end
+
+--------------------------------------------------------------------------------
+-- The lead line (shared with the mini panel)
+--------------------------------------------------------------------------------
+
+--- The lead line's frame. `compact` lays it out for the mini panel.
+function LevelUpView.MakeLead(parent, compact, host)
+    local lead = CreateFrame("Button", nil, parent)
+    lead:SetHeight(compact and 50 or LevelUpView.LEAD_H)
+    pcall(lead.RegisterForClicks, lead, "LeftButtonUp", "RightButtonUp")
+    lead.compact = compact
+    lead.stripe = Theme.Fill(lead, "glassActive")
+    lead.edge = lead:CreateTexture(nil, "ARTWORK")
+    lead.edge:SetPoint("TOPLEFT")
+    lead.edge:SetPoint("BOTTOMLEFT")
+    lead.edge:SetWidth(3)
+    lead.edge:SetColorTexture(Theme.Unpack("accentHi"))
+
+    lead.holder = CreateFrame("Frame", nil, lead)
+    lead.holder:SetSize(1, 1)
+    lead.holder:SetPoint("LEFT", compact and 12 or 16, 0)
+    if ns.MobFaces then
+        local face = ns.MobFaces:Make(lead.holder)
+        face:SetScale(compact and 1.3 or LevelUpView.FACE_SCALE)
+        face:SetPoint("LEFT", lead.holder, "LEFT", 0, 0)
+    end
+    local nameLeft = compact and 60 or 80
+
+    lead.tag = Theme.CreateLabel(lead, compact and "small" or "normal", "accent")
+    lead.tag:SetPoint("TOPLEFT", nameLeft, compact and -8 or -12)
+    lead.name = Theme.CreateLabel(lead, compact and "large" or "title", "text")
+    lead.name:SetPoint("TOPLEFT", lead.tag, "BOTTOMLEFT", 0, -3)
+    lead.name:SetWordWrap(true)
+    lead.levels = Theme.CreateLabel(lead, "small", "muted")
+    lead.levels:SetPoint("BOTTOMLEFT", lead.name, "BOTTOMRIGHT", 8, 1)
+
+    if compact then
+        -- One column on the right: kills or Per Kill, a bar, yards.
+        lead.value = Theme.CreateLabel(lead, "normal", "text", "RIGHT")
+        lead.value:SetPoint("TOPRIGHT", -10, -8)
+        lead.bar = LevelUpView.Bar(lead, 60)
+        lead.bar:SetPoint("TOPRIGHT", lead.value, "BOTTOMRIGHT", 0, -3)
+        lead.yards = Theme.CreateLabel(lead, "small", "muted", "RIGHT")
+        lead.yards:SetPoint("BOTTOMRIGHT", -10, 7)
+        lead.name:SetPoint("RIGHT", lead, "RIGHT", -84, 0)
+    else
+        local first = ButtonWidth(L["Forget Arrow"], L["Show the Way"])
+        local second = ButtonWidth(L["Skip"], L["Stay Here"])
+        lead.first = Widgets.CreateButton(lead, L["Show the Way"], function()
+            LevelUpView.FirstButton(lead)
+        end, { width = first, height = 24 })
+        lead.second = Widgets.CreateButton(lead, L["Skip"], function()
+            LevelUpView.SecondButton(lead)
+        end, { width = second, height = 24 })
+        lead.second:SetPoint("RIGHT", -12, 0)
+        lead.first:SetPoint("RIGHT", lead.second, "LEFT", -8, 0)
+
+        lead.distanceKey = Theme.CreateLabel(lead, "small", "muted", "RIGHT")
+        lead.distanceKey:SetText(L["Distance:"])
+        lead.distanceKey:SetPoint("TOPRIGHT", lead.first, "TOPLEFT", -18, 10)
+        lead.yards = Theme.CreateLabel(lead, "large", "text", "RIGHT")
+        lead.yards:SetPoint("TOPRIGHT", lead.distanceKey, "BOTTOMRIGHT", 0, -3)
+        local distanceW = math.max(70, ButtonWidth(L["Distance:"]))
+        lead.statKey = Theme.CreateLabel(lead, "small", "muted", "RIGHT")
+        lead.statKey:SetPoint("TOPRIGHT", lead.distanceKey, "TOPRIGHT", -(distanceW + 14), 0)
+        lead.value = Theme.CreateLabel(lead, "large", "text", "RIGHT")
+        lead.value:SetPoint("TOPRIGHT", lead.statKey, "BOTTOMRIGHT", 0, -3)
+        lead.bar = LevelUpView.Bar(lead, LevelUpView.BAR_W)
+        lead.bar:SetPoint("TOPRIGHT", lead.value, "BOTTOMRIGHT", 0, -4)
+        lead.name:SetPoint("RIGHT", lead.statKey, "LEFT", -90, 0)
+    end
+
+    lead:SetScript("OnClick", function(self, button)
+        if self.data and button == "RightButton" then LU():RowMenu(self.data) end
+    end)
+    lead:SetScript("OnEnter", function(self)
+        if ns.ZoneBoardTarget and self.data then ns.ZoneBoardTarget:Arm(self) end
+    end)
+    if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Watch(lead, host, true) end
+    return lead
+end
+
+--- Show the Way, or Forget Arrow once it points.
+function LevelUpView.FirstButton(lead)
+    local Level = LU()
+    if Level.Asked() then
+        Level:ForgetArrow()
+    elseif lead.data then
+        Level:ShowWay(lead.data)
+    end
+end
+
+--- Skip, or Stay Here while it says Move On.
+function LevelUpView.SecondButton(lead)
+    local Level = LU()
+    if lead.mode == "move" then
+        Level:StayHere()
+    elseif lead.data then
+        Level:Skip(lead.data.name, lead.data.zone)
+    end
+end
+
+--- The buttons' words, as the lead line stands. Returns first, second.
+function LevelUpView.ButtonWords(mode)
+    local first = LU().Asked() and L["Forget Arrow"] or L["Show the Way"]
+    local second = mode == "move" and L["Stay Here"] or L["Skip"]
+    return first, second
+end
+
+--- Fill the lead line from `view` (Logic/LevelUp.lua's view).
+function LevelUpView.FillLead(lead, view)
+    local row, mode = view and view.lead, view and view.mode
+    lead.data, lead.mode = row, mode
+    if not row then
+        lead:Hide()
+        return false
+    end
+    lead:Show()
+    lead.tag:SetText(mode == "move" and L["Move On:"] or L["Kill Now:"])
+    lead.name:SetText(row.name)
+    lead.levels:SetText(lead.compact and "" or LevelUpView.LevelText(row))
+    local faced = LevelUpView.Face(lead.holder, row.name)
+    lead.tag:SetPoint("TOPLEFT", faced and (lead.compact and 60 or 80) or 16, lead.compact and -8 or -12)
+    if row.measured then
+        if rawget(lead, "statKey") then lead.statKey:SetText(L["Per Kill:"]) end
+        lead.value:SetText(LevelUpView.PerKillText(row))
+        lead.bar:Hide()
+    else
+        if rawget(lead, "statKey") then lead.statKey:SetText(L["Kills:"]) end
+        lead.value:SetText(LevelUpView.KillsText(row))
+        lead.bar:SetShare((row.kills or 0) / ns.Tracker.MIN_KILLS)
+        lead.bar:Show()
+    end
+    lead.yards:SetText(LevelUpView.YardsText(row))
+    if rawget(lead, "first") then
+        local first, second = LevelUpView.ButtonWords(mode)
+        lead.first:SetText(first)
+        lead.second:SetText(second)
+    end
+    return true
+end
+
+--------------------------------------------------------------------------------
+-- The view
+--------------------------------------------------------------------------------
+
+LevelUpView.COLUMNS = { "mob", "level", "kills", "perkill", "where", "distance" }
+LevelUpView.HEADINGS = {
+    mob = "MOB", level = "LEVEL", kills = "KILLS", perkill = "PER KILL", where = "WHERE", distance = "DISTANCE",
+}
+LevelUpView.STARTS_LOW = { mob = true, level = true, where = true, distance = true }
+
+--- The host click to target hands its clicks to.
+LevelUpView.host = {
+    Pick = function(_, name) LevelUpView:Pick(name) end,
+    Go = function() LevelUpView:Go() end,
+    RowMenu = function(_, data) LU():RowMenu(data) end,
+    RowPlace = function(row) return row and row.data and row.data.location or nil end,
+    Wheel = function(delta)
+        local list = LevelUpView.list
+        local wheel = list and list:GetScript("OnMouseWheel")
+        if wheel then wheel(list, delta) end
+    end,
+}
+
+function LevelUpView:Pick(name)
+    self.picked = name
+    if self.list then self.list:Refresh() end
+end
+
+--- Double-click: Take Me There on the picked mob.
+function LevelUpView:Go()
+    local view = LU().kept
+    for _, row in ipairs(view and view.rows or {}) do
+        if row.name == self.picked then LU():TakeMeThere(row) return end
+    end
+end
+
+function LevelUpView:Build(panel)
+    if self.frame then return self.frame end
+    local frame = CreateFrame("Frame", nil, panel)
+    frame:SetPoint("TOPLEFT", 6, -6)
+    frame:SetPoint("BOTTOMRIGHT", -6, 6)
+    frame:Hide()
+    self.frame = frame
+    self.host.frame = frame
+
+    local lead = LevelUpView.MakeLead(frame, false, self.host)
+    lead:SetPoint("TOPLEFT", 0, 0)
+    lead:SetPoint("TOPRIGHT", 0, 0)
+    self.lead = lead
+
+    local headings = CreateFrame("Frame", nil, frame)
+    headings:SetPoint("TOPLEFT", lead, "BOTTOMLEFT", 0, -2)
+    headings:SetPoint("TOPRIGHT", lead, "BOTTOMRIGHT", 0, -2)
+    headings:SetHeight(self.HEADING_H)
+    self.headings = headings
+    self.headingLabels = {}
+    for _, key in ipairs(self.COLUMNS) do
+        local justify = (key == "perkill" or key == "distance") and "RIGHT" or "LEFT"
+        local label = Theme.CreateLabel(headings, "tiny", "heading", justify)
+        label:SetText(L[self.HEADINGS[key]])
+        label:SetHeight(self.HEADING_H)
+        self.headingLabels[key] = label
+    end
+    local saved = type(ns.db.levelUpSort) == "table" and ns.db.levelUpSort or nil
+    self.sorter = Widgets.SortableHeadings(self.headingLabels, {
+        mob = L["Sort by mob name, A to Z."],
+        level = L["Sort by level, lowest first."],
+        kills = L["Sort by kills, most first."],
+        perkill = L["Sort by what a kill is worth, best first."],
+        where = L["Sort by where it is, A to Z."],
+        distance = L["Sort by distance, nearest first."],
+    }, function(key, ascending)
+        ns.db.levelUpSort = key and { key = key, ascending = ascending } or nil
+        LevelUpView:Draw()
+    end, { startsLow = self.STARTS_LOW, key = saved and saved.key or "perkill",
+        ascending = saved and saved.ascending })
+
+    local list = Widgets.CreateRowList(frame, {
+        rowHeight = self.ROW_H,
+        createRow = function(row) LevelUpView:CreateRow(row) end,
+        updateRow = function(row, data) LevelUpView:FillRow(row, data) end,
+        onClick = function(data, button)
+            if button == "RightButton" then LU():RowMenu(data) else LevelUpView:Pick(data.name) end
+        end,
+        onEnter = function(row)
+            if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Arm(row) end
+        end,
+    })
+    list:SetPoint("TOPLEFT", headings, "BOTTOMLEFT", 0, -2)
+    list:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+    self.list = list
+
+    local empty = Theme.CreateLabel(frame, "normal", "text", "CENTER")
+    empty:SetPoint("TOPLEFT", 8, -40)
+    empty:SetPoint("TOPRIGHT", -8, -40)
+    empty:SetWordWrap(true)
+    empty:Hide()
+    self.empty = empty
+
+    local since = 0
+    frame:SetScript("OnUpdate", function(_, elapsed)
+        since = since + (elapsed or 0)
+        if since < LevelUpView.LOOK then return end
+        since = 0
+        LevelUpView:Look()
+    end)
+    frame:SetScript("OnHide", function()
+        if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Disarm() end
+    end)
+    return frame
+end
+
+--- Column spots across `width`: { key = { x, w } }.
+function LevelUpView.Columns(width)
+    width = math.max(600, width or 900)
+    local cols = {}
+    cols.rank = { x = 4, w = 22 }
+    cols.face = { x = 30, w = 32 }
+    local nameX = 66
+    local fixed = 70 + 150 + 150 + 90
+    local flex = width - nameX - fixed - 24
+    local mobW = math.floor(flex * 0.55)
+    cols.mob = { x = nameX, w = mobW }
+    cols.level = { x = nameX + mobW + 8, w = 62 }
+    cols.kills = { x = cols.level.x + 70, w = 140 }
+    cols.perkill = { x = cols.kills.x + 150, w = 140 }
+    cols.where = { x = cols.perkill.x + 154, w = width - (cols.perkill.x + 154) - 100 }
+    cols.distance = { x = width - 94, w = 86 }
+    return cols
+end
+
+function LevelUpView:PlaceColumns()
+    local width = self.frame:GetWidth()
+    if type(width) ~= "number" or width <= 0 then width = 900 end
+    local cols = LevelUpView.Columns(width)
+    self.cols = cols
+    for key, label in pairs(self.headingLabels) do
+        local col = cols[key == "mob" and "face" or key]
+        local x, w = col.x, col.w
+        if key == "mob" then w = cols.mob.x + cols.mob.w - x end
+        label:ClearAllPoints()
+        label:SetPoint("LEFT", self.headings, "LEFT", x, 0)
+        label:SetWidth(w)
+    end
+    self.sorter.Paint()
+end
+
+function LevelUpView:CreateRow(row)
+    row.active = row:CreateTexture(nil, "OVERLAY", nil, 1)
+    row.active:SetPoint("TOPLEFT")
+    row.active:SetPoint("BOTTOMLEFT")
+    row.active:SetWidth(3)
+    row.active:SetColorTexture(Theme.Unpack("accentHi"))
+    row.active:Hide()
+    row.medal = LevelUpView.MakeMedal(row)
+    row.faceHolder = CreateFrame("Frame", nil, row)
+    row.faceHolder:SetSize(1, 1)
+    if ns.MobFaces then
+        local face = ns.MobFaces:Make(row.faceHolder)
+        face:SetScale(0.8)
+        face:SetPoint("LEFT", row.faceHolder, "LEFT", 0, 0)
+    end
+    row.name = Theme.CreateLabel(row, "small", "text")
+    row.level = Theme.CreateLabel(row, "small", "text")
+    row.bar = LevelUpView.Bar(row, LevelUpView.BAR_W)
+    row.kills = Theme.CreateLabel(row, "small", "text")
+    row.perkill = Theme.CreateLabel(row, "small", "text", "RIGHT")
+    row.where = Theme.CreateLabel(row, "small", "text")
+    row.distance = Theme.CreateLabel(row, "small", "text", "RIGHT")
+    for _, label in ipairs({ row.name, row.where }) do label:SetWordWrap(true) end
+    if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Watch(row, self.host, true) end
+end
+
+local function Place(label, row, col, w)
+    label:ClearAllPoints()
+    label:SetPoint("LEFT", row, "LEFT", col.x, 0)
+    label:SetWidth(w or col.w)
+end
+
+function LevelUpView:FillRow(row, data)
+    local cols = self.cols or LevelUpView.Columns(900)
+    local picked = self.picked == data.name
+    row.active:SetShown(picked)
+    if picked then row.stripe:SetColorTexture(Theme.Unpack("glassActive")) end
+
+    row.medal:ClearAllPoints()
+    row.medal:SetPoint("CENTER", row, "LEFT", cols.rank.x + cols.rank.w / 2, 0)
+    row.medal:SetRank(data.rank)
+    row.faceHolder:ClearAllPoints()
+    row.faceHolder:SetPoint("LEFT", row, "LEFT", cols.face.x, 0)
+    LevelUpView.Face(row.faceHolder, data.name)
+
+    Place(row.name, row, cols.mob)
+    row.name:SetText(data.name)
+    Place(row.level, row, cols.level)
+    row.level:SetText(LevelUpView.LevelText(data))
+    row.level:SetTextColor(Theme.Unpack(ns.ZoneBoard.LevelColor(data, LU().kept and LU().kept.level)))
+
+    row.bar:ClearAllPoints()
+    if data.measured then
+        row.bar:Hide()
+        Place(row.kills, row, cols.kills)
+        row.kills:SetText(tostring(data.kills or 0))
+    else
+        row.bar:SetPoint("LEFT", row, "LEFT", cols.kills.x, 0)
+        row.bar:SetShare((data.kills or 0) / ns.Tracker.MIN_KILLS)
+        row.bar:Show()
+        row.kills:ClearAllPoints()
+        row.kills:SetPoint("LEFT", row.bar, "RIGHT", 8, 0)
+        row.kills:SetWidth(cols.kills.w - LevelUpView.BAR_W - 8)
+        row.kills:SetText(LevelUpView.KillsText(data))
+    end
+    Place(row.perkill, row, cols.perkill)
+    row.perkill:SetText(LevelUpView.PerKillText(data))
+    row.perkill:SetTextColor(Theme.Unpack(data.perKill and "text" or "muted"))
+    Place(row.where, row, cols.where)
+    row.where:SetText(data.location or ns.Spots.Show(data.zone) or "")
+    Place(row.distance, row, cols.distance)
+    row.distance:SetText(LevelUpView.YardsText(data))
+end
+
+--- The rows in the order the headings ask for.
+function LevelUpView.Sorted(rows, key, ascending)
+    local list = {}
+    for i, row in ipairs(rows or {}) do list[i] = row end
+    if not key or key == "perkill" then
+        if ascending then
+            for i = 1, math.floor(#list / 2) do list[i], list[#list + 1 - i] = list[#list + 1 - i], list[i] end
+        end
+        return list
+    end
+    local function Value(row)
+        if key == "mob" then return row.name end
+        if key == "level" then return tonumber(row.minLevel) or 0 end
+        if key == "kills" then return row.kills or 0 end
+        if key == "where" then return row.location or "" end
+        if key == "distance" then return row.yards end
+    end
+    table.sort(list, function(a, b)
+        local va, vb = Value(a), Value(b)
+        if va == nil or vb == nil then
+            if (va == nil) ~= (vb == nil) then return va ~= nil end
+            return a.name < b.name
+        end
+        if va == vb then return a.name < b.name end
+        if ascending then return va < vb end
+        return va > vb
+    end)
+    return list
+end
+
+--- Show or hide the view over the Grind tab's list.
+function LevelUpView:Toggle(grinding, on)
+    if not self.frame then return end
+    local wasOn = self.frame:IsShown()
+    self.frame:SetShown(on)
+    if grinding and (on or wasOn) then
+        local listOn = not on and not grinding.routeShown and not grinding.raresShown
+        for _, piece in ipairs({ grinding.list, grinding.rule }) do
+            if type(piece) == "table" and piece.SetShown then piece:SetShown(listOn) end
+        end
+        if on then
+            for _, label in pairs(type(grinding.headings) == "table" and grinding.headings or {}) do
+                if type(label) == "table" and label.Hide then label:Hide() end
+            end
+            local buttons = type(grinding.sorter) == "table" and grinding.sorter.buttons
+            for _, button in pairs(type(buttons) == "table" and buttons or {}) do
+                if type(button) == "table" and button.Hide then button:Hide() end
+            end
+        end
+    end
+    self.key = nil
+end
+
+--- Draw the view from Logic/LevelUp.lua's rows. Returns the view.
+function LevelUpView:Draw()
+    if not (self.frame and self.frame:IsShown()) then return nil end
+    local view = LU():View()
+    self.viewShown = view
+    self:PlaceColumns()
+    local text = LevelUpView.EmptyText(view)
+    local rows = view.rows or {}
+    local hasRows = view.state == "ready" and #rows > 0
+    LevelUpView.FillLead(self.lead, hasRows and view or nil)
+    self.headings:SetShown(hasRows)
+    self.list:SetShown(hasRows)
+    self.empty:SetShown(text ~= nil)
+    self.empty:SetText(text or "")
+    local saved = ns.db.levelUpSort
+    local key = type(saved) == "table" and saved.key or "perkill"
+    local ascending = type(saved) == "table" and saved.ascending or false
+    self.list:SetData(hasRows and LevelUpView.Sorted(rows, key, ascending) or {}, true)
+    if ns.GrindingUI and ns.GrindingUI.PaintLevelUpTop then pcall(ns.GrindingUI.PaintLevelUpTop, ns.GrindingUI, view) end
+    return view
+end
+
+--- Logic/LevelUp.lua asks for a redraw.
+function LevelUpView:Refresh()
+    if self.frame and self.frame:IsShown() then self:Draw() end
+end
+
+--- Once a second while shown: yards on the shown rows and the lead line,
+--- the faces still waiting, and a Move On reached.
+function LevelUpView:Look()
+    if not (self.frame and self.frame:IsShown()) then return end
+    local leadMoved = LU():Tick()
+    if leadMoved then self:Draw() return end
+    local view = LU().kept
+    if view and view.lead and self.lead:IsShown() then
+        self.lead.yards:SetText(LevelUpView.YardsText(view.lead))
+    end
+    for _, row in ipairs(self.list.rows or {}) do
+        if row:IsShown() and row.data then row.distance:SetText(LevelUpView.YardsText(row.data)) end
+    end
+    if ns.MobFaces and ns.MobFaces.IsOn() then
+        ns.MobFaces:Tick({ self.lead.holder }, self.frame)
+        local holders = {}
+        for _, row in ipairs(self.list.rows or {}) do
+            if row:IsShown() then holders[#holders + 1] = row.faceHolder end
+        end
+        ns.MobFaces:Tick(holders, self.frame)
+    end
+end
+
+--- Grinding asks for the footer: none.
+function LevelUpView:Update()
+    self:Draw()
+    return ""
+end

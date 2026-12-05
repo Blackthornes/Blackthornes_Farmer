@@ -323,7 +323,7 @@ function RaresView:Toggle(grinding, layout)
     self.kind = layout == "treasures" and "treasure" or (on and "rare" or nil)
     if grinding and (on or wasOn) then
         -- The Gather Route covers the list too: leave it hidden for it.
-        local listOn = not on and not grinding.routeShown
+        local listOn = not on and not grinding.routeShown and not grinding.levelUpShown
         for _, piece in ipairs({ grinding.list, grinding.rule }) do
             if type(piece) == "table" and piece.SetShown then piece:SetShown(listOn) end
         end
