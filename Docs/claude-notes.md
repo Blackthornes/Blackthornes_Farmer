@@ -5056,6 +5056,18 @@ mean over the last `KEEP` (20) fights. The Stats pace (time between kills)
 is untouched. Not yet seen in game: whether UNIT_HEALTH fires for the target
 on Forever. Tested in `tools/test_killtime.lua`.
 
+Per mob, not per combat (2026-12-05): the owner saw a blank column after
+days of play. His save showed a few fights for solo alts and none for his
+main, who levels in a party and chains pulls. Now a party counts (a raid
+or instance does not), and each mob has its own clock: it starts at combat
+start for the mob that started it (picked within `GRACE`, 1 second), or
+when a mob picked out of combat joins (`UnitAffectingCombat("target")`
+turns true); it stops when that target is seen dead. A mob already in
+combat when picked later, or left alive for another mob, is skipped. A
+0.2 second `C_Timer` ticker looks at the target only during combat;
+UNIT_HEALTH still helps where the client sends it. The paragraph above
+gives the first rules.
+
 A mob killed in a second zone changes key from its name to the zone's (`Tracker:IsSplit`). A zone's line with no fights of its own reads the name's record, and its first fight carries on from a copy of it (2026-12-04), so the time does not start over. The name's record is left as it was. Tested in `tools/test_killtime.lua`.
 
 ## Bronze Plate buttons (2026-12-04)
