@@ -1544,7 +1544,7 @@ four addons. `ns.KeepCheck(name, fn)` in `Core/Init.lua` runs a check that
 prints to chat, keeps every line it prints (colours and links taken out, a
 secret value kept as "(secret)") and saves them in the account save as
 `lastProbe = { check, at, version, lines }`, replacing the last one; chat
-adds "Saved for Claude, /reload to write it." It wraps `/bts probe`
+adds "Saved. /reload to write it." It wraps `/bts probe`
 (Tradeskills, saved under `BlackthornesTSDB.global`), `/beq probe` and
 `/beq arrow check` (Equipment), `/bpet probe` and `/bpet arrow check`
 (Pets), and `/farm arrow check`, `/farm gathering check` and `/farm harvest
@@ -3458,7 +3458,7 @@ TSM Sold a Day). The same in every addon; keep them the same.
 
 ## Chat Notice for guild drops
 
-Trent said build it (2026-11-18, from a mockup with the words): "Chat Notice:"
+The owner said build it (2026-11-18, from a mockup with the words): "Chat Notice:"
 on the SHARING page under Share With Guild, saved `sharedChatNotice` (off
 unless ticked; never rename it). `GuildShare:NoteHeard` (from `Received`)
 adds up a guildmate's records and says one line once they stop
@@ -3468,7 +3468,7 @@ guild and realm prices. Never announced in release notes. Tested in
 
 ## Guild drops in the loot window
 
-Trent said build it (2026-11-18, from two mockups): with Share With Guild on,
+The owner said build it (2026-11-18, from two mockups): with Share With Guild on,
 a mob's loot window lists items only the guild found from the player's first
 kill, with the player's own "0 of N" and "x0" and no rate. From MIN_KILLS on
 those rows get a rate blended like the rest (`LootTableUI.Blend`). Kills,
@@ -3632,10 +3632,10 @@ yet seen in game.
 
 ## Gather Route moves on from a distance
 
-Trent asked (2026-11-19): you shouldn't have to stand on a node for the route
+The owner asked (2026-11-19): you shouldn't have to stand on a node for the route
 to move on, since the minimap shows whether it is up from well away. The stop
 the arrow points at (`run.aimed`) now counts as reached within
-`GatherRoute.REACH` (30 yards, 50 then 90 since Trent asked 2026-11-26: a node is easy to see that far), once you were farther than that from it since
+`GatherRoute.REACH` (30 yards, 50 then 90 since the owner asked 2026-11-26: a node is easy to see that far), once you were farther than that from it since
 it was aimed (`run.cameFrom`, `GatherRoute.Reach`), so a stop that comes next
 while you already stand near it still needs `ARRIVED` (12). Other stops keep
 `ARRIVED`, so passing one on the way doesn't check it. Picking a node of the
@@ -3643,7 +3643,7 @@ same kind within `REACH` of the aimed stop moves it on too
 (`PickedNear(spot, fresh, within)`), counted as checked, not picked. No new
 settings or words. Tested in `tools/test_gatherroute.lua`.
 
-The arrow follows the plan's pick (Trent's screenshot, 2026-11-26): `Plan`
+The arrow follows the plan's pick (the owner's screenshot, 2026-11-26): `Plan`
 picks the next stop again as you move (`PickNext`), so the Route list and
 minimap could move on while the arrow and the Farm HUD kept `run.aimed`.
 `Look` now re-aims when `Plan().nextStop` is not `run.aimed`, and the HUD
@@ -3652,7 +3652,7 @@ reads the plan's stop. Tested in `tools/test_gatherroute.lua` and
 
 ## Gather Route, Route Window and Zone Board on by default
 
-Trent asked (2026-11-18) that Gather Route, Route Window and Zone Board be on for every player, existing ones too. Each now reads on unless saved `false` (`gatherRoute`, `routeWindow`, `zoneBoard`; never rename); ticking clears the key, unticking saves `false`. Players who had ticked one (`true`) keep it; the rest start on. The Route Window still shows only while a route runs, and the Zone Board shows its button on the Kills & Loot bar and its banner at a zone line's 20th kill. Tests that measure chip or bar layout switch the feature off first.
+The owner asked (2026-11-18) that Gather Route, Route Window and Zone Board be on for every player, existing ones too. Each now reads on unless saved `false` (`gatherRoute`, `routeWindow`, `zoneBoard`; never rename); ticking clears the key, unticking saves `false`. Players who had ticked one (`true`) keep it; the rest start on. The Route Window still shows only while a route runs, and the Zone Board shows its button on the Kills & Loot bar and its banner at a zone line's 20th kill. Tests that measure chip or bar layout switch the feature off first.
 
 ## The swap gem (One Window toggle, 2026-11-19)
 
@@ -3838,7 +3838,7 @@ around you. `UI/FarmHUD.lua`, art from `tools/make_hud_art.py`
   with `GetPlayerFacing`. The rim is `FarmHUD.REACH` (250) yards.
 - Spots come from `MapMarkers:SpotsOn`, so My Professions Only counts. The
   nearest `MAX_DOTS` (60).
-- Hollow until seen up (Trent, 2026-11-26): a dot fills only when the node
+- Hollow until seen up (the owner, 2026-11-26): a dot fills only when the node
   you face (`softinteract`, a GameObject, `PLAYER_SOFT_INTERACT_CHANGED`)
   has the name of a saved spot within `SEEN_YARDS` (40) of you
   (`FarmHUD:NoteFacing`, `FarmHUD.seen[spot]`, this session only). It
@@ -3850,14 +3850,14 @@ around you. `UI/FarmHUD.lua`, art from `tools/make_hud_art.py`
   Route list and minimap show; `run.aimed` only if the plan has none; the
   plan can move on by itself before the aimed stop is reached) gets a gold dotted
   line and "Name, N yards", held to the rim when it is past it.
-- Turn With You (Trent, 2026-11-26): `farmHudTurn` (true only when on; never
+- Turn With You (the owner, 2026-11-26): `farmHudTurn` (true only when on; never
   rename), the Map page row "Farm HUD Turns With You:" and `/farm hud turn
   on|off`. On, `FarmHUD.Offset` turns each spot by `GetPlayerFacing` as the
   turning minimap does, the arrow stays up and N moves round the rim
   (`PlaceNorth`). Off, north stays up. The turn goes on every frame
   (`FarmHUD:Spin`, only past `TURN_MOVE`), moving the dots `Draw` kept
   unturned in `FarmHUD.placed` and `.route`; finding spots stays at `STEP`
-  (Trent: at 5 looks a second it jumped as you turned).
+  (the owner: at 5 looks a second it jumped as you turned).
 - Off unless turned on: `farmHud` (true only when on) and `farmHudSize`
   (nil is Medium; Small 300, Medium 420, Large 560 pixels). Never rename
   either. Map page rows "Farm HUD:" and "Farm HUD Size:", `/farm hud
@@ -3920,7 +3920,7 @@ all five). Not yet seen in game.
 
 ## Tab switch speed (2026-11-25)
 
-Trent felt a hitch on each tab switch. Measured in the fake game with the
+The owner felt a hitch on each tab switch. Measured in the fake game with the
 shipped drop data: Rankings priced 11,417 drops a draw for 2,029 items, the
 Grind tab sorted all 4,269 mob spots again, and the empty Search tab walked
 every spot for its "Good at level" picks. Now:
@@ -4833,7 +4833,7 @@ Tested in `tools/test_traveldanger.lua` (the same file in all five, loads
 
 ## The corpse run and the minimap trail (2026-12-01)
 
-Guided travel step 4 (Trent approved the plan and mockup 2026-12-01:
+Guided travel step 4 (the owner approved the plan and mockup 2026-12-01:
 `Docs/handoff/guided-travel-plan.md`, `Docs/mockups/guided-travel-steps-1-6.html`).
 Shared files: `Logic/Travel.lua` (FILE_VERSION 6), `UI/TravelCard.lua`,
 new `UI/TravelTrail.lua` (in the TOC after `UI\TravelMap.lua`), test
@@ -4872,7 +4872,7 @@ new `UI/TravelTrail.lua` (in the TOC after `UI\TravelMap.lua`), test
 
 ## Boat and zeppelin waits (2026-12-01)
 
-Guided travel step 5 (Trent approved the plan and mockup 2026-12-01:
+Guided travel step 5 (the owner approved the plan and mockup 2026-12-01:
 `Docs/handoff/guided-travel-plan.md`, `Docs/mockups/guided-travel-steps-1-6.html`).
 Shared files: `Logic/Travel.lua` (FILE_VERSION 7) and test
 `tools/test_travelboats.lua`, the same in all five. No switch, no new file.

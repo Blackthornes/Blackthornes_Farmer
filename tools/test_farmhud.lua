@@ -117,7 +117,7 @@ env.world.position = { 0.45, 0.68 }
 FarmHUD:Step(1)
 
 --------------------------------------------------------------------------------
--- Hollow until seen up (Trent, 2026-11-26): a dot fills only once the node
+-- Hollow until seen up (the owner, 2026-11-26): a dot fills only once the node
 -- there is seen, as the node you face, and stays filled until you gather it
 -- or SEEN_FOR passes. A grow-back time alone never fills it.
 --------------------------------------------------------------------------------
@@ -248,7 +248,7 @@ local p = frame.nextDot._point
 suite.check("a stop past the rim is held inside it", p[4] < 0 and p[4] > -210, p[4])
 suite.check("its real distance is still named", frame.nextLabel:GetText() == "Far Herb, 400 yards",
     frame.nextLabel:GetText())
--- Trent's screenshot (2026-11-26): the route picked a new next stop on its
+-- The owner's screenshot (2026-11-26): the route picked a new next stop on its
 -- own (the Route list and the minimap moved on to it), and the HUD kept
 -- pointing at the stop it had been aimed at.
 local silverleaf
@@ -275,7 +275,7 @@ facing = 1.5
 FarmHUD:Step(1)
 suite.check("the arrow turns with you", turned == 1.5, turned)
 
--- Turn With You (Trent, 2026-11-26): off unless ticked; on, the ring turns
+-- Turn With You (the owner, 2026-11-26): off unless ticked; on, the ring turns
 -- so the way you face is up, the arrow stays up, and N moves round the rim.
 suite.check("north stays up unless picked", FarmHUD.TurnsWithYou() == false)
 FarmHUD:SetTurn(true)
@@ -290,7 +290,7 @@ suite.check("turning, a spot east sits behind you when you face west",
 local np = frame.north._point
 suite.check("N moves to the right when you face west", np[4] > 150 and math.abs(np[5]) < 1,
     tostring(np[4]) .. "," .. tostring(np[5]))
--- Smooth turning (Trent, 2026-11-26: it jumped as you turned): a frame
+-- Smooth turning (the owner, 2026-11-26: it jumped as you turned): a frame
 -- shorter than STEP still turns the dots, without finding spots again.
 local draws, realDraw = 0, FarmHUD.Draw
 FarmHUD.Draw = function(...) draws = draws + 1; return realDraw(...) end

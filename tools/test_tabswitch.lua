@@ -1,6 +1,6 @@
 -- Switching tabs does less work, and shows the same thing.
 --
--- Trent felt a hitch on each tab switch (2026-11-25). Rankings priced the
+-- The owner felt a hitch on each tab switch (2026-11-25). Rankings priced the
 -- same item once for every mob that drops it and walked every database row
 -- of every mob again; the Grind tab sorted every mob spot again; the empty
 -- Search tab walked every spot for its "Good at level" picks. Each is now

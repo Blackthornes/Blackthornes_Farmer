@@ -24,7 +24,7 @@ if not (ok and locale == "ruRU") then return end
 -- ======================================================================
 -- Core, sharing and giving data
 -- ======================================================================
-L["Saved for Claude, /reload to write it."] = "Сохранено для Claude, /reload запишет это."
+L["Saved. /reload to write it."] = "Сохранено, /reload запишет это."
 L["module %s:%s failed"] = "модуль %s:%s не сработал"
 L["search for something to farm"] = "ищет, что пофармить"
 L["show this list"] = "показывает этот список"

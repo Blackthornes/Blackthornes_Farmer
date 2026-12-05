@@ -23,7 +23,7 @@ if not (ok and (locale == "esES" or locale == "esMX")) then return end
 -- ======================================================================
 -- Core, sharing and giving data
 -- ======================================================================
-L["Saved for Claude, /reload to write it."] = "Guardado para Claude, /reload lo escribe."
+L["Saved. /reload to write it."] = "Guardado, /reload lo escribe."
 L["module %s:%s failed"] = "el módulo %s:%s falló"
 L["search for something to farm"] = "busca algo para farmear"
 L["show this list"] = "muestra esta lista"

@@ -11,7 +11,7 @@ All are white so the game tints them. Uncompressed 32-bit TGA, like
 tools/make_heat_art.py. Rerun it rather than editing the TGAs.
 
 The rim and the dotted rings are 1024 pixels, the dots 64 and the arrow
-128, so they stay sharp at Large on a 4K screen (Trent, 2026-11-26: at 256
+128, so they stay sharp at Large on a 4K screen (the owner, 2026-11-26: at 256
 the rim looked blurry). The floor is a soft fill and stays 256.
 
     python tools/make_hud_art.py

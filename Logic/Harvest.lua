@@ -2134,7 +2134,7 @@ end
 -- not known, and that decides what a fix can use. So `/farm harvest check`
 -- arms a check, and the next loot window opened prints, for each value the
 -- harvest reads, whether it came back readable, secret, or not at all. The
--- lines are kept through ns.KeepCheck as lastProbe, for Claude to read.
+-- lines are kept through ns.KeepCheck as lastProbe.
 --
 -- It only reads, and every value goes through Describe, inside a pcall.
 -- A player's name is never printed: a unit that is a player says so instead.
