@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.45.1
+
+Fixes and changes:
+- Rankings fills in faster.
+- The numbers on the Top 15 gold, silver and bronze medals stay sharp while the panel is see-through.
+
 ## 1.45.0
 
 - Settings for all five addons open in one window. To open it: 1. Open Farmer. 2. Click Settings.
