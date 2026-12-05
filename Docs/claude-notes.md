@@ -5021,7 +5021,7 @@ when a mob picked out of combat joins (`UnitAffectingCombat("target")`
 turns true); it stops when that target is seen dead. A mob already in
 combat when picked later, or left alive for another mob, is skipped. A
 0.2 second `C_Timer` ticker looks at the target only during combat;
-UNIT_HEALTH still helps where the client sends it. The old "first fight
-paragraph" above describes the earlier rules.
+UNIT_HEALTH still helps where the client sends it. The paragraph above
+gives the first rules.
 
 A mob killed in a second zone changes key from its name to the zone's (`Tracker:IsSplit`). A zone's line with no fights of its own reads the name's record, and its first fight carries on from a copy of it (2026-12-04), so the time does not start over. The name's record is left as it was. Tested in `tools/test_killtime.lua`.
