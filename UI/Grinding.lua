@@ -48,9 +48,11 @@ GrindingUI.LAYOUTS = {
     fish = { "mob", "count", "gives", "worth", "hour" },
     -- The Gather Route draws its own view (UI/GatherRoute.lua) over the list.
     route = { "mob" },
-    -- So do Rares and Treasures (UI/RaresView.lua).
+    -- So do Rares and Treasures (UI/RaresView.lua), and Level Up
+    -- (UI/LevelUpView.lua).
     rares = { "mob" },
     treasures = { "mob" },
+    levelup = { "mob" },
 }
 -- Every column any view has.
 local ALL_KEYS = { "type", "mob", "level", "skill", "gives", "worth", "count", "kills", "spots", "respawn", "hour",
@@ -86,6 +88,7 @@ function GrindingUI.Layout()
     if ns.Grinding.IsNodeView(gives) then return "nodes" end
     if ns.Grinding.IsFishView(gives) then return "fish" end
     if ns.Grinding.IsRareView(gives) then return gives end
+    if ns.Grinding.IsLevelUpView(gives) then return "levelup" end
     if gives == "skinning" then return "leather" end
     return "mobs"
 end
@@ -243,7 +246,7 @@ function GrindingUI:Build(frame)
 
     -- Route Mode (Herbs, Ore and Leather): the route of that page's spots
     -- in the list's place while ticked.
-    local routeTick = Widgets.CreateCheckbox(filters, L["Route Mode:"], function(checked)
+    local routeTick = Widgets.CreateSwitch(filters, L["Route Mode:"], function(checked)
         local gives = Grinding:Gives()
         if ns.GatherRoute then ns.GatherRoute:SetRouteMode(gives, checked) end
         GrindingUI:Render(true)
@@ -321,8 +324,21 @@ function GrindingUI:Build(frame)
     self.pathRoom = 0
     -- The Gather Route's view covers the list while its chip is picked.
     if ns.GatherRouteUI then ns.GatherRouteUI:Build(panel) end
-    -- So do Rares and Treasures.
+    -- So do Rares and Treasures, and Level Up.
     if ns.RaresView then ns.RaresView:Build(panel) end
+    if ns.LevelUpView then ns.LevelUpView:Build(panel) end
+
+    -- Level Up's top row: "Zone: X  Levels: A to B", and the Mini Panel
+    -- switch at its right end, in place of the level band.
+    local levelUpTop = Theme.CreateLabel(view, "small", "text")
+    levelUpTop:SetPoint("LEFT", band, "LEFT", 0, 0)
+    levelUpTop:Hide()
+    self.levelUpTop = levelUpTop
+    local miniSwitch = Widgets.CreateSwitch(view, L["Mini Panel:"], function(on)
+        if ns.LevelUp then ns.LevelUp:SetMini(on) end
+    end, ns.LevelUp and ns.LevelUp.MiniOn() or false)
+    miniSwitch:Hide()
+    self.miniSwitch = miniSwitch
 
     local list = Widgets.CreateRowList(panel, {
         rowHeight = ROW_HEIGHT,
@@ -450,7 +466,7 @@ function GrindingUI:LayoutChips()
     -- in place, greyed and not clickable, so the chips after them never move.
     local gives = ns.Grinding:Gives()
     local nodes = ns.Grinding.IsNodeView(gives) or ns.Grinding.IsFishView(gives)
-        or ns.Grinding.IsRareView(gives) or GrindingUI.Layout() == "route"
+        or ns.Grinding.IsRareView(gives) or ns.Grinding.IsLevelUpView(gives) or GrindingUI.Layout() == "route"
     for _, chip in ipairs(self.typeChips) do
         chip:Show()
         chip.resting = nodes
@@ -461,12 +477,17 @@ function GrindingUI:LayoutChips()
     -- The Leather chip goes while skinning is left out (DB:ShowsSkinning)
     -- and you do not know Skinning.
     local leather = ns.Grinding.OffersLeather()
-    for index, chip in ipairs(self.givesChips) do
-        if chip.givesKey == "skinning" and not leather then
+    local levelUp = ns.LevelUp ~= nil and ns.LevelUp.IsOn()
+    local first = true
+    for _, chip in ipairs(self.givesChips) do
+        if (chip.givesKey == "skinning" and not leather) or (chip.givesKey == "levelup" and not levelUp) then
             chip:Hide()
         else
             chip:Show()
-            chips[#chips + 1] = { chip, index == 1 and GROUP_GAP or 0 }
+            -- Level Up stands in its own group, before Cloth.
+            local gap = (first or chips[#chips][1].givesKey == "levelup") and GROUP_GAP or 0
+            chips[#chips + 1] = { chip, gap }
+            first = false
         end
     end
     -- Route Mode: at the end of the chip row on Herbs, Ore and Leather,
@@ -489,7 +510,12 @@ function GrindingUI:LayoutChips()
     local sortWidth = ChipWidth(sort)
     sort:SetWidth(sortWidth)
     sort:ClearAllPoints()
-    if self:TopRowRoom() >= sortWidth + 10 then
+    -- Level Up has no Sort: its headings sort it.
+    sort:SetShown(not ns.Grinding.IsLevelUpView(gives))
+    if ns.Grinding.IsLevelUpView(gives) then
+        sort:SetParent(self.band)
+        sort:SetPoint("LEFT", self.mineButton, "RIGHT", 10, 0)
+    elseif self:TopRowRoom() >= sortWidth + 10 then
         sort:SetParent(self.band)
         sort:SetPoint("LEFT", self.mineButton, "RIGHT", 10, 0)
     else
@@ -1717,7 +1743,7 @@ function GrindingUI:Render(arrive)
         self.zones = zones
         camps = {}
         rows = self:NodeRows(zones, low, high)
-    elseif layout == "route" or layout == "rares" or layout == "treasures" then
+    elseif layout == "route" or layout == "rares" or layout == "treasures" or layout == "levelup" then
         -- The route draws itself over the list (UI/GatherRoute.lua), and so
         -- do Rares and Treasures (UI/RaresView.lua).
         self.zones = nil
@@ -1747,6 +1773,7 @@ function GrindingUI:Render(arrive)
     local width = self:FitColumns(rows, layout)
     self:ShowRoute(layout == "route")
     self:ShowRares(layout)
+    self:ShowLevelUp(layout == "levelup")
 
     self.list:SetData(rows, not arrive)
     if arrive then self.list:Arrive() end
@@ -1791,6 +1818,39 @@ function GrindingUI:ShowRares(layout)
     elseif was then
         self:PlaceHeadings()
     end
+end
+
+--- Show the Level Up view over the list, or put the list back; its top
+--- row in place of the level band.
+function GrindingUI:ShowLevelUp(on)
+    local view = ns.LevelUpView
+    for _, piece in ipairs({ self.levelLabel, self.low, self.toLabel, self.high, self.mineButton }) do
+        if piece then piece:SetShown(not on) end
+    end
+    if self.levelUpTop then self.levelUpTop:SetShown(on) end
+    if self.miniSwitch then self.miniSwitch:SetShown(on) end
+    if not view or not view.frame then return end
+    local was = self.levelUpShown
+    self.levelUpShown = on
+    view:Toggle(self, on)
+    if on then
+        local ok, err = pcall(view.Draw, view)
+        if not ok and ns.Debug then ns.Debug("level up view: " .. tostring(err)) end
+    elseif was then
+        self:PlaceHeadings()
+    end
+end
+
+--- Level Up's top row: the zone and the band, and the Mini Panel switch
+--- at the row's right end, short of the Settings button.
+function GrindingUI:PaintLevelUpTop(view)
+    if not self.levelUpTop then return end
+    self.levelUpTop:SetText(ns.LevelUpView.TopLine(view))
+    local switch = self.miniSwitch
+    switch:SetChecked(ns.LevelUp.MiniOn())
+    switch:ClearAllPoints()
+    local settings = ns.UI and ns.UI.settingsButton and ns.UI.settingsButton:GetWidth() or 0
+    switch:SetPoint("RIGHT", self.view, "TOPRIGHT", -(PADDING + settings + 12), -((ns.UI.HEAD_TOP or 26) + 12))
 end
 
 --- "Hide skinning" moved: the chips are laid out again (the Skinning

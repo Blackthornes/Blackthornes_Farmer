@@ -92,6 +92,8 @@ local function Redraw()
         return
     end
     if ns.ZoneBoardUI and ns.ZoneBoardUI.Refresh then pcall(ns.ZoneBoardUI.Refresh, ns.ZoneBoardUI) end
+    -- The Level Up view reads the same list (Logic/LevelUp.lua).
+    if ns.LevelUp and ns.LevelUp.Redraw then ns.LevelUp.Redraw() end
 end
 
 local function Others()

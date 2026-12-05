@@ -61,6 +61,9 @@ Grinding.OTHER = "Other"
 -- leather view keeps the key "skinning", as saved in grindGives before it
 -- was called Leather.
 Grinding.GIVES = {
+    -- The Level Up view (Logic/LevelUp.lua, UI/LevelUpView.lua), first and
+    -- in its own group, only while its switch is on.
+    { key = "levelup", label = L["Level Up"] },
     { key = "cloth", label = L["Cloth"] },
     { key = "skinning", label = L["Leather"] },
     { key = "ore", label = L["Ore"] },
@@ -80,6 +83,11 @@ end
 --- Does it list rare mobs or treasure chests?
 function Grinding.IsRareView(gives)
     return gives == "rares" or gives == "treasures"
+end
+
+--- Is it the Level Up view?
+function Grinding.IsLevelUpView(gives)
+    return gives == "levelup"
 end
 
 --- Does it list the spots you fished?
@@ -318,6 +326,8 @@ function Grinding:Gives()
     -- Skinning left out (DB:ShowsSkinning) lets a picked Leather go too,
     -- unless you know Skinning.
     if gives == "skinning" and not Grinding.OffersLeather() then return nil end
+    -- Level Up only while its switch is on.
+    if gives == "levelup" and not (ns.LevelUp and ns.LevelUp.IsOn()) then return nil end
     -- An old "route" (the Route chip, now Route Mode on each page) is
     -- not in GIVES, so it reads as any mob.
     for _, entry in ipairs(Grinding.GIVES) do
@@ -758,7 +768,9 @@ function Grinding:Camps(filter)
     local unknownTotal = 0
 
     -- Ore and Herbs are nodes, never camps of mobs.
-    if Grinding.IsNodeView(gives) or Grinding.IsRareView(gives) then return camps, 0, low, high end
+    if Grinding.IsNodeView(gives) or Grinding.IsRareView(gives) or Grinding.IsLevelUpView(gives) then
+        return camps, 0, low, high
+    end
     -- A spot only skinning names is the Leather view's, unless skinning shows.
     local skinOnlyShown = gives == "skinning" or ns.DB:ShowsSkinning()
 

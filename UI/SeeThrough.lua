@@ -44,8 +44,10 @@ SeeThrough.PANELS = {
     lootfeed = { key = "lootFeedSeeThrough", name = L["Loot Feed"] },
     route = { key = "routeWindowSeeThrough", name = L["Route Window"] },
     zoneboard = { key = "zoneBoardSeeThrough", name = L["Zone Board"] },
+    -- The Level Up mini panel (UI/LevelUpMini.lua, 2026-12-05).
+    levelup = { key = "levelUpMiniSeeThrough", name = L["Level Up"] },
 }
-SeeThrough.ORDER = { "goals", "places", "rankup", "recap", "xpbar", "lootfeed", "route", "zoneboard" }
+SeeThrough.ORDER = { "goals", "places", "rankup", "recap", "xpbar", "lootfeed", "route", "zoneboard", "levelup" }
 
 -- Each panel's state: { frame, parts, watch, shown, solid }.
 SeeThrough.states = {}
