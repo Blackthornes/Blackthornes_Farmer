@@ -222,6 +222,9 @@ end
 -- redraw while see-through keeps the look and still updates what goes back.
 local overWorld = setmetatable({}, { __mode = "k" })
 local wrapped = setmetatable({}, { __mode = "k" })
+-- Words that keep their own look while see-through: dark numbers on a
+-- bright medal, which a black outline turns to a smudge.
+local ownLook = setmetatable({}, { __mode = "k" })
 
 local function Outlined(flags)
     return type(flags) == "string" and flags:find("OUTLINE") ~= nil
@@ -253,7 +256,7 @@ local function Wrap(label)
         local was = overWorld[self]
         if was then
             was.r, was.g, was.b, was.a = r, g, b, a
-            if Theme.IsGreyWord(r, g, b) then
+            if not ownLook[self] and Theme.IsGreyWord(r, g, b) then
                 local c = Theme.colors.mutedSeeThrough
                 return ownColor(self, c[1], c[2], c[3], a)
             end
@@ -264,7 +267,7 @@ local function Wrap(label)
         local was = overWorld[self]
         if was then
             was.flags = flags
-            if not Outlined(flags) then flags = WithOutline(flags) end
+            if not ownLook[self] and not Outlined(flags) then flags = WithOutline(flags) end
         end
         return ownFont(self, font, size, flags, ...)
     end
@@ -296,6 +299,26 @@ function Theme.WordOverWorld(label, on)
         if was.r and was.g and was.b then pcall(label.SetTextColor, label, was.r, was.g, was.b, was.a) end
     end
 end
+
+--- Keep `label`'s own font and color while see-through (`keep` true), or
+--- let it take the see-through look again. Safe to call on every redraw.
+function Theme.KeepOwnLook(label, keep)
+    if type(label) ~= "table" then return end
+    keep = keep and true or nil
+    if ownLook[label] == keep then return end
+    ownLook[label] = keep
+    local was = overWorld[label]
+    if not was then return end
+    local shade = ns.SeeThrough and ns.SeeThrough.ShadeWord
+    if shade then shade(label, not keep) end
+    -- Draw it again through the wrapped setters, which read the mark.
+    local okFont, font, size = pcall(label.GetFont, label)
+    if okFont and font and size then pcall(label.SetFont, label, font, size, was.flags or "") end
+    if was.r and was.g and was.b then pcall(label.SetTextColor, label, was.r, was.g, was.b, was.a) end
+end
+
+--- True while `label` keeps its own look (Theme.KeepOwnLook).
+function Theme.HasOwnLook(label) return ownLook[label] == true end
 
 --- The see-through look on every word in `frame` and the frames inside it.
 function Theme.WordsOverWorld(frame, on)

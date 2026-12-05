@@ -114,4 +114,34 @@ TUI.seeThroughWatch:GetScript("OnUpdate")(TUI.seeThroughWatch, 1)
 TUI:SetSeeThrough(false)
 suite.check("Kills & Loot off: grey again", Same(line.color, "muted") and line.flags == "")
 
+-- Your Top 15 (2026-12-05): the dark numbers on the gold, silver and bronze
+-- medals looked smudged while see-through, sharp only once the mouse came
+-- on. On a medal the number keeps its own look; off a medal it takes the
+-- see-through look like any word.
+local RankUpUI = ns.RankUpUI
+RankUpUI:Build()
+RankUpUI.layout = RankUpUI.layout or { width = 360 }
+local rankRow = RankUpUI:Row(1)
+local number = Word("dim")
+function number:SetText(text) self.text = text end
+rankRow.rank = number
+local numberBox = Holder(number)
+Theme.WordsOverWorld(numberBox, true)
+SeeThrough.ShadeAll(numberBox, true)
+rankRow.place = nil
+RankUpUI:DrawRow(rankRow, { mob = "Mob" }, 0, 0, 100)
+suite.check("a number on a medal has no outline while see-through", number.flags == "", number.flags)
+suite.check("a number on a medal keeps its dark color", Near(number.color[1], 0.06)
+    and Near(number.color[2], 0.06) and Near(number.color[3], 0.07))
+suite.check("a number on a medal has no shadow", number.shadow[1] == 0 and number.shadow[2] == 0)
+RankUpUI:DrawRow(rankRow, { mob = "Mob" }, 4, 0, 100)
+suite.check("off the medals the number takes the see-through look", number.flags == "OUTLINE"
+    and Same(number.color, "mutedSeeThrough") and number.shadow[1] == 1)
+RankUpUI:DrawRow(rankRow, { mob = "Mob" }, 1, 0, 100)
+suite.check("back on a medal it is plain again", number.flags == "" and number.shadow[1] == 0)
+Theme.WordsOverWorld(numberBox, false)
+SeeThrough.ShadeAll(numberBox, false)
+suite.check("see-through off: the medal number is unchanged", number.flags == ""
+    and Near(number.color[1], 0.06) and number.shadow[1] == 0)
+
 suite.done()

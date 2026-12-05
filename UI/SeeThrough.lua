@@ -83,6 +83,7 @@ local function ShadeText(region, on)
     local ok, kind = pcall(region.GetObjectType, region)
     if not ok or kind ~= "FontString" then return end
     if on then
+        if ns.Theme.HasOwnLook(region) then return end
         if not before[region] then
             local okOffset, x, y = pcall(region.GetShadowOffset, region)
             local okColor, r, g, b, a = pcall(region.GetShadowColor, region)
@@ -102,6 +103,9 @@ local function ShadeText(region, on)
         pcall(region.SetShadowOffset, region, was.x, was.y)
     end
 end
+
+--- One word's shadow on or off (Theme.KeepOwnLook calls this).
+function SeeThrough.ShadeWord(region, on) ShadeText(region, on) end
 
 --- A black shadow under every word in `frame` and the frames inside it.
 function SeeThrough.ShadeAll(frame, on)
