@@ -365,10 +365,13 @@ end
 -- The arrow
 --------------------------------------------------------------------------------
 
---- True while the arrow points at a Level Up mob (you asked for it).
+--- True while the arrow is up and points at a Level Up mob (you asked for
+--- it). Put away by its close gem or on arrival (Arrow:Arrived), it waits
+--- for Show the Way again.
 function LevelUp.Asked()
-    local camp = ns.Arrow and ns.Arrow.grind
-    return type(camp) == "table" and camp.levelUp ~= nil
+    local Arrow = ns.Arrow
+    local camp = Arrow and Arrow.grind
+    return type(camp) == "table" and camp.levelUp ~= nil and Arrow.IsOn() == true
 end
 
 --- The arrow at `row`'s spots.

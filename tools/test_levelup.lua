@@ -190,6 +190,16 @@ check("all measured: by Per Kill", Names(view.rows) == "Lu Bear,Lu Wolf,Lu Spide
 check("the wolf is measured and the bear is better: Move On", view.mode == "move" and view.lead.name == "Lu Bear")
 check("the arrow turns to it once you asked", ns.Arrow.grind.levelUp == "Lu Bear")
 YARDS["Lu Bear"] = 20
+-- The arrow puts itself away on arrival (Arrow:Arrived): it waits for
+-- Show the Way again, and Move On does not bring it back.
+do
+    ns.Arrow:Arrived({ kind = "mob" })
+    check("put away on arrival, it counts as not asked", not LevelUp.Asked())
+    check("so Aim leaves it away", LevelUp:Aim({ name = "Lu Wolf", zone = ZONE, spots = {} }) == false
+        and not ns.Arrow.IsOn())
+    LevelUp:ShowWay(LevelUp.kept.lead)
+    check("Show the Way brings it back", LevelUp.Asked() and ns.Arrow.IsOn())
+end
 check("standing near it makes it Kill Now", LevelUp:Tick() == true and LevelUp.kept.mode == "kill"
     and LevelUp.kept.lead.name == "Lu Bear")
 YARDS["Lu Bear"] = 500
