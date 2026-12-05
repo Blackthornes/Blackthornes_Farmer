@@ -90,9 +90,10 @@ suite.check("a long item name widens the loot table",
 suite.check("to its cap at most",
     LTU:WidthFor({ { name = string.rep("W", 400) } }, "") == 760)
 
+-- The status is the Rate heading's hover now (2026-12-04), so it never
+-- widens the window.
 local status = string.rep("word ", 40)
-suite.check("a long status widens it to fit in two lines",
-    LTU:WidthFor({}, status) >= Theme.TextWidth("small", status) / 2)
+suite.check("a long status leaves the width alone", LTU:WidthFor({}, status) == fixed)
 LTU:Hide()
 
 --------------------------------------------------------------------------------
