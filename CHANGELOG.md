@@ -4,6 +4,22 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.45.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **One Settings window.** Settings for all five Blackthornes addons open in one window. To open it: 1. Open Farmer. 2. Click Settings. All Addons and Farmer are in the left column. Farmer's pages are Kills & Loot, Loot, Map, Sparkles, Zone Board, Goals and Panels.
+- **Bronze Plate buttons.** Buttons are dark metal plates with gold words. The main button is bronze.
+- **See-through panels.** While a see-through panel has no mouse on it, its words get a thin black outline and grey words turn light parchment.
+- **Kills & Loot.** The sections are named This Session, Fishing and Gathering. The slim bar spaces its numbers apart.
+- **Run Recap.** The card reads "Your Run" with what you made in large type, and a green percent when you are ahead of your usual.
+- **XP Bar.** One line over the bar gives the time to the next level.
+- **Rankings and Stats.** Rankings has no footer. Stats shows Gold an Hour in large type, with the other numbers on one line.
+- **Loot table.** Worth per kill leads in large type.
+- **Rares and Treasures.** Each rare is one line.
+- **Zone Board.** The tabs read Finish and Best.
+- **Goals, Saved Farms, Fishing and Gather.** These screens show fewer extra lines.
+- **What's New and About.** Both windows have a cleaner top, and Show After Updates and Motion are switches.
 ## 1.44.0
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.

@@ -23,6 +23,13 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.45.0
+
+- Settings for all five addons open in one window. To open it: 1. Open Farmer. 2. Click Settings.
+- Buttons are dark metal plates with gold words, and the main button is bronze.
+- See-through panels get a thin black outline on their words and lighter grey words while the mouse is off them.
+- Kills & Loot, Run Recap, the XP bar, Rankings, Stats, the loot table, Rares, the Zone Board, Goals, Saved Farms, Fishing and Gather show fewer extra lines. The numbers that matter are larger.
+
 ## 1.44.0
 
 - Mob tooltips show how long you take to kill that mob, once you have five fights on it. Rankings has a Kill Time column. To change the tooltip line: 1. Open Farmer. 2. Click Settings. 3. Open the Tooltips page and find Kill Time:. 4. Pick Off, Shift or Always.
