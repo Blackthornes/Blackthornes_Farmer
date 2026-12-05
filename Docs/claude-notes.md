@@ -1940,6 +1940,14 @@ the shadow keeps its old rule. The step box (`UI/TravelCard.lua`) colors
 its grey lines parchment as it makes them. Tested in
 `tools/test_seethroughwords.lua` and `tools/test_stepbox.lua`.
 
+Dark words on bright marks (2026-12-05): the Your Top 15 pop-up's dark
+numbers on the gold, silver and bronze medals looked smudged under the
+outline and shadow until the mouse came on. `Theme.KeepOwnLook(label,
+keep)` marks a word that keeps its own font, color and shadow while
+see-through; RankUp's `DrawRow` sets it for a number on a medal and clears
+it off one. SeeThrough's shadow skips a marked word (`Theme.HasOwnLook`).
+Use it for any dark word on a bright fill.
+
 ## Kill heat map (a test feature)
 
 The owner asked (2026-10-17, from a mockup in `previews/mob-heatmap/` in the
