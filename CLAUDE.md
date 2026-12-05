@@ -145,6 +145,7 @@ Sections there:
 - Bronze Plate buttons (2026-12-04)
 - One Settings window (2026-12-04)
 - Screens with less clutter (2026-12-04)
+- Level Up tab (2026-12-05)
 
 ## Checking a change
 

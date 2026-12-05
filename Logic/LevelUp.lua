@@ -168,6 +168,18 @@ function LevelUp.PerKill(key)
     return nil
 end
 
+-- Per Kill kept by key and kills, so a kill asks Rankings again only for
+-- the mob killed; an auction scan clears it (ZoneBoard's worth watch).
+LevelUp.perKills = {}
+
+function LevelUp:CachedPerKill(key, kills)
+    local kept = self.perKills[key]
+    if kept and kept.kills == kills and kept.version == (Board().worthVersion or 0) then return kept.value end
+    local value = LevelUp.PerKill(key)
+    self.perKills[key] = { kills = kills, value = value, version = Board().worthVersion or 0 }
+    return value
+end
+
 --- Mobs still to measure first, nearest first; then measured ones by Per
 --- Kill, best first. Ranks 1 to 3 among the measured get their medal.
 function LevelUp.Order(rows)
@@ -228,7 +240,7 @@ function LevelUp:View(now)
                 minLevel = entry.minLevel, maxLevel = entry.maxLevel, kills = kills, key = key,
                 measured = kills >= min,
             }
-            if row.measured then row.perKill = LevelUp.PerKill(key) end
+            if row.measured then row.perKill = self:CachedPerKill(key, kills) end
             row.yards, row.bearing = LevelUp.Measure(row, here)
             rows[#rows + 1] = row
         end
