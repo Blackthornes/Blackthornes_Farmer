@@ -1861,6 +1861,10 @@ function TrackerUI:Lines()
         return line
     end
 
+    -- The ranks the cards show, so a rank check that moved none of them
+    -- draws nothing (RanksStand). The Loot tab shows none.
+    self.rankDrawn = {}
+
     if self:Tab() == "loot" then
         self:LootLines(Add)
         return out
@@ -2220,6 +2224,7 @@ function TrackerUI:KillLines(Add, mobs, first)
         local rank, ranked
         if ns.RankUp and summary.rated and details and details.basis == "tally" then
             rank, ranked = ns.RankUp:RankOf(summary.mob)
+            self.rankDrawn[summary.mob] = { rank or false, ranked or false }
         end
 
         local isCurrent = summary.mob == current
@@ -3270,18 +3275,59 @@ function TrackerUI:Arrange(effects)
     if effects then self:NoteRanks(shown) end
 end
 
+--- Do the cards still show the ranks the board gives? False before the
+--- first drawing, and once a card's rank or the board's size moved.
+function TrackerUI:RanksStand()
+    local drawn = self.rankDrawn
+    if not drawn or not ns.RankUp then return false end
+    for mob, was in pairs(drawn) do
+        local rank, ranked = ns.RankUp:RankOf(mob)
+        if (rank or false) ~= was[1] or (ranked or false) ~= was[2] then return false end
+    end
+    return true
+end
+
 --- How wide the panel must be for `line` to show in full, measured on a
 --- spare row that is never shown.
 function TrackerUI:Needs(line)
+    -- A line that reads as one measured before needs what that one did:
+    -- every redraw drew every line of the session on the spare row, though
+    -- a kill changes one or two of them (smooth play). The words, the
+    -- style and the count of small icons are all the width hangs on.
+    local font = Theme.Font()
+    local kept = self.needsKept
+    if not kept or kept.font ~= font or kept.count > TrackerUI.NEEDS_KEPT_MAX then
+        kept = { font = font, count = 0, lines = {} }
+        self.needsKept = kept
+    end
+    local minis = line.minis
+    local key = (line.style or "") .. "\1" .. tostring(line.left or "") .. "\1" .. tostring(line.right or "")
+        .. "\1" .. tostring(line.badge or "") .. "\1" .. tostring(line.below or "")
+        .. "\1" .. tostring(line.subShort or line.sub or "") .. "\1" .. tostring(line.column or "")
+        .. "\1" .. (minis and #minis or 0)
+    local known = kept.lines[key]
+    if known then return known end
+
     if not self.measure then
         self.measure = self:CreateLine(self.frame, 0)
     end
     local row = self.measure
     self:DrawLine(row, line)
+    TrackerUI.linesMeasured = TrackerUI.linesMeasured + 1
     row:Hide()
     for _, slot in ipairs(row.slots) do slot:Hide() end
-    return row.needs or 0
+    local needs = row.needs or 0
+    -- A font the client has yet to load measures nothing: asked again.
+    if needs > 0 and Theme.TextWidth("small", "W") > 0 then
+        kept.lines[key] = needs
+        kept.count = kept.count + 1
+    end
+    return needs
 end
+
+TrackerUI.NEEDS_KEPT_MAX = 1500
+-- Lines drawn on the spare row to be measured, so a test can count them.
+TrackerUI.linesMeasured = 0
 
 --- Whether the line at `index`, a note or value line at the top of the
 --- column, belongs to a card scrolled half out of sight: the card's icons

@@ -160,6 +160,10 @@ end
 function RankUp:Changed()
     local ui = ns.TrackerUI
     if ui and ui.frame and ui.frame:IsShown() then
+        -- No rank on a card moved (or the Loot tab is up, which shows
+        -- none): nothing to draw. Every kill came here a second later and
+        -- drew the whole panel a second time (smooth play).
+        if ui.RanksStand and ui:RanksStand() then return end
         local ok, err = pcall(ui.Refresh, ui)
         if not ok then ns.Debug("rank on the cards:", tostring(err)) end
     end

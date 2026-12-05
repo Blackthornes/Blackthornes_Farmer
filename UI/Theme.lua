@@ -347,6 +347,11 @@ end
 -- anchored at both ends reports the width it was given, not the width its
 -- text wants.
 local measures = {}
+-- Widths already measured: [size][text], for one font (Theme.TextWidth).
+local measured = { font = nil, count = 0, sizes = {} }
+Theme.MEASURED_MAX = 4000
+-- Texts the game was asked to lay out, so a test can count them.
+Theme.measuredTexts = 0
 
 --- How wide `text` is in pixels at a label size, as the game draws it.
 --
@@ -354,6 +359,21 @@ local measures = {}
 -- how "Loot a corpse and it shows up he..." happened. Measure instead.
 function Theme.TextWidth(size, text)
     if type(text) ~= "string" or text == "" then return 0 end
+
+    -- The same words at the same size and font are as wide as they were:
+    -- a redraw of the Kills & Loot panel asked the game to lay out some
+    -- 400 texts, most of them the last redraw's (smooth play).
+    local font = Theme.Font()
+    if measured.font ~= font or measured.count > Theme.MEASURED_MAX then
+        measured.font, measured.count, measured.sizes = font, 0, {}
+    end
+    local kept = measured.sizes[size]
+    if not kept then
+        kept = {}
+        measured.sizes[size] = kept
+    end
+    local known = kept[text]
+    if known then return known end
 
     local label = measures[size]
     if not label then
@@ -365,6 +385,7 @@ function Theme.TextWidth(size, text)
 
     -- Colour codes take no room on screen.
     label:SetText(ns.Util and ns.Util.StripColor(text) or text)
+    Theme.measuredTexts = Theme.measuredTexts + 1
 
     -- The unbounded width where the client has it, else the plain one.
     local width
@@ -375,7 +396,13 @@ function Theme.TextWidth(size, text)
         end
     end
 
-    return math.ceil(width or 0)
+    width = math.ceil(width or 0)
+    -- A font the client has yet to load measures nothing: asked again.
+    if width > 0 then
+        kept[text] = width
+        measured.count = measured.count + 1
+    end
+    return width
 end
 
 --- How tall a wrapping label is once its words fill `width`: what the

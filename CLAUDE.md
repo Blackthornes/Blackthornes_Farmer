@@ -132,6 +132,7 @@ Sections there:
 - The corpse run and the minimap trail (2026-12-01)
 - Boat and zeppelin waits (2026-12-01)
 - Work kept out of one frame (2026-12-01)
+- Looting kept light (2026-12-05)
 - Grind to 60 on the Zone Board (taken out 2026-12-01)
 - Compact Zone Board with Show More (2026-12-01)
 - The window stays on screen (2026-12-01)

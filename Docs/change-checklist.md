@@ -201,3 +201,13 @@ Check: The game draws HIGHLIGHT above every layer, labels too. A solid
   OnEnter, hide it on OnLeave; keep HIGHLIGHT for faint glows or ADD blends.
 Why: The Fishing window's Caught and Gold an Hour strip went blank under the
   mouse (2026-12-03). Guarded by `tools/test_fishinghover.lua`.
+
+## Work that runs on every kill or loot
+Lines: TrackerUI:Refresh|ui\.Refresh, ui\)|:Needs\(|TextWidth\(|OnLootWindow\(|"CHAT_MSG_LOOT"|"LOOT_CLOSED"
+Check: A redraw after a kill works out only what the kill changed. Nothing
+  measures, prices or looks up every line of the session again, and the
+  panel is not drawn a second time for the same kill. Count it in a test
+  (`TrackerUI.linesMeasured`, `Theme.measuredTexts`, `DB.hiddenLooks`).
+Why: Each kill drew the Kills & Loot panel twice and measured every line
+  of the session, about 9,200 calls to the game a kill late in a session
+  (2026-12-05). Guarded by `tools/test_loothitches.lua`.
