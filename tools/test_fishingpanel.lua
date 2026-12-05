@@ -121,4 +121,12 @@ ns.Tracker:Looks()["Raw Longjaw Mud Snapper"] = { icon = 133889 }
 suite.check("icon from the loot slot's look", Panel.IconOf({ name = "Raw Longjaw Mud Snapper" }) == 133889)
 _G.C_Item, _G.GetItemIcon = oldItem, oldIcon
 
+-- Caught and Total read as Label: Value, on the strip as in the panel.
+local strip = Panel:BuildStrip(CreateFrame("Frame"))
+strip:Show()
+Panel:DrawStrip()
+local stripText = ns.Util.StripColor(strip.top:GetText() or "")
+suite.check("the strip reads Caught: and Total:", stripText:find("Caught: ", 1, true) == 1
+    and stripText:find("Total: ", 1, true) ~= nil, stripText)
+
 suite.done()

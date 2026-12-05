@@ -24,8 +24,8 @@ local ROW = 22
 local HEAD = 18      -- a section's heading line
 local COLS = 18      -- a list's column headings
 local GAP = 8
-local CARD = 42      -- the Last Farm card
-local FOOT = 36      -- kept free at the window's foot
+local CARD = 26      -- the Last Farm row
+local FOOT = 14      -- kept free at the window's foot
 local BUTTON_W = 58
 
 SavedFarmsUI.ROW = ROW
@@ -205,7 +205,7 @@ function SavedFarmsUI:Section(kind, title, opts)
     local view = self.view
     local section = { kind = kind, columns = SavedFarmsUI.COLUMNS[kind] }
 
-    section.title = Theme.CreateLabel(view, "small", "accent")
+    section.title = Theme.CreateLabel(view, "normal", "accent")
     section.title:SetText(title)
 
     section.headings = CreateFrame("Frame", nil, view)
@@ -389,9 +389,12 @@ function SavedFarmsUI:Menu(farm)
 end
 
 function SavedFarmsUI:OnEnter(section, row, data)
-    if section.kind ~= "runs" and data.farm and not data.hour then
-        Tip(row, { data.farm.name or "", SavedFarmsUI.TIPS.unknown })
-    end
+    if section.kind == "runs" or not data.farm then return end
+    -- What a right-click does sits on the row's hover, not a footer.
+    local lines = { data.farm.name or "" }
+    if not data.hour then lines[#lines + 1] = SavedFarmsUI.TIPS.unknown end
+    lines[#lines + 1] = L["Right-click a farm to edit it, add it to today or remove it."]
+    Tip(row, lines)
 end
 
 --------------------------------------------------------------------------------
@@ -406,54 +409,69 @@ function SavedFarmsUI:Build(frame)
     self.view = view
     self.frame = frame
 
-    -- LAST FARM: the newest run and Repeat.
-    self.lastTitle = Theme.CreateLabel(view, "small", "accent")
-    self.lastTitle:SetText(L["LAST FARM"])
+    -- Last Farm: the newest run as one lit row, and Repeat.
+    self.lastTitle = Theme.CreateLabel(view, "normal", "accent")
+    self.lastTitle:SetText(L["Last Farm"])
 
-    local card = Theme.CreatePanel(view, "glassActive", "accent")
+    local card = Theme.CreatePanel(view, "glassActive", "border")
     card:SetHeight(CARD)
-    if Theme.Halo then Theme.Halo(card, 4, 0.08) end
     self.card = card
-    card.icon = Theme.CreateItemIcon(card, 20)
-    card.icon:SetPoint("LEFT", 10, 0)
-    card.top = Theme.CreateLabel(card, "small", "text")
-    card.top:SetPoint("TOPLEFT", 38, -6)
-    card.bottom = Theme.CreateLabel(card, "small", "muted")
-    card.bottom:SetPoint("TOPLEFT", card.top, "BOTTOMLEFT", 0, -3)
+    -- The picked-row gold edge on the left, as the lists below draw it.
+    card.edge = card:CreateTexture(nil, "OVERLAY")
+    card.edge:SetPoint("TOPLEFT")
+    card.edge:SetPoint("BOTTOMLEFT")
+    card.edge:SetWidth(2)
+    card.edge:SetColorTexture(Theme.Unpack("accentHi"))
+    card.icon = Theme.CreateItemIcon(card, 16)
+    card.icon:SetPoint("LEFT", 8, 0)
     card.button = Widgets.CreateButton(card, L["Repeat"], function()
         Farms():Repeat()
         SavedFarmsUI:Render()
     end, { primary = true, width = ButtonWidth(L["Repeat"]), height = 20 })
-    card.button:SetPoint("RIGHT", -10, 0)
+    card.button:SetPoint("RIGHT", -4, 0)
     HoverTip(card.button, { L["Repeat"], SavedFarmsUI.TIPS.again })
-    card.top:SetPoint("RIGHT", card.button, "LEFT", -10, 0)
-    card.bottom:SetPoint("RIGHT", card.button, "LEFT", -10, 0)
+    card.gold = Theme.CreateLabel(card, "small", "text", "RIGHT")
+    card.gold:SetPoint("RIGHT", card.button, "LEFT", -14, 0)
+    card.time = Theme.CreateLabel(card, "small", "muted", "RIGHT")
+    card.time:SetPoint("RIGHT", card.gold, "LEFT", -18, 0)
+    card.top = Theme.CreateLabel(card, "small", "text")
+    card.top:SetWordWrap(false)
+    card.top:SetPoint("LEFT", 32, 0)
+    card.top:SetPoint("RIGHT", card.time, "LEFT", -10, 0)
+    -- When and how many sit on the row's hover.
+    card:EnableMouse(true)
+    card:SetScript("OnEnter", function(self)
+        if self.tip then Tip(self, self.tip) end
+    end)
+    card:SetScript("OnLeave", HideTip)
     card.empty = Theme.CreateLabel(card, "small", "dim", "CENTER")
     card.empty:SetPoint("LEFT", 10, 0)
     card.empty:SetPoint("RIGHT", -10, 0)
     card.empty:SetText(L["Your runs show here once you finish one."])
 
-    self.today = self:Section("today", L["TODAY"],
+    self.today = self:Section("today", L["Today"],
         { empty = L["Nothing on today's list. Tick Every Day on a farm, or right-click it and pick Add to Today."] })
     self.todayCount = Theme.CreateLabel(view, "small", "muted", "RIGHT")
     local todayHover = CreateFrame("Frame", nil, view)
     todayHover:SetPoint("TOPLEFT", self.today.title, "TOPLEFT", -2, 2)
     todayHover:SetPoint("BOTTOMRIGHT", self.today.title, "BOTTOMRIGHT", 2, -2)
     todayHover:EnableMouse(true)
-    todayHover:SetScript("OnEnter", function(hover) Tip(hover, { L["TODAY"], SavedFarmsUI.TIPS.today }) end)
+    todayHover:SetScript("OnEnter", function(hover) Tip(hover, { L["Today"], SavedFarmsUI.TIPS.today }) end)
     todayHover:SetScript("OnLeave", HideTip)
 
-    self.saved = self:Section("saved", L["SAVED FARMS"],
+    self.saved = self:Section("saved", L["Saved Farms"],
         { empty = L["No saved farms yet. Look up an item on the Search tab and press Save Farm."] })
     self.newButton = Widgets.CreateButton(view, L["New Farm"], function()
         SavedFarmsUI:OpenBox({})
     end, { width = ButtonWidth(L["New Farm"]), height = 18 })
 
-    self.runs = self:Section("runs", L["RECENT RUNS"],
+    self.runs = self:Section("runs", L["Recent Runs"],
         { empty = L["Your runs show here once you finish one."], sortKey = "when", ascending = false })
 
+    -- The right-click help moved to each row's hover.
     self.foot = Theme.CreateLabel(view, "tiny", "dim")
-    self.foot:SetText(L["Right-click a farm to edit it, add it to today or remove it."])
+    self.foot:SetText("")
+    self.foot:Hide()
     return view
 end
 
@@ -531,16 +549,16 @@ function SavedFarmsUI:Data()
     return today, saved, runs, done, #list
 end
 
---- The Last Farm card's two lines, or nil with no run yet.
+--- The Last Farm row: its name, time, gold and hover lines, or nil with
+--- no run yet.
 function SavedFarmsUI.LastLines(last)
     if not last then return nil end
     local farm, run = last.farm, last.run
-    local name = farm.item and Util.ColorItemOr("accent", farm.item, nil, farm.name) or Util.Colored("accent", farm.name)
-    local top = farm.zone and L.Format("%s in %s", name, farm.zone) or name
+    local name = farm.item and Util.ColorItemOr("text", farm.item, nil, farm.name) or Util.Colored("text", farm.name)
+    local top = farm.zone and L.Format("%s in %s", name, Util.Colored("muted", farm.zone)) or name
     local what = farm.how == "kills" and farm.name or (farm.item or farm.name)
-    local bottom = L.Format("%s. %s, %d %s, %s in all.", Farms().When(run.at), Farms().Duration(run.seconds),
-        tonumber(run.got) or 0, what, Coins(tonumber(run.copper) or 0))
-    return top, bottom
+    local tip = { Farms().When(run.at), ("%d %s"):format(tonumber(run.got) or 0, what) }
+    return top, Farms().Duration(run.seconds), Coins(tonumber(run.copper) or 0), tip
 end
 
 function SavedFarmsUI:Render()
@@ -558,15 +576,18 @@ function SavedFarmsUI:Render()
     self.card:SetPoint("TOPLEFT", view, "TOPLEFT", headLeft, -(headTop + 20))
     self.card:SetPoint("TOPRIGHT", view, "TOPRIGHT", -PADDING, -(headTop + 20))
     local last = Logic:LastFarm()
-    local top, bottom = SavedFarmsUI.LastLines(last)
+    local top, time, gold, tip = SavedFarmsUI.LastLines(last)
     local card = self.card
     card.top:SetShown(top ~= nil)
-    card.bottom:SetShown(top ~= nil)
+    card.time:SetShown(top ~= nil)
+    card.gold:SetShown(top ~= nil)
     card.button:SetShown(top ~= nil)
     card.empty:SetShown(top == nil)
+    card.tip = tip
     if top then
         card.top:SetText(top)
-        card.bottom:SetText(bottom)
+        card.time:SetText(time)
+        card.gold:SetText(gold)
         Theme.SetItemIcon(card.icon, ItemID(last.farm))
     else
         card.icon:Hide()
@@ -585,7 +606,8 @@ function SavedFarmsUI:Render()
 
     self.todayCount:ClearAllPoints()
     self.todayCount:SetPoint("RIGHT", self.today.headings, "TOPRIGHT", -6, HEAD / 2 + 1)
-    self.todayCount:SetText(todayTotal > 0 and L.Format("%d of %d done today.", done, todayTotal) or "")
+    self.todayCount:SetText(todayTotal > 0
+        and (L["Done:"] .. " " .. Util.Colored("text", L.Format("%d of %d", done, todayTotal))) or "")
     self.newButton:ClearAllPoints()
     self.newButton:SetPoint("BOTTOMRIGHT", self.saved.headings, "TOPRIGHT", 0, 2)
 

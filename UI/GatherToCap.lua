@@ -31,11 +31,6 @@ GatherToCapUI.GAP = 8
 local CHECK = [[Interface\RaidFrame\ReadyCheck-Ready]]
 local ICON = 22
 
---- Upper case that keeps German's umlauts upper too.
-local function Upper(text)
-    return (text:upper():gsub("ä", "Ä"):gsub("ö", "Ö"):gsub("ü", "Ü"))
-end
-
 local function ButtonWidth(text)
     return math.ceil(Theme.TextWidth("small", text or "")) + 24
 end
@@ -44,9 +39,9 @@ end
 -- Words
 --------------------------------------------------------------------------------
 
---- "MINING 87 / 150".
+--- "Mining: 87 / 150".
 function GatherToCapUI.HeadingText(path)
-    return L.Format("%s %d / %d", Upper(ns.GatherToCap.SkillLabel(path.english)), path.skill,
+    return L.Format("%s: %d / %d", ns.GatherToCap.SkillLabel(path.english), path.skill,
         path.most or ns.GatherToCap.TOP)
 end
 
@@ -135,7 +130,9 @@ function GatherToCapUI:Build(panel)
     self.rows = {}
 
     local foot = Theme.CreateLabel(frame, "tiny", "muted")
-    foot:SetText(L["Gold an hour is from your own gathers where you have them."])
+    -- Where the gold an hour comes from sits on the row's hover.
+    foot:SetText("")
+    foot:Hide()
     self.foot = foot
 
     local goal = Widgets.CreateButton(frame, L["Set Goal"], function()
@@ -195,8 +192,16 @@ function GatherToCapUI:Row(index)
 
     row:SetScript("OnEnter", function(self)
         if self.stop and self.stop.state ~= "now" then Widgets.SetRowLight(self, 1) end
+        if GameTooltip and self.worth:IsShown() then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(L["Gold an hour is from your own gathers where you have them."], 1, 1, 1, true)
+            GameTooltip:Show()
+        end
     end)
-    row:SetScript("OnLeave", function(self) Widgets.SetRowLight(self, 0) end)
+    row:SetScript("OnLeave", function(self)
+        Widgets.SetRowLight(self, 0)
+        if GameTooltip then GameTooltip:Hide() end
+    end)
 
     self.rows[index] = row
     return row

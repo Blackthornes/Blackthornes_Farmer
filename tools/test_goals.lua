@@ -85,7 +85,7 @@ suite.check("told in chat", Chat("goal set") ~= nil)
 suite.check("panel shows", GUI.frame:IsShown())
 suite.check("one card", GUI.cards[1] and GUI.cards[1]:IsShown())
 suite.check("card count", GUI.cards[1].count:GetText():find("^6") ~= nil, GUI.cards[1].count:GetText())
-suite.check("34 left", GUI.cards[1].left:GetText():find("34") ~= nil, GUI.cards[1].left:GetText())
+suite.check("no \"left\" line: the count says it", GUI.cards[1].left:GetText() == "", GUI.cards[1].left:GetText())
 
 ns.HandleSlash("goal 40 Copper Ore")
 suite.check("number first works too, and does not duplicate", #Goals:List() == 1)
@@ -120,7 +120,7 @@ suite.check("float gone", GUI.floats[1].flying == false)
 clock = clock + 30
 changes = Bags(11)
 suite.check("25% reached", changes[1].milestone and changes[1].milestone.tag == "25%")
-suite.check("tag shown", GUI.cards[1].tag:GetText() == "25%")
+suite.check("no milestone pill", (GUI.cards[1].tag:GetText() or "") == "", GUI.cards[1].tag:GetText())
 Settle()
 clock = clock + 30
 changes = Bags(12)

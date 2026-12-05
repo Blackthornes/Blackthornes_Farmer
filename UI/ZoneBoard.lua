@@ -234,8 +234,23 @@ function ZoneBoardUI:MakeRow(index)
     row:SetScript("OnDoubleClick", function(self)
         if self.data then ZoneBoardUI:Pick(self.data.name); ZoneBoardUI:Go() end
     end)
-    row:SetScript("OnEnter", function(self) self.hover = true; ZoneBoardUI.Stripe(self) end)
-    row:SetScript("OnLeave", function(self) self.hover = nil; ZoneBoardUI.Stripe(self) end)
+    row:SetScript("OnEnter", function(self)
+        self.hover = true
+        ZoneBoardUI.Stripe(self)
+        -- Where the mob is, on the hover (2026-12-04), not under its name.
+        local place = ZoneBoardUI.RowPlace(self)
+        if place and GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(self.data.name, 1, 1, 1)
+            GameTooltip:AddLine(place, Theme.Unpack("muted"))
+            GameTooltip:Show()
+        end
+    end)
+    row:SetScript("OnLeave", function(self)
+        self.hover = nil
+        ZoneBoardUI.Stripe(self)
+        if GameTooltip and ZoneBoardUI.RowPlace(self) then GameTooltip:Hide() end
+    end)
     -- Click to target (UI/ZoneBoardTarget.lua) lays its button over the row.
     if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Watch(row) end
     row:Hide()
@@ -320,8 +335,8 @@ function ZoneBoardUI:Build()
 
     local pad = self.PAD
     self.tabs = Widgets.CreateTabStrip(frame, {
-        { key = "finish", text = L["FINISH"] },
-        { key = "best", text = L["BEST"] },
+        { key = "finish", text = L["Finish"] },
+        { key = "best", text = L["Best"] },
     }, function(key)
         Board():SetTab(key)
         ZoneBoardUI.offset = 0
@@ -517,17 +532,17 @@ end
 --- Folded during a hunt: "FINISH Dustwind Harpy 17/20".
 function ZoneBoardUI.FoldTitle(zone, target)
     if target then
-        return ("%s %s %s"):format(L["FINISH"], target.name, ZoneBoardUI.Count(target.kills))
+        return ("%s %s %s"):format(L["Finish"], target.name, ZoneBoardUI.Count(target.kills))
     end
     return ZoneBoardUI.Title(zone)
 end
 
---- FINISH's two head lines.
+--- Finish's head line. The second line went (2026-12-04): the ring
+--- already shows how many are left.
 function ZoneBoardUI.HeadLines(unlocked, total)
-    local left = total - unlocked
     local first = L.Format("%d of %d mobs unlocked", unlocked, total)
-    if left <= 0 then return first, L["Every mob here is unlocked."] end
-    return first, L.Format("%d to go. Each one opens its drop list.", left)
+    if total - unlocked <= 0 then return first, L["Every mob here is unlocked."] end
+    return first, ""
 end
 
 --- BEST's foot line.
@@ -622,6 +637,13 @@ local function Where(entry)
     return entry.location or ns.Spots.Show(entry.zone)
 end
 
+--- A Finish row's place, for its hover; nil on Best and Then rows.
+function ZoneBoardUI.RowPlace(row)
+    local entry = row and row.data
+    if not (entry and row.finishRow) or row.sameCamp then return nil end
+    return Where(entry)
+end
+
 --- The name's top inset: centred a little lower in the taller face rows.
 function ZoneBoardUI:NameTop()
     return FacesOn() and 7 or 5
@@ -661,6 +683,7 @@ end
 
 function ZoneBoardUI:FillFinish(row, entry, role, sameCamp)
     row.data = entry
+    row.finishRow = true
     row.role, row.sameCamp = role, sameCamp
     row.rank:SetText(entry.minLevel and entry.minLevel >= 0 and tostring(entry.minLevel) or "")
     local lead = self:Face(row, entry, 4)
@@ -689,7 +712,8 @@ function ZoneBoardUI:FillProgress(row, entry)
     local almost = not row.long and not entry.done and (entry.kills or 0) >= Board().ALMOST
     row.tag:SetShown(almost)
     row.sub:SetShown(not row.long)
-    row.sub:SetText(almost and "" or (row.sameCamp and L["Same camp"]) or Where(entry))
+    -- The place is on the row's hover now; only "Same camp" stays.
+    row.sub:SetText(almost and "" or (row.sameCamp and L["Same camp"]) or "")
     if almost then
         row.tag:ClearAllPoints()
         row.tag:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
@@ -700,6 +724,7 @@ end
 function ZoneBoardUI:FillBest(row, item, rank)
     local entry = item.entry or item
     row.data = entry
+    row.finishRow = nil
     row.role, row.sameCamp = nil, nil
     row.rank:Show()
     row.pointer:Hide()
@@ -957,7 +982,8 @@ function ZoneBoardUI:Draw()
         self.foot:SetWidth(self.WIDTH - pad * 2)
         local footText
         if finish then
-            footText = L["Rare mobs, bosses and town guards are left out."]
+            -- Only "6 hidden here. Show Again" stays (2026-12-04).
+            footText = ""
         else
             footText = ZoneBoardUI.BestFoot(best and #best.mysteries or 0)
         end
@@ -965,7 +991,7 @@ function ZoneBoardUI:Draw()
         local hidden = zone and board.SkipCount(zone) or 0
         self.showAgain:SetShown(hidden > 0)
         if hidden > 0 then
-            footText = footText .. " " .. L.Format("%d hidden here.", hidden)
+            footText = (footText ~= "" and footText .. " " or "") .. L.Format("%d hidden here.", hidden)
             self.showAgain:ClearAllPoints()
             self.showAgain:SetPoint("TOPRIGHT", -pad, -y)
             self.foot:SetWidth(self.WIDTH - pad * 2 - self.showAgain.width - 8)

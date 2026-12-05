@@ -374,4 +374,14 @@ check("off again draws nothing", RouteMap.Plan() == nil and GrindingUI.OffersRou
     and GatherRoute.page == nil)
 check("off saves false", ns.db.gatherRoute == false)
 
+-- Words: Title Case titles, Best Zone: with the rest on its hover, no stops line.
+local RUI = ns.GatherRouteUI
+check("the title reads Gather Route: zone", RUI.HeadText({ zone = "Test Hills" }) == "Gather Route: Test Hills",
+    RUI.HeadText({ zone = "Test Hills" }))
+local bestLine = ns.Util.StripColor(RUI.BestText({ zone = "Test Hills", hour = 24000, spots = 31 }))
+check("Best Zone: and the zone only", bestLine == "Best Zone: Test Hills", bestLine)
+check("gold an hour and spots on its hover",
+    ns.Util.StripColor(RUI.BestTip({ zone = "Test Hills", hour = 24000, spots = 31 })):find("31 spots known.", 1, true) ~= nil)
+check("no stops line in the footer", RUI.FooterText({ stops = { {}, {} }, spotsZone = 23 }) == "")
+
 suite.done()

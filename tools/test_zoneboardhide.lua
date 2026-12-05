@@ -85,8 +85,7 @@ check("the others stay", RowFor("Test Wolf") and RowFor("Test Spider"))
 
 -- 3.
 check("the foot counts it", UI.foot:GetText():find(L.Format("%d hidden here.", 1), 1, true) ~= nil, UI.foot:GetText())
-check("the foot still says who is left out",
-    UI.foot:GetText():find(L["Rare mobs, bosses and town guards are left out."], 1, true) == 1)
+check("the foot says only how many are hidden", UI.foot:GetText() == L.Format("%d hidden here.", 1))
 check("Show Again shows", UI.showAgain:IsShown() and UI.showAgain.label:GetText() == L["Show Again"])
 ZoneBoard:SetTab("best")
 UI:Draw()
