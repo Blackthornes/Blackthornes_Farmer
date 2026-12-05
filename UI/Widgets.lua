@@ -2841,6 +2841,7 @@ end
 -- tools/make_frame_art.py, the same in every addon), pointing down; flipped
 -- for smallest first.
 local SORT_ARROW = [[Interface\AddOns\Blackthornes_Farmer\Media\Frame\SortArrow]]
+Widgets.SORT_ARROW = SORT_ARROW
 
 --- Make a list's column headings sort it when clicked, as Tradeskills' do.
 --
@@ -2949,6 +2950,13 @@ function Widgets.SortableHeadings(labels, tips, onChange, opts)
                 if GameTooltip then
                     GameTooltip:SetOwner(self, "ANCHOR_TOP")
                     GameTooltip:AddLine(tips[key], 1, 1, 1, true)
+                    -- A heading may say a little more (`opts.more[key]`, a
+                    -- string or a function that returns one).
+                    local more = opts and opts.more and opts.more[key]
+                    if type(more) == "function" then more = more() end
+                    if type(more) == "string" and more ~= "" then
+                        GameTooltip:AddLine(more, Theme.Unpack("muted"))
+                    end
                     GameTooltip:AddLine(L["Click again to reverse it, and a third time for the usual order."],
                         Theme.Unpack("muted"))
                     GameTooltip:Show()

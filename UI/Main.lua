@@ -451,13 +451,13 @@ function UI:BuildBody()
 
     -- Section each item's spots by zone (a player's request, 2026-10-05).
     -- A toggle on the right of the chip row, kept in `searchByZone`.
-    local byZone = Widgets.CreateChip(filters, L["BY ZONE"], function(clicked)
+    local byZone = Widgets.CreateChip(filters, L["By Zone"], function(clicked)
         if ns.db then ns.db.searchByZone = not (ns.db.searchByZone == true) end
         clicked:SetSelected(ns.db and ns.db.searchByZone == true)
         UI:Render()
     end)
     byZone:SetPoint("RIGHT", filters, "RIGHT", 0, 0)
-    byZone:SetWidth(math.max(64, Theme.TextWidth("tiny", L["BY ZONE"]) + 22))
+    byZone:SetWidth(math.max(64, Theme.TextWidth("tiny", L["By Zone"]) + 22))
     byZone:SetSelected(ns.db and ns.db.searchByZone == true)
     byZone:HookScript("OnEnter", function(self)
         if not GameTooltip then return end

@@ -40,9 +40,12 @@ StatsUI.WIDTH = 920
 StatsUI.HEIGHT = 620
 StatsUI.REDRAW = 3
 
-local KPI_HEIGHT = 54
-local CARD_HEAD = 38
-local FOOT = 30
+-- The numbers across the top are one line now (2026-12-04): Gold an Hour
+-- big, the other three as Label: Value beside it. Card heads hold the name
+-- only, and the footer note is Gold an Hour's hover.
+local KPI_HEIGHT = 28
+local CARD_HEAD = 26
+local FOOT = 10
 
 local GLOW = [[Interface\AddOns\Blackthornes_Farmer\Media\Frame\Glow.tga]]
 
@@ -142,9 +145,17 @@ function StatsUI:Card(parent, x, y, width, height, title, subtitle)
     card.title:SetPoint("TOPLEFT", 10, -5)
     card.title:SetText(title)
 
+    -- What the card shows is its head's hover, not a line under the name.
     card.subtitle = Theme.CreateLabel(head, "tiny", "muted")
-    card.subtitle:SetPoint("TOPLEFT", 10, -22)
+    card.subtitle:Hide()
     card.subtitle:SetText(subtitle)
+    head:EnableMouse(true)
+    head:SetScript("OnEnter", function(self)
+        local lines = { card.subtitle:GetText() }
+        if card.sameTag and card.sameTag.shown then lines[#lines + 1] = card.sameTag.why end
+        Tip(self, card.title:GetText(), lines)
+    end)
+    head:SetScript("OnLeave", HideTip)
 
     local body = CreateFrame("Frame", nil, card)
     body:SetPoint("TOPLEFT", 1, -(CARD_HEAD + 1))
@@ -268,22 +279,38 @@ function StatsUI:Build(frame)
     local width = layoutWidth - 2 * PADDING
     local kpiTop = top + 24 + 10
 
-    -- The numbers across the top.
+    -- The numbers across the top, on one line: Gold an Hour leads, big,
+    -- with an arrow for above or below your usual; the other three follow
+    -- as Label: Value. What each used to say under it is its hover.
     self.tiles = {}
-    local tileWidth = math.floor((width - 3 * GAP) / 4)
+    self.kpiTop = kpiTop
     for index = 1, 4 do
-        local tile = Theme.CreatePanel(canvas, "glass", "border")
-        tile:SetPoint("TOPLEFT", PADDING + (index - 1) * (tileWidth + GAP), -kpiTop)
-        tile:SetSize(tileWidth, KPI_HEIGHT)
-        tile.width = tileWidth
-        tile.stripe = Theme.AccentStripe(tile, 3)
-        Theme.TopSheen(tile)
-        tile.label = Theme.CreateLabel(tile, "tiny", "muted")
-        tile.label:SetPoint("TOPLEFT", 12, -6)
-        tile.value = Theme.CreateLabel(tile, "large", "text")
-        tile.value:SetPoint("TOPLEFT", 12, -19)
+        local tile = CreateFrame("Frame", nil, canvas)
+        tile:SetHeight(KPI_HEIGHT)
+        tile.lead = index == 1
+        tile.label = Theme.CreateLabel(tile, "normal", "muted")
+        tile.label:SetPoint("LEFT", 0, 0)
+        tile.value = Theme.CreateLabel(tile, tile.lead and "title" or "normal", tile.lead and "good" or "text")
+        tile.value:SetPoint("LEFT", tile.label, "RIGHT", 5, 0)
         tile.note = Theme.CreateLabel(tile, "tiny", "muted")
-        tile.note:SetPoint("TOPLEFT", 12, -38)
+        tile.note:Hide()
+        if tile.lead then
+            tile.arrow = tile:CreateTexture(nil, "OVERLAY")
+            tile.arrow:SetSize(10, 10)
+            pcall(tile.arrow.SetTexture, tile.arrow, ns.Widgets.SORT_ARROW)
+            tile.arrow:SetPoint("LEFT", tile.value, "RIGHT", 8, 0)
+            tile.arrow:Hide()
+            tile.change = Theme.CreateLabel(tile, "normal", "good")
+            tile.change:SetPoint("LEFT", tile.arrow, "RIGHT", 3, 0)
+        end
+        tile:EnableMouse(true)
+        tile:SetScript("OnEnter", function(self)
+            local lines = {}
+            if self.note:GetText() and self.note:GetText() ~= "" then lines[1] = self.note:GetText() end
+            if self.lead then lines[#lines + 1] = L["Five minutes with no loot counts as a break."] end
+            Tip(self, (self.label:GetText() or ""):gsub(":$", ""), lines)
+        end)
+        tile:SetScript("OnLeave", HideTip)
         self.tiles[index] = tile
     end
 
@@ -297,17 +324,17 @@ function StatsUI:Build(frame)
     local y2 = cardsTop + rowHeight + GAP
 
     self.sessionsCard = self:Card(canvas, xs[1], cardsTop, ws[1], rowHeight,
-        L["Gold an hour"], L["One point for each session"])
+        L["Gold an Hour"], L["One point for each session"])
     self.sourcesCard = self:Card(canvas, xs[2], cardsTop, ws[2], rowHeight,
-        L["Where your gold came from"], L["This session"])
+        L["Where Your Gold Came From"], L["This session"])
     self.mobsCard = self:Card(canvas, xs[3], cardsTop, ws[3], rowHeight,
-        L["Best mobs for gold"], L["Gold an hour, at how fast you kill them"])
+        L["Best Mobs for Gold"], L["Gold an hour, at how fast you kill them"])
     self.luckCard = self:Card(canvas, xs[1], y2, ws[1], rowHeight,
-        L["Your luck"], L["Your drops vs. the usual drop rates"])
+        L["Your Luck"], L["Your drops vs. the usual drop rates"])
     self.daysCard = self:Card(canvas, xs[2], y2, ws[2], rowHeight,
-        L["Days you farmed"], L["Last 10 weeks, brighter is more gold"])
+        L["Days You Farmed"], L["Last 10 weeks, brighter is more gold"])
     self.levelsCard = self:Card(canvas, xs[3], y2, ws[3], rowHeight,
-        L["How long each level took"], L["This character, in played time"])
+        L["How Long Each Level Took"], L["This character, in played time"])
 
     -- Days and levels are not kept by session, so these two show the same
     -- in both views and say so while This session is picked.
@@ -323,11 +350,11 @@ function StatsUI:Build(frame)
     self:BuildDays(self.daysCard)
     self:BuildLevels(self.levelsCard)
 
+    -- The break note is Gold an Hour's hover now, so no footer line.
     local footer = Theme.CreateLabel(view, "tiny", "dim")
     footer:SetPoint("BOTTOMLEFT", PADDING, 8)
-    footer:SetPoint("BOTTOMRIGHT", -(PADDING + (ns.UI.VERSION_ROOM or 0)), 8)
-    footer:SetWordWrap(true)
-    footer:SetText(L["Five minutes with no loot counts as a break."])
+    footer:SetText("")
+    footer:Hide()
     self.footer = footer
 
     view:Hide()
@@ -347,17 +374,11 @@ end
 --- A dim tag on a card's header, shown in the This session view, whose
 --- tooltip says why the card does not change with it.
 function StatsUI:SameInBoth(card, text, why)
-    local tag = CreateFrame("Frame", nil, card)
-    tag:SetPoint("TOPRIGHT", -10, -6)
-    tag:SetSize(Theme.TextWidth("tiny", text) + 4, 14)
-    local label = Theme.CreateLabel(tag, "tiny", "dim", "RIGHT")
-    label:SetPoint("RIGHT")
-    label:SetText(text)
-    tag:EnableMouse(true)
-    tag:SetScript("OnEnter", function(self) Tip(self, text, { why }) end)
-    tag:SetScript("OnLeave", HideTip)
-    tag:Hide()
-    card.sameTag = tag
+    -- No tag on the card (2026-12-04): "The same in both views." joins the
+    -- card head's hover while This Session shows.
+    card.sameTag = { text = text, why = why, shown = false,
+        SetShown = function(self, on) self.shown = on and true or false end,
+        IsShown = function(self) return self.shown end }
 end
 
 --------------------------------------------------------------------------------
@@ -951,7 +972,7 @@ end
 
 function StatsUI:DrawLuck(card, arrive, view)
     local luck = ns.Stats:Luck(view)
-    card.title:SetText(view == "session" and L["Your luck this session"] or L["Your luck"])
+    card.title:SetText(view == "session" and L["Your Luck This Session"] or L["Your Luck"])
     card.subtitle:SetText(L["Your drops vs. the usual drop rates"])
     local parts = { card.headline, card.sub, card.meter, card.lowLabel, card.highLabel }
     for _, part in ipairs(parts) do part:SetShown(luck ~= nil) end
@@ -1288,11 +1309,9 @@ local function CountUp(tile, copper, arrive, suffix)
     end
 end
 
---- A tile's big text: the large size when it fits, a step smaller when
---- not (a long mob name).
+--- A number's text.
 local function TileValue(tile, text)
-    local fits = Theme.TextWidth("large", text) <= tile.width - 24
-    tile.value:SetFont(Theme.FONT, Theme.sizes[fits and "large" or "normal"], "")
+    ns.Motion:Stop(tile, "count")
     tile.value:SetText(text)
 end
 
@@ -1309,19 +1328,27 @@ end
 function StatsUI:DrawTiles(arrive, view)
     local summary = ns.Stats:Summary()
     local tiles = self.tiles
-    for _, tile in ipairs(tiles) do
-        tile.value:SetFont(Theme.FONT, Theme.sizes.large, "")
-        tile.stripe:SetColorTexture(Theme.Unpack("accent"))
-    end
 
     local rate = tiles[1]
-    rate.label:SetText(L["Gold an hour"])
+    rate.label:SetText(L["Gold an Hour:"])
+    rate.arrow:Hide()
+    rate.change:SetText("")
+    -- Each tile's final words, so the line is laid out once, not as the
+    -- numbers count up.
+    local final = {}
     if view == "session" then
         if summary.rate then
             CountUp(rate, summary.rate, arrive)
+            final[1] = ns.Value.Coins(summary.rate)
             if summary.change then
                 local whole = math.floor(math.abs(summary.change) + 0.5)
-                if summary.change >= 0 then
+                local up = summary.change >= 0
+                rate.arrow:SetTexCoord(0, 1, up and 1 or 0, up and 0 or 1)
+                rate.arrow:SetVertexColor(Theme.Unpack(up and "good" or "dim"))
+                rate.arrow:Show()
+                rate.change:SetText(("%d%%"):format(whole))
+                rate.change:SetTextColor(Theme.Unpack(up and "good" or "dim"))
+                if up then
                     Note(rate, L.Format("%d%% above your usual", whole), "good")
                 else
                     Note(rate, L.Format("%d%% below your usual", whole))
@@ -1335,6 +1362,7 @@ function StatsUI:DrawTiles(arrive, view)
         end
     elseif summary.overallRate then
         CountUp(rate, summary.overallRate, arrive)
+        final[1] = ns.Value.Coins(summary.overallRate)
         Note(rate, L.Format("Over %s", ns.Util.Plural(summary.sessions, L["session"], L["sessions"])))
     else
         NoValue(rate)
@@ -1343,31 +1371,33 @@ function StatsUI:DrawTiles(arrive, view)
 
     local gold = tiles[2]
     if view == "session" then
-        gold.label:SetText(L["Gold this session"])
+        gold.label:SetText(L["Gold This Session:"])
         CountUp(gold, summary.sessionCopper, arrive)
+        final[2] = ns.Value.Coins(summary.sessionCopper or 0)
         Note(gold, summary.sessionSeconds >= 60
             and L.Format("In %s of farming", ns.XP.Duration(summary.sessionSeconds)) or L["Nothing farmed yet"])
     else
-        gold.label:SetText(L["Gold farmed"])
+        gold.label:SetText(L["Gold Farmed:"])
         CountUp(gold, summary.allCopper, arrive)
+        final[2] = ns.Value.Coins(summary.allCopper or 0)
         Note(gold, summary.firstDay and L.Format("Since %s", summary.firstDay) or L["Nothing farmed yet"])
     end
 
     local kills = tiles[3]
     if view == "session" then
-        kills.label:SetText(L["Kills this session"])
+        kills.label:SetText(L["Kills This Session:"])
         TileValue(kills, ns.XP.Comma(summary.sessionKills))
         Note(kills, summary.sessionKillsPerHour
             and L.Format("%d kills an hour", math.floor(summary.sessionKillsPerHour + 0.5)) or "")
     else
-        kills.label:SetText(L["Kills"])
+        kills.label:SetText(L["Kills:"])
         TileValue(kills, ns.XP.Comma(summary.allKills))
         Note(kills, ns.Util.Plural(summary.mobKinds, L["mob"], L["different mobs"]))
     end
 
     local fourth = tiles[4]
     if view == "session" then
-        fourth.label:SetText(L["Killed most"])
+        fourth.label:SetText(L["Killed Most:"])
         if summary.topMob then
             TileValue(fourth, summary.topMob)
             Note(fourth, ns.Util.Plural(summary.topKills, L["kill"], L["kills"]))
@@ -1376,10 +1406,28 @@ function StatsUI:DrawTiles(arrive, view)
             Note(fourth, L["Nothing killed yet"])
         end
     else
-        fourth.label:SetText(L["Days in a row"])
+        fourth.label:SetText(L["Days in a Row:"])
         TileValue(fourth, tostring(summary.streak))
         Note(fourth, L.Format("Your longest is %d", summary.longest))
-        fourth.stripe:SetColorTexture(Theme.Unpack(summary.streak > 0 and "good" or "accent"))
+    end
+    self:PlaceTiles(final)
+end
+
+--- Lay the top line out, left to right, from each tile's final words.
+function StatsUI:PlaceTiles(final)
+    local x = PADDING
+    for index, tile in ipairs(self.tiles) do
+        local label = tile.label:GetText() or ""
+        local value = Util.StripColor(final[index] or tile.value:GetText() or "")
+        local width = Theme.TextWidth("normal", label) + 5
+            + Theme.TextWidth(tile.lead and "title" or "normal", value)
+        if tile.lead and tile.arrow:IsShown() then
+            width = width + 8 + 10 + 3 + Theme.TextWidth("normal", tile.change:GetText() or "")
+        end
+        tile:ClearAllPoints()
+        tile:SetPoint("TOPLEFT", self.canvas, "TOPLEFT", x, -(self.kpiTop or 0))
+        tile:SetWidth(width)
+        x = x + width + (tile.lead and 36 or 24)
     end
 end
 
@@ -1404,10 +1452,10 @@ function StatsUI:Render(arrive)
     self.levelsCard.sameTag:SetShown(view == "session")
     local sessions = self.sessionsCard
     if view == "session" then
-        sessions.title:SetText(L["Gold this session"])
+        sessions.title:SetText(L["Gold This Session"])
         sessions.subtitle:SetText(L["Your gold so far vs. your usual pace"])
     else
-        sessions.title:SetText(L["Gold an hour"])
+        sessions.title:SetText(L["Gold an Hour"])
         sessions.subtitle:SetText(L["One point for each session"])
     end
 

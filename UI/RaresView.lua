@@ -55,17 +55,14 @@ local function Rares() return ns.Rares end
 -- Words
 --------------------------------------------------------------------------------
 
---- The line on top.
+--- The line on top: the zone's name alone where you are (2026-12-04); the
+--- list's order speaks for itself.
 function RaresView.HeadText(kind, zone, level, here)
     local shown = zone and ns.Spots.Show(zone) or nil
+    if here and shown then return shown end
     if kind == "treasure" then
-        if here then return L.Format("%s. Treasures nearest you first.", shown) end
         if shown then return L.Format("No treasures known in %s. Every treasure we know, by zone.", shown) end
         return L["Every treasure we know, by zone."]
-    end
-    if here then
-        if level then return L.Format("%s, your level %d. Rares near your level first.", shown, level) end
-        return L.Format("%s. Rares near your level first.", shown)
     end
     if shown then return L.Format("No rares known in %s. Rares near your level first.", shown) end
     return L["Rares near your level first."]
@@ -277,11 +274,10 @@ function RaresView:CreateRow(row)
     row.name:SetHeight(14)
     self:PlaceName(row, false)
 
+    -- Where it is and what it drops are on the row's hover, not a second
+    -- line under the name (2026-12-04).
     row.sub = Theme.CreateLabel(row, "tiny", "muted")
-    row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -2)
-    row.sub:SetPoint("RIGHT", row.level, "LEFT", -6, 0)
-    row.sub:SetHeight(14)
-    if row.sub.SetWordWrap then row.sub:SetWordWrap(false) end
+    row.sub:Hide()
 end
 
 --- The name sits right of the face or the icon; the line under follows it.
@@ -289,7 +285,7 @@ function RaresView:PlaceName(row, faced)
     if row.faced == faced then return end
     row.faced, row.nameLeft = faced, self:NameLeft(faced)
     row.name:ClearAllPoints()
-    row.name:SetPoint("TOPLEFT", row.nameLeft, -4)
+    row.name:SetPoint("LEFT", row, "LEFT", row.nameLeft, 0)
     row.name:SetPoint("RIGHT", row.level, "LEFT", -6, 0)
 end
 
@@ -369,12 +365,8 @@ function RaresView:Update()
     self.empty:SetShown(#list == 0)
     self.empty:SetText(#list == 0 and L["Nothing known yet."] or "")
 
-    if self.kind == "treasure" then
-        self.footer = L["Tick Treasures on the Map in Settings to see them on your world map."]
-    else
-        self.footer = L["Tick Rares on the Map in Settings to see them on your world map."]
-    end
-    if Rares().PinsOn(self.kind) then self.footer = "" end
+    -- No footer (2026-12-04): Rares on the Map stays in Settings.
+    self.footer = ""
     return self.footer
 end
 

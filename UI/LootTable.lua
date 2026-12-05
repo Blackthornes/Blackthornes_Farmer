@@ -38,16 +38,21 @@ local ICON = 16
 -- The status line has room for two lines of text, so it wraps rather than
 -- being cut off. The places get a second line only when the widest window
 -- cannot fit them on one, and the titles and the list move down for it.
+-- (2026-12-04) What a kill is worth leads, big, with "Kills: / Coin:" on
+-- one line under it. The status sentence is the Rate heading's hover, the
+-- places the Map button's, and the price note the Per Kill heading's, so
+-- the column titles come straight after.
 local STATUS_TOP = HEADER + 50
 local STATUS_HEIGHT = 30
 local PLACES_TOP = STATUS_TOP + STATUS_HEIGHT + 2
 local PLACES_HEIGHT = 14
-local COLUMNS_TOP = PLACES_TOP + PLACES_HEIGHT + 6
+local LEAD_SIZE = 22
+local COLUMNS_TOP = HEADER + 62
 
 -- How many places the "Killed at" line names before "+N more".
 local PLACES_SHOWN = 3
 local TOP = COLUMNS_TOP + ROW + 4
-local BOTTOM = 34
+local BOTTOM = 12
 
 -- The number columns, right to left, in pixels.
 local COLUMNS = {
@@ -279,17 +284,6 @@ end
 --------------------------------------------------------------------------------
 -- Construction
 --------------------------------------------------------------------------------
-
-local function Stat(parent, x, caption)
-    local label = Theme.CreateLabel(parent, "tiny", "muted")
-    label:SetPoint("TOPLEFT", x, -(HEADER + 10))
-    label:SetText(caption)
-
-    local value = Theme.CreateLabel(parent, "large", "text")
-    value:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -3)
-
-    return value
-end
 
 local function CreateRow(row)
     row.icon = row:CreateTexture(nil, "ARTWORK")
@@ -658,10 +652,22 @@ function LootTableUI:Build()
         self.closeButton = close
     end
 
-    -- Three numbers across the top.
-    self.kills = Stat(frame, PADDING, L["KILLS"])
-    self.worth = Stat(frame, PADDING + 130, L["WORTH PER KILL"])
-    self.coin = Stat(frame, PADDING + 280, L["COIN PER KILL"])
+    -- What a kill is worth leads; kills and coin on one line under it.
+    self.worth = Theme.CreateLabel(frame, LEAD_SIZE, "good")
+    self.worth:SetPoint("TOPLEFT", PADDING, -(HEADER + 10))
+    local perKill = Theme.CreateLabel(frame, "small", "muted")
+    perKill:SetPoint("BOTTOMLEFT", self.worth, "BOTTOMRIGHT", 6, 3)
+    perKill:SetText(L["per kill"])
+    local killsLabel = Theme.CreateLabel(frame, "normal", "muted")
+    killsLabel:SetPoint("TOPLEFT", PADDING, -(HEADER + 10 + LEAD_SIZE + 8))
+    killsLabel:SetText(L["Kills:"])
+    self.kills = Theme.CreateLabel(frame, "normal", "text")
+    self.kills:SetPoint("LEFT", killsLabel, "RIGHT", 4, 0)
+    local coinLabel = Theme.CreateLabel(frame, "normal", "muted")
+    coinLabel:SetPoint("LEFT", self.kills, "RIGHT", 18, 0)
+    coinLabel:SetText(L["Coin:"])
+    self.coin = Theme.CreateLabel(frame, "normal", "text")
+    self.coin:SetPoint("LEFT", coinLabel, "RIGHT", 4, 0)
 
     -- Show on Map, as the search's mob rows have it: the kill heat map's
     -- glow for this mob, only while the heat map is on the world map.
@@ -679,6 +685,9 @@ function LootTableUI:Build()
         GameTooltip:AddLine(ns.UI.MapHasSpots("mob", name)
             and L["Show where you find this on your map."]
             or L["Kill a few first and it will show here."], 1, 1, 1, true)
+        -- Where it was killed, which used to be a line under the numbers.
+        local where = LootTableUI.data and LootTableUI.data.where
+        if where then GameTooltip:AddLine(where, Theme.Unpack("muted")) end
         GameTooltip:Show()
     end)
     map:HookScript("OnLeave", function()
@@ -693,6 +702,7 @@ function LootTableUI:Build()
     status:SetHeight(STATUS_HEIGHT)
     status:SetWordWrap(true)
     status:SetJustifyV("TOP")
+    status:Hide()
 
     local where = Theme.CreateLabel(frame, "small", "muted")
     where:SetPoint("TOPLEFT", PADDING, -PLACES_TOP)
@@ -700,6 +710,7 @@ function LootTableUI:Build()
     where:SetHeight(PLACES_HEIGHT)
     where:SetWordWrap(true)
     where:SetJustifyV("TOP")
+    where:Hide()
 
     -- Column titles, on a band. Placed, with the list, by PlaceBody.
     local columns = Theme.CreatePanel(frame, "header", false)
@@ -736,7 +747,11 @@ function LootTableUI:Build()
             ns.db.lootTableSort = newKey and { key = newKey, ascending = newAscending } or nil
         end
         LootTableUI:Resort()
-    end, { startsLow = LootTableUI.SORT_STARTS_LOW, key = key, ascending = ascending })
+    end, { startsLow = LootTableUI.SORT_STARTS_LOW, key = key, ascending = ascending,
+        more = {
+            rate = function() return LootTableUI.rateNote end,
+            perKill = function() return LootTableUI.footer and LootTableUI.footer:GetText() end,
+        } })
 
     local list = Widgets.CreateRowList(frame, {
         rowHeight = ROW,
@@ -763,9 +778,11 @@ function LootTableUI:Build()
     empty:SetPoint("TOP", list, "TOP", 0, -24)
     empty:SetText(L["Nothing has dropped from it yet."])
 
+    -- The price note, read by the Per Kill heading's hover; never drawn.
     local footer = Theme.CreateLabel(frame, "tiny", "dim")
     footer:SetPoint("BOTTOMLEFT", PADDING, 12)
     footer:SetPoint("BOTTOMRIGHT", -PADDING, 12)
+    footer:Hide()
 
     self.frame = frame
     self.title = title
@@ -860,7 +877,7 @@ function LootTableUI:Render()
         self.coin:SetTextColor(Theme.Unpack("dim"))
     end
 
-    local status
+    local status, rateNote
     if data.rated then
         status = L.Format("%s. Drop rates from your kills.",
             Util.Plural(#data.rows, L["item"], L["items"]))
@@ -869,16 +886,22 @@ function LootTableUI:Render()
         status = data.needed == 1
             and L.Format("%s so far. Rates after %s more kill.", items, data.needed)
             or L.Format("%s so far. Rates after %s more kills.", items, data.needed)
+        rateNote = status
     end
 
     -- Coin started being counted after some of these kills; say how many
     -- it is from, so a short average is not mistaken for the whole tally.
     if data.coinKills < data.kills then
-        status = status .. (data.coinKills > 0
+        local coin = data.coinKills > 0
             and L.Format(" Coin from your last %s.", Util.Plural(data.coinKills, L["kill"], L["kills"]))
-            or L[" Coin counts from your next kill."])
+            or L[" Coin counts from your next kill."]
+        status = status .. coin
+        rateNote = (rateNote or "") .. coin
     end
     self.status:SetText(status)
+    -- Until rates are in, the Rate heading's hover says how many kills are
+    -- left, with the coin note when there is one.
+    self.rateNote = rateNote and Util.Trim(rateNote) or nil
     self.where:SetText(data.where)
     local source = ns.Value and ns.Value:PriceSource()
     if source == "tradeskills" then
@@ -890,13 +913,9 @@ function LootTableUI:Render()
     end
 
     self:DressMap()
-    local width = self:WidthFor(data.rows, status, data.where)
+    local width = self:WidthFor(data.rows)
     self.frame:SetWidth(width)
-
-    -- The window widens for the places up to its widest; past that they
-    -- wrap onto a second line, which the window grows a line for.
-    local fits = PADDING * 2 + Theme.TextWidth("small", data.where) + 4 <= width
-    self:PlaceBody(fits and 0 or PLACES_HEIGHT)
+    self:PlaceBody(0)
 
     self.empty:SetShown(#data.rows == 0)
     self.frame:SetHeight(self:HeightFor(#data.rows) + self.placesExtra)
@@ -950,12 +969,13 @@ function LootTableUI:Resort()
     self.list:SetData(data.rows)
 end
 
---- Wide enough for the longest item name on one line, the status in two and
---- the places on one, between WIDTH and MAX_WIDTH.
+--- Wide enough for the longest item name on one line, between WIDTH and
+--- MAX_WIDTH. (The status and places are hovers now; the old arguments are
+--- left in place and not read.)
 --
 -- Everything but the name column is a fixed width: the padding, the list's
 -- scrollbar, the icon, and the number columns.
-function LootTableUI:WidthFor(rows, status, where)
+function LootTableUI:WidthFor(rows)
     local fixed = PADDING * 2 + 14 + 4 + ICON + 6 + 4
     for _, column in ipairs(COLUMNS) do fixed = fixed + column.width + GAP end
 
@@ -964,12 +984,6 @@ function LootTableUI:WidthFor(rows, status, where)
         needs = math.max(needs, fixed + Theme.TextWidth("small", row.name))
     end
 
-    -- Two lines of wrapped text, with some slack for where the words break.
-    needs = math.max(needs, PADDING * 2 + Theme.TextWidth("small", status) / 2 + 40)
-
-    -- The places on one line, and the price note under the list.
-    needs = math.max(needs, PADDING * 2 + Theme.TextWidth("small", where) + 4)
-    needs = math.max(needs, PADDING * 2 + Theme.TextWidth("tiny", self.footer and self.footer:GetText()) + 4)
 
     -- Room for the Map button after the numbers while it shows.
     if self:MapName() then needs = math.max(needs, MAP_LEFT + MAP_WIDTH + PADDING) end

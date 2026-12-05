@@ -34,18 +34,32 @@ local BASE_WIDTH = { rank = 24, mob = 160, worth = 130, basis = 64, killTime = 7
 local MAX_WIDTH = { mob = 300, worth = 200, basis = 110, killTime = 110, best = 240, where = 340 }
 
 local FILTERS = {
-    { label = L["ALL"], group = false },
-    { label = L["MEASURED"], group = "measured" },
-    { label = L["ESTIMATES"], group = "estimate" },
-    { label = L["WORLD DROPS"], group = "worlddrops" },
+    { label = L["All"], group = false },
+    { label = L["Measured"], group = "measured" },
+    { label = L["Estimates"], group = "estimate" },
+    { label = L["World Drops"], group = "worlddrops" },
 }
 
+-- Band names in Title Case; the note is the band's hover (2026-12-04).
 local HEADINGS = {
-    measured = { L["YOUR KILLS"], L["measured, coin included"] },
-    estimate = { L["ESTIMATES"], L["from the usual drop rates without coin, so they run low"] },
-    pending = { L["NOT RANKED YET"], L["keep killing"] },
-    worlddrops = { L["WORLD DROPS"], L["green gear and better, by mob level"] },
+    measured = { L["Your Kills"], L["Measured, coin included."] },
+    estimate = { L["Estimates"], L["From the usual drop rates without coin, so they run low."] },
+    pending = { L["Not Ranked Yet"], L["Keep killing."] },
+    worlddrops = { L["World Drops"], L["Green gear and better, by mob level."] },
 }
+RankingsUI.HEADINGS = HEADINGS
+
+--- A band heading's hover: its note, and for Not Ranked Yet when a mob is
+--- ranked.
+function RankingsUI.HeadingTip(data)
+    local heading = HEADINGS[data.group]
+    if not heading then return {} end
+    local lines = { data.note or heading[2] }
+    if data.group == "pending" then
+        lines[#lines + 1] = L.Format("Ranked after %d kills.", ns.Tracker.MIN_KILLS)
+    end
+    return lines
+end
 
 -- The World Drops chip has a layout of its own (the owner, 2026-10-17, from
 -- a mockup): four tiles on top, one for each colour, and a row per level
@@ -236,7 +250,8 @@ function RankingsUI:Build(frame)
     self.headOffset = math.max(chipsEnd, offset)
     self.chipsEnd, self.ticksEnd = chipsEnd, offset
 
-    -- Where the prices come from, on the right of the chips.
+    -- Where the prices come from was on the right of the chips; it is the
+    -- Per Kill heading's hover now (2026-12-04), so this stays empty.
     local summary = Theme.CreateLabel(view, "small", "muted", "RIGHT")
     summary:SetPoint("LEFT", filters, "LEFT", chipsEnd + 8, 0)
     summary:SetPoint("RIGHT", filters, "RIGHT", -2, 0)
@@ -294,7 +309,9 @@ function RankingsUI:Build(frame)
             ns.db.rankingsSort = newKey and { key = newKey, ascending = newAscending } or nil
         end
         RankingsUI:Resort()
-    end, { startsLow = RankingsUI.SORT_STARTS_LOW, key = key, ascending = ascending })
+    end, { startsLow = RankingsUI.SORT_STARTS_LOW, key = key, ascending = ascending,
+        -- Where the prices come from is on the Per Kill heading's hover.
+        more = { worth = function() return RankingsUI:PriceText() end } })
 
     -- The World Drops chip's own headings, sorted on their own and kept in
     -- `rankingsWorldSort`. The best chance comes first until one is clicked.
@@ -336,7 +353,14 @@ function RankingsUI:Build(frame)
         updateRow = function(row, data, index) RankingsUI:UpdateRow(row, data, index) end,
         onClick = function(data, button) RankingsUI:OnRowClick(data, button) end,
         onEnter = function(row, data)
-            if data.entry then
+            if data.type == "heading" and GameTooltip then
+                GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(HEADINGS[data.group] and HEADINGS[data.group][1] or "")
+                for _, line in ipairs(RankingsUI.HeadingTip(data)) do
+                    GameTooltip:AddLine(line, 1, 1, 1, true)
+                end
+                GameTooltip:Show()
+            elseif data.entry then
                 ns.UI:ShowMobTooltip(row, data.entry.mob, true, data.entry)
                 if GameTooltip and GameTooltip.IsOwned and GameTooltip:IsOwned(row) then
                     GameTooltip:AddLine(L["Click for its loot."], Theme.Unpack("dim"))
@@ -359,8 +383,9 @@ function RankingsUI:Build(frame)
     footer:SetHeight(26)
     footer:SetWordWrap(true)
     footer:SetJustifyV("MIDDLE")
-    -- The count only; what a click does is on each row's hover (2026-10-29).
-    footer:SetText(L.Format("Ranked after %d kills.", ns.Tracker.MIN_KILLS))
+    -- Nothing (2026-12-04): "Ranked after 20 kills." is the Not Ranked Yet
+    -- band's hover, so the list runs to the bottom.
+    footer:SetText("")
     self.footer = footer
 
     view:Hide()
@@ -414,7 +439,8 @@ function RankingsUI:PlacePanel(world)
     local top = self.panelTop + (world and (TileHeight() + TILE_GAP) or 0)
     panel:ClearAllPoints()
     panel:SetPoint("TOPLEFT", self.view, "TOPLEFT", PADDING, -top)
-    panel:SetPoint("BOTTOMRIGHT", self.view, "BOTTOMRIGHT", -PADDING, 36)
+    -- No footer line now: the list runs down to just over the version.
+    panel:SetPoint("BOTTOMRIGHT", self.view, "BOTTOMRIGHT", -PADDING, 22)
 end
 
 --------------------------------------------------------------------------------
@@ -815,8 +841,7 @@ function RankingsUI:UpdateRow(row, data, index)
         row.bandStripe:Show()
         local heading = HEADINGS[data.group]
         row.heading:SetTextColor(Theme.Unpack("accent"))
-        row.heading:SetText(("%s  %s"):format(heading[1],
-            Util.Colored("muted", "(" .. (data.note or heading[2]) .. ")")))
+        row.heading:SetText(heading[1])
         row.heading:Show()
         return
     end
@@ -1210,7 +1235,7 @@ local function PendingNote(entries)
         if entry.unpriced then prices = true else kills = true end
     end
     if not prices then return nil end
-    return kills and L["waiting on kills or prices"] or L["waiting on prices"]
+    return kills and L["Waiting on kills or prices."] or L["Waiting on prices."]
 end
 
 --- The board as list rows, for the chosen filter, or with `all` for
@@ -1442,7 +1467,6 @@ function RankingsUI:HeadWidth()
     local button = ns.UI and ns.UI.settingsButton
     local right = (button and button:GetWidth() or 0) + 8 + PADDING
     local chips = (self.chipsEnd or self.headOffset or 0) + 8
-        + Theme.TextWidth("small", self:PriceText()) + 6
     local ticks = self.ticksEnd or 0
     return (ns.UI.HEAD_LEFT or PADDING) + math.max(chips, ticks) + right
 end
@@ -1570,7 +1594,7 @@ function RankingsUI:Draw(board, rows)
     self.arriving = false
     self.drawn = true
     if fresh then self.list:Arrive() end
-    self.summary:SetText(self:PriceText())
+    self.summary:SetText("")
 
     -- The window grows to fit, never narrower than the search tab's base.
     if ns.UI and ns.UI.frame and ns.UI.tab == "rankings" then ns.UI:ApplySize() end
@@ -1603,7 +1627,7 @@ function RankingsUI:Render(arrive)
         self:Draw(self.board)
     end
 
-    self.summary:SetText(self:PriceText())
+    self.summary:SetText("")
 
     local mobs = {}
     ns.Rankings:BuildSoon(function(board)

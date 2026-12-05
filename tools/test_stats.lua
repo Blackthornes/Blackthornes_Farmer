@@ -416,7 +416,7 @@ end
 sessionTab:GetScript("OnClick")(sessionTab)
 ns.Motion:FinishAll()
 suite.check("picking This session is remembered", ns.db.statsView == "session")
-suite.check("the gold card follows it", StatsUI.sessionsCard.title:GetText() == "Gold this session"
+suite.check("the gold card follows it", StatsUI.sessionsCard.title:GetText() == "Gold This Session"
     and StatsUI.sessionsCard.plot:IsShown())
 suite.check("the mobs card lists this session's mobs", StatsUI.mobsCard.rows[1].name:GetText() == "Charm Gnoll"
     and not StatsUI.mobsCard.rows[2]:IsShown(), StatsUI.mobsCard.rows[1].name:GetText())
@@ -424,6 +424,14 @@ suite.check("the top shows this session's most killed", StatsUI.tiles[4].value:G
     StatsUI.tiles[4].value:GetText())
 suite.check("days and levels say they are the same in both",
     StatsUI.daysCard.sameTag:IsShown() and StatsUI.levelsCard.sameTag:IsShown())
+suite.check("the top is one line of Label: Value",
+    StatsUI.tiles[1].label:GetText() == "Gold an Hour:" and StatsUI.tiles[2].label:GetText() == "Gold This Session:"
+    and StatsUI.tiles[3].label:GetText() == "Kills This Session:" and StatsUI.tiles[4].label:GetText() == "Killed Most:")
+suite.check("each one after the other on the same row",
+    StatsUI.tiles[2]._point[4] > StatsUI.tiles[1]._point[4] and StatsUI.tiles[2]._point[5] == StatsUI.tiles[1]._point[5])
+suite.check("card names only, no line under them", not StatsUI.mobsCard.subtitle:IsShown()
+    and StatsUI.mobsCard.title:GetText() == "Best Mobs for Gold")
+suite.check("no footer line", (StatsUI.footer:GetText() or "") == "")
 ns.db.statsView = "overall"
 StatsUI:Render()
 

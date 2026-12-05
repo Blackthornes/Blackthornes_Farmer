@@ -119,8 +119,9 @@ suite.check("it says rates are still to come",
     LTU.status:GetText():find("15 more kills", 1, true) ~= nil, LTU.status:GetText())
 suite.check("it says where the mob was killed",
     LTU.where:GetText() == "Killed at: The Sepulcher, Silverpine Forest.", LTU.where:GetText())
-suite.check("the window is wide enough for that line",
-    LTU.frame:GetWidth() >= LTU:WidthFor(nil, "", LTU.where:GetText()), LTU.frame:GetWidth())
+suite.check("rates to come and where it was killed are on hovers, not lines",
+    not LTU.status:IsShown() and not LTU.where:IsShown()
+    and LTU.rateNote and LTU.rateNote:find("15 more kills", 1, true) ~= nil, LTU.rateNote)
 
 slot:GetScript("OnClick")(slot, "LeftButton")
 suite.check("clicking the same mob again closes it", not LTU:IsShown())
@@ -262,20 +263,10 @@ end
 env.world.zone, env.world.subZone = savedZone, savedSubZone
 
 LTU:Show(DARKSOUL)
-local room = LTU.frame:GetWidth() - 28
-local needs = Theme.TextWidth("small", LTU.where:GetText())
-suite.check("four places are too long for the widest window", needs > room, needs)
-suite.check("so they take a second line", LTU.where:GetHeight() == 2 * oneLine
-    and needs <= 2 * room, LTU.where:GetHeight())
-suite.check("the column titles and the list move down a line",
-    LTU.list._point[3] == listTop - oneLine and LTU.titles._point[3] == titlesTop - oneLine,
-    LTU.list._point[3])
-suite.check("and the window grows by it",
-    LTU.frame:GetHeight() == LTU:HeightFor(#LTU.data.rows) + oneLine, LTU.frame:GetHeight())
+suite.check("four places never push the list down",
+    LTU.list._point[3] == listTop and LTU.titles._point[3] == titlesTop
+    and LTU.frame:GetHeight() == LTU:HeightFor(#LTU.data.rows), LTU.list._point[3])
 
-LTU:Show(WOLF)
-suite.check("a short line again puts them back", LTU.where:GetHeight() == oneLine
-    and LTU.list._point[3] == listTop, LTU.list._point[3])
 LTU:Hide()
 
 --------------------------------------------------------------------------------

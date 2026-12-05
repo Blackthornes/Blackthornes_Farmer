@@ -182,8 +182,14 @@ suite.check("and says how far it has to go",
     thug and thug.worth:GetText() == ("%d more to go"):format(Tracker.MIN_KILLS - 7),
     thug and thug.worth:GetText())
 
-suite.check("the prices are named",
-    RankingsUI.summary:GetText():find("auction", 1, true) ~= nil, RankingsUI.summary:GetText())
+suite.check("the prices are named on the Per Kill heading's hover",
+    RankingsUI:PriceText():find("auction", 1, true) ~= nil and RankingsUI.summary:GetText() == "")
+suite.check("the band names are Title Case, the note on the hover",
+    RankingsUI.HEADINGS.measured[1] == "Your Kills"
+    and RankingsUI.HeadingTip({ group = "measured" })[1] == "Measured, coin included.")
+suite.check("Ranked after 20 kills is the Not Ranked Yet hover, not a footer",
+    RankingsUI.footer:GetText() == ""
+    and RankingsUI.HeadingTip({ group = "pending" })[2] == ("Ranked after %d kills."):format(Tracker.MIN_KILLS))
 
 -- Filters.
 RankingsUI.group = "estimate"
@@ -257,11 +263,11 @@ for _, data in ipairs(RankingsUI.list.data) do
     if data.type == "heading" and data.group == "pending" then pendingHeading = data end
 end
 suite.check("the waiting mobs' heading names both reasons",
-    pendingHeading and pendingHeading.note == "waiting on kills or prices", pendingHeading and pendingHeading.note)
+    pendingHeading and pendingHeading.note == "Waiting on kills or prices.", pendingHeading and pendingHeading.note)
 local spare = RankingsUI.list.rows[1]
 RankingsUI:UpdateRow(spare, pendingHeading)
-suite.check("and draws it", spare.heading:GetText():find("waiting on kills or prices", 1, true) ~= nil,
-    spare.heading:GetText())
+suite.check("and its hover says it", RankingsUI.HeadingTip(pendingHeading)[1] == "Waiting on kills or prices."
+    and spare.heading:GetText() == "Not Ranked Yet", spare.heading:GetText())
 RankingsUI:Render()
 
 -- A kill while the tab is open redraws it.

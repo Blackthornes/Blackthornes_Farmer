@@ -5156,3 +5156,21 @@ Label: Value; one number leads. Built in batches:
   43m" left, hand-in right), "Level 11: x / y (z%)" on it, nothing under
   it. Played, This Level, the pace and This Session are the hover card's
   first row (`XPBarUI.StatusLine`).
+- Rankings (`UI/Rankings.lua`): chips and band names in Title Case; a
+  band's note is its hover (`RankingsUI.HeadingTip`), Not Ranked Yet adding
+  "Ranked after 20 kills."; the price source is the Per Kill heading's hover
+  (`Widgets.SortableHeadings` takes `opts.more[key]`, a string or function);
+  no footer, the list runs to just over the version.
+- Stats (`UI/Stats.lua`): the four tiles are one line (`StatsUI:PlaceTiles`):
+  "Gold an Hour:" big with an arrow and % against your usual, then three
+  Label: Value pairs; each old note is its hover, plus the break note on
+  Gold an Hour. Card names in Title Case; the line under each name and the
+  "same in both views" tag are the card head's hover. No footer.
+- Loot table (`UI/LootTable.lua`): Worth per kill leads big and green with
+  "per kill" beside it, "Kills: / Coin:" under it; the status is the Rate
+  heading's hover (`LootTableUI.rateNote`), "Killed at" the Map button's,
+  the price note the Per Kill heading's. The places never push the list
+  down now. The search's By Zone chip is Title Case.
+- Rares and Treasures (`UI/RaresView.lua`): the top line is the zone's name
+  where you are; rows are one line (the spot and drops are on the hover);
+  no Settings footer.

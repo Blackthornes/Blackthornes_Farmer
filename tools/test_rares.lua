@@ -311,6 +311,10 @@ local calls = #model._calls
 view.key = nil
 view:Update()
 check("a redraw sets nothing again", #model._calls == calls)
+check("no Settings footer", view.footer == "")
+check("rows have no second line", not first.sub:IsShown())
+check("the top says the zone's name alone where you are",
+    view.HeadText("rare", "Elwynn Forest", 10, true) == ns.Spots.Show("Elwynn Forest"))
 
 -- After WAIT seconds faces stop asking.
 clock = clock + Faces.WAIT + 1
