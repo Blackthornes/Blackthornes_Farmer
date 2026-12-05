@@ -888,7 +888,7 @@ function RankingsUI:UpdateRow(row, data, index)
     local medal = MEDALS[entry.rank]
     row.rank:ClearAllPoints()
     if medal then
-        row.rank:SetTextColor(0.06, 0.06, 0.07)
+        Theme.MedalNumber(row.rank, true)
         row.medal:SetColorTexture(medal[1], medal[2], medal[3], measured and 0.95 or 0.6)
         row.medal:Show()
         -- The number sits in the middle of its medal.
@@ -902,6 +902,7 @@ function RankingsUI:UpdateRow(row, data, index)
         if not ok then row.podium:SetColorTexture(r, g, b, peak * 0.4) end
         row.podium:Show()
     else
+        Theme.MedalNumber(row.rank, false)
         row.rank:SetTextColor(Theme.Unpack("dim"))
         row.rank:SetPoint("LEFT", self.columns.rank.x, 0)
         row.rank:SetJustifyH("RIGHT")

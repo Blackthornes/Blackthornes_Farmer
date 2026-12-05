@@ -1947,6 +1947,11 @@ keep)` marks a word that keeps its own font, color and shadow while
 see-through; RankUp's `DrawRow` sets it for a number on a medal and clears
 it off one. SeeThrough's shadow skips a marked word (`Theme.HasOwnLook`).
 Use it for any dark word on a bright fill.
+The Loot tab of Kills & Loot had the same smudge (2026-12-05). Every
+ranked list (Your Top 15, the Loot tab, the Rankings tab) now draws its
+numbers through `Theme.MedalNumber(label, onMedal)`: on a medal it is dark
+ink that keeps its own look; off one it takes the see-through look and the
+caller sets its color. A new ranked list uses it too.
 
 ## Kill heat map (a test feature)
 
