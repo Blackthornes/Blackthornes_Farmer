@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.45.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Rankings fills in faster.
+- **Fix.** The numbers on the Top 15 gold, silver and bronze medals stay sharp while the panel is see-through.
+
 ## 1.45.0
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.
