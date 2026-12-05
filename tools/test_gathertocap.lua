@@ -141,7 +141,7 @@ check("shown: the last one done, now and three after", #shown == 5 and shown[1].
 
 path = GatherToCap:Path("ore")
 now, iron = StopFor(path, "Tin Vein"), StopFor(path, "Iron Deposit")
-check("the heading", UIPath.HeadingText(path) == "MINING 87 / 150", UIPath.HeadingText(path))
+check("the heading", UIPath.HeadingText(path) == "Mining: 87 / 150", UIPath.HeadingText(path))
 check("the title", UIPath.TitleText(now) == "Tin Vein in Wetlands")
 check("now to", UIPath.RangeText(now) == "now to 125")
 check("a range", UIPath.RangeText(iron) == "125 to 175")
@@ -165,7 +165,8 @@ check("no spots, no spot sentence", not UIPath.SubText(herbs, herbs.stops[herbs.
 
 ns.HandleSlash("grind 20-30 ore")
 check("the path shows on Ore", UIPath.frame:IsShown() and GrindingUI.pathRoom > 0)
-check("its heading", UIPath.head:GetText() == "MINING 87 / 150" and UIPath.note:GetText() == "Gather to cap")
+check("its heading", UIPath.head:GetText() == "Mining: 87 / 150" and UIPath.note:GetText() == "Gather to cap")
+check("no gold footer: it sits on the row's hover", not UIPath.foot:IsShown())
 local rows = UIPath.rows
 check("a done row, then the one you're on", rows[1]:IsShown() and rows[1].stop.state == "done"
     and rows[1].done:IsShown() and not rows[1].button:IsShown())
@@ -200,7 +201,7 @@ check("and opens the goals", opened)
 ns.Goals.Set, ns.GoalsUI.Show = setGoal0, show0
 
 ns.HandleSlash("grind herbs")
-check("Herbs has its own", UIPath.frame:IsShown() and UIPath.head:GetText() == "HERBALISM 12 / 75")
+check("Herbs has its own", UIPath.frame:IsShown() and UIPath.head:GetText() == "Herbalism: 12 / 75")
 
 skills.Herbalism = nil
 GrindingUI:Render()
@@ -260,7 +261,7 @@ GatherToCap:ShowTheWay(onSkin)
 check("Show the Way follows the camp", aimed == onSkin.camp)
 ns.HandleSlash("grind leather")
 check("the Leather view shows it", UIPath.frame:IsShown()
-    and UIPath.head:GetText() == "SKINNING 94 / 150")
+    and UIPath.head:GetText() == "Skinning: 94 / 150")
 
 ns.Arrow.Grind, ns.Print = grind0, print0
 

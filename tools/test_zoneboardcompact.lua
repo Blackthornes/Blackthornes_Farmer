@@ -118,7 +118,7 @@ check("with one redraw", drew == 1, drew)
 names = ShownRows()
 check("every row shows", #names == 4, #names)
 check("the ticks and the foot show", UI.ticks:IsShown() and UI.foot:IsShown()
-    and UI.foot:GetText() == L["Rare mobs, bosses and town guards are left out."])
+    and UI.foot:GetText() == "")
 check("the buttons take their own line", not OnHead(UI.go) and UI.go._point[1] == "TOPLEFT"
     and type(UI.go._point[2]) == "number")
 check("the strip reads Show Less", UI.strip.label:GetText() == L["Show Less"])

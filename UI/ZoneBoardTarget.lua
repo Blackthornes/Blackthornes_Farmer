@@ -378,6 +378,9 @@ function ZoneTarget:ShowTip()
     if not (tip and button and row and row.data) then return end
     tip:SetOwner(button, "ANCHOR_RIGHT")
     tip:AddLine(row.data.name, 1, 1, 1)
+    local board = UI()
+    local place = board and board.RowPlace and board.RowPlace(row)
+    if place then tip:AddLine(place, ns.Theme.Unpack("muted")) end
     tip:AddLine(L["Click to target it."], 1, 1, 1, true)
     tip:AddLine(L["Double-click to go there. Right-click for more."], 1, 0.82, 0, true)
     tip:Show()

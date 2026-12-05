@@ -18,6 +18,7 @@ local GatherRouteUI = ns.NewModule("GatherRouteUI")
 
 local Theme = ns.Theme
 local Widgets = ns.Widgets
+local Util = ns.Util
 
 GatherRouteUI.HEAD_H = 18
 GatherRouteUI.TICK_H = 22
@@ -31,10 +32,6 @@ GatherRouteUI.STATUS_X = 400
 
 local CHECK = [[Interface\RaidFrame\ReadyCheck-Ready]]
 local ICON = 18
-
-local function Upper(text)
-    return (tostring(text or ""):upper():gsub("ä", "Ä"):gsub("ö", "Ö"):gsub("ü", "Ü"))
-end
 
 local function ButtonWidth(text)
     return math.ceil(Theme.TextWidth("small", text or "")) + 24
@@ -50,17 +47,20 @@ local function Now() return ns.Gathering.Clock() end
 
 function GatherRouteUI.HeadText(plan)
     local zone = plan and (plan.zone or plan.hereZone)
-    return L.Format("GATHER ROUTE: %s", Upper(zone and ns.Spots.Show(zone) or "?"))
+    return L.Format("Gather Route: %s", zone and ns.Spots.Show(zone) or "?")
 end
 
 function GatherRouteUI.BestText(best)
     if not best then return "" end
+    return Util.Colored("accent", L["Best Zone:"]) .. " " .. ns.Spots.Show(best.zone)
+end
+
+--- The best zone's hover: gold an hour and spots known.
+function GatherRouteUI.BestTip(best)
+    if not best then return nil end
     local hour = best.hour and best.hour > 0 and ns.Value.Coins(best.hour) or nil
-    if hour then
-        return L.Format("Best zone for you right now: %s, about %s an hour, %d spots known.",
-            ns.Spots.Show(best.zone), hour, best.spots or 0)
-    end
-    return L.Format("Your best zone: %s, %d spots known.", ns.Spots.Show(best.zone), best.spots or 0)
+    if hour then return L.Format("About %s an hour, %d spots known.", hour, best.spots or 0) end
+    return L.Format("%d spots known.", best.spots or 0)
 end
 
 function GatherRouteUI.LoopText(plan)
@@ -72,10 +72,9 @@ function GatherRouteUI.LoopText(plan)
     return L.Format("One loop: about %s", time)
 end
 
+--- The rows show the stops, so the footer says nothing more.
 function GatherRouteUI.FooterText(plan)
-    if not plan then return "" end
-    if plan.needs then return L.Format("%d spots learned here", plan.spotsZone or 0) end
-    return L.Format("%d stops, %d spots learned here", #plan.stops, plan.spotsZone or 0)
+    return ""
 end
 
 --------------------------------------------------------------------------------
@@ -199,6 +198,15 @@ function GatherRouteUI:Build(panel)
     end, { width = ButtonWidth(L["Show"]), height = 20 })
     best.button:SetPoint("RIGHT", -6, 0)
     best.text:SetPoint("RIGHT", best.button, "LEFT", -8, 0)
+    best:EnableMouse(true)
+    best:SetScript("OnEnter", function(strip)
+        local tip = GatherRouteUI.plan and GatherRouteUI.BestTip(GatherRouteUI.plan.best)
+        if not (tip and GameTooltip) then return end
+        GameTooltip:SetOwner(strip, "ANCHOR_TOP")
+        GameTooltip:AddLine(tip, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    best:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     self.best = best
 
     -- Column headings.

@@ -179,8 +179,15 @@ card.where:GetScript("OnClick")(card.where, "LeftButton")
 local panel = GUI.spots
 suite.check("the panel opens", panel and panel:IsShown())
 suite.check("titled for the item", panel.title:GetText():find("Copper Ore") ~= nil)
-suite.check("says where from", panel.from:GetText():find("Loch Modan") ~= nil, panel.from:GetText())
+suite.check("no \"Nearest first\" line under the title", not panel.from:IsShown())
+suite.check("no hint at the bottom", not panel.hint:IsShown())
 suite.check("rows drawn", panel.rows[1]:IsShown() and panel.rows[1].rank:GetText() == "1")
+GameTooltip._lines = {}
+panel.rows[1]:GetScript("OnEnter")(panel.rows[1])
+suite.check("the row hover says what a click does",
+    GameTooltip._lines[1] == "Click: put it in chat."
+    and GameTooltip._lines[2] == "Shift-click: point the goal arrow there.", GameTooltip._lines[1])
+panel.rows[1]:GetScript("OnLeave")(panel.rows[1])
 suite.check("first row is yours", panel.rows[1].spot == Spots:For("Copper Ore")[1] or panel.rows[1].spot.yours ~= nil)
 
 -- Levels are coloured as the search window colours them: red well above

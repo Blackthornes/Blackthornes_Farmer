@@ -581,7 +581,7 @@ function FishingBar:BuildList()
 
     local heading = Theme.CreateLabel(list, "small", "gilt")
     heading:SetPoint("TOPLEFT", 10, -8)
-    heading:SetText(L["YOUR LURES"])
+    heading:SetText(L["Your Lures"])
 
     local empty = Theme.CreateLabel(list, "small", "dim")
     empty:SetPoint("TOPLEFT", 10, -30)

@@ -422,8 +422,8 @@ function FishingPanel:DrawStrip()
     local strip = self.strip
     if not (strip and strip:IsShown()) then return end
     local s = self:Session()
-    strip.top:SetText(L["Caught"] .. " " .. s.caught
-        .. "   " .. L["Total"] .. " " .. Coins(s.copper))
+    strip.top:SetText(L["Caught:"] .. " " .. s.caught
+        .. "   " .. L["Total:"] .. " " .. Coins(s.copper))
 
     local key = self:SpotKey()
     local summary = key and ns.Fishing and ns.Fishing:Summary(key)
@@ -504,40 +504,41 @@ function FishingPanel:Build()
     frame.head:SetPoint("TOPLEFT", PAD, -72)
     frame.head:SetPoint("TOPRIGHT", -PAD, -72)
 
-    -- Two tiles: Caught and Total.
+    -- Caught and Total on one Label: Value line.
     frame.tiles = {}
-    local tileWidth = math.floor((self.WIDTH - PAD * 2 - 6) / 2)
-    for i, word in ipairs({ L["Caught"], L["Total"] }) do
+    local x = PAD
+    for i, word in ipairs({ L["Caught:"], L["Total:"] }) do
         local tile = CreateFrame("Frame", nil, frame)
-        tile:SetSize(tileWidth, 40)
-        tile:SetPoint("TOPLEFT", PAD + (i - 1) * (tileWidth + 6), -94)
-        Glass(tile, i)
-        tile.word = Theme.CreateLabel(tile, "small", "muted", "CENTER")
-        tile.word:SetPoint("TOP", 0, -5)
+        tile:SetHeight(16)
+        tile:SetPoint("TOPLEFT", x, -94)
+        tile.word = Theme.CreateLabel(tile, "small", "accent", "LEFT")
+        tile.word:SetPoint("LEFT", 0, 0)
         tile.word:SetText(word)
-        tile.value = Theme.CreateLabel(tile, "normal", "text", "CENTER")
-        tile.value:SetPoint("BOTTOM", 0, 6)
+        tile.value = Theme.CreateLabel(tile, "small", "text", "LEFT")
+        tile.value:SetPoint("LEFT", tile.word, "RIGHT", 4, 0)
+        tile:SetWidth(120)
         frame.tiles[i] = tile
+        x = x + 120
     end
 
     frame.rateLabel = Theme.CreateLabel(frame, "small", "muted", "LEFT")
-    frame.rateLabel:SetPoint("TOPLEFT", PAD, -142)
+    frame.rateLabel:SetPoint("TOPLEFT", PAD, -116)
     frame.rateValue = Theme.CreateLabel(frame, "small", "gold", "RIGHT")
-    frame.rateValue:SetPoint("TOPRIGHT", -PAD, -142)
+    frame.rateValue:SetPoint("TOPRIGHT", -PAD, -116)
     frame.bar = Bar(frame)
-    frame.bar:SetPoint("TOPLEFT", PAD, -160)
-    frame.bar:SetPoint("TOPRIGHT", -PAD, -160)
+    frame.bar:SetPoint("TOPLEFT", PAD, -134)
+    frame.bar:SetPoint("TOPRIGHT", -PAD, -134)
 
     frame.listHead = Theme.CreateLabel(frame, "small", "gold", "LEFT")
-    frame.listHead:SetPoint("TOPLEFT", PAD, -174)
+    frame.listHead:SetPoint("TOPLEFT", PAD, -148)
 
     -- The list: dark glass rows.
     frame.rows = {}
     for i = 1, self.ROWS do
         local row = CreateFrame("Frame", nil, frame)
         row:SetHeight(self.ROW)
-        row:SetPoint("TOPLEFT", PAD, -190 - (i - 1) * self.ROW)
-        row:SetPoint("TOPRIGHT", -PAD, -190 - (i - 1) * self.ROW)
+        row:SetPoint("TOPLEFT", PAD, -164 - (i - 1) * self.ROW)
+        row:SetPoint("TOPRIGHT", -PAD, -164 - (i - 1) * self.ROW)
         row.back = Glass(row, i)
         row.edge = row:CreateTexture(nil, "ARTWORK")
         row.edge:SetPoint("TOPLEFT")

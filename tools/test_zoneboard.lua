@@ -152,7 +152,7 @@ ZoneBoard:SetShowDone(true)
 check("Show Finished brings them back", #ZoneBoard:Rows(list) == 3)
 ZoneBoard:SetShowDone(false)
 check("the head lines", select(1, UI.HeadLines(1, 3)) == L.Format("%d of %d mobs unlocked", 1, 3)
-    and select(2, UI.HeadLines(1, 3)) == L.Format("%d to go. Each one opens its drop list.", 2))
+    and select(2, UI.HeadLines(1, 3)) == "")
 ZoneBoard:SetNearFirst(false)
 check("unticked Near Me First saves false", ns.db.zoneBoardNear == false)
 ZoneBoard.Order(rows, nil)
@@ -218,7 +218,9 @@ check("a very long name wraps, whole", row6.long and row6.name:GetText() == long
     and not row6.sub:IsShown() and not row6.tag:IsShown())
 UI:FillFinish(row6, keep, nil, false)
 check("a short name brings the place line back", not row6.long and row6.sub:IsShown())
-check("the foot says who is left out", UI.foot:GetText() == L["Rare mobs, bosses and town guards are left out."])
+check("the foot says nothing when nothing is hidden", UI.foot:GetText() == "")
+check("a Finish row's place is on its hover, not under its name",
+    UI.rows[1].sub:GetText() == "" and UI.RowPlace(UI.rows[1]) ~= nil, UI.rows[1].sub:GetText())
 ZoneBoard:SetTab("best")
 UI:Draw()
 check("BEST draws the crown on the top mob", UI.rows[1].data.name == "Test Wolf"
@@ -273,7 +275,7 @@ check("picking another row brings Take Me There back", UI.go:IsShown() and UI.sk
 UI:Pick("Test Spider")
 check("and the hunted mob brings Next Mob back", UI.nextMob:IsShown() and UI.stop:IsShown())
 ns.FoldWindow:Fold(UI.frame)
-check("folded it names the mob", UI.trim.plate.title and UI.FoldTitle(ZONE, target) == L["FINISH"] .. " Test Spider 19/20")
+check("folded it names the mob", UI.trim.plate.title and UI.FoldTitle(ZONE, target) == L["Finish"] .. " Test Spider 19/20")
 -- The title plate is gone (2026-12-02); the folded bar reads the unseen name.
 local isFolded = ns.FoldWindow.IsFolded
 ns.FoldWindow.IsFolded = function() return true end

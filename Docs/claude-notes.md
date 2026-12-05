@@ -5174,3 +5174,20 @@ Label: Value; one number leads. Built in batches:
 - Rares and Treasures (`UI/RaresView.lua`): the top line is the zone's name
   where you are; rows are one line (the spot and drops are on the hover);
   no Settings footer.
+- Zone Board (`UI/ZoneBoard.lua`): tabs read Finish and Best; no "N to go"
+  line; a Finish row's place is its hover (`ZoneBoardUI.RowPlace`), and the
+  target tip adds it too. The footer keeps only "N hidden here. Show Again".
+- Goals (`UI/Goals.lua`): no milestone pill (the bar's ticks mark them and
+  the cheer still plays), no "N left" line. The Places list has no "Nearest
+  first" line and no hint; the row hover says what a click and a
+  Shift-click do.
+- Saved Farms (`UI/SavedFarms.lua`): section names Title Case, one size up.
+  Last Farm is one lit row (time and gold on the right, when and how many
+  on its hover, no glow). "Done: 2 of 3". The right-click help is each
+  row's hover, not a footer.
+- Fishing panel: Caught: and Total: on one Label: Value line, on the strip
+  too. The lure list heading reads Your Lures.
+- Gather Route: "Gather Route: zone", "Best Zone: zone" with gold an hour
+  and spots on its hover (`GatherRouteUI.BestTip`), no stops footer. Gather
+  to Cap: "Mining: 87 / 150"; the gold note is the row's hover. STOP, AWAY
+  and STATUS stay caps (column headings).

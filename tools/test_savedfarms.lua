@@ -249,10 +249,20 @@ suite.check("saved farms listed", #UI.saved.list.data == 3)
 suite.check("today's farms listed", #UI.today.list.data == 2)
 suite.check("runs listed", #UI.runs.list.data == F.KEEP_RUNS)
 suite.check("the Last Farm card shows", UI.card.button:IsShown())
-local top, bottom = UI.LastLines(F:LastFarm())
-suite.check("its lines read as the mockup", top:find("in Hillsbrad Foothills") ~= nil
-    and bottom:find("in all%.") ~= nil)
-suite.check("today's count", UI.todayCount:GetText() == "1 of 2 done today.")
+local top, time, gold, tip = UI.LastLines(F:LastFarm())
+suite.check("Last Farm is one row: name and zone, time and gold on the right",
+    top:find("Hillsbrad Foothills") ~= nil and time ~= "" and gold ~= "" and UI.card.time:IsShown())
+suite.check("when and how many sit on its hover", type(tip) == "table" and #tip == 2 and UI.card.tip and UI.card.tip[2] == tip[2])
+suite.check("today's count", ns.Util.StripColor(UI.todayCount:GetText()) == "Done: 1 of 2",
+    UI.todayCount:GetText())
+suite.check("no right-click footer", not UI.foot:IsShown())
+suite.check("section names in Title Case", UI.lastTitle:GetText() == "Last Farm"
+    and UI.today.title:GetText() == "Today" and UI.runs.title:GetText() == "Recent Runs")
+GameTooltip._lines = {}
+UI:OnEnter(UI.saved, UI.saved.list.rows and UI.saved.list.rows[1] or {}, UI.saved.list.data[1])
+suite.check("the right-click help is on the row hover",
+    GameTooltip._lines[#GameTooltip._lines] == "Right-click a farm to edit it, add it to today or remove it.",
+    GameTooltip._lines[#GameTooltip._lines])
 
 -- Sorting.
 local sorted = UI.Sort("saved", { { farm = { name = "b" } }, { farm = { name = "a" } } }, "farm", true)
