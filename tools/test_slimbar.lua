@@ -110,8 +110,10 @@ suite.check("the list is the whole panel", TUI.frame:GetHeight() > Slim.HEIGHT
     and TUI.toolbar:IsShown() and TUI.titleRow:IsShown())
 suite.check("its title line keeps the bar's words",
     Plain(TUI.title:GetText()):find("this run", 1, true) ~= nil)
-suite.check("it says how to keep it open",
-    TUI.titleRow.left:GetText() == "Click the bar to keep the list open.")
+suite.check("how to keep it open is on the bar's hover",
+    Slim.tipShown == true and GameTooltip._lines[#GameTooltip._lines] == "Click the bar to keep the list open.")
+suite.check("not a line on the panel", TUI.titleRow.left:GetText() == "")
+suite.check("no | between the numbers", (TUI.title:GetText() or ""):find("||", 1, true) == nil)
 
 TUI.frame.IsMouseOver = function() return false end
 Slim:Look(Slim.LOOK)
@@ -136,7 +138,7 @@ local down = TUI.frame:GetScript("OnMouseDown")
 down(TUI.frame, "LeftButton")
 up(TUI.frame, "LeftButton")
 suite.check("a click keeps the list open", Slim.pinned == true and not Slim:Folded())
-suite.check("kept open, the hint goes", TUI.titleRow.left:GetText() == "")
+suite.check("kept open, the hint goes", TUI.titleRow.left:GetText() == "" and not Slim.tipShown)
 for _ = 1, 10 do Slim:Look(Slim.LOOK) end
 suite.check("the mouse off does not fold it", not Slim:Folded())
 down(TUI.frame, "LeftButton")

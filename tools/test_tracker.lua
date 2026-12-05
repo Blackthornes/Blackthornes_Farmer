@@ -20,6 +20,8 @@ ns.TrackerUI:OnEnable()
 local function Line(left)
     for index, line in ipairs(ns.TrackerUI.shown or {}) do
         if line.left == left then return line, index end
+        -- A countdown sits on its bar's hover (2026-12-04).
+        if line.tip == left then return line, index end
     end
 end
 
@@ -153,15 +155,16 @@ suite.check("one mark passed at 6 of 20", boarBar and boarBar.milestone == 1,
     boarBar and boarBar.milestone)
 suite.check("not yet the last stretch", boarBar and not boarBar.final)
 suite.check("the band itself has no thin bar now", boarLine and boarLine.bar == nil)
-suite.check("the countdown comes straight after the bar",
-    UI.shown[boarBandAt + 2] and UI.shown[boarBandAt + 2].left == "14 more kills for drop rates",
-    UI.shown[boarBandAt + 2] and UI.shown[boarBandAt + 2].left)
+suite.check("the countdown is on the bar's hover",
+    boarBar and boarBar.tip == "14 more kills for drop rates", boarBar and boarBar.tip)
+suite.check("not a line of its own under the bar",
+    not (UI.shown[boarBandAt + 2] and UI.shown[boarBandAt + 2].left == "14 more kills for drop rates"))
 
 local barRow = UI.lines[boarBandAt + 1]
 suite.check("the bar row shows its bar", barRow and barRow.progress.track:IsShown())
 suite.check("and the row above it does not", not UI.lines[boarBandAt].progress.track:IsShown())
 
-local session = Line("THIS SESSION")
+local session = Line("This Session")
 suite.check("the session heading totals kills",
     session and session.right == "6 kills", session and session.right)
 
@@ -268,9 +271,8 @@ local wolfBar = UI.shown[wolfBandAt + 1]
 suite.check("at 19 of 20 the bar is in its last stretch",
     wolfBar and wolfBar.style == "progress" and wolfBar.final == true)
 suite.check("with every mark passed", wolfBar and wolfBar.milestone == 3)
-suite.check("and the countdown says so in green",
-    UI.shown[wolfBandAt + 2].left == "1 more kill for drop rates!"
-    and UI.shown[wolfBandAt + 2].leftColor == "good", UI.shown[wolfBandAt + 2].left)
+suite.check("and the countdown on its hover says so in green",
+    wolfBar.tip == "1 more kill for drop rates!" and wolfBar.tipColor == "good", wolfBar.tip)
 
 ns.HandleSlash("report on")
 mark = #env.chat

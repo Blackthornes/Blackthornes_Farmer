@@ -357,8 +357,10 @@ suite.check("off: shown again it is there at once, and rates unlocking leave its
     frame._alpha == 1 and #glow == 1 and Near(glow[1], rest) and #Motion.tweens == 0, #glow)
 TUI:SetTab("farm")
 loot:GetScript("OnEnter")(loot)
+-- The panel may be wider by now, so the farm tab's spot is where the line
+-- was sent, not the spot measured at the start.
 suite.check("off: the line is under its tab and a tab lights, at once",
-    Near(LineX(), farmX) and not Motion:Running(TUI, "tabline")
+    Near(LineX(), TUI.tabLineTo) and not Motion:Running(TUI, "tabline")
     and Motion:Value(loot, "hover") == 1 and loot.hover._alpha == 1 and not Motion:Running(loot, "hover"))
 loot:GetScript("OnLeave")(loot)
 ns.HandleSlash("effects full")

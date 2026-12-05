@@ -259,11 +259,11 @@ suite.check("the card waits for a quiet spell", not ns.RecapUI:IsShown())
 clock = clock + Moments.RECAP_IDLE + 1
 RunTimers()
 suite.check("then the recap shows", ns.RecapUI:IsShown())
-suite.check("titled your run", ns.RecapUI.frame.title:GetText() == "YOUR RUN")
-suite.check("with the kills", ns.RecapUI.big[3].value:GetText() == "30"
-    and ns.RecapUI.big[3].caption:GetText() == "kills", ns.RecapUI.big[3].value:GetText())
-suite.check("what it made and gold an hour", ns.RecapUI.big[1].caption:GetText() == "made"
-    and ns.RecapUI.big[2].caption:GetText() == "an hour")
+suite.check("titled your run", ns.Util.StripColor(ns.RecapUI.frame.title:GetText()):find("^Your Run: ") ~= nil,
+    ns.RecapUI.frame.title:GetText())
+suite.check("with gold an hour and the kills",
+    ns.Util.StripColor(ns.RecapUI.stats:GetText()):find("^An Hour: .+Kills: 30$") ~= nil, ns.RecapUI.stats:GetText())
+suite.check("and what it made", (ns.RecapUI.made:GetText() or "") ~= "")
 suite.check("and the coin in one line", ns.RecapUI.lines[1]:IsShown()
     and ns.RecapUI.lines[1].left:GetText() == "Coin and everything else", ns.RecapUI.lines[1].left:GetText())
 suite.check("it stays until closed", ns.RecapUI.holding == nil and not ns.RecapUI.timer:IsShown())
@@ -282,7 +282,7 @@ Moments:Logout()
 suite.check("a logout keeps the run", type(ns.db.lastRecap) == "table" and ns.db.lastRecap.kills == 30)
 Moments:ShowLast()
 suite.check("shown at the next login", ns.RecapUI:IsShown()
-    and ns.RecapUI.frame.title:GetText() == "LAST TIME")
+    and ns.Util.StripColor(ns.RecapUI.frame.title:GetText()):find("^Last Time: ") ~= nil)
 suite.check("once", ns.db.lastRecap == nil)
 
 suite.check("the recap has its own size grip", ns.RecapUI.sizeGrip ~= nil)

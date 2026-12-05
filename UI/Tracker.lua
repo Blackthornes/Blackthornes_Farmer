@@ -1308,7 +1308,7 @@ function TrackerUI:DrawToolbar()
         text = L.Format("%d looted", looted)
     else
         local hour = self:PerHour()
-        text = hour and L.Format("Per hour  %s", ns.Value.Coins(hour)) or L["This session"]
+        text = hour and L.Format("Per hour  %s", ns.Value.Coins(hour)) or ""
         local timer = ns.SessionTimer
         if not hour and timer and timer.On and timer.On() and timer.state == "ready" then
             text = L["Press Start to time your run."]
@@ -1584,7 +1584,18 @@ function TrackerUI:CreateLine(parent, index)
 
     row:SetScript("OnEnter", function(self)
         local line = self.line
-        if not TakesMouse(line) then return end
+        if not TakesMouse(line) then
+            -- A bar toward rates says how many more on its hover.
+            if line and line.tip and GameTooltip then
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(line.right ~= "" and line.right or line.tip)
+                if line.right ~= "" then
+                    GameTooltip:AddLine(line.tip, Theme.Unpack(line.tipColor or "text"))
+                end
+                GameTooltip:Show()
+            end
+            return
+        end
         TrackerUI.hovered = self
         ns.Motion:Blend(self, "hover", 1, 0.12, function(value) Lit(self, value) end)
         TrackerUI:CardTooltip(self)
@@ -1855,6 +1866,7 @@ function TrackerUI:Lines()
         return out
     end
 
+    self.columnsShown = false
     local mobs = ns.Tracker:SessionMobs()
 
     -- The Fishing and Gathering sections are there only once you have done
@@ -1939,15 +1951,15 @@ function TrackerUI:ProgressLines(Add, key, have, target, more)
     have, fraction, milestone = TrackerUI.ProgressOf(have, target)
 
     local final = TrackerUI.Final(have, target)
+    -- How many more sits on the bar's hover (2026-12-04): the bar already
+    -- says 10 / 20. The last few say so in green, as a goal's do.
+    local left = target - have
     Add({ style = "progress", key = key .. ":progress", count = have,
         have = have, target = target, progress = fraction,
         milestone = milestone, final = final,
-        right = TrackerUI.CountText(have, target), rightColor = "text" })
-
-    -- The last few say so in green, as a goal's do.
-    local left = target - have
-    Add({ style = "note", left = more:format(left) .. (final and "!" or ""),
-        leftColor = final and "good" or nil })
+        right = TrackerUI.CountText(have, target), rightColor = "text",
+        tip = more:format(left) .. (final and "!" or ""),
+        tipColor = final and "good" or nil })
 end
 
 --- One card: a mob, a fishing spot or a node (2026-09-28: every
@@ -2153,7 +2165,10 @@ end
 
 --- The small line over the cards that says what their two numbers are
 --- (2026-10-13): the green one is this session's, the white one all of them.
+--- Once, under the first heading with cards (2026-12-04), not under each.
 function TrackerUI:ColumnLine(Add)
+    if self.columnsShown then return end
+    self.columnsShown = true
     Add({ style = "columns", left = "", badge = L["This session"], column = L["All time"] })
 end
 
@@ -2161,7 +2176,7 @@ end
 function TrackerUI:KillLines(Add, mobs, first)
     local Tracker = ns.Tracker
 
-    Add({ style = "heading", left = L["THIS SESSION"],
+    Add({ style = "heading", left = L["This Session"],
         right = Util.Plural(Tracker:SessionKills(), L["kill"], L["kills"]) })
 
     self:TotalLines(Add)
@@ -2259,7 +2274,7 @@ end
 function TrackerUI:FishingLines(Add, withTotal, first)
     local Fishing = ns.Fishing
 
-    Add({ style = "heading", left = L["FISHING"],
+    Add({ style = "heading", left = L["Fishing"],
         right = Util.Plural(Fishing.sessionCasts, L["cast"], L["casts"]) })
 
     -- No kills this session and this on top: the haul's total goes here.
@@ -2292,7 +2307,7 @@ end
 function TrackerUI:GatheringLines(Add, withTotal, first)
     local Gathering = ns.Gathering
 
-    Add({ style = "heading", left = L["GATHERING"],
+    Add({ style = "heading", left = L["Gathering"],
         right = Util.Plural(Gathering.sessionGathers, L["gather"], L["gathers"]) })
 
     if withTotal then self:TotalLines(Add) end
@@ -2521,6 +2536,13 @@ function TrackerUI:DrawLine(row, line)
     end
     row.rule:SetShown(line.style ~= "heading")
 
+    -- Section names in Title Case, one size up (2026-12-04).
+    local size = line.style == "heading" and Theme.sizes.normal or Theme.sizes.small
+    if row.leftSize ~= size then
+        row.leftSize = size
+        pcall(row.left.SetFont, row.left, Theme.Font(), size, "")
+    end
+
     if line.style == "icons" then
         return self:DrawIcons(row, line)
     end
@@ -2703,8 +2725,9 @@ function TrackerUI:DrawLine(row, line)
 
     -- Only rows that open or fold something take the mouse, so the rest of
     -- the panel still drags from anywhere.
+    -- A bar with a hover takes it too, but never lights.
     local takesMouse = TakesMouse(line)
-    row:EnableMouse(takesMouse)
+    row:EnableMouse(takesMouse or line.tip ~= nil)
     self:Relight(row, takesMouse)
 
     row:Show()

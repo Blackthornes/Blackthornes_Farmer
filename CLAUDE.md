@@ -143,6 +143,7 @@ Sections there:
 - Kill Time (2026-12-03)
 - Bronze Plate buttons (2026-12-04)
 - One Settings window (2026-12-04)
+- Screens with less clutter (2026-12-04)
 
 ## Checking a change
 

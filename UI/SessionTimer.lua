@@ -30,7 +30,7 @@ local BUTTONS = { "start", "pause", "stop" }
 -- What each button says on its hover.
 local TIPS = {
     start = L["Start the clock for this run."],
-    pause = L["Stop the clock for a bit. Your loot still counts."],
+    pause = L["Stop the clock for a bit."],
     stop = L["End this run and see how it went."],
 }
 

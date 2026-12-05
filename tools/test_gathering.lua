@@ -101,6 +101,8 @@ end
 local function Line(left)
     for index, line in ipairs(ns.TrackerUI.shown or {}) do
         if line.left == left then return line, index end
+        -- A countdown sits on its bar's hover (2026-12-04).
+        if line.tip == left then return line, index end
         -- An item on an open card is an icon: its number is its right.
         for _, icon in ipairs(line.icons or {}) do
             if icon.item == left then return { left = icon.item, right = icon.text, icon = icon }, index end
@@ -133,7 +135,7 @@ do
     _G.GameTooltip.GetUnit = realGetUnit
     tooltip.text, Gathering.hovered = nil, nil
 end
-suite.check("no Gathering section before you gather", Line("GATHERING") == nil)
+suite.check("no Gathering section before you gather", Line("Gathering") == nil)
 
 --------------------------------------------------------------------------------
 -- Picking a herb with nothing targeted
@@ -156,9 +158,9 @@ suite.check("it is not a kill", next(Tracker:Store()) == nil)
 suite.check("nor a harvested corpse", Harvest:CountCorpses() == 0, Harvest:CountCorpses())
 suite.check("the window closing ends the gather", not Gathering:IsGathering())
 
-suite.check("the Gathering section appears once you have gathered", Line("GATHERING") ~= nil)
-suite.check("it counts this session's nodes", Line("GATHERING").right == "1 gather",
-    Line("GATHERING").right)
+suite.check("the Gathering section appears once you have gathered", Line("Gathering") ~= nil)
+suite.check("it counts this session's nodes", Line("Gathering").right == "1 gather",
+    Line("Gathering").right)
 suite.check("gathering alone gets the session's total",
     ns.TrackerUI.titleLine and ns.TrackerUI.titleLine.right == ns.Value.Coins(10),
     ns.TrackerUI.titleLine and ns.TrackerUI.titleLine.right)
@@ -252,7 +254,16 @@ suite.check("each item counted over the gathers that held it",
 suite.check("the panel puts the latest on top",
     select(2, Line("Copper Vein")) < select(2, Line("Peacebloom")))
 suite.check("and gathering over the kills, since it was last",
-    select(2, Line("GATHERING")) < select(2, Line("THIS SESSION")))
+    select(2, Line("Gathering")) < select(2, Line("This Session")))
+do
+    local columns = 0
+    for _, line in ipairs(ns.TrackerUI.shown) do
+        if line.style == "columns" then columns = columns + 1 end
+    end
+    suite.check("This session / All time shows once, not under each heading", columns == 1, columns)
+end
+suite.check("the toolbar no longer says This session",
+    ns.TrackerUI.toolbar.left:GetText() ~= "This session", ns.TrackerUI.toolbar.left:GetText())
 suite.check("the total stays in the title bar, out of the column",
     Line("Gathered value") == nil and ns.TrackerUI.titleLine ~= nil)
 
@@ -264,7 +275,7 @@ suite.check("gathered items count toward the session's value",
 -- A kill puts the kills back on top.
 Kill("Mangy Wolf", {})
 suite.check("a kill after it puts the kills on top",
-    select(2, Line("THIS SESSION")) < select(2, Line("GATHERING")))
+    select(2, Line("This Session")) < select(2, Line("Gathering")))
 
 --------------------------------------------------------------------------------
 -- A client that will not name the node

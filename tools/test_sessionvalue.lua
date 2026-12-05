@@ -79,7 +79,7 @@ suite.check("in the good colour", line and line.rightColor == "good")
 suite.check("in the title bar", TUI.titleRow.right:GetText() == Value.Coins(72),
     TUI.titleRow.right:GetText())
 suite.check("not in the column", Line("Gathered value") == nil)
-suite.check("the column starts with THIS SESSION", TUI.shown[1].left == "THIS SESSION")
+suite.check("the column starts with THIS SESSION", TUI.shown[1].left == "This Session")
 suite.check("the panel is wide enough for the label and the value",
     TUI.frame:GetWidth() >= ns.Theme.TextWidth("small", "Gathered value")
         + ns.Theme.TextWidth("normal", Value.Money(72)) + 20, TUI.frame:GetWidth())
@@ -109,7 +109,7 @@ total, details = Value:Session()
 suite.check("a tracker reset keeps the fish", total == 3, total)
 suite.check("and forgets the session's coin", details.coin == 0, details.coin)
 suite.check("fishing alone still shows the total in the title bar",
-    TUI.shown[1].left == "FISHING" and TUI.titleLine and TUI.titleLine.right == Value.Coins(3),
+    TUI.shown[1].left == "Fishing" and TUI.titleLine and TUI.titleLine.right == Value.Coins(3),
     TUI.titleLine and TUI.titleLine.right)
 
 Fishing:Reset()

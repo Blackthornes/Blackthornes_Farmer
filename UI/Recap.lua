@@ -37,9 +37,10 @@ local ROW = 20
 local HEAD = 30
 local WIDTH = 280
 local LINES = 6
--- The line under the header, and the three big numbers under it.
-local SUB = 20
-local BIG = 42
+-- What you made, big, then "An Hour: / Kills:" under it (2026-12-04: the
+-- time and place moved up into the title, so no line under the header).
+local SUB = 0
+local BIG = 48
 local BIG_SIZE = 20
 local FOOT = 30
 
@@ -159,18 +160,27 @@ function RecapUI:Build()
         self.closeGem = gems.close
     end
 
-    -- How long and where.
-    self.sub = Theme.CreateLabel(frame, "small", "muted")
-    self.sub:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 4, -(HEAD + 4))
-
-    -- What you made, gold an hour and kills.
-    self.big = {}
-    for index = 1, 3 do
-        local value = Theme.CreateLabel(frame, BIG_SIZE, index == 3 and "text" or "good")
-        local caption = Theme.CreateLabel(frame, "tiny", "muted")
-        caption:SetPoint("TOPLEFT", value, "BOTTOMLEFT", 0, -1)
-        self.big[index] = { value = value, caption = caption }
-    end
+    -- What you made leads, with how it went against your usual beside it in
+    -- green; your usual is on its hover. Then gold an hour and kills as
+    -- Label: Value on one line.
+    self.made = Theme.CreateLabel(frame, BIG_SIZE, "good")
+    self.made:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 4, -(HEAD + 4))
+    self.change = Theme.CreateLabel(frame, "normal", "good")
+    self.change:SetPoint("BOTTOMLEFT", self.made, "BOTTOMRIGHT", 8, 2)
+    local madeHit = CreateFrame("Frame", nil, frame)
+    madeHit:SetPoint("TOPLEFT", self.made, "TOPLEFT", -2, 2)
+    madeHit:SetPoint("BOTTOMRIGHT", self.made, "BOTTOMRIGHT", 2, -2)
+    madeHit:EnableMouse(true)
+    madeHit:SetScript("OnEnter", function(hit)
+        if not (GameTooltip and RecapUI.usual) then return end
+        GameTooltip:SetOwner(hit, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(L.Format("Usual: %s", RecapUI.usual), 1, 1, 1)
+        GameTooltip:Show()
+    end)
+    madeHit:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    self.madeHit = madeHit
+    self.stats = Theme.CreateLabel(frame, "normal", "muted")
+    self.stats:SetPoint("TOPLEFT", self.made, "BOTTOMLEFT", 0, -6)
 
     self.lines = {}
     for index = 1, LINES do
@@ -245,27 +255,24 @@ local function PaceShow()
     return ns.Moments and ns.Moments.PACE_SHOW or 5
 end
 
---- The top line: how long, where, and how it went against your usual.
-function RecapUI.SubText(summary)
+--- How long and where: "42m in Tirisfal Glades", after the title.
+function RecapUI.Where(summary)
     local long = ns.XP and ns.XP.Duration and ns.XP.Duration(summary.seconds or 0)
         or tostring(math.floor((summary.seconds or 0) / 60))
-    local text = type(summary.zone) == "string" and L.Format("%s in %s", long, summary.zone) or long
-    local change = tonumber(summary.change)
-    if change and change >= PaceShow() then
-        text = text .. " " .. Util.Colored("good", L.Format("(up %d%%)", change))
-    elseif summary.usual then
-        text = text .. " " .. L.Format("(usual %s)", ns.Value.Coins(summary.usual))
-    end
-    return text
+    return type(summary.zone) == "string" and L.Format("%s in %s", long, summary.zone) or long
 end
 
---- The three big numbers: { { value, caption } }.
-function RecapUI.Big(summary)
-    return {
-        { ns.Value.Coins(summary.copper or 0), L["made"] },
-        { ns.Value.Coins(math.floor((summary.rate or 0) + 0.5)), L["an hour"] },
-        { tostring(summary.kills or 0), L["kills"] },
-    }
+--- How it went against your usual: "+12%", once it is enough to say.
+function RecapUI.Change(summary)
+    local change = tonumber(summary.change)
+    if change and change >= PaceShow() then return L.Format("+%d%%", change) end
+    return ""
+end
+
+--- The line under what you made: "An Hour: 5g 88s   Kills: 63".
+function RecapUI.Stats(summary)
+    return L["An Hour:"] .. " " .. ns.Value.Coins(math.floor((summary.rate or 0) + 0.5))
+        .. "      " .. L["Kills:"] .. " " .. Util.Colored("text", tostring(summary.kills or 0))
 end
 
 local function ItemName(name)
@@ -309,25 +316,23 @@ function RecapUI:Show(summary, title)
     if type(summary) ~= "table" then return end
     local frame = self:Build()
 
-    frame.title:SetText(title or L["YOUR RUN"])
+    -- "Your Run: 42m in Tirisfal Glades", one line in the header.
+    local titleText = (title or L["Your Run:"]) .. " " .. Util.Colored("text", RecapUI.Where(summary))
+    frame.title:SetText(titleText)
 
     local width = WIDTH
-    local subText = RecapUI.SubText(summary)
-    self.sub:SetText(subText)
-    width = math.max(width, PADDING * 2 + 8 + Theme.TextWidth("small", Util.StripColor(subText)))
+    width = math.max(width, PADDING * 2 + 8 + 50 + Theme.TextWidth("normal", Util.StripColor(titleText)))
 
-    -- The big numbers, side by side, each as wide as its words.
-    local x = PADDING + 4
-    for index, big in ipairs(RecapUI.Big(summary)) do
-        local cell = self.big[index]
-        cell.value:SetText(big[1])
-        cell.caption:SetText(big[2])
-        cell.value:ClearAllPoints()
-        cell.value:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -(HEAD + SUB + 2))
-        x = x + math.max(Theme.TextWidth(BIG_SIZE, Util.StripColor(big[1])),
-            Theme.TextWidth("tiny", big[2])) + 20
-    end
-    width = math.max(width, x + PADDING - 20 + 8)
+    local made = ns.Value.Coins(summary.copper or 0)
+    local change = RecapUI.Change(summary)
+    self.made:SetText(made)
+    self.change:SetText(change)
+    RecapUI.usual = summary.usual and ns.Value.Coins(summary.usual) or nil
+    width = math.max(width, PADDING * 2 + 8 + Theme.TextWidth(BIG_SIZE, Util.StripColor(made))
+        + 8 + Theme.TextWidth("normal", change))
+    local stats = RecapUI.Stats(summary)
+    self.stats:SetText(stats)
+    width = math.max(width, PADDING * 2 + 8 + Theme.TextWidth("normal", Util.StripColor(stats)))
 
     local rows = RecapUI.Rows(summary)
     for index, line in ipairs(self.lines) do

@@ -365,6 +365,10 @@ function XPBarUI:Layout()
         self.FitPair(labels.bottomLeft, labels.bottomRight, room, line)
     if topStacked then topHeight = topHeight + 2 end
     if bottomStacked then bottomHeight = bottomHeight + 2 end
+    -- Nothing under the bar (2026-12-04): no room kept for it.
+    if (labels.bottomLeft:GetText() or "") == "" and (labels.bottomRight:GetText() or "") == "" then
+        bottomHeight = -4
+    end
 
     local key = table.concat({ topHeight, tostring(topStacked), topLeftRoom, topRightRoom,
         bottomHeight, tostring(bottomStacked), bottomLeftRoom, bottomRightRoom }, ":")
@@ -505,12 +509,14 @@ function XPBarUI:Refresh()
     self.summary = summary
     local labels = self.labels
 
-    -- Above the bar.
-    if summary.played then
-        labels.topLeft:SetText(L.Format("Played %s  |  This level %s",
-            ns.XP.Duration(summary.played), ns.XP.Duration(summary.levelPlayed)))
+    -- One line over the bar (2026-12-04): when you level on the left,
+    -- quests to hand in on the right. Played time, this level's time, the
+    -- pace, the streak and the session XP are on the bar's hover card.
+    if summary.toLevel then
+        labels.topLeft:SetText(Gold(L.Format("Level %d in about %s", summary.level + 1,
+            ns.XP.Duration(summary.toLevel))))
     else
-        labels.topLeft:SetText(L.Format("This session %s", ns.XP.Duration(ns.XP:Seconds())))
+        labels.topLeft:SetText(L["Your pace shows after a few kills or quests"])
     end
 
     local right = {}
@@ -522,36 +528,13 @@ function XPBarUI:Refresh()
     if summary.rested > 0 then
         right[#right + 1] = ("|c%s%s|r"):format(RESTED_HEX, L.Format("Rested: %s XP", Comma(summary.rested)))
     end
-    labels.topRight:SetText(table.concat(right, "  |  "))
+    labels.topRight:SetText(table.concat(right, "      "))
 
     -- On the bar.
-    labels.bar:SetText(L.Format("Level %d  |  %s / %s  (%.1f%%)", summary.level,
-        Comma(summary.xp), Comma(summary.max), summary.share * 100))
+    labels.bar:SetText(XPBarUI.BarText(summary))
 
-    -- Below it.
-    if summary.toLevel then
-        local pace = summary.rate and L["at this session's pace"] or L["at your usual pace"]
-        labels.bottomLeft:SetText(Gold(L.Format("Level %d in about %s", summary.level + 1,
-            ns.XP.Duration(summary.toLevel))) .. " " .. pace)
-    else
-        labels.bottomLeft:SetText(L["Your pace shows after a few kills or quests"])
-    end
-
-    local streak = summary.streak
-    if streak and streak.count >= 3 then
-        labels.bottomRight:SetText(Gold(L.Format("%d kills in a row  |  +%s XP",
-            streak.count, Comma(streak.xp))))
-    else
-        local parts = { L.Format("This session +%s XP", Comma(summary.session.gained)) }
-        if summary.rate then
-            local rate = L.Format("%s XP an hour", Comma(summary.rate))
-            if summary.ahead then
-                rate = Gold(rate .. " " .. L.Format("(up %d%%)", math.floor(summary.ahead * 100 + 0.5)))
-            end
-            parts[#parts + 1] = rate
-        end
-        labels.bottomRight:SetText(table.concat(parts, "  |  "))
-    end
+    labels.bottomLeft:SetText("")
+    labels.bottomRight:SetText("")
     self:Layout()
 
     -- The bar itself.
@@ -870,10 +853,47 @@ function XPBarUI:CardRow(index)
     return row
 end
 
+--- The words on the bar: "Level 11: 3,717 / 8,800 (42.2%)".
+function XPBarUI.BarText(s)
+    return L.Format("Level %d: %s / %s (%.1f%%)", s.level, Comma(s.xp), Comma(s.max), s.share * 100)
+end
+
+--- The card's first row (2026-12-04): what the words around the bar used
+--- to say. Its sub has a line each.
+function XPBarUI.StatusLine(s)
+    local function Label(text) return Util.Colored("muted", text) end
+    local subs = {}
+    if s.played then
+        subs[#subs + 1] = Label(L["Played:"]) .. " " .. ns.XP.Duration(s.played)
+        subs[#subs + 1] = Label(L["This Level:"]) .. " " .. ns.XP.Duration(s.levelPlayed)
+    end
+    if s.toLevel then
+        subs[#subs + 1] = s.rate and L["At this session's pace"] or L["At your usual pace"]
+    end
+    local session
+    local streak = s.streak
+    if streak and streak.count >= 3 then
+        session = L.Format("%d kills in a row, +%s XP", streak.count, Comma(streak.xp))
+    else
+        session = L.Format("+%s XP", Comma(s.session.gained))
+        if s.rate then
+            local rate = L.Format("%s XP an hour", Comma(s.rate))
+            if s.ahead then
+                rate = Gold(rate .. " " .. L.Format("(up %d%%)", math.floor(s.ahead * 100 + 0.5)))
+            end
+            session = session .. ", " .. rate
+        end
+    end
+    subs[#subs + 1] = Label(L["This Session:"]) .. " " .. session
+    return { title = XPBarUI.BarText(s), sub = table.concat(subs, "\n") }
+end
+
 --- The lines of the card for `s`, XP:Summary's: { title, sub, right, key, picked }.
 function XPBarUI.CardLines(s)
     local lines = {}
     local function Add(line) lines[#lines + 1] = line end
+
+    Add(XPBarUI.StatusLine(s))
 
     if #s.ready > 0 then
         local names = {}
@@ -961,8 +981,13 @@ function XPBarUI:FillCard()
         local subWidth = width - CARD_PAD * 2 - 4
         row.sub:SetWidth(subWidth)
         row.sub:SetText(line.sub or "")
-        local subLines = (line.sub and line.sub ~= "")
-            and math.max(1, math.ceil(Theme.TextWidth("small", line.sub) / subWidth)) or 0
+        -- A sub may hold several lines, one per "\n".
+        local subLines = 0
+        if line.sub and line.sub ~= "" then
+            for part in (line.sub .. "\n"):gmatch("(.-)\n") do
+                subLines = subLines + math.max(1, math.ceil(Theme.TextWidth("small", Util.StripColor(part)) / subWidth))
+            end
+        end
         -- The title wraps under the right column's words rather than run into them.
         row.title:SetWidth(width - CARD_PAD * 2 - rightWidth)
         row.title:SetWordWrap(true)
