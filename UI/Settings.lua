@@ -534,6 +534,8 @@ local function WriteShared(choice, value)
         if value == "full" or value == "subtle" or value == "off" then if ns.TrackerFX then ns.TrackerFX:SetLevel(value) end end
     elseif choice == "useTomTom" then
         if ns.TomTom then ns.TomTom:SetOn(value and true or false) end
+    elseif choice == "arrowBy" then
+        if ns.Polestar then ns.Polestar:SetBy(value) end
     elseif choice == "arrowRoute" then
         if ns.Travel then ns.Travel:SetOn(value and true or false) end
     elseif choice == "arrowTeleports" then
