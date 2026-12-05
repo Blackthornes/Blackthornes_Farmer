@@ -433,6 +433,7 @@ local FILES = {
     "Logic/Spots.lua",
     "Logic/Arrow.lua",
     "Logic/TomTom.lua",
+    "Logic/Polestar.lua",
     "Logic/Travel.lua",
     "Logic/Grinding.lua",
     "Logic/GrindGather.lua",

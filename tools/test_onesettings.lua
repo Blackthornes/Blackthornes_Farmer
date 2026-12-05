@@ -11,7 +11,7 @@ for _, module in ipairs(ns.moduleOrder) do
 end
 
 local One = ns.OneSettings
-suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 3)
+suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 4)
 suite.check("Farmer joined", One.hub.entries.farmer ~= nil and One.hub.entries.farmer.name == "Farmer")
 suite.check("this copy draws the window", One.Drawer().api == One)
 
@@ -69,7 +69,7 @@ for _, label in ipairs({ "All Addons in One Window:", "One Minimap Button:", "Wi
     suite.check("Panels has " .. label, Has(panels, label), table.concat(panels, ","))
 end
 local arrows = Labels("all", "arrows")
-for _, label in ipairs({ "Use TomTom:", "Lead Me There:", "Use Teleports:", "Walk Around Danger:",
+for _, label in ipairs({ "Lead Me There:", "Use Teleports:", "Walk Around Danger:",
         "Trail on Minimap:", "Lead Me to My Body:", "Arrow Size:" }) do
     suite.check("Arrows has " .. label, Has(arrows, label), table.concat(arrows, ","))
 end
@@ -120,10 +120,17 @@ suite.check("and reads back as Left", questCount:GetValue() == "left", tostring(
 
 -- All Addons rows write every addon's save.
 Window:ShowPage("all", "arrows")
-local tomtom = Control("all", "arrows", "Use TomTom:")
-local before = ns.db.useTomTom ~= false
-tomtom:Click()
-suite.check("Use TomTom writes useTomTom", (ns.db.useTomTom ~= false) == not before)
+suite.check("without TomTom or Polestar there is no Arrow pick", not Has(Labels("all", "arrows"), "Arrow:"))
+_G.TomTom = { AddWaypoint = function() return {} end, RemoveWaypoint = function() end }
+for id in pairs(Window.contents) do if tostring(id):find("arrows", 1, true) then Window.contents[id] = nil end end
+Window:ShowPage("all", "arrows")
+local arrowBy = Control("all", "arrows", "Arrow:")
+suite.check("with TomTom the Arrow pick shows", arrowBy ~= nil)
+arrowBy.choose("ours")
+suite.check("Arrow: Blackthornes writes arrowBy and unticks useTomTom", ns.db.arrowBy == "ours" and ns.db.useTomTom == false)
+arrowBy.choose("tomtom")
+suite.check("Arrow: TomTom ticks useTomTom", ns.db.arrowBy == "tomtom" and ns.db.useTomTom == true)
+_G.TomTom = nil
 
 Window:ShowPage("all", "sounds")
 local mute = Control("all", "sounds", "Mute All Sounds:")
