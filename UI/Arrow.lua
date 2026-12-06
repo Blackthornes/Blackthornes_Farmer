@@ -449,6 +449,7 @@ function ArrowUI:Draw(force)
         if state.mode == "off" then self.shown = nil end
         ArrowUI.Wins(false)
         ns.Polestar:Clear()
+        if ns.PolestarGoals then ns.PolestarGoals:Clear() end
         if ns.TravelCard then ns.TravelCard:Hide() end
         frame:Hide()
         return
@@ -460,6 +461,7 @@ function ArrowUI:Draw(force)
     -- arrow up at login) waits, hidden.
     if not ArrowUI.Wins(true) then
         ns.Polestar:Clear()
+        if ns.PolestarGoals then ns.PolestarGoals:Clear() end
         if ns.TravelCard then ns.TravelCard:Hide() end
         frame:Hide()
         if self.shown then
@@ -470,6 +472,16 @@ function ArrowUI:Draw(force)
         return
     end
     self.shown = true
+
+    -- Polestar picked and a goal followed: every goal goes in Polestar's
+    -- Goals tab (Logic/PolestarGoals.lua), which moves on by itself when a
+    -- place is reached, so our arrival hold is skipped.
+    if ns.PolestarGoals and ns.PolestarGoals:Take(state) then
+        self.arrivedAt, self.arrivedKey = nil, nil
+        if ns.TravelCard then ns.TravelCard:Hide() end
+        frame:Hide()
+        return
+    end
 
     -- There: the green check a moment, then the arrow puts itself away.
     if self:PutAwayOnArrival(state) then return end

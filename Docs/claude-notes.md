@@ -5430,3 +5430,15 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
 - `Goals:Set(name, amount, itemID)`: Tradeskills' Gather tab hands the ID;
   kept as `goal.id`, so a vendor item never looted shows its icon and is
   counted by ID. Tested in `tools/test_goalicons.lua`.
+- Goals tab in Polestar (the owner said build it as mocked up,
+  2026-12-06): `Logic/PolestarGoals.lua`, Farmer only. With Polestar
+  picked and a goal followed (not a camp or pinned place), every open goal
+  is a step in one tab "Goals" (`lookup/blackthornesgoals/1`): a goto to
+  the GoalPick place, a note with the count, a note "24% drop chance,
+  level 40 to 42". The followed goal first, goals with nowhere to point
+  last. Counts moving swap the steps (ReplaceSteps, only when `Key()`
+  changed); Arrow:Follow (a card clicked) closes and opens the tab on that
+  goal; the player closing the tab turns the goal arrow off; another arrow
+  picked or the arrow off closes it. Polestar moves on by itself at a
+  place, so our arrival hold is skipped. A tab turned down is asked again
+  after 10 seconds. Tested in `tools/test_polestargoals.lua`.
