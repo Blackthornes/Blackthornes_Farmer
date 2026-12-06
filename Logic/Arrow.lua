@@ -647,7 +647,7 @@ function Arrow:Sources(item, player)
     local key = table.concat({ tostring(item), tostring(player.zone), tostring(player.level),
         tostring(Gathering.spotsVersion or 0), tostring(Harvest and Harvest.changes or 0) }, "|")
     local kept = self.sources
-    if kept and kept.key == key then return kept.mine, kept.ranked end
+    if kept and kept.key == key then return kept.mine, kept.ranked, kept.pick end
 
     local mine = {}
     local nodes = NodesFor(item)
@@ -663,11 +663,12 @@ function Arrow:Sources(item, player)
         end
     end
 
-    local ok, ranked = pcall(ns.Spots.For, ns.Spots, item, player)
+    local ok, ranked, _, pick = pcall(ns.Spots.For, ns.Spots, item, player)
     ranked = ok and ranked or {}
+    pick = ok and pick or nil
 
-    self.sources = { key = key, mine = mine, ranked = ranked }
-    return mine, ranked
+    self.sources = { key = key, mine = mine, ranked = ranked, pick = pick }
+    return mine, ranked, pick
 end
 
 --- Every place to point at for `item`, from `here`, best first.
@@ -680,7 +681,7 @@ function Arrow:Targets(item, here)
 
     local player = ns.Spots:Player()
     if here and here.zone then player.zone = here.zone end
-    local mine, ranked = self:Sources(item, player)
+    local mine, ranked, pick = self:Sources(item, player)
 
     -- Your own spots.
     local own = {}
@@ -759,6 +760,13 @@ function Arrow:Targets(item, here)
     -- place known yet points at its zone.
     local first
     local pinned = self.pinned
+    -- Nothing picked: a goal leads with the best drop chance in reach
+    -- (Spots.GoalPick, the owner 2026-12-06). Only a mob: a node walk
+    -- keeps going to the nearest node.
+    local lead
+    if not pinned and not self.pinnedZone and type(pick) == "table" and (pick.kind or "mob") == "mob" then
+        pinned, lead = pick, true
+    end
     if pinned then
         local want = ns.Spots.ZoneOf(pinned.zone) or pinned.zone
         for _, group in ipairs({ exact, areas, far }) do
@@ -771,7 +779,9 @@ function Arrow:Targets(item, here)
             end
             if first then break end
         end
-        if not first and type(pinned.name) == "string" and type(pinned.zone) == "string" then
+        if not first and lead then
+            first = self:SpotTarget(pinned, here, 1)
+        elseif not first and type(pinned.name) == "string" and type(pinned.zone) == "string" then
             first = self:SpotTarget({ name = pinned.name, zone = pinned.zone, kind = "mob" }, here, 1)
         end
     end

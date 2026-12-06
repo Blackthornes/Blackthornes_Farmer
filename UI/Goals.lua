@@ -125,11 +125,11 @@ function GoalsUI:List()
     return list
 end
 
-local function IconOf(name)
+local function IconOf(name, itemID)
     local look = ns.Tracker and ns.Tracker:LookOf(name) or {}
     if look.icon then return look.icon end
 
-    local id = ns.Value and ns.Value:ItemID(name)
+    local id = tonumber(itemID) or (ns.Value and ns.Value:ItemID(name))
     if id and type(C_Item) == "table" and type(C_Item.GetItemIconByID) == "function" then
         local ok, icon = pcall(C_Item.GetItemIconByID, id)
         if ok and icon then
@@ -140,6 +140,7 @@ local function IconOf(name)
 
     return FALLBACK_ICON
 end
+GoalsUI.IconOf = IconOf
 
 --------------------------------------------------------------------------------
 -- The clock
@@ -665,7 +666,7 @@ local function SpotText(goal)
     if kept and kept.key == key then return kept.text end
 
     local text = ""
-    local ok, spots = pcall(ns.Spots.For, ns.Spots, item)
+    local ok, spots, _, pick = pcall(ns.Spots.For, ns.Spots, item)
     local spot
     if pinned or pinnedZone then
         local want = ns.Spots.ZoneOf((pinned and pinned.zone) or pinnedZone)
@@ -677,7 +678,8 @@ local function SpotText(goal)
         end
         if not spot and pinned then spot = { name = pinned.name, zone = pinned.zone } end
     end
-    spot = spot or (ok and spots and spots[1])
+    -- The place the arrow leads with: the best drop chance in reach.
+    spot = spot or (ok and (pick or (spots and spots[1])))
     if spot then
         local distance = ns.Spots.DistanceText(spot.hops, spot.zone, spot.travel)
         if distance == L["you are here"] then
@@ -704,7 +706,7 @@ function GoalsUI:DrawCard(card, goal)
     card.goal = goal
 
     local kill = IsKill(goal)
-    card.icon:SetTexture(kill and KILL_ICON or IconOf(goal.item))
+    card.icon:SetTexture(kill and KILL_ICON or IconOf(goal.item, goal.id))
 
     -- The name in its quality colour where the tracker has seen it.
     local look = (not kill and ns.Tracker and ns.Tracker:LookOf(goal.item)) or {}

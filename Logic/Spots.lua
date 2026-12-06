@@ -602,8 +602,46 @@ function Spots:Score(spot, player)
     return score
 end
 
---- The best places to farm `itemName` from where you are, best first, and
---- the player they were ranked for.
+--- How many levels over yours a goal's place may start at (the owner,
+--- 2026-12-06: your level + 2 is the cap).
+Spots.GOAL_LEVELS = 2
+
+--- Can you farm `spot` now: your skill takes it, and it starts no more than
+--- GOAL_LEVELS over your level. A place with no level counts.
+function Spots.InReach(spot, player)
+    if spot.skillShort then return false end
+    local level = player and tonumber(player.level)
+    local low = tonumber(spot.minLevel)
+    if level and low and low > level + Spots.GOAL_LEVELS then return false end
+    return true
+end
+
+local function Rate(spot)
+    return tonumber(spot.measured) or tonumber(spot.chance)
+end
+
+--- The place a goal leads with (the owner, 2026-12-06): the best drop
+--- chance among the places in reach, the usual ranking on a tie or with no
+--- chance known. Nothing in reach: the usual best. `spots` are scored and
+--- sorted by Spots:For.
+function Spots.GoalPick(spots, player)
+    local pick
+    for _, spot in ipairs(spots) do
+        if Spots.InReach(spot, player) then
+            if not pick then
+                pick = spot
+            else
+                local rate, best = Rate(spot), Rate(pick)
+                if rate and (not best or rate > best) then pick = spot end
+            end
+        end
+    end
+    return pick or spots[1]
+end
+
+--- The best places to farm `itemName` from where you are, best first, the
+--- player they were ranked for, and the place a goal for it leads with
+--- (Spots.GoalPick, from every place, not only the best few).
 function Spots:For(itemName, player)
     player = player or self:Player()
 
@@ -644,7 +682,7 @@ function Spots:For(itemName, player)
     for index, spot in ipairs(spots) do
         if taken[index] then best[#best + 1] = spot end
     end
-    return best, player
+    return best, player, Spots.GoalPick(spots, player)
 end
 
 --- One spot as a chat line: "Copper Vein, Westfall (10-20), next zone over".

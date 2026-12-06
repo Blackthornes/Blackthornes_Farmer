@@ -286,6 +286,14 @@ function ArrowUI:PutAwayOnArrival(state)
     return true
 end
 
+--- True when Polestar is the arrow picked and `state` has no spot it could
+--- point at (a far place, or "somewhere in this zone").
+function ArrowUI.NowhereForPolestar(state)
+    if not (ns.Polestar and ns.Polestar.ArrowBy() == "polestar") then return false end
+    if type(state.trip) == "table" then return false end
+    return state.mode == "far" or state.mode == "here"
+end
+
 --- The close gem: the arrow off until turned on again.
 function ArrowUI:Close()
     ns.Arrow:SetOn(false)
@@ -480,6 +488,13 @@ function ArrowUI:Draw(force)
         return
     end
     if taken then
+        frame:Hide()
+        return
+    end
+    -- Polestar picked, and a place with no spot to point at ("any capital
+    -- city"): Polestar is the arrow, so ours stays out of the way rather
+    -- than show a second arrow with nowhere to point (2026-12-06).
+    if ArrowUI.NowhereForPolestar(state) then
         frame:Hide()
         return
     end
