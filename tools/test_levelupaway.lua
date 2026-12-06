@@ -131,6 +131,16 @@ check("the once a second look runs", ok, err)
 LevelUp:SetMini(true)
 ok, err = pcall(function() ns.LevelUpMini:Draw() end)
 check("the mini panel draws the zones", ok and ns.LevelUpMini.lead.tag:GetText() == L["Go To:"], err)
+-- A redraw under the mouse: the click button and its hover follow the
+-- row, or go when the row is now a zone (2026-12-06).
+local follows = 0
+local Target = ns.ZoneBoardTarget
+local followWas = Target.Follow
+Target.Follow = function() follows = follows + 1 end
+ns.LevelUpMini:Draw()
+ns.LevelUpView:Draw()
+Target.Follow = followWas
+check("both Grind to 60 lists tell the click button to follow a redraw", follows == 2, tostring(follows))
 LevelUp:SetMini(false)
 LevelUp:ForgetArrow()
 
