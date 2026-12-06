@@ -24,7 +24,7 @@
 -- Go To (the owner, 2026-12-06): with no mobs in your band here, the
 -- zones that have some, nearest first, each by its first mob. The lead
 -- line says "Go To:" and the zone; Take Me There on any zone points the
--- arrow there, Skip takes the zone off for the session. Walking in turns
+-- arrow there, Skip takes the zone off (kept, like a mob's skip). Walking in turns
 -- it into Kill Now.
 --
 -- Saved keys (new names; the old Grind to 60 keys, grindTo60*,
@@ -36,7 +36,11 @@
 --   levelUpMiniLast       the level its round button brings back
 --   levelUpSort           the table's column sort
 --   levelUpLeftOut        elites seen in game, by name
--- Skip and Stay Here last the session.
+--   levelUpSkips          Skip, kept per character (the owner, 2026-12-06):
+--                         [GUID] = { mobs = { [zone] = { [name] = true } },
+--                         zones = { [zone] = true } }. A GUID the client
+--                         won't read keeps a skip for the session only.
+-- Stay Here lasts the session.
 --
 -- Nothing here runs on a timer. The rows are laid out again only when
 -- their stamp moves (zone, level, the zone's list, kills, skips); a tick
@@ -56,9 +60,40 @@ local function Board() return ns.ZoneBoard end
 local function Tracker() return ns.Tracker end
 
 LevelUp.version = 0      -- bumped by a kill, a skip or a stay
-LevelUp.skips = {}       -- [zone][name] = true, this session
 LevelUp.stays = {}       -- [zone]["from|to"] = true, this session
-LevelUp.zoneSkips = {}   -- [zone] = true: zones skipped on the Go To list, this session
+LevelUp.session = { mobs = {}, zones = {} } -- skips while the GUID can't be read
+
+local NONE = { mobs = {}, zones = {} }
+
+--- This character's skips (levelUpSkips). Reading never writes: with
+--- `make`, the record is made if it is missing. A GUID that can't be read
+--- gets the session's table, so nothing lands under another key.
+function LevelUp:SkipStore(make)
+    local me = ns.Goals and ns.Goals.Owner and ns.Goals:Owner()
+    local db = ns.db
+    if type(db) ~= "table" or type(me) ~= "string" then return self.session end
+    local all = db.levelUpSkips
+    local mine = type(all) == "table" and all[me] or nil
+    if type(mine) ~= "table" then
+        if not make then return NONE end
+        if type(all) ~= "table" then all = {}; db.levelUpSkips = all end
+        mine = {}
+        all[me] = mine
+    end
+    if type(mine.mobs) ~= "table" then
+        if not make then return NONE end
+        mine.mobs = {}
+    end
+    if type(mine.zones) ~= "table" then
+        if not make then return NONE end
+        mine.zones = {}
+    end
+    return mine
+end
+
+function LevelUp.ZoneSkipped(zone)
+    return zone ~= nil and LevelUp:SkipStore().zones[zone] == true
+end
 
 --------------------------------------------------------------------------------
 -- Settings
@@ -177,8 +212,8 @@ function LevelUp.LeftOut(name)
 end
 
 function LevelUp.Skipped(zone, name)
-    local skips = LevelUp.skips[zone or ""]
-    return skips ~= nil and skips[name] == true
+    local skips = LevelUp:SkipStore().mobs[zone or ""]
+    return type(skips) == "table" and skips[name] == true
 end
 
 --- How far you are from an entry's nearest spot, and the way: yards and
@@ -353,7 +388,7 @@ function LevelUp:Away(zone, low, high, here, now)
     local LeftOut = Board().LeftOut
     for _, mob in pairs(mobs.all or {}) do
         local where = mob.zone
-        if where and where ~= zone and not LevelUp.zoneSkips[where] and LevelUp.InBand(mob, low, high)
+        if where and where ~= zone and not LevelUp.ZoneSkipped(where) and LevelUp.InBand(mob, low, high)
             and not LeftOut(mob) and not LevelUp.LeftOut(mob.name) and not LevelUp.Skipped(where, mob.name) then
             local names = byZone[where]
             if not names then
@@ -571,22 +606,23 @@ local function Changed()
     LevelUp.kept = nil
 end
 
---- Skip a mob for this session, in this zone.
+--- Skip a mob in this zone. Kept for this character between sessions.
 function LevelUp:Skip(name, zone)
     zone = zone or self.zone or Board().Here()
     if not (zone and name) then return false end
     local kept = self.kept
     if kept and kept.state == "away" and zone ~= kept.zone then
-        -- A zone on the Go To list: the whole zone, for this session.
-        self.zoneSkips[zone] = true
+        -- A zone on the Go To list: the whole zone.
+        self:SkipStore(true).zones[zone] = true
         if self.goZone == zone then self.goZone = nil end
         Changed()
         self:View()
         Redraw()
         return true
     end
-    self.skips[zone] = self.skips[zone] or {}
-    self.skips[zone][name] = true
+    local mobs = self:SkipStore(true).mobs
+    if type(mobs[zone]) ~= "table" then mobs[zone] = {} end
+    mobs[zone][name] = true
     if self.current == name then self.current = nil end
     if self.moveOn and (self.moveOn.to == name or self.moveOn.from == name) then self.moveOn = nil end
     Changed()

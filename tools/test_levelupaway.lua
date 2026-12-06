@@ -11,7 +11,7 @@
 --   3. Left out the same as in the zone: rares, guards, critters, dungeon
 --      mobs, elites seen in game, and mobs out of the band.
 --   4. Take Me There on any zone row points the arrow at it and makes it
---      the lead; Skip takes a zone off for the session.
+--      the lead; Skip takes a zone off.
 --   5. No zone anywhere fits: "No mobs near your level here." as before.
 --   6. Walking into the zone turns it back into Kill Now.
 --   7. The view draws the zone list with its own headings and buttons.
@@ -101,9 +101,9 @@ check("no chat line for a trip", #(env.chat or {}) == 0 or not tostring(env.chat
 LevelUp:ForgetArrow()
 LevelUp:Skip(view.lead.name, view.lead.zone)
 view = LevelUp:View(true)
-check("Skip takes the zone off for the session", Zones(view.zones) == "Aw Near Hills,Aw Other Isle", Zones(view.zones))
+check("Skip takes the zone off", Zones(view.zones) == "Aw Near Hills,Aw Other Isle", Zones(view.zones))
 check("and the nearest leads again", view.lead.zone == "Aw Near Hills")
-LevelUp.zoneSkips = {}
+ns.db.levelUpSkips = nil; LevelUp.session = { mobs = {}, zones = {} }
 LevelUp.kept = nil
 
 -- 7. The view draws the zone list

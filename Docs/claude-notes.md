@@ -5426,6 +5426,13 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   Changed calls `LevelUpMini:Eyes`). The gold rim gave way to Kills &
   Loot's plain edge, halo and header. Tested in
   `tools/test_levelupminisize.lua`.
+- Skips kept (the owner, 2026-12-06): Skip on a mob, and on a Go To
+  zone, is saved per character as `levelUpSkips[GUID] = { mobs = {
+  [zone] = { [name] = true } }, zones = { [zone] = true } }`
+  (`LevelUp:SkipStore(make)`; reading never writes). A GUID that can't be
+  read keeps the skip in `LevelUp.session` only. Not part of Set Default.
+  Stay Here still lasts the session. Tested in
+  `tools/test_levelupkeepskips.lua`.
 
 ## Goal places and Polestar (2026-12-06)
 
