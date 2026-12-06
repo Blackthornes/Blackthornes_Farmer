@@ -1953,6 +1953,16 @@ numbers through `Theme.MedalNumber(label, onMedal)`: on a medal it is dark
 ink that keeps its own look; off one it takes the see-through look and the
 caller sets its color. A new ranked list uses it too.
 
+The round See-Through button (the owner asked, 2026-12-06): the title bar
+has the same round button as the Grind to 60 mini panel, left of the fold
+gem, with the Open button left of it (`TrackerUI.openAnchor`). It is drawn
+by `SeeThrough.MakeRound` in UI/SeeThrough.lua (hover "See-Through:", no
+new words) and flips `trackerSeeThrough` through `TrackerUI:FlipSeeThrough`;
+the level picked stays. No new saved key. `SetSeeThrough` keeps its face lit
+or out, so Settings and the command move it too. Slim Bar's width counts it.
+Tested in `tools/test_seethroughbutton.lua`. UI/LevelUpMini.lua still draws
+its own copy; it can switch to `SeeThrough.MakeRound` later.
+
 ## Kill heat map (a test feature)
 
 The owner asked (2026-10-17, from a mockup in `previews/mob-heatmap/` in the

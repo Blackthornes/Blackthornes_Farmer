@@ -247,6 +247,54 @@ function SeeThrough:Set(id, level)
 end
 
 --------------------------------------------------------------------------------
+-- The round See-Through button
+--------------------------------------------------------------------------------
+
+local ROUND = [[Interface\CharacterFrame\TempPortraitAlphaMask]]
+
+--- The round button with a half-lit face that turns a panel's see-through
+--- on and off, as on the Grind to 60 mini panel (UI/LevelUpMini.lua draws
+--- the same one). `onClick` flips the panel; call `round:Paint(on)` after.
+function SeeThrough.MakeRound(parent, onClick)
+    local Theme = ns.Theme
+    local round = CreateFrame("Button", nil, parent)
+    round:SetSize(16, 16)
+    round.back = round:CreateTexture(nil, "ARTWORK")
+    round.back:SetAllPoints()
+    round.back:SetTexture(ROUND)
+    round.back:SetVertexColor(Theme.Unpack("border"))
+    round.face = round:CreateTexture(nil, "ARTWORK", nil, 1)
+    round.face:SetPoint("CENTER")
+    round.face:SetSize(13, 13)
+    round.face:SetTexture(ROUND)
+    round.face:SetVertexColor(Theme.Unpack("glass"))
+    round.half = round:CreateTexture(nil, "ARTWORK", nil, 2)
+    round.half:SetPoint("LEFT", round.face, "LEFT", 0, 0)
+    round.half:SetSize(6.5, 13)
+    round.half:SetTexture(ROUND)
+    round.half:SetTexCoord(0, 0.5, 0, 1)
+    function round:Paint(on)
+        self.on = on == true
+        self.half:SetVertexColor(Theme.Unpack(self.on and "accentHi" or "accent"))
+        self.half:SetAlpha(self.on and 1 or 0.75)
+    end
+    round:SetScript("OnClick", function() if onClick then onClick() end end)
+    round:SetScript("OnEnter", function(self)
+        self.back:SetVertexColor(Theme.Unpack("accent"))
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(L["See-Through:"], Theme.Unpack("heading"))
+        GameTooltip:Show()
+    end)
+    round:SetScript("OnLeave", function(self)
+        self.back:SetVertexColor(Theme.Unpack("border"))
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+    round:Paint(false)
+    return round
+end
+
+--------------------------------------------------------------------------------
 -- The command
 --------------------------------------------------------------------------------
 

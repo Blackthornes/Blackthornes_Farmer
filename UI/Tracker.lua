@@ -770,8 +770,14 @@ function TrackerUI:Build()
     self.titleRow = total
     self.header = header
     self.closeButton = close
-    -- The Open button (UI/OpenButton.lua) sits left of the fold gem.
-    self.openAnchor = gems.fold
+    -- The round See-Through button left of the fold gem (the owner asked,
+    -- 2026-12-06), the same one as on the Grind to 60 mini panel. It flips
+    -- `trackerSeeThrough`; the level picked stays as it was.
+    local round = ns.SeeThrough.MakeRound(header, function() TrackerUI:FlipSeeThrough() end)
+    round:SetPoint("RIGHT", gems.fold or close, "LEFT", -6, 0)
+    self.seeThroughRound = round
+    -- The Open button (UI/OpenButton.lua) sits left of it.
+    self.openAnchor = round
     self.lines = {}
     self.cards = {}
     self.scroll = self.scroll or 0
@@ -798,6 +804,7 @@ function TrackerUI:Build()
     self:BuildGrip(frame)
     self:BuildSizeGrip(frame)
     self:BuildSeeThrough(frame)
+    self.seeThroughRound:Paint(self:SeeThroughOn())
     self:BuildPanelStyle(frame, chrome)
     -- Slim Bar (UI/SlimBar.lua): the mouse on the bar opens the list.
     if ns.SlimBar then ns.SlimBar:Watch(self) end
@@ -826,7 +833,7 @@ function TrackerUI:BuildPanelStyle(frame, chrome)
         buttons = function()
             local bar = TrackerUI.toolbar or {}
             local gems = TrackerUI.gems or {}
-            return { gems.fold, gems.close, bar.sort, bar.clear, bar.zone }
+            return { gems.fold, gems.close, TrackerUI.seeThroughRound, bar.sort, bar.clear, bar.zone }
         end,
         refresh = function()
             TrackerUI:ApplySeeThrough()
@@ -1009,8 +1016,16 @@ end
 --- Turn see-through on or off, and redraw so the cut-edge fades follow.
 function TrackerUI:SetSeeThrough(on)
     ns.db.trackerSeeThrough = on == true
+    if self.seeThroughRound then self.seeThroughRound:Paint(on == true) end
     self:ApplySeeThrough()
     if self.frame and self.frame:IsShown() then self:Refresh() end
+end
+
+--- The round button on the title bar: see-through on or off. An open
+--- Settings page shows the same choice, so it is kept in step.
+function TrackerUI:FlipSeeThrough()
+    self:SetSeeThrough(not self:SeeThroughOn())
+    if ns.SettingsUI and ns.SettingsUI.Refresh then ns.SettingsUI:Refresh() end
 end
 
 --- Pick how much glass stays, 1 to #SEE_THROUGH_LEVELS.

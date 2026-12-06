@@ -275,10 +275,11 @@ function SlimBar:BarText()
     return self:Flashing() or self:Text()
 end
 
---- How wide the panel must be for `text` on its title line, with the gems.
+--- How wide the panel must be for `text` on its title line, with the gems
+--- and the round See-Through button.
 function SlimBar.WidthFor(text)
     local plain = ns.Util.StripColor(text):gsub("|T.-|t", "XXX")
-    return 8 + 4 + Theme.TextWidth("normal", plain) + 8 + 6 + 18 + 4 + 18 + 6
+    return 8 + 4 + Theme.TextWidth("normal", plain) + 8 + 6 + 16 + 6 + 18 + 4 + 18 + 6
 end
 
 --- Fold the panel to the bar: only the title line shows, with the bar's
