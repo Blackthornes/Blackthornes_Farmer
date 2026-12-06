@@ -248,9 +248,9 @@ check("and again does nothing", LevelUp:ForgetArrow() == false)
 local lead = view.lead.name
 LevelUp:Skip(lead)
 view = LevelUp:View()
-check("Skip takes the mob off for the session", not Names(view.rows):find(lead, 1, true), Names(view.rows))
+check("Skip takes the mob off", not Names(view.rows):find(lead, 1, true), Names(view.rows))
 check("and the next leads", view.lead and view.lead.name ~= lead)
-LevelUp.skips = {}
+ns.db.levelUpSkips = nil; LevelUp.session = { mobs = {}, zones = {} }
 LevelUp.kept = nil
 
 -- The right-click menu.
