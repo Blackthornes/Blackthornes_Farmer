@@ -20,6 +20,10 @@ local ROW = 26
 -- A row's own action first (2026-10-29: right-click opens the row's menu,
 -- what a click does at the top), then up to three hide lines.
 local MOST = 4
+-- A menu that lists what you skipped (Grind to 60's Bring Back, the owner
+-- said build it, 2026-12-06) may run longer: `Open(choices, most)`.
+local LONGEST = 9
+HideMenu.LONGEST = LONGEST
 -- How far in from the rim the rows sit, and the words from a row's left.
 local INSET = 4
 local PAD = 10
@@ -46,10 +50,15 @@ local function CreateLine(menu, index)
     line.label = Theme.CreateLabel(line, "small", "text", "LEFT")
     line.label:SetPoint("LEFT", PAD, 0)
     line.label:SetPoint("RIGHT", -PAD, 0)
+    -- The gold word at the right of a line that brings something back.
+    line.back = Theme.CreateLabel(line, "small", "accent", "RIGHT")
+    line.back:SetPoint("RIGHT", -PAD, 0)
+    line.back:Hide()
 
     line:SetScript("OnClick", function(self) HideMenu:Pick(self.choice) end)
     line:SetScript("OnEnter", function(self)
         HideMenu.entered = true
+        if self.choice and self.choice.kind == "head" then return end
         Widgets.SetRowLight(self, 1)
     end)
     line:SetScript("OnLeave", function(self)
@@ -78,7 +87,7 @@ function HideMenu:Build()
     menu:Hide()
 
     menu.lines = {}
-    for index = 1, MOST do
+    for index = 1, LONGEST do
         menu.lines[index] = CreateLine(menu, index)
     end
 
@@ -109,17 +118,22 @@ function HideMenu:CloseIfLeft()
 end
 
 --- Open at the mouse with one line per `choices` entry: { kind = "item" or
---- "source", name }. Choices without a name, or already hidden, are left
---- out; with none left it does not open.
-function HideMenu:Open(choices)
+--- "source", name }, { kind = "action", text, run, back } (`back`: a gold
+--- word at the right) or { kind = "head", text } (a grey line, no click).
+--- Choices without a name, or already hidden, are left out; with none left
+--- it does not open. `most` lines at most (MOST unless given).
+function HideMenu:Open(choices, most)
+    most = math.min(tonumber(most) or MOST, LONGEST)
     local kept = {}
     for _, choice in ipairs(choices or {}) do
         local name = choice and choice.name
         if choice and choice.kind == "action" then
-            if type(choice.run) == "function" and type(choice.text) == "string" and #kept < MOST then
+            if type(choice.run) == "function" and type(choice.text) == "string" and #kept < most then
                 kept[#kept + 1] = choice
             end
-        elseif type(name) == "string" and name ~= "" and #kept < MOST then
+        elseif choice and choice.kind == "head" then
+            if type(choice.text) == "string" and #kept < most then kept[#kept + 1] = choice end
+        elseif type(name) == "string" and name ~= "" and #kept < most then
             local hidden = choice.kind == "item" and ns.DB:IsHiddenItem(name)
                 or choice.kind == "source" and ns.DB:IsHiddenSource(name)
             if not hidden then kept[#kept + 1] = choice end
@@ -133,7 +147,9 @@ function HideMenu:Open(choices)
         local choice = kept[index]
         if choice then
             line.choice = choice
-            if choice.kind == "action" then
+            line.label:SetTextColor(Theme.Unpack(choice.kind == "head" and "muted" or "text"))
+            line.back:Hide()
+            if choice.kind == "action" or choice.kind == "head" then
                 line.label:SetText(choice.text)
             elseif choice.kind == "name" then
                 line.label:SetText(L["Name this mob"])
@@ -145,6 +161,11 @@ function HideMenu:Open(choices)
             local w = Theme.TextWidth("small", line.label:GetText())
             local ok, drawn = pcall(line.label.GetStringWidth, line.label)
             if ok and type(drawn) == "number" and drawn > w then w = drawn end
+            if choice.kind == "action" and type(choice.back) == "string" then
+                line.back:SetText(choice.back)
+                line.back:Show()
+                w = w + PAD * 2 + Theme.TextWidth("small", choice.back)
+            end
             width = math.max(width, math.ceil(w) + PAD * 2)
             Widgets.SetRowLight(line, 0)
             line:Show()
@@ -188,6 +209,8 @@ end
 
 --- A line was clicked: hide it, and say how to bring it back.
 function HideMenu:Pick(choice)
+    -- The grey heading is no choice: the menu stays.
+    if choice and choice.kind == "head" then return end
     if self.frame then self.frame:Hide() end
     if not choice then return end
     if choice.kind == "action" then

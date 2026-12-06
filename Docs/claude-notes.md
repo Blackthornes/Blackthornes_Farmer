@@ -5488,3 +5488,13 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   Arrow; the arrow off closes it. Polestar read at 0.4.4.2. Tested in
   `tools/test_polestargrindsteps.lua`; `tools/test_polestargrind.lua`
   takes either tab.
+- Bring Back (the owner said build it as mocked up, 2026-12-06; mockup in
+  the project's Docs/mockups/farmer-grind-bring-back): a right-click on a
+  Grind to 60 row (`LevelUp:RowMenu`) lists, under a grey "Skipped:", the
+  mobs skipped in the zone you stand in, then the zones skipped on the Go
+  To list (`LevelUp:SkippedHere`), each with a gold "Bring Back" at the
+  right; a click runs `LevelUp:BringBack(name, zone, isZone)`, which takes
+  the saved skip off. `HideMenu:Open(choices, most)` takes a `head` kind
+  (grey, no click) and an action's `back` word; old menus still stop at
+  four lines, a long one at `HideMenu.LONGEST` (9). Words copied from
+  Butler. Tested in `tools/test_levelupbringback.lua`.
