@@ -91,7 +91,7 @@ local frame = ArrowUI.frame
 frame.IsShown = function(self) return self._shown end
 
 -- A Polestar keeping tabs and steps, as its kept calls take them.
-local tabs, steps, registered, planner = {}, nil, {}, nil
+local tabs, steps, registered, planners = {}, nil, {}, {}
 local Engine = {}
 function Engine.TabIds() return tabs end
 function Engine.GetTabs()
@@ -109,17 +109,19 @@ function _G.Polestar.API.ReplaceSteps(id, list)
     steps = list
     return true
 end
-function _G.Polestar.Lookup.RegisterPlanner(kind, fn) planner = { kind = kind, fn = fn } end
+function _G.Polestar.Lookup.RegisterPlanner(kind, fn) planners[kind] = fn end
 function _G.Polestar.Lookup.Guide(kind, id)
-    if not (planner and planner.kind == kind) then return nil end
-    local def = planner.fn(id)
+    if not planners[kind] then return nil end
+    local def = planners[kind](id)
     if not def then return nil end
     local gid = "lookup/" .. kind .. "/" .. tostring(id)
     registered[gid], tabs[gid] = true, true
     steps = def.steps
     return gid
 end
-local function TabOpen() return tabs[ns.Polestar.GUIDE] == true end
+-- A Grind to 60 lead has its own tab (Logic/PolestarGrind.lua); any
+-- other camp goes in the shared Blackthornes tab.
+local function TabOpen() return tabs[ns.PolestarGrind.GUIDE] == true or tabs[ns.Polestar.GUIDE] == true end
 local function StepX()
     local goal = steps and steps[1] and steps[1].goals[1]
     return goal and goal.x

@@ -464,6 +464,7 @@ function ArrowUI:Draw(force)
         ArrowUI.Wins(false)
         ns.Polestar:Clear()
         if ns.PolestarGoals then ns.PolestarGoals:Clear() end
+        if ns.PolestarGrind then ns.PolestarGrind:Clear() end
         if ns.TravelCard then ns.TravelCard:Hide() end
         frame:Hide()
         return
@@ -476,6 +477,7 @@ function ArrowUI:Draw(force)
     if not ArrowUI.Wins(true) then
         ns.Polestar:Clear()
         if ns.PolestarGoals then ns.PolestarGoals:Clear() end
+        if ns.PolestarGrind then ns.PolestarGrind:Clear() end
         if ns.TravelCard then ns.TravelCard:Hide() end
         frame:Hide()
         if self.shown then
@@ -491,6 +493,16 @@ function ArrowUI:Draw(force)
     -- Goals tab (Logic/PolestarGoals.lua), which moves on by itself when a
     -- place is reached, so our arrival hold is skipped.
     if ns.PolestarGoals and ns.PolestarGoals:Take(state) then
+        self.arrivedAt, self.arrivedKey = nil, nil
+        if ns.TravelCard then ns.TravelCard:Hide() end
+        frame:Hide()
+        return
+    end
+
+    -- Polestar picked and a Grind to 60 lead: its own tab, with the kill
+    -- count and the mobs after it (Logic/PolestarGrind.lua). Grind to 60
+    -- moves it on, so our arrival hold is skipped.
+    if ns.PolestarGrind and ns.PolestarGrind:Take(state) then
         self.arrivedAt, self.arrivedKey = nil, nil
         if ns.TravelCard then ns.TravelCard:Hide() end
         frame:Hide()

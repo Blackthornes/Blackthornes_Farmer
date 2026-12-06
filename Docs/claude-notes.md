@@ -5475,3 +5475,16 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   elites, rares and bosses seen in game, with or without the Zone Board,
   in the rows, the lead and the Go To list (`LevelUp.LeftOut`). Tested in
   `tools/test_levelupnorares.lua`.
+- Grind to 60 tab in Polestar (the owner, 2026-12-06: at the mob Polestar
+  said "Guide complete"): `Logic/PolestarGrind.lua`, Farmer only. A
+  Grind to 60 lead goes to its own tab `lookup/blackthornesgrind/1`
+  ("Grind to 60"), not the shared Blackthornes tab. Step 1 is the lead: a
+  goto, `{ t = "kill", target = name }` (no quest, so Polestar keeps the
+  step open until the player ticks it; a step of only gotos ends on
+  arrival) and a note `Kills: %d/%d` (or `Kills: N` once measured). Up to
+  `NEXT` (4) steps after it: the rows Grind to 60 lists next (or Go To
+  zones). A kill swaps the steps (ReplaceSteps when `Key()` changed); a
+  new lead closes and opens the tab on it. Closing the tab is Forget
+  Arrow; the arrow off closes it. Polestar read at 0.4.4.2. Tested in
+  `tools/test_polestargrindsteps.lua`; `tools/test_polestargrind.lua`
+  takes either tab.
