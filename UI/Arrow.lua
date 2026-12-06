@@ -258,10 +258,24 @@ ArrowUI.ARRIVED_HOLD = 3
 --- the moment started over on every draw and the arrow never went.
 ArrowUI.ARRIVED_GAP = 2.5
 
+--- True when Polestar holds a Grind to 60 lead: Polestar's tab keeps it
+--- on arrival, and Grind to 60 moves it on to the next mob or zone. It goes
+--- only on Forget Arrow, the red X or the tab closed (the owner, 2026-12-06).
+function ArrowUI.KeptOnArrival(state)
+    local camp = ns.Arrow and ns.Arrow.grind
+    if not (type(camp) == "table" and camp.levelUp ~= nil) then return false end
+    local link = ns.Polestar
+    return link ~= nil and link.Wants(state.target) == true
+end
+
 --- True when the arrow, there for ARRIVED_HOLD at the same place, put
 --- itself away (Arrow:Arrived). A node walk moves on instead.
 function ArrowUI:PutAwayOnArrival(state)
     if state.mode ~= "arrived" then return false end
+    if ArrowUI.KeptOnArrival(state) then
+        self.arrivedAt, self.arrivedKey = nil, nil
+        return false
+    end
     local key = type(state.target) == "table" and ns.Arrow.Key(state.target) or "?"
     local now = Clock()
     -- A new place, or not drawn for a while (the dial rests to every half
