@@ -3,7 +3,8 @@
 -- copy of the Level Up view that stays up while you play, turned on by the
 -- "Mini Panel:" switch on the view's top row (`levelUpMini`, off).
 --
--- "Level Up" in gold words top left (no title plate, no red X), then on the
+-- "Grind to 60" in gold words top left on Kills & Loot's plain header (no
+-- title plate, no red X), then on the
 -- right the round See-Through button, the minimize gem and a small gold
 -- switch that turns the panel off. Under them the lead line, the next
 -- three mobs (medal, face, name, Per Kill or 0/20, yards) and two buttons:
@@ -16,6 +17,12 @@
 -- Transparent (UI/SeeThrough.lua's "levelup", `levelUpMiniSeeThrough`,
 -- off): the round button flips between Off and the last level picked
 -- (`levelUpMiniLast`, More unless picked).
+--
+-- Its size (the owner asked, 2026-12-06): the corner grip drags its width
+-- (`levelUpMiniWidth`; the height follows the rows, which wrap), and the
+-- gold grip beside the bottom right corner grows or shrinks the whole
+-- panel, as Kills & Loot's does (`levelUpMiniScale`, percent; right-click
+-- for Normal). Both go back with the window spots.
 --
 -- Nothing runs while it is hidden. Drawn again only when Logic/LevelUp.lua
 -- says its rows moved; a once a second look while shown sets the yards.
@@ -37,6 +44,11 @@ LevelUpMini.SPOT_KEY = "farmer.levelupmini"
 LevelUpMini.HOME = { "BOTTOMLEFT", "TOPLEFT", 20, 6 }   -- above the player frame
 LevelUpMini.LOOK = 1
 LevelUpMini.BUTTON_FLOOR = 0.4
+LevelUpMini.MIN_WIDTH = 230
+LevelUpMini.MAX_WIDTH = 600
+LevelUpMini.SCALE_MIN, LevelUpMini.SCALE_MAX = 50, 150
+LevelUpMini.GRIP = 20
+LevelUpMini.EYE = 20
 
 local ROUND = [[Interface\CharacterFrame\TempPortraitAlphaMask]]
 
@@ -123,6 +135,96 @@ local function Glass(id, texture, floor)
     return texture
 end
 
+--------------------------------------------------------------------------------
+-- The heat map eye, as on the Zone Board's rows
+--------------------------------------------------------------------------------
+
+local function Board() return ns.ZoneBoardUI end
+
+--- The eye's hover words: the Zone Board's.
+local function EyeTip(eye, data)
+    if not (GameTooltip and data and ns.Heat) then return end
+    GameTooltip:SetOwner(eye, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(ns.Heat:IsPicked(data.name) and L["Hide from Map"] or L["Show on Map"])
+    if not ns.Heat:HasSpots(data.name) then
+        GameTooltip:AddLine(L["Kill a few first and it will show here."], 1, 1, 1, true)
+    end
+    GameTooltip:Show()
+end
+
+--- The Zone Board's eye on `owner` (a row or the lead line): a click turns
+--- that mob's kill heat on or off (Heat:TogglePicked).
+function LevelUpMini.MakeEye(owner)
+    local board = Board()
+    if not (board and board.Eye) then return nil end
+    local eye = board.Eye(owner)
+    eye:SetScript("OnClick", function(self)
+        local data = owner.data
+        if not (data and ns.Heat) then return end
+        ns.Heat:TogglePicked(data.name)
+        EyeTip(self, data)
+    end)
+    eye:SetScript("OnEnter", function(self)
+        if owner.stripe and owner.index then
+            owner.hover = true
+            LevelUpMini.Stripe(owner)
+        end
+        EyeTip(self, owner.data)
+    end)
+    eye:SetScript("OnLeave", function()
+        if owner.stripe and owner.index then
+            owner.hover = nil
+            LevelUpMini.Stripe(owner)
+        end
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+    return eye
+end
+
+--- Is the eye shown at all? Only while Kill Heat draws on a map.
+function LevelUpMini.EyesOn()
+    local board = Board()
+    return board ~= nil and board.EyesOn ~= nil and board.EyesOn() or false
+end
+
+--- Set an eye: hidden on a zone, off (grey), on (gold and lit), dim with no
+--- spot. Returns whether it shows.
+function LevelUpMini.FillEye(eye, data)
+    if not eye then return false end
+    local shown = LevelUpMini.EyesOn() and data ~= nil and not data.away and data.name ~= nil
+    eye:SetShown(shown)
+    if not shown then return false end
+    local on = ns.Heat:IsPicked(data.name)
+    eye.on = on
+    eye.art:SetVertexColor(Theme.Unpack(on and "accentHi" or "muted"))
+    eye.glow:SetShown(on)
+    eye:SetAlpha((on or ns.Heat:HasSpots(data.name)) and 1 or 0.4)
+    return true
+end
+
+--- A row's eye, and its yards moved left of it while it shows.
+function LevelUpMini:FillRowEye(row)
+    local shown = LevelUpMini.FillEye(row.eye, row.data)
+    row.yards:ClearAllPoints()
+    row.yards:SetPoint("RIGHT", shown and -(self.EYE + 8) or -8, 0)
+end
+
+--- The lead line's eye sits under the bar, left of the yards.
+function LevelUpMini:FillLeadEye()
+    local lead = self.lead
+    if not (lead and rawget(lead, "eye")) then return end
+    LevelUpMini.FillEye(lead.eye, lead:IsShown() and lead.data or nil)
+end
+
+--- Kill Heat changed: only the eyes are set again.
+function LevelUpMini:Eyes()
+    if not (self.frame and self.frame:IsShown()) then return end
+    for _, row in ipairs(self.rows) do
+        if row:IsShown() then self:FillRowEye(row) end
+    end
+    self:FillLeadEye()
+end
+
 function LevelUpMini:MakeRow(index)
     local row = CreateFrame("Button", nil, self.frame)
     row.index = index
@@ -163,6 +265,7 @@ function LevelUpMini:MakeRow(index)
     row.name:SetPoint("LEFT", row, "LEFT", 54, 0)
     row.name:SetPoint("RIGHT", row.value, "LEFT", -4, 0)
     row.name:SetWordWrap(true)
+    row.eye = LevelUpMini.MakeEye(row)
 
     row:SetScript("OnClick", function(self, button)
         if not self.data then return end
@@ -196,11 +299,214 @@ function LevelUpMini.Stripe(row)
 end
 LevelUpMini.host.Stripe = LevelUpMini.Stripe
 
+--------------------------------------------------------------------------------
+-- Size
+--------------------------------------------------------------------------------
+
+--- The saved width, kept within bounds, or the first width.
+function LevelUpMini.Width()
+    local width = ns.db and tonumber(ns.db.levelUpMiniWidth)
+    if not width or width ~= width then return LevelUpMini.WIDTH end
+    return math.floor(math.max(LevelUpMini.MIN_WIDTH, math.min(LevelUpMini.MAX_WIDTH, width)) + 0.5)
+end
+
+--- A size in percent, kept within bounds and whole.
+function LevelUpMini.ClampPercent(value)
+    value = tonumber(value)
+    if not value or value ~= value then return 100 end
+    return math.floor(math.max(LevelUpMini.SCALE_MIN, math.min(LevelUpMini.SCALE_MAX, value)) + 0.5)
+end
+
+--- The saved size in percent.
+function LevelUpMini.Percent()
+    return LevelUpMini.ClampPercent(ns.db and ns.db.levelUpMiniScale or 100)
+end
+
+local function ScaleOf(frame)
+    local ok, scale = pcall(function() return frame:GetScale() end)
+    if ok and type(scale) == "number" and scale > 0 then return scale end
+    return 1
+end
+
+--- Draw at `percent`, the top left corner staying where it is on screen,
+--- and save it.
+function LevelUpMini:SetPercent(percent)
+    percent = LevelUpMini.ClampPercent(percent)
+    if ns.db then ns.db.levelUpMiniScale = percent ~= 100 and percent or nil end
+    local frame = self.frame
+    if not frame then return percent end
+    local old = ScaleOf(frame)
+    local ok, left, top = pcall(function() return frame:GetLeft(), frame:GetTop() end)
+    frame:SetScale(percent / 100)
+    if ok and type(left) == "number" and type(top) == "number" then
+        local scale = percent / 100
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left * old / scale, top * old / scale)
+        -- SharedWindow.KeepSpot saves the spot when a move or size stops.
+        pcall(frame.StopMovingOrSizing, frame)
+    end
+    return percent
+end
+
+--- The corner grip: drag it and the panel gets wider or narrower; the rows
+--- wrap to fit, and the height follows them.
+function LevelUpMini:BuildWidthGrip(frame)
+    frame:SetResizable(true)
+    if not pcall(frame.SetResizeBounds, frame, self.MIN_WIDTH, 40, self.MAX_WIDTH, 2000) then
+        pcall(frame.SetMinResize, frame, self.MIN_WIDTH, 40)
+        pcall(frame.SetMaxResize, frame, self.MAX_WIDTH, 2000)
+    end
+    local grip = CreateFrame("Button", nil, frame)
+    grip:SetSize(14, 14)
+    grip:SetPoint("BOTTOMRIGHT", -2, 2)
+    grip:SetFrameLevel((frame:GetFrameLevel() or 0) + 5)
+    grip:EnableMouse(true)
+    pcall(grip.SetNormalTexture, grip, [[Interface\ChatFrame\UI-ChatIM-SizeGrabber-Up]])
+    pcall(grip.SetHighlightTexture, grip, [[Interface\ChatFrame\UI-ChatIM-SizeGrabber-Highlight]])
+    pcall(grip.SetPushedTexture, grip, [[Interface\ChatFrame\UI-ChatIM-SizeGrabber-Down]])
+
+    grip:SetScript("OnMouseDown", function(_, button)
+        if button and button ~= "LeftButton" then return end
+        grip.held = true
+        LevelUpMini.sizing = true
+        -- Only the right edge moves; the rows set the height.
+        frame:StartSizing("RIGHT")
+    end)
+    local function StopSizing()
+        if not rawget(grip, "held") then return end
+        grip.held = nil
+        frame:StopMovingOrSizing()
+        LevelUpMini.sizing = false
+        local width = math.floor((tonumber(frame:GetWidth()) or LevelUpMini.WIDTH) + 0.5)
+        if ns.db then ns.db.levelUpMiniWidth = width end
+        frame:SetWidth(LevelUpMini.Width())
+        LevelUpMini:Draw()
+    end
+    grip:SetScript("OnMouseUp", StopSizing)
+    grip:SetScript("OnHide", StopSizing)
+
+    -- Wrap the rows again while dragging, so you see what fits as you go.
+    local lastWidth
+    frame:SetScript("OnSizeChanged", function(_, width)
+        width = tonumber(width) or tonumber(frame:GetWidth())
+        if width == lastWidth then return end
+        lastWidth = width
+        if LevelUpMini.sizing then LevelUpMini:Draw() end
+    end)
+    self.grip = grip
+    return grip
+end
+
+--- The gold grip beside the bottom right corner, as on Kills & Loot: drag
+--- it and the whole panel grows or shrinks from its top left corner;
+--- right-click it for Normal.
+function LevelUpMini:BuildSizeGrip(frame)
+    local grip = Theme.CreatePanel(frame, "panel", "borderLit")
+    grip:SetSize(self.GRIP, self.GRIP)
+    grip:SetPoint("BOTTOMLEFT", frame, "BOTTOMRIGHT", 3, 0)
+    grip:SetFrameLevel((frame:GetFrameLevel() or 0) + 20)
+    grip:EnableMouse(true)
+    if Theme.TopSheen then Theme.TopSheen(grip) end
+    self.sizeGrip = grip
+
+    -- Six gold dots in a stair down to the bottom right corner.
+    local dots = {}
+    for row = 0, 2 do
+        for column = 2 - row, 2 do
+            local dot = grip:CreateTexture(nil, "ARTWORK")
+            dot:SetSize(3, 3)
+            dot:SetPoint("BOTTOMRIGHT", grip, "BOTTOMRIGHT", -3 - (2 - column) * 5, 3 + (2 - row) * 5)
+            dot:SetColorTexture(Theme.Unpack("accent"))
+            dots[#dots + 1] = dot
+        end
+    end
+    local function Light(on)
+        Theme.SetBorderColor(grip, on and "accent" or "borderLit")
+        for _, dot in ipairs(dots) do dot:SetColorTexture(Theme.Unpack(on and "accentHi" or "accent")) end
+    end
+
+    local function Track(self)
+        local cx, cy = GetCursorPosition()
+        local uiScale = UIParent:GetEffectiveScale()
+        if not (cx and cy and type(uiScale) == "number" and uiScale > 0) then return end
+        cx, cy = cx / uiScale, cy / uiScale
+        local width = cx - self.grabX - self.anchorLeft
+        local height = self.anchorTop - (cy + self.grabY)
+        local percent = LevelUpMini.ClampPercent((width / self.wide + height / self.tall) / 2 * 100)
+        local scale = percent / 100
+        if math.abs(scale - ScaleOf(frame)) < 0.005 then return end
+        frame:SetScale(scale)
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", self.anchorLeft / scale, self.anchorTop / scale)
+        if GameTooltip and GameTooltip:IsOwned(self) then
+            GameTooltip:SetText(("%d%%"):format(percent), Theme.Unpack("accentHi"))
+            GameTooltip:Show()
+        end
+    end
+
+    local function StopSizing(self)
+        if not self.sizing then return end
+        self.sizing = false
+        self:SetScript("OnUpdate", nil)
+        local percent = LevelUpMini.ClampPercent(ScaleOf(frame) * 100)
+        if ns.db then ns.db.levelUpMiniScale = percent ~= 100 and percent or nil end
+        pcall(frame.StopMovingOrSizing, frame)
+    end
+
+    grip:SetScript("OnMouseDown", function(self, button)
+        if button == "RightButton" then
+            LevelUpMini:SetPercent(100)
+            return
+        end
+        if button and button ~= "LeftButton" then return end
+        local scale = ScaleOf(frame)
+        local ok, left, top, wide, tall = pcall(function()
+            return frame:GetLeft(), frame:GetTop(), frame:GetWidth(), frame:GetHeight()
+        end)
+        local cx, cy = GetCursorPosition()
+        local uiScale = UIParent:GetEffectiveScale()
+        if not (ok and type(left) == "number" and type(top) == "number"
+            and type(wide) == "number" and wide > 0 and type(tall) == "number" and tall > 0
+            and cx and cy and type(uiScale) == "number" and uiScale > 0) then
+            return
+        end
+        self.wide, self.tall = wide, tall
+        self.anchorLeft, self.anchorTop = left * scale, top * scale
+        self.grabX = cx / uiScale - (self.anchorLeft + wide * scale)
+        self.grabY = (self.anchorTop - tall * scale) - cy / uiScale
+        -- Pinned by its top left corner, so it grows from there.
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+        self.sizing = true
+        self:SetScript("OnUpdate", Track)
+    end)
+    grip:SetScript("OnMouseUp", StopSizing)
+    grip:SetScript("OnHide", StopSizing)
+    grip:SetScript("OnEnter", function(self)
+        Light(true)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        local percent = math.floor(ScaleOf(frame) * 100 + 0.5)
+        local words = ns.TrackerUI and ns.TrackerUI.ScaleText and ns.TrackerUI.ScaleText(percent)
+        GameTooltip:SetText(words or ("%d%%"):format(percent), Theme.Unpack("accentHi"))
+        GameTooltip:AddLine(L["Drag to make the panel bigger or smaller."], 1, 1, 1, true)
+        GameTooltip:AddLine(L["Right-click to go back to the normal size."], 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    grip:SetScript("OnLeave", function()
+        Light(false)
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+    return grip
+end
+
 function LevelUpMini:Build()
     if self.frame then return self.frame end
     local name = "BlackthornesFarmerLevelUpMini"
     local frame = CreateFrame("Frame", name, UIParent)
-    frame:SetSize(self.WIDTH, 160)
+    frame:SetWidth(self.Width())
+    frame:SetHeight(160)
+    frame:SetScale(self.Percent() / 100)
     local home, anchor = self.HOME, rawget(_G, "PlayerFrame")
     if anchor then
         frame:SetPoint(home[1], anchor, home[2], home[3], home[4])
@@ -217,14 +523,22 @@ function LevelUpMini:Build()
     self.host.frame = frame
     self.rows = {}
 
-    Glass("levelup", Theme.Fill(frame, "window"))
-    if ns.Titanforged then
-        self.trim = ns.Titanforged:Dress(frame, { title = L["Grind to 60"] })
-        local left, right, top, bottom = ns.Titanforged.Reach(self.trim)
-        if frame.SetClampRectInsets then pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom) end
-    else
-        Theme.Border(frame, "borderLit")
-    end
+    -- The plain edge and soft glow of Kills & Loot, not the gold rim (the
+    -- owner, 2026-12-06), with its header and gold words top left.
+    Glass("levelup", Theme.Fill(frame, "window", 0.88))
+    Theme.Border(frame, "border")
+    if Theme.Halo then Theme.Halo(frame, 8, 0.08) end
+    local header = Theme.CreatePanel(frame, "header", false)
+    header:SetPoint("TOPLEFT")
+    header:SetPoint("TOPRIGHT")
+    header:SetHeight(self.HEAD_H - 2)
+    header:SetFrameLevel(frame:GetFrameLevel() or 1)
+    if Theme.HouseHeader then Theme.HouseHeader(header) end
+    Glass("levelup", header.background)
+    self.header = header
+    self.title = Theme.CreateLabel(header, "normal", "accent")
+    self.title:SetPoint("LEFT", header, "LEFT", 10, 0)
+    self.title:SetText(L["Grind to 60"])
     frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 
@@ -262,6 +576,12 @@ function LevelUpMini:Build()
     self.lead:SetPoint("TOPLEFT", pad, -self.HEAD_H)
     self.lead:SetPoint("TOPRIGHT", -pad, -self.HEAD_H)
     Glass("levelup", self.lead.stripe, 0.3)
+    local leadEye = LevelUpMini.MakeEye(self.lead)
+    if leadEye then
+        leadEye:ClearAllPoints()
+        leadEye:SetPoint("RIGHT", self.lead.yards, "LEFT", -4, 0)
+        self.lead.eye = leadEye
+    end
     for index = 1, LU().MINI_ROWS do self:MakeRow(index) end
 
     self.empty = Theme.CreateLabel(frame, "normal", "text", "CENTER")
@@ -291,6 +611,9 @@ function LevelUpMini:Build()
         if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Disarm() end
     end)
 
+    self:BuildWidthGrip(frame)
+    self:BuildSizeGrip(frame)
+
     if ns.SeeThrough then ns.SeeThrough:Attach("levelup", frame) end
     if ns.SharedWindow and ns.SharedWindow.KeepSpot then ns.SharedWindow.KeepSpot(frame, self.SPOT_KEY) end
     return frame
@@ -309,6 +632,26 @@ function LevelUpMini.Next(view)
     return out
 end
 
+--- How tall a label is drawn, or `fallback` when the client cannot say.
+function LevelUpMini.TextHeight(label, fallback)
+    local ok, height = pcall(label.GetStringHeight, label)
+    height = ok and tonumber(height) or nil
+    if not height or height ~= height or height <= 0 then return fallback end
+    return height
+end
+
+--- A row tall enough for its name, which wraps rather than being cut.
+function LevelUpMini.RowHeight(row)
+    return math.max(LevelUpMini.ROW_H, math.ceil(LevelUpMini.TextHeight(row.name, 0) + 10))
+end
+
+--- The lead line tall enough for "Go To:" or "Kill Now:" and a name that
+--- wraps on a narrow panel.
+function LevelUpMini.LeadHeight(lead)
+    local tall = 8 + LevelUpMini.TextHeight(lead.tag, 10) + 3 + LevelUpMini.TextHeight(lead.name, 16) + 8
+    return math.max(50, math.ceil(tall))
+end
+
 function LevelUpMini:Draw()
     local frame = self.frame
     if not (frame and frame:IsShown()) then return nil end
@@ -321,7 +664,11 @@ function LevelUpMini:Draw()
     self.empty:SetText(text or "")
 
     local y = self.HEAD_H
-    if ready then y = y + self.lead:GetHeight() end
+    self:FillLeadEye()
+    if ready then
+        self.lead:SetHeight(LevelUpMini.LeadHeight(self.lead))
+        y = y + self.lead:GetHeight()
+    end
     local rows = ready and LevelUpMini.Next(view) or {}
     for index, row in ipairs(self.rows) do
         local data = rows[index]
@@ -345,9 +692,11 @@ function LevelUpMini:Draw()
                 row.value:SetTextColor(Theme.Unpack("muted"))
             end
             row.yards:SetText(View().YardsText(data))
+            self:FillRowEye(row)
             LevelUpMini.Stripe(row)
+            row:SetHeight(LevelUpMini.RowHeight(row))
             row:Show()
-            y = y + self.ROW_H
+            y = y + row:GetHeight()
         else
             row:Hide()
         end
@@ -367,7 +716,7 @@ function LevelUpMini:Draw()
     else
         self.first:Hide()
         self.second:Hide()
-        y = y + 50
+        y = y + math.max(50, LevelUpMini.TextHeight(self.empty, 14) + 36)
     end
     frame:SetHeight(y)
     if ns.SeeThrough then ns.SeeThrough:Grew("levelup", frame) end
@@ -410,7 +759,13 @@ end
 --- Back to its first spot.
 function LevelUpMini:ResetPlace()
     if ns.db and type(ns.db.windowSpots) == "table" then ns.db.windowSpots[self.SPOT_KEY] = nil end
+    if ns.db then
+        ns.db.levelUpMiniWidth = nil
+        ns.db.levelUpMiniScale = nil
+    end
     if not self.frame then return end
+    self.frame:SetScale(1)
+    self.frame:SetWidth(self.Width())
     self.frame:ClearAllPoints()
     local home, anchor = self.HOME, rawget(_G, "PlayerFrame")
     if anchor then
