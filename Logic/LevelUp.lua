@@ -663,13 +663,69 @@ function LevelUp:TakeMeThere(row)
     return true
 end
 
---- Right-click on a mob: Take Me There and Skip.
+--- What this character skipped that a right-click can bring back: the
+--- mobs skipped in the zone you stand in, then the zones skipped on the Go
+--- To list, each sorted by name. Returns { { name, zone, isZone } }.
+function LevelUp:SkippedHere()
+    local store = self:SkipStore()
+    local here = self.zone or Board().Here()
+    local out, mobs, zones = {}, {}, {}
+    local inZone = here and store.mobs[here]
+    if type(inZone) == "table" then
+        for name, on in pairs(inZone) do
+            if on == true then mobs[#mobs + 1] = name end
+        end
+    end
+    for zone, on in pairs(store.zones) do
+        if on == true then zones[#zones + 1] = zone end
+    end
+    table.sort(mobs)
+    table.sort(zones)
+    for _, name in ipairs(mobs) do out[#out + 1] = { name = name, zone = here } end
+    for _, zone in ipairs(zones) do out[#out + 1] = { name = zone, zone = zone, isZone = true } end
+    return out
+end
+
+--- Bring Back a mob skipped in `zone`, or with `isZone` a zone skipped on
+--- the Go To list. The saved skip is taken off for this character.
+function LevelUp:BringBack(name, zone, isZone)
+    local store = self:SkipStore()
+    if isZone then
+        if store.zones[zone] ~= true then return false end
+        store.zones[zone] = nil
+    else
+        local mobs = zone and store.mobs[zone]
+        if not (type(mobs) == "table" and mobs[name] == true) then return false end
+        mobs[name] = nil
+        if next(mobs) == nil then store.mobs[zone] = nil end
+    end
+    Changed()
+    local view = self:View()
+    if view.lead then self:Aim(view.lead) end
+    Redraw()
+    return true
+end
+
+--- Right-click on a mob: Take Me There and Skip, then what you skipped,
+--- each with Bring Back (the owner said build it as mocked up, 2026-12-06).
 function LevelUp:RowMenu(row)
     if not (ns.HideMenu and row and row.name) then return false end
-    return ns.HideMenu:Open({
+    local choices = {
         { kind = "action", text = L["Take Me There"], run = function() LevelUp:TakeMeThere(row) end },
         { kind = "action", text = L["Skip"], run = function() LevelUp:Skip(row.name, row.zone) end },
-    })
+    }
+    local skipped = self:SkippedHere()
+    local most = ns.HideMenu.LONGEST or 9
+    if #skipped > 0 then
+        choices[#choices + 1] = { kind = "head", text = L["Skipped:"] }
+        for _, entry in ipairs(skipped) do
+            if #choices >= most then break end
+            local shown = entry.isZone and (ns.Spots.Show(entry.name) or entry.name) or entry.name
+            choices[#choices + 1] = { kind = "action", text = shown, back = L["Bring Back"],
+                run = function() LevelUp:BringBack(entry.name, entry.zone, entry.isZone) end }
+        end
+    end
+    return ns.HideMenu:Open(choices, #choices)
 end
 
 --------------------------------------------------------------------------------
