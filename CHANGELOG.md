@@ -4,6 +4,22 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.47.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **Polestar Goals tab.** With Polestar picked, your goals go in a Goals tab in Polestar. Each open goal is a step with its place, count and drop chance, and the goal you follow comes first. Clicking a goal on the Goals panel opens the tab on it. To turn it on: 1. Open Farmer. 2. Click Settings. 3. Open All Addons, then Every Arrow. 4. Pick Polestar in Arrow:. To turn it off, close the tab or pick another arrow.
+- **Polestar Grind to 60 tab.** With Polestar picked, Grind to 60 gets its own tab in Polestar with the kill count and the next mobs. A kill moves the count, and Move On or Skip moves the lead.
+- **Grind to 60.** Skip on a mob or a zone is kept after a `/reload` or logout. Right-click a row to see Skipped: and click Bring Back to put a mob or zone back. The small panel resizes with a corner grip and a scale grip, fits long names, and shows the heat map eye when Kill Heat is on.
+- **Goals.** A goal leads with the place that drops the item most, no more than 2 levels over you. Goals sent from the Gather tab in Tradeskills show their own icon.
+- **Fix.** Grind to 60 leaves out rares and named mobs.
+- **Fix.** Grind to 60 keeps Per Kill and the order in step when you change Vendor Prices, Exclude Rarity or My Data Only on Rankings.
+- **Fix.** The Grind tab and the small panel both show the Move On mob when you reach it.
+- **Fix.** Polestar keeps a Grind to 60 lead when you reach it.
+- **Fix.** The goal arrow puts itself away about 3 seconds after you arrive when TomTom or Polestar shows the way.
+- **Fix.** With Polestar picked and then turned off, TomTom gets the place.
+- **Fix.** With Polestar picked and a goal that has no place to point to, the Farmer arrow stays away.
+
 ## 1.46.0
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.

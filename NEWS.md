@@ -23,6 +23,22 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.47.0
+
+- With Polestar picked, your goals go in a Goals tab in Polestar, and Grind to 60 gets its own tab with the kill count and the next mobs. To turn it on: 1. Open Farmer. 2. Click Settings. 3. Open All Addons, then Every Arrow. 4. Pick Polestar in Arrow:.
+- Grind to 60 remembers the mobs and zones you skip. Right-click a row and click Bring Back to put one back.
+- The Grind to 60 small panel resizes, and its long names fit.
+- A goal leads with the place that drops the item most.
+
+Fixes and changes:
+- Grind to 60 leaves out rares and named mobs.
+- Grind to 60 keeps Per Kill and the order in step when you change Vendor Prices, Exclude Rarity or My Data Only on Rankings.
+- The Grind tab and the small panel both show the Move On mob when you reach it.
+- Polestar keeps a Grind to 60 lead when you reach it.
+- The goal arrow puts itself away about 3 seconds after you arrive when TomTom or Polestar shows the way.
+- With Polestar picked and then turned off, TomTom gets the place.
+- With Polestar picked and a goal that has no place to point to, the Farmer arrow stays away.
+
 ## 1.46.0
 
 - The Grind tab has Grind to 60. It lists the mobs near your level in the zone you stand in, best gold a kill first, with a Move On line and a small panel. When no mob here fits, it lists zones that do, each with Take Me There. To turn it off: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Grind to 60 Tab:. 4. Turn it off.
