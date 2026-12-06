@@ -20,9 +20,15 @@
 -- Alert:", on). It turns into Kill Now once you kill one of it or stand
 -- near it. Stay Here keeps you on your mob for that pair.
 --
+-- Go To (the owner, 2026-12-06): with no mobs in your band here, the
+-- zones that have some, nearest first, each by its first mob. The lead
+-- line says "Go To:" and the zone; Take Me There on any zone points the
+-- arrow there, Skip takes the zone off for the session. Walking in turns
+-- it into Kill Now.
+--
 -- Saved keys (new names; the old Grind to 60 keys, grindTo60*,
 -- grindElites and grindPlan*, are never read or reused):
---   levelUpTab            the LEVEL UP chip (nil off)
+--   levelUpTab            the Grind to 60 chip (nil on, false off; the owner, 2026-12-06)
 --   levelUpMoveOnAlert    the chat line and sound (nil on)
 --   levelUpMini           the mini panel (nil off)
 --   levelUpMiniSeeThrough the mini panel's Transparent (UI/SeeThrough.lua)
@@ -51,12 +57,13 @@ local function Tracker() return ns.Tracker end
 LevelUp.version = 0      -- bumped by a kill, a skip or a stay
 LevelUp.skips = {}       -- [zone][name] = true, this session
 LevelUp.stays = {}       -- [zone]["from|to"] = true, this session
+LevelUp.zoneSkips = {}   -- [zone] = true: zones skipped on the Go To list, this session
 
 --------------------------------------------------------------------------------
 -- Settings
 --------------------------------------------------------------------------------
 
-function LevelUp.IsOn() return ns.db ~= nil and ns.db.levelUpTab == true end
+function LevelUp.IsOn() return ns.db ~= nil and ns.db.levelUpTab ~= false end
 function LevelUp.AlertOn() return not (ns.db and ns.db.levelUpMoveOnAlert == false) end
 function LevelUp.MiniOn() return LevelUp.IsOn() and ns.db.levelUpMini == true end
 
@@ -67,7 +74,7 @@ end
 LevelUp.Redraw = Redraw
 
 function LevelUp:SetOn(on)
-    ns.db.levelUpTab = on and true or nil
+    if on then ns.db.levelUpTab = nil else ns.db.levelUpTab = false end
     if not on then
         if ns.db.grindGives == "levelup" then ns.db.grindGives = nil end
         self:ForgetArrow()
@@ -224,6 +231,7 @@ function LevelUp:View(now)
     if not zone then return { state = "empty" } end
     local list = Board():List(zone, now)
     if not list or not list.ready then return { state = "wait", zone = zone, low = low, high = high } end
+    if self.goZone == zone then self.goZone = nil end
     local stamp = self:Stamp(zone, level, list)
     local kept = self.kept
     if kept and kept.stamp == stamp then return kept end
@@ -260,9 +268,114 @@ function LevelUp:View(now)
 
     local view = { state = #rows > 0 and "ready" or "empty", zone = zone, low = low, high = high,
         level = level, rows = rows, stamp = stamp }
+    if #rows == 0 then
+        -- Nothing here fits: the zones that do, nearest first (Go To).
+        local zones, waiting = self:Away(zone, low, high, here, now)
+        if waiting then return { state = "wait", zone = zone, low = low, high = high } end
+        if zones and #zones > 0 then
+            view.state, view.zones = "away", zones
+        end
+    end
     self.kept = view
-    self:Lead(view)
+    if view.state == "away" then self:GoLead(view) else self:Lead(view) end
     return view
+end
+
+--------------------------------------------------------------------------------
+-- Go To: the zones that fit when the zone you stand in has none
+--------------------------------------------------------------------------------
+
+--- The zones other than `zone` with mobs in your band, one row each, nearest
+--- first; zones the arrow can't measure (another continent) after, most
+--- mobs first. A row is the zone's first mob by the same order as in a zone
+--- (still to measure first, then Per Kill), with `away`, `count` (mobs that
+--- fit), and the levels of all of them. Returns rows, or nil and true while
+--- the mob spots are still being laid out.
+function LevelUp:Away(zone, low, high, here, now)
+    local grind = ns.Grinding
+    if not (grind and low and high) then return nil end
+    local mobs = grind.Kept and grind:Kept()
+    if not mobs and now then mobs = grind:Mobs() end
+    if not mobs then
+        if grind.MobsSoon then
+            mobs = grind:MobsSoon(function() LevelUp.kept = nil; Redraw() end)
+        end
+        if not mobs then return nil, true end
+    end
+    local byZone, order = {}, {}
+    local LeftOut = Board().LeftOut
+    for _, mob in pairs(mobs.all or {}) do
+        local where = mob.zone
+        if where and where ~= zone and not LevelUp.zoneSkips[where] and LevelUp.InBand(mob, low, high)
+            and not LeftOut(mob) and not LevelUp.LeftOut(mob.name) and not LevelUp.Skipped(where, mob.name) then
+            local names = byZone[where]
+            if not names then
+                names = {}
+                byZone[where] = names
+                order[#order + 1] = where
+            end
+            local entry = names[mob.name]
+            if not entry then
+                entry = { name = mob.name, zone = where, spots = {}, location = mob.location }
+                names[mob.name] = entry
+            end
+            entry.spots[#entry.spots + 1] = mob
+            local min = tonumber(mob.minLevel)
+            local max = tonumber(mob.maxLevel) or min
+            if min then
+                entry.minLevel = math.min(entry.minLevel or min, min)
+                entry.maxLevel = math.max(entry.maxLevel or max, max)
+            end
+        end
+    end
+    local min = Tracker().MIN_KILLS
+    local zones = {}
+    for _, where in ipairs(order) do
+        local rows = {}
+        local lowest, highest
+        for _, entry in pairs(byZone[where]) do
+            local kills, key = Board().Kills(entry.name, where)
+            entry.kills, entry.key, entry.measured = kills, key, kills >= min
+            if entry.measured then entry.perKill = self:CachedPerKill(key, kills) end
+            entry.yards, entry.bearing = LevelUp.Measure(entry, here)
+            rows[#rows + 1] = entry
+            lowest = math.min(lowest or entry.minLevel, entry.minLevel)
+            highest = math.max(highest or entry.maxLevel, entry.maxLevel)
+        end
+        LevelUp.Order(rows)
+        local first = rows[1]
+        local nearest
+        for _, row in ipairs(rows) do
+            if row.yards and (not nearest or row.yards < nearest) then nearest = row.yards end
+        end
+        zones[#zones + 1] = {
+            away = true, zone = where, name = first.name, location = first.location, spots = first.spots,
+            kills = first.kills, key = first.key, measured = first.measured, perKill = first.perKill,
+            yards = first.yards, bearing = first.bearing, nearest = nearest,
+            count = #rows, minLevel = lowest, maxLevel = highest,
+        }
+    end
+    table.sort(zones, function(a, b)
+        local ay, by = a.nearest, b.nearest
+        if (ay ~= nil) ~= (by ~= nil) then return ay ~= nil end
+        if ay and by and ay ~= by then return ay < by end
+        if a.count ~= b.count then return a.count > b.count end
+        return a.zone < b.zone
+    end)
+    return zones
+end
+
+--- The Go To lead: the zone you picked with Take Me There, else the
+--- nearest. Never a chat line or a sound: you are not in a fight there.
+function LevelUp:GoLead(view)
+    if self.zone ~= view.zone then self.zone = view.zone end
+    self.current, self.moveOn = nil, nil
+    local lead = view.zones[1]
+    for _, row in ipairs(view.zones) do
+        if row.zone == self.goZone then lead = row break end
+    end
+    view.lead, view.mode = lead, "go"
+    return lead
 end
 
 --------------------------------------------------------------------------------
@@ -415,6 +528,16 @@ end
 function LevelUp:Skip(name, zone)
     zone = zone or self.zone or Board().Here()
     if not (zone and name) then return false end
+    local kept = self.kept
+    if kept and kept.state == "away" and zone ~= kept.zone then
+        -- A zone on the Go To list: the whole zone, for this session.
+        self.zoneSkips[zone] = true
+        if self.goZone == zone then self.goZone = nil end
+        Changed()
+        self:View()
+        Redraw()
+        return true
+    end
     self.skips[zone] = self.skips[zone] or {}
     self.skips[zone][name] = true
     if self.current == name then self.current = nil end
@@ -444,6 +567,13 @@ end
 --- Take Me There: this mob is the one you are on, and the arrow points at it.
 function LevelUp:TakeMeThere(row)
     if not row then return false end
+    if row.away then
+        -- A zone on the Go To list: it leads, and the arrow takes you there.
+        self.goZone = row.zone
+        Changed()
+        self:ShowWay(row)
+        return true
+    end
     self.current, self.moveOn = row.name, nil
     Changed()
     self:ShowWay(row)
@@ -477,6 +607,11 @@ end
 --- whether you reached the Move On mob. Never lays the rows out.
 function LevelUp:Tick()
     local view = self.kept
+    if view and view.state == "away" then
+        local here = Board().Position()
+        for _, row in ipairs(view.zones) do row.yards, row.bearing = LevelUp.Measure(row, here) end
+        return false
+    end
     if not view or view.state ~= "ready" then return false end
     local here = Board().Position()
     for _, row in ipairs(view.rows) do row.yards, row.bearing = LevelUp.Measure(row, here) end
