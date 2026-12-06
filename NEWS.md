@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.48.0
+
+- Right-click a Grind to 60 row and click Show Skipped. A small window lists every mob and zone you skipped, each with Bring Back.
+
+Fixes and changes:
+- Open Clams and Sacks set to Automatically opens the ones already in your bags.
+- The Open button stays shown when Open Clams and Sacks is set to Automatically.
+
 ## 1.47.0
 
 - With Polestar picked, your goals go in a Goals tab in Polestar, and Grind to 60 gets its own tab with the kill count and the next mobs. To turn it on: 1. Open Farmer. 2. Click Settings. 3. Open All Addons, then Every Arrow. 4. Pick Polestar in Arrow:.

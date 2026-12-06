@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.48.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **Grind to 60 Skipped window.** Right-click a Grind to 60 row and click Show Skipped. A small window lists every mob and zone you skipped, each with Bring Back. A right-click on the small panel's top bar, or `/farm skipped`, opens it too.
+- **Fix.** Open Clams and Sacks set to Automatically opens the ones already in your bags.
+- **Fix.** The Open button stays shown when Open Clams and Sacks is set to Automatically.
+
 ## 1.47.0
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.
