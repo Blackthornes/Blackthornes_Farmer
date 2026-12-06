@@ -211,3 +211,22 @@ Check: A redraw after a kill works out only what the kill changed. Nothing
 Why: Each kill drew the Kills & Loot panel twice and measured every line
   of the session, about 9,200 calls to the game a kill late in a session
   (2026-12-05). Guarded by `tools/test_loothitches.lua`.
+
+## A kept number and what it hangs on
+Lines: Rankings:Entry|Rankings\.Entry|outsideVersion|worthVersion|CachedPerKill
+Check: A number kept from Rankings:Entry is asked again when a Rankings
+  choice moves (`Rankings.outsideVersion`), not only on a kill or an
+  auction scan. A window's stamp carries the same parts.
+Why: Grind to 60 kept the old Per Kill and order after Vendor Prices,
+  Exclude Rarity or My Data Only was ticked (2026-12-06). Guarded by
+  `tools/test_levelupsync.lua`.
+
+## Two windows asking one once-a-second look
+Lines: :Tick\(\)|:Look\(\)
+Check: When a look changes what several open windows show, it draws them
+  all; an answer handed only to the first window to ask leaves the others
+  stale. A count of seconds between looks allows for the slowest caller.
+Why: The mini panel and the Grind tab's view fell out of step on a Move On
+  reached (2026-12-06, `tools/test_levelupsync.lua`); the hidden arrow,
+  drawn a second apart, never counted its 3 seconds there
+  (`tools/test_arrowhidden.lua`).

@@ -391,7 +391,8 @@ end
 
 function LevelUpMini:Look()
     if not (self.frame and self.frame:IsShown()) then return end
-    if LU():Tick() then self:Draw() return end
+    -- The lead line moved: Tick drew this panel and the Grind tab's view.
+    if LU():Tick() then return end
     local view = LU().kept
     if view and view.lead and self.lead:IsShown() then
         self.lead.yards:SetText(View().YardsText(view.lead))

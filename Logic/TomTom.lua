@@ -42,7 +42,12 @@ end
 function TomTomLink.IsOn()
     if ns.db == nil then return false end
     -- Picked under "Arrow:" (Logic/Polestar.lua); unset keeps this switch.
-    if ns.db.arrowBy ~= nil then return ns.db.arrowBy == "tomtom" end
+    -- Polestar picked but not installed falls back to this switch, as the
+    -- setting shows it (Polestar.ArrowBy): it read TomTom while our pill
+    -- showed and TomTom got nothing.
+    local by = ns.db.arrowBy
+    if by == "polestar" and not (ns.Polestar and ns.Polestar.Installed()) then by = nil end
+    if by ~= nil then return by == "tomtom" end
     return ns.db.useTomTom ~= false
 end
 
@@ -75,7 +80,8 @@ end
 --- What the waypoint is called: "Copper Ore: Copper Vein, Westfall".
 function TomTomLink.Title(state)
     if type(state.trip) == "table" and state.trip.line then return state.trip.line end
-    local place = ns.Arrow.Place(state.target)
+    local Place = ns.Arrow and ns.Arrow.Place
+    local place = Place and Place(state.target) or "?"
     local item = state.goal and state.goal.item
     return item and (item .. ": " .. place) or place
 end
@@ -122,7 +128,9 @@ function TomTomLink:Take(state)
 
     local target = TomTomLink.Point(state)
     local onRoute = TomTomLink.OnRoute()
-    local key = (state.goal and state.goal.item or "?") .. "|" .. ns.Arrow.Key(state.target)
+    local Key = ns.Arrow and ns.Arrow.Key
+    local key = (state.goal and state.goal.item or "?") .. "|"
+        .. (Key and Key(state.target) or ("%s:%s:%s"):format(tostring(target.map), tostring(target.x), tostring(target.y)))
     if state.trip then key = key .. "|" .. (state.trip.index or 0) .. "|" .. (state.trip.line or "") end
     if onRoute then key = key .. "|route" end
     if self.uid and self.key == key then
