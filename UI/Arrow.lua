@@ -252,6 +252,11 @@ end
 --- How long the pill shows "You're there" before it puts itself away,
 --- seconds (the owner, 2026-12-05: stay a moment, then go).
 ArrowUI.ARRIVED_HOLD = 3
+--- The longest wait between two draws that still counts as one moment
+--- there. With TomTom or Polestar showing the way the pill is hidden and
+--- its driver draws it a little over a second apart; at one second flat
+--- the moment started over on every draw and the arrow never went.
+ArrowUI.ARRIVED_GAP = 2.5
 
 --- True when the arrow, there for ARRIVED_HOLD at the same place, put
 --- itself away (Arrow:Arrived). A node walk moves on instead.
@@ -260,11 +265,12 @@ function ArrowUI:PutAwayOnArrival(state)
     local key = type(state.target) == "table" and ns.Arrow.Key(state.target) or "?"
     local now = Clock()
     -- A new place, or not drawn for a while (the dial rests to every half
-    -- second at most): the moment starts now.
+    -- second at most, its driver to every second while hidden): the moment
+    -- starts now.
     local seen = self.arrivedSeen
     self.arrivedSeen = now
     if self.arrivedKey ~= key or not self.arrivedAt or now < self.arrivedAt
-        or not seen or now - seen > 1 then
+        or not seen or now - seen > ArrowUI.ARRIVED_GAP then
         self.arrivedAt, self.arrivedKey = now, key
         return false
     end
