@@ -754,6 +754,8 @@ function LevelUpView:Draw()
         local sort = LevelUpView.zoneSort
         self.list:SetData(LevelUpView.SortedZones(view.zones, sort.key, sort.ascending), true)
         if ns.GrindingUI and ns.GrindingUI.PaintLevelUpTop then pcall(ns.GrindingUI.PaintLevelUpTop, ns.GrindingUI, view) end
+        -- The row under the mouse may show another mob now, or be gone.
+        if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Follow() end
         return view
     end
     local saved = ns.db.levelUpSort
@@ -761,6 +763,7 @@ function LevelUpView:Draw()
     local ascending = type(saved) == "table" and saved.ascending or false
     self.list:SetData(hasRows and LevelUpView.Sorted(rows, key, ascending) or {}, true)
     if ns.GrindingUI and ns.GrindingUI.PaintLevelUpTop then pcall(ns.GrindingUI.PaintLevelUpTop, ns.GrindingUI, view) end
+    if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Follow() end
     return view
 end
 

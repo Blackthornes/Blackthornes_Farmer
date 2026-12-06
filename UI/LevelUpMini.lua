@@ -372,6 +372,8 @@ function LevelUpMini:Draw()
     frame:SetHeight(y)
     if ns.SeeThrough then ns.SeeThrough:Grew("levelup", frame) end
     self:PaintRound()
+    -- The row under the mouse may show another mob now, or be gone.
+    if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Follow() end
     return view
 end
 
