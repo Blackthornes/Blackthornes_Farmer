@@ -4,6 +4,18 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.46.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **Grind to 60.** The Grind tab lists the mobs near your level in the zone you stand in, best gold a kill first. A Move On line tells you when a better mob is near, and a small panel keeps it on screen. When no mob here fits your level, it lists zones that do, each with Take Me There. It starts on. To turn it off: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Grind to 60 Tab:. 4. Turn it off.
+- **Polestar.** Farmer can hand its arrow to Polestar. To turn it on: 1. Open Farmer. 2. Click Settings. 3. Open All Addons, then Every Arrow. 4. Pick Polestar in Arrow:. The row shows only when Polestar is installed.
+- **Arrow.** The goal arrow shows "You're there" for about 3 seconds after you arrive, then puts itself away with its map marker. On a gathering walk it moves on to the next spot.
+- **Fix.** Kill Time counts fights with a friend in the party and chains of pulls.
+- **Fix.** Kills & Loot redraws less while you loot, so looting runs smoother.
+- **Fix.** The numbers on the Loot tab medals stay sharp while the panel is see-through.
+- **Fix.** The mob tooltip goes away as soon as the mouse leaves the click-to-target button.
+
 ## 1.45.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
