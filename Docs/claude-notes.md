@@ -5498,3 +5498,15 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   (grey, no click) and an action's `back` word; old menus still stop at
   four lines, a long one at `HideMenu.LONGEST` (9). Words copied from
   Butler. Tested in `tools/test_levelupbringback.lua`.
+- The Skipped window (the owner said build it as mocked up, 2026-12-06;
+  mockup in the project's Docs/mockups/farmer-grind-skipped-window.png)
+  replaced the list inside the menu. A row's right-click is Take Me There,
+  Skip and "Show Skipped"; a right-click on the mini panel's top bar is
+  "Show Skipped" alone (`LevelUp:HeadMenu`), so it opens when every row is
+  skipped; `/farm skipped` toggles it. `UI/LevelUpSkipped.lua` lists every
+  skipped mob in any zone (name, zone in muted, Bring Back) under "Mobs:",
+  then skipped zones under "Zones:" (`LevelUp:SkippedAll`), in the mini
+  panel's plain edge and "levelup" glass with the close gem; up to 8 rows,
+  then it scrolls. LevelUp's Redraw draws it while open. Spot key
+  `farmer.levelupskipped`. `SkippedHere` and the "Skipped:" word are gone;
+  HideMenu keeps its `head` and `back` kinds. Same test file.

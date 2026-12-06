@@ -12,7 +12,7 @@
 --
 -- A left-click on a mob targets it, skulls and pings it (the Zone Board's
 -- click to target, UI/ZoneBoardTarget.lua, with its switches); a
--- right-click opens Take Me There and Skip.
+-- right-click opens Take Me There, Skip and Show Skipped.
 --
 -- Drawn over the Grind tab's list the way UI/RaresView.lua is, only while
 -- it shows. The rows are filled again only when the view's stamp moved; a

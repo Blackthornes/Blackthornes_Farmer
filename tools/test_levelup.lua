@@ -258,8 +258,8 @@ local opened
 local realOpen = ns.HideMenu.Open
 ns.HideMenu.Open = function(_, items) opened = items return true end
 LevelUp:RowMenu(view.rows[1])
-check("right-click: Take Me There and Skip", opened and #opened == 2 and opened[1].text == L["Take Me There"]
-    and opened[2].text == L["Skip"])
+check("right-click: Take Me There, Skip and Show Skipped", opened and #opened == 3
+    and opened[1].text == L["Take Me There"] and opened[2].text == L["Skip"] and opened[3].text == L["Show Skipped"])
 ns.HideMenu.Open = realOpen
 
 -- 7. Dungeon and empty ---------------------------------------------------------

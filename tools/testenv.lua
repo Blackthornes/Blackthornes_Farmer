@@ -507,6 +507,7 @@ local UI_FILES = {
     "UI/ZoneBoardTarget.lua",
     "UI/LevelUpView.lua",
     "UI/LevelUpMini.lua",
+    "UI/LevelUpSkipped.lua",
     "UI/Stats.lua",
     "UI/SavedFarms.lua",
     "UI/SearchSuggest.lua",
