@@ -125,7 +125,7 @@ end
 -- 6. The Level Up view (the owner, 2026-12-05) may live in the Grind tab,
 -- but it never reads or writes the old keys.
 check("the Level Up view is there", ns.LevelUp ~= nil and ns.LevelUpView ~= nil)
-for _, path in ipairs({ "Logic/LevelUp.lua", "UI/LevelUpView.lua", "UI/LevelUpMini.lua" }) do
+for _, path in ipairs({ "Logic/LevelUp.lua", "UI/LevelUpView.lua", "UI/LevelUpMini.lua", "UI/LevelUpSkipped.lua" }) do
     local text = Read(path) or ""
     local code = text:gsub("%-%-[^\n]*", "")
     check(path .. " uses none of the old keys", not code:find("grindTo60", 1, true)

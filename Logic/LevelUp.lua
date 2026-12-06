@@ -106,6 +106,7 @@ function LevelUp.MiniOn() return LevelUp.IsOn() and ns.db.levelUpMini == true en
 local function Redraw()
     if ns.LevelUpView and ns.LevelUpView.Refresh then pcall(ns.LevelUpView.Refresh, ns.LevelUpView) end
     if ns.LevelUpMini and ns.LevelUpMini.Refresh then pcall(ns.LevelUpMini.Refresh, ns.LevelUpMini) end
+    if ns.LevelUpSkipped and ns.LevelUpSkipped.Refresh then pcall(ns.LevelUpSkipped.Refresh, ns.LevelUpSkipped) end
 end
 LevelUp.Redraw = Redraw
 
@@ -663,29 +664,6 @@ function LevelUp:TakeMeThere(row)
     return true
 end
 
---- What this character skipped that a right-click can bring back: the
---- mobs skipped in the zone you stand in, then the zones skipped on the Go
---- To list, each sorted by name. Returns { { name, zone, isZone } }.
-function LevelUp:SkippedHere()
-    local store = self:SkipStore()
-    local here = self.zone or Board().Here()
-    local out, mobs, zones = {}, {}, {}
-    local inZone = here and store.mobs[here]
-    if type(inZone) == "table" then
-        for name, on in pairs(inZone) do
-            if on == true then mobs[#mobs + 1] = name end
-        end
-    end
-    for zone, on in pairs(store.zones) do
-        if on == true then zones[#zones + 1] = zone end
-    end
-    table.sort(mobs)
-    table.sort(zones)
-    for _, name in ipairs(mobs) do out[#out + 1] = { name = name, zone = here } end
-    for _, zone in ipairs(zones) do out[#out + 1] = { name = zone, zone = zone, isZone = true } end
-    return out
-end
-
 --- Bring Back a mob skipped in `zone`, or with `isZone` a zone skipped on
 --- the Go To list. The saved skip is taken off for this character.
 function LevelUp:BringBack(name, zone, isZone)
@@ -706,26 +684,59 @@ function LevelUp:BringBack(name, zone, isZone)
     return true
 end
 
---- Right-click on a mob: Take Me There and Skip, then what you skipped,
---- each with Bring Back (the owner said build it as mocked up, 2026-12-06).
-function LevelUp:RowMenu(row)
-    if not (ns.HideMenu and row and row.name) then return false end
-    local choices = {
-        { kind = "action", text = L["Take Me There"], run = function() LevelUp:TakeMeThere(row) end },
-        { kind = "action", text = L["Skip"], run = function() LevelUp:Skip(row.name, row.zone) end },
-    }
-    local skipped = self:SkippedHere()
-    local most = ns.HideMenu.LONGEST or 9
-    if #skipped > 0 then
-        choices[#choices + 1] = { kind = "head", text = L["Skipped:"] }
-        for _, entry in ipairs(skipped) do
-            if #choices >= most then break end
-            local shown = entry.isZone and (ns.Spots.Show(entry.name) or entry.name) or entry.name
-            choices[#choices + 1] = { kind = "action", text = shown, back = L["Bring Back"],
-                run = function() LevelUp:BringBack(entry.name, entry.zone, entry.isZone) end }
+--- Everything this character skipped, for the Skipped window: every
+--- skipped mob in any zone, sorted by name then zone, then every zone
+--- skipped on the Go To list, sorted by name. Returns { { name, zone, isZone } }.
+function LevelUp:SkippedAll()
+    local store = self:SkipStore()
+    local mobs, zones = {}, {}
+    for zone, names in pairs(store.mobs) do
+        if type(names) == "table" then
+            for name, on in pairs(names) do
+                if on == true then mobs[#mobs + 1] = { name = name, zone = zone } end
+            end
         end
     end
-    return ns.HideMenu:Open(choices, #choices)
+    for zone, on in pairs(store.zones) do
+        if on == true then zones[#zones + 1] = { name = zone, zone = zone, isZone = true } end
+    end
+    table.sort(mobs, function(a, b)
+        if a.name ~= b.name then return a.name < b.name end
+        return tostring(a.zone) < tostring(b.zone)
+    end)
+    table.sort(zones, function(a, b) return a.name < b.name end)
+    local out = {}
+    for _, entry in ipairs(mobs) do out[#out + 1] = entry end
+    for _, entry in ipairs(zones) do out[#out + 1] = entry end
+    return out
+end
+
+--- Show Skipped: the small window with a Bring Back by each skip (the
+--- owner said build it as mocked up, 2026-12-06).
+function LevelUp:ShowSkipped()
+    if not (ns.LevelUpSkipped and ns.LevelUpSkipped.Show) then return false end
+    ns.LevelUpSkipped:Show()
+    return true
+end
+
+--- Right-click on a mob: Take Me There, Skip and Show Skipped. What you
+--- skipped lives in its own window, not in the menu (the owner, 2026-12-06).
+function LevelUp:RowMenu(row)
+    if not (ns.HideMenu and row and row.name) then return false end
+    return ns.HideMenu:Open({
+        { kind = "action", text = L["Take Me There"], run = function() LevelUp:TakeMeThere(row) end },
+        { kind = "action", text = L["Skip"], run = function() LevelUp:Skip(row.name, row.zone) end },
+        { kind = "action", text = L["Show Skipped"], run = function() LevelUp:ShowSkipped() end },
+    })
+end
+
+--- Right-click on the mini panel's top bar: Show Skipped alone, so the
+--- window opens even when every row is skipped and none is left to click.
+function LevelUp:HeadMenu()
+    if not ns.HideMenu then return false end
+    return ns.HideMenu:Open({
+        { kind = "action", text = L["Show Skipped"], run = function() LevelUp:ShowSkipped() end },
+    })
 end
 
 --------------------------------------------------------------------------------

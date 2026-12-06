@@ -1,14 +1,20 @@
--- Bring Back for Grind to 60 skips (the owner said build it as mocked up,
--- 2026-12-06). Skips are saved now, so each needs a way back: a right-click
--- on a row lists "Skipped:" and each skipped mob or zone with Bring Back.
+-- The Skipped window for Grind to 60 (the owner said build it as mocked
+-- up, 2026-12-06). Skips are saved, so each needs a way back. A long
+-- "Skipped:" list inside the right-click menu was hard to use, and when
+-- every row was skipped no row was left to right-click. Now the menu says
+-- Show Skipped, which opens a small window with a Bring Back by each skip.
 --
 -- What must hold:
---   1. Nothing skipped: the menu is Take Me There and Skip, as before.
---   2. A skipped mob here shows under "Skipped:" with Bring Back; the
---      heading does nothing when clicked.
---   3. Bring Back puts the mob back in the rows and off the save.
---   4. A skipped zone shows too, and comes back to the Go To list.
---   5. Only this zone's mobs; a long list stops at the menu's longest.
+--   1. The row menu is Take Me There, Skip and Show Skipped, skipped or not.
+--   2. Show Skipped opens the window; with nothing skipped it says so.
+--   3. A skipped mob shows under "Mobs:" with its zone and Bring Back, and
+--      mobs skipped in other zones show too.
+--   4. Bring Back puts the mob back in the rows and off the save, and the
+--      open window drops the row.
+--   5. A skipped zone shows under "Zones:" and comes back.
+--   6. With every row skipped, a right-click on the mini panel's top bar
+--      still offers Show Skipped; /farm skipped opens it too.
+--   7. Many skips: the window stops growing and scrolls.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("levelupbringback")
@@ -51,72 +57,98 @@ local function Names(rows)
     return table.concat(out, ",")
 end
 
--- 1. Nothing skipped ----------------------------------------------------------
-local view = LevelUp:View(true)
-LevelUp:RowMenu(view.rows[1])
-check("nothing skipped: Take Me There and Skip", Texts() == L["Take Me There"] .. "," .. L["Skip"], Texts())
+local function Shown()
+    local out = {}
+    for _, data in ipairs(ns.LevelUpSkipped.rows or {}) do
+        out[#out + 1] = data.head or (data.entry.isZone and ("zone " .. data.entry.name)
+            or (data.entry.name .. "@" .. tostring(data.entry.zone)))
+    end
+    return table.concat(out, ",")
+end
+local function Win() return ns.LevelUpSkipped.frame end
 
--- 2. A skipped mob -------------------------------------------------------------
+-- 1. The row menu ------------------------------------------------------------------
+local view = LevelUp:View(true)
+local MENU = table.concat({ L["Take Me There"], L["Skip"], L["Show Skipped"] }, ",")
+LevelUp:RowMenu(view.rows[1])
+check("nothing skipped: the three lines", Texts() == MENU, Texts())
 LevelUp:Skip("Bb Wolf", ZONE)
 view = LevelUp:View(true)
 LevelUp:RowMenu(view.rows[1])
-check("the skipped mob under Skipped:", Texts() == table.concat({ L["Take Me There"], L["Skip"], L["Skipped:"], "Bb Wolf" }, ","), Texts())
-check("the heading is grey and no choice", opened.items[3].kind == "head" and opened.items[3].run == nil)
-check("the mob line says Bring Back", opened.items[4].back == L["Bring Back"])
-check("the menu is as long as its lines", opened.most == 4)
+check("a skip does not grow the menu", Texts() == MENU, Texts())
+LevelUp:BringBack("Bb Wolf", ZONE)
 
--- 3. Bring Back ------------------------------------------------------------------
-opened.items[4].run()
+-- 2. Show Skipped, nothing skipped -------------------------------------------------
 view = LevelUp:View(true)
-check("Bring Back puts it back in the rows", Names(view.rows):find("Bb Wolf", 1, true), Names(view.rows))
+LevelUp:RowMenu(view.rows[1])
+opened.items[3].run()
+check("Show Skipped opens the window", Win() and Win():IsShown())
+check("nothing skipped says so", ns.LevelUpSkipped.empty:IsShown()
+    and ns.LevelUpSkipped.empty:GetText() == L["Nothing skipped."])
+check("the window's name", ns.LevelUpSkipped.title:GetText() == L["Skipped"])
+
+-- 3. A skipped mob, here and elsewhere ----------------------------------------------
+LevelUp:Skip("Bb Wolf", ZONE)
+check("the open window takes the skip at once", Shown() == L["Mobs:"] .. ",Bb Wolf@" .. ZONE, Shown())
+check("the empty line goes", not ns.LevelUpSkipped.empty:IsShown())
 local me = "Player-1-" .. tostring(_G.UnitName("player"))
 local mine = ns.db.levelUpSkips and ns.db.levelUpSkips[me]
-check("and off the save", mine and (mine.mobs[ZONE] == nil or mine.mobs[ZONE]["Bb Wolf"] == nil))
-check("Bring Back on something not skipped does nothing", LevelUp:BringBack("Bb Wolf", ZONE) == false)
-
--- 4. A skipped zone ----------------------------------------------------------------
-mine.zones["Bb Other Vale"] = true
-LevelUp.kept = nil
-view = LevelUp:View(true)
-LevelUp:RowMenu(view.rows[1])
-check("a skipped zone shows too", Texts():find("Bb Other Vale", 1, true) and opened.items[4].back == L["Bring Back"], Texts())
-opened.items[4].run()
-check("and comes back", LevelUp.ZoneSkipped("Bb Other Vale") == false)
-
--- 5. Only this zone's mobs, and a long list stops ------------------------------
 mine.mobs["Bb Somewhere Else"] = { ["Bb Faraway Cat"] = true }
-for i = 1, 12 do
-    mine.mobs[ZONE] = mine.mobs[ZONE] or {}
-    mine.mobs[ZONE]["Bb Ghost " .. string.format("%02d", i)] = true
+LevelUp.Redraw()
+check("another zone's mob shows too, by name", Shown() == L["Mobs:"] .. ",Bb Faraway Cat@Bb Somewhere Else,Bb Wolf@" .. ZONE, Shown())
+local rows = ns.LevelUpSkipped.list.rows
+local wolfRow
+for _, row in ipairs(rows) do
+    if row:IsShown() and row.data and row.data.entry and row.data.entry.name == "Bb Wolf" then wolfRow = row end
 end
-LevelUp.kept = nil
+check("the row shows the name, its zone and Bring Back", wolfRow and wolfRow.name:GetText() == "Bb Wolf"
+    and wolfRow.zone:GetText() == ZONE and wolfRow.back:IsShown())
+check("the Mobs: line has no button", rows[1].head:GetText() == L["Mobs:"] and not rows[1].back:IsShown())
+
+-- 4. Bring Back ---------------------------------------------------------------------
+wolfRow.back:Click()
 view = LevelUp:View(true)
-LevelUp:RowMenu(view.rows[1])
-check("another zone's mob is not listed", not Texts():find("Bb Faraway Cat", 1, true), Texts())
-check("a long list stops at the menu's longest", #opened.items == ns.HideMenu.LONGEST and opened.most == ns.HideMenu.LONGEST,
-    tostring(#opened.items))
+check("Bring Back puts it back in the rows", Names(view.rows):find("Bb Wolf", 1, true), Names(view.rows))
+check("and off the save", mine.mobs[ZONE] == nil or mine.mobs[ZONE]["Bb Wolf"] == nil)
+check("and out of the window", not Shown():find("Bb Wolf", 1, true), Shown())
+check("Bring Back on something not skipped does nothing", LevelUp:BringBack("Bb Wolf", ZONE) == false)
+LevelUp:BringBack("Bb Faraway Cat", "Bb Somewhere Else")
 
--- The real menu draws them -------------------------------------------------------
+-- 5. A skipped zone -----------------------------------------------------------------
+mine.zones["Bb Other Vale"] = true
+LevelUp.Redraw()
+check("a skipped zone shows under Zones:", Shown() == L["Zones:"] .. ",zone Bb Other Vale", Shown())
+check("a zone row has no second zone", rows[2].zone:GetText() == "" and rows[2].back:IsShown())
+rows[2].back:Click()
+check("and comes back", LevelUp.ZoneSkipped("Bb Other Vale") == false)
+check("the window says nothing is skipped", ns.LevelUpSkipped.empty:IsShown())
+
+-- 6. Every row skipped: the top bar and the command ---------------------------------
+ns.LevelUpSkipped:Hide()
+LevelUp:HeadMenu()
+check("the top bar menu is Show Skipped", Texts() == L["Show Skipped"], Texts())
+opened.items[1].run()
+check("and opens the window", Win():IsShown())
+ns.LevelUpSkipped:Hide()
+opened = nil
+ns.LevelUpMini:Build()
+local up = ns.LevelUpMini.frame:GetScript("OnMouseUp")
+up(ns.LevelUpMini.frame, "LeftButton")
+check("a left click on the mini panel opens nothing", opened == nil)
+up(ns.LevelUpMini.frame, "RightButton")
+check("a right-click on the mini panel's top bar opens Show Skipped", opened and Texts() == L["Show Skipped"])
+ns.HandleSlash("skipped")
+check("/farm skipped opens it", Win():IsShown())
+ns.HandleSlash("skipped")
+check("and again puts it away", not Win():IsShown())
+
+-- 7. Many skips scroll ---------------------------------------------------------------
+mine.mobs[ZONE] = {}
+for i = 1, 20 do mine.mobs[ZONE]["Bb Ghost " .. string.format("%02d", i)] = true end
+ns.LevelUpSkipped:Show()
+local most = ns.LevelUpSkipped.HEAD_H + ns.LevelUpSkipped.ROWS * ns.LevelUpSkipped.ROW_H + ns.LevelUpSkipped.PAD
+check("the window stops growing", Win():GetHeight() == most, tostring(Win():GetHeight()))
+check("and keeps every row to scroll", #ns.LevelUpSkipped.list.data == 21)
+
 ns.HideMenu.Open = realOpen
-local brought
-check("the menu opens with a heading and a Bring Back line", ns.HideMenu:Open({
-    { kind = "action", text = L["Skip"], run = function() end },
-    { kind = "head", text = L["Skipped:"] },
-    { kind = "action", text = "Bb Wolf", back = L["Bring Back"], run = function() brought = true end },
-}, 3) == true)
-local lines = ns.HideMenu.frame.lines
-check("the heading line", lines[2].label:GetText() == L["Skipped:"])
-check("Bring Back at the right", lines[3].back:GetText() == L["Bring Back"] and lines[3].back:IsShown())
-check("no Bring Back on a plain line", not lines[1].back:IsShown())
--- The fake game runs timers at once, so show the menu again first.
-ns.HideMenu.frame:Show()
-ns.HideMenu:Pick(lines[2].choice)
-check("clicking the heading keeps the menu", ns.HideMenu.frame:IsShown())
-ns.HideMenu:Pick(lines[3].choice)
-check("clicking the line brings it back", brought == true)
-check("an old menu still stops at four lines", ns.HideMenu:Open({
-    { kind = "action", text = "1", run = function() end }, { kind = "action", text = "2", run = function() end },
-    { kind = "action", text = "3", run = function() end }, { kind = "action", text = "4", run = function() end },
-    { kind = "action", text = "5", run = function() end } }) and not lines[5]:IsShown())
-
 suite.done()

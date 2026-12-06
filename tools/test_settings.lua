@@ -153,6 +153,8 @@ local covered = {
     raresound = true, voice = true, timer = true, effects = true, markers = true, heat = true, tooltip = true, killcount = true, sparkle = true, lootbeacon = true, questcount = true, plates = true, numbers = true,
     seethrough = true, transparent = true, arrow = true, openbutton = true, fishbar = true, fishpanel = true, grind = true, trash = true, opennote = true, bagsfull = true, mute = true, export = true, sisters = true, skinning = true, hide = true, unhide = true, route = true,
     farms = true, ["repeat"] = true, hud = true,
+    -- The Skipped window opens from Grind to 60's own menus (Show Skipped).
+    skipped = true,
 }
 -- Run by buttons on the pages.
 for _, command in ipairs({ "rankings", "loot", "goals", "arrow", "share", "give", "take", "hidden",

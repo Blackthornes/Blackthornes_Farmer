@@ -10,7 +10,8 @@
 -- three mobs (medal, face, name, Per Kill or 0/20, yards) and two buttons:
 -- Show the Way or Forget Arrow, and Skip or Stay Here. The same empty and
 -- dungeon lines as the view. Clicks are the view's: left targets, right
--- opens Take Me There and Skip.
+-- opens Take Me There, Skip and Show Skipped. A right-click on the top bar
+-- opens Show Skipped alone (UI/LevelUpSkipped.lua).
 --
 -- Its spot: SharedWindow.KeepSpot as "farmer.levelupmini" (`windowSpots`),
 -- just above the player frame at first; it folds with the fold gem.
@@ -541,6 +542,14 @@ function LevelUpMini:Build()
     self.title:SetText(L["Grind to 60"])
     frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
+    -- A right-click on the top bar opens Show Skipped, so the Skipped
+    -- window opens even when every row is skipped (the owner, 2026-12-06).
+    frame:SetScript("OnMouseUp", function(_, button)
+        if button ~= "RightButton" then return end
+        local ok, over = pcall(header.IsMouseOver, header)
+        if ok and over == false then return end
+        LU():HeadMenu()
+    end)
 
     -- The head: the switch that puts it away, the fold gem, See-Through.
     local switch = Widgets.CreateSwitch(frame, nil, function(on)
