@@ -175,15 +175,25 @@ function LevelUp.PerKill(key)
     return nil
 end
 
+--- What Per Kill hangs on besides kills: the prices (an auction scan,
+--- ZoneBoard's worth watch) and the Rankings choices (Vendor Prices,
+--- Exclude Rarity, My Data Only; Rankings.outsideVersion). Rankings:Entry
+--- follows those choices, so Per Kill asks again when one moves.
+function LevelUp.Prices()
+    local Rankings = ns.Rankings
+    return tostring(Board().worthVersion or 0) .. ":" .. tostring(Rankings and Rankings.outsideVersion or 0)
+end
+
 -- Per Kill kept by key and kills, so a kill asks Rankings again only for
--- the mob killed; an auction scan clears it (ZoneBoard's worth watch).
+-- the mob killed; an auction scan or a Rankings choice clears it.
 LevelUp.perKills = {}
 
 function LevelUp:CachedPerKill(key, kills)
     local kept = self.perKills[key]
-    if kept and kept.kills == kills and kept.version == (Board().worthVersion or 0) then return kept.value end
+    local prices = LevelUp.Prices()
+    if kept and kept.kills == kills and kept.version == prices then return kept.value end
     local value = LevelUp.PerKill(key)
-    self.perKills[key] = { kills = kills, value = value, version = Board().worthVersion or 0 }
+    self.perKills[key] = { kills = kills, value = value, version = prices }
     return value
 end
 
@@ -217,7 +227,8 @@ end
 --- The stamp the rows are laid out by.
 function LevelUp:Stamp(zone, level, list)
     return table.concat({ tostring(zone), tostring(level), tostring(list and list.stamp),
-        tostring(list and list.ready), tostring(self.version), tostring(Board().version or 0) }, "|")
+        tostring(list and list.ready), tostring(self.version), tostring(Board().version or 0),
+        LevelUp.Prices() }, "|")
 end
 
 --- The zone's rows in your band, in order, laid out again only when the
@@ -267,7 +278,7 @@ function LevelUp:View(now)
     self.known = { zone = zone, level = level, names = names }
 
     local view = { state = #rows > 0 and "ready" or "empty", zone = zone, low = low, high = high,
-        level = level, rows = rows, stamp = stamp }
+        level = level, rows = rows, stamp = stamp, prices = LevelUp.Prices() }
     if #rows == 0 then
         -- Nothing here fits: the zones that do, nearest first (Go To).
         local zones, waiting = self:Away(zone, low, high, here, now)
@@ -604,9 +615,17 @@ function LevelUp:Killed(name, place)
 end
 
 --- A window on screen asks once a second: the yards of the rows, and
---- whether you reached the Move On mob. Never lays the rows out.
+--- whether you reached the Move On mob. Never lays the rows out, unless a
+--- Rankings choice moved Per Kill. When the lead line moved it draws every
+--- window that is open (the view and the mini panel both ask; the second
+--- to ask heard nothing and kept saying Move On) and returns true.
 function LevelUp:Tick()
     local view = self.kept
+    if view and view.prices and view.prices ~= LevelUp.Prices() then
+        self.kept = nil
+        Redraw()
+        return true
+    end
     if view and view.state == "away" then
         local here = Board().Position()
         for _, row in ipairs(view.zones) do row.yards, row.bearing = LevelUp.Measure(row, here) end
@@ -620,6 +639,7 @@ function LevelUp:Tick()
         local to = Find(view.rows, move.to)
         if to and to.yards and to.yards <= LevelUp.ARRIVE then
             self:Lead(view)
+            Redraw()
             return true
         end
     end

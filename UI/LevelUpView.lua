@@ -776,8 +776,8 @@ end
 --- the faces still waiting, and a Move On reached.
 function LevelUpView:Look()
     if not (self.frame and self.frame:IsShown()) then return end
-    local leadMoved = LU():Tick()
-    if leadMoved then self:Draw() return end
+    -- The lead line moved: Tick drew this view and the mini panel.
+    if LU():Tick() then return end
     local view = LU().kept
     if view and view.lead and self.lead:IsShown() then
         self.lead.yards:SetText(LevelUpView.YardsText(view.lead))

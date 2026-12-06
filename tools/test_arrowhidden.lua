@@ -180,4 +180,7 @@ suite.check("Ours picked keeps TomTom out", ns.TomTom.IsOn() == false)
 ns.db.arrowBy = "tomtom"
 suite.check("TomTom picked keeps it in", ns.TomTom.IsOn() == true)
 
+-- Left as found: later suites share these globals.
+_G.TomTom = nil
+
 suite.done()

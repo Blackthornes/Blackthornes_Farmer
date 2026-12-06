@@ -4549,6 +4549,16 @@ map marker forgotten, goals kept) except `arrowTurnedOff` stays unset, so
 a new goal can still turn the arrow on. It works with TomTom's arrow too.
 No setting and no chat line. Tested in `tools/test_arrow.lua`.
 
+Bug pass 2026-12-06: with TomTom or Polestar showing the way the pill is
+hidden and its driver draws it a little over a second apart, so the moment
+there started over on every draw and the arrow never put itself away.
+`ArrowUI.ARRIVED_GAP` (2.5 s) is the longest wait between draws that still
+counts as one moment. And `TomTomLink.IsOn()` falls back to `useTomTom`
+when Polestar is picked but not installed, as `Polestar.ArrowBy()` does;
+before, the setting read TomTom while our pill showed. Both are in each
+addon's own arrow files, not in the shared `Logic/Polestar.lua`. Tested in
+`tools/test_arrowhidden.lua`.
+
 ## Grow Upward on Kills & Loot (2026-11-30)
 
 The owner said build it as an option. Settings, Kills page, "Grow Upward:" (`trackerGrowUp`, off). On, Kills & Loot keeps its bottom edge (`trackerBottom`, written by `TrackerUI:SavePosition`) and its top moves as lines come and go (`TrackerUI:KeepBottom`, called after the height is set and after `RestorePosition`). The frame stays anchored by its top left, so the rest of the panel code is unchanged. A group spot, a drag and a grip drag leave it alone. Tested in `tools/test_tracker.lua`.
@@ -5398,3 +5408,9 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   `L["Grind to 60:"]` keys; the new ones are `L["Grind to 60"]` and
   `L["Grind to 60 Tab:"]`.
 - Tested in `tools/test_levelupaway.lua`.
+- Bug pass 2026-12-06: Per Kill and the rows' stamp also hang on
+  `Rankings.outsideVersion` (`LevelUp.Prices()`), so Vendor Prices, Exclude
+  Rarity and My Data Only reach the view at once; `LevelUp:Tick()` lays the
+  rows out again when it moved. When Tick moves the lead line it draws the
+  view and the mini panel itself (both ask it; the second heard nothing).
+  Tested in `tools/test_levelupsync.lua`.
