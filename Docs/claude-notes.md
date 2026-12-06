@@ -64,7 +64,7 @@ calls, inside a pcall:
 
 ```lua
 _G.BlackthornesFarmer.Goals:Find(name)            -- optional
-_G.BlackthornesFarmer.Goals:Set(name, amount)     -- goal table, or nil and why
+_G.BlackthornesFarmer.Goals:Set(name, amount[, itemID]) -- goal table, or nil and why; the ID (2026-12-06) is kept as goal.id for the icon and count
 _G.BlackthornesFarmer.GoalsUI:Show()
 _G.BlackthornesFarmer.Goals:Remove(name)          -- true when there was one
 ```
@@ -5414,3 +5414,19 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   rows out again when it moved. When Tick moves the lead line it draws the
   view and the mini panel itself (both ask it; the second heard nothing).
   Tested in `tools/test_levelupsync.lua`.
+
+## Goal places and Polestar (2026-12-06)
+
+- A goal leads with the best drop chance among places you can farm now:
+  no more than `Spots.GOAL_LEVELS` (2) over your level, and your skill
+  takes it (the owner's ask). `Spots.GoalPick`, the third return of
+  `Spots:For`, picks from every place, not only the best six. The Goals
+  card's place line shows it, and the goal arrow leads with it when it is
+  a mob and nothing is pinned; a node walk keeps going to the nearest
+  node. Tested in `tools/test_goalpick.lua`.
+- Polestar picked under "Arrow:" and a place with no spot ("any capital
+  city", mode far or here): our pill stays hidden
+  (`ArrowUI.NowhereForPolestar`). Tested in `tools/test_arrowhidden.lua`.
+- `Goals:Set(name, amount, itemID)`: Tradeskills' Gather tab hands the ID;
+  kept as `goal.id`, so a vendor item never looted shows its icon and is
+  counted by ID. Tested in `tools/test_goalicons.lua`.

@@ -180,6 +180,31 @@ suite.check("Ours picked keeps TomTom out", ns.TomTom.IsOn() == false)
 ns.db.arrowBy = "tomtom"
 suite.check("TomTom picked keeps it in", ns.TomTom.IsOn() == true)
 
+--------------------------------------------------------------------------------
+-- 4. Polestar picked, a place with nowhere to point (Gather tab, 2026-12-06)
+--
+-- A goal bought from "trade goods vendors" in "any capital city" has no
+-- spot. Polestar can't take it, and our pill came up beside Polestar's
+-- arrow with nothing to point at. Polestar is the arrow the player picked,
+-- so our pill stays hidden.
+--------------------------------------------------------------------------------
+
+ns.db.arrowBy = "polestar"
+local installed = ns.Polestar.Installed
+ns.Polestar.Installed = function() return true end
+ns.db.arrowTurnedOff = nil
+Arrow:SetOn(true)
+Arrow:Grind({ zone = "Elwynn Forest", label = "Vendor", count = 1, mobs = {
+    { name = "trade goods vendors", zone = "any capital city", kind = "vendor" } } })
+clock = clock + 10
+ArrowUI:Draw(true)
+suite.check("nowhere to point, Polestar picked: our pill stays hidden",
+    ArrowUI.state.mode == "far" and not frame:IsShown(), ArrowUI.state.mode)
+ns.db.arrowBy = "ours"
+ArrowUI:Draw(true)
+suite.check("with our arrow picked the pill still shows the place", frame:IsShown())
+ns.Polestar.Installed = installed
+
 -- Left as found: later suites share these globals.
 _G.TomTom = nil
 

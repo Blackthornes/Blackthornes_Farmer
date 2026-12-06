@@ -344,15 +344,19 @@ function Goals:ResolveItem(text)
 end
 
 --- Set (or change) a goal. Returns the goal, or nil and why not.
-function Goals:Set(name, target)
+--- `itemID`, when the caller knows it (Tradeskills' Gather tab), is kept on
+--- the goal as `id`: its icon and count then come from the item itself,
+--- even for one this addon never looted.
+function Goals:Set(name, target, itemID)
     name = self:ResolveItem(name)
+    itemID = tonumber(itemID)
     target = math.floor(tonumber(target) or 0)
 
     if not name then return nil, L["no item named"] end
     if target < 1 then return nil, L["the amount has to be 1 or more"] end
     if target > 99999 then return nil, L["that is more than anyone could carry"] end
 
-    local have = self:Have(name) or 0
+    local have = self:Have(name, itemID) or 0
     if have >= target then
         return nil, L.Format("you already have %d %s", have, name)
     end
@@ -384,6 +388,7 @@ function Goals:Set(name, target)
 
     -- Changing a goal saved before goals had owners makes it yours.
     goal.owner = self:Owner() or goal.owner
+    if itemID then goal.id = itemID end
     goal.target = target
     goal.have = have
     goal.start = have
@@ -537,7 +542,7 @@ function Goals:Update(quiet)
 
     for _, goal in ipairs(self:List()) do
         if type(goal) == "table" and not goal.done then
-            local have = self:Have(goal.item)
+            local have = self:Have(goal.item, tonumber(goal.id))
             local was = tonumber(goal.have) or 0
             local change
 
