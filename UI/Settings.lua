@@ -159,6 +159,8 @@ function SettingsUI:ResetPositions()
     -- And its size, back to where it started.
     db.trackerWidth = nil
     db.trackerHeight = nil
+    -- The Grind to 60 mini panel's spot and size.
+    if ns.LevelUpMini and ns.LevelUpMini.ResetPlace then ns.LevelUpMini:ResetPlace() end
 
     -- A spot picked for groups goes too; it goes back beside the group frames.
     db.trackerGroupX = nil

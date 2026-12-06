@@ -177,6 +177,8 @@ local function Changed()
     if ns.LootTableUI and ns.LootTableUI.Refresh then pcall(ns.LootTableUI.Refresh, ns.LootTableUI) end
     -- The Zone Board's eyes follow what the maps show.
     if ns.ZoneBoardUI and ns.ZoneBoardUI.Eyes then pcall(ns.ZoneBoardUI.Eyes, ns.ZoneBoardUI) end
+    -- And the Grind to 60 mini panel's.
+    if ns.LevelUpMini and ns.LevelUpMini.Eyes then pcall(ns.LevelUpMini.Eyes, ns.LevelUpMini) end
 end
 
 function Heat:SetWorld(on)

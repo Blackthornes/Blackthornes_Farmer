@@ -311,7 +311,7 @@ check("the mini panel lists the next three at most", (function()
     for _, row in ipairs(ns.LevelUpMini.rows) do if row:IsShown() then shown = shown + 1 end end
     return shown >= 1 and shown <= 3
 end)())
-check("its words are Grind to 60, no title plate", ns.LevelUpMini.trim == nil or ns.LevelUpMini.trim.plate.label:GetText() == L["Grind to 60"])
+check("its words are Grind to 60, no title plate", ns.LevelUpMini.trim == nil and ns.LevelUpMini.title:GetText() == L["Grind to 60"])
 ns.LevelUpMini.switch:Click()
 check("its own switch puts it away", ns.db.levelUpMini == nil and not ns.LevelUpMini.frame:IsShown())
 LevelUp:SetMini(true)

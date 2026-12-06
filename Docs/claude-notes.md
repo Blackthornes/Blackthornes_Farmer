@@ -5414,6 +5414,18 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   rows out again when it moved. When Tick moves the lead line it draws the
   view and the mini panel itself (both ask it; the second heard nothing).
   Tested in `tools/test_levelupsync.lua`.
+- Mini panel size, eye and edge (the owner, 2026-12-06): a corner grip
+  drags its width (`StartSizing("RIGHT")`, saved `levelUpMiniWidth`,
+  230 to 600; the height follows the rows), and the gold grip beside the
+  corner scales it as Kills & Loot's does (`levelUpMiniScale`, percent,
+  right-click Normal). Both go back with the window spots
+  (`LevelUpMini:ResetPlace`, also from `SettingsUI:ResetPositions`). Rows
+  and the lead line grow to fit wrapped names (`RowHeight`, `LeadHeight`).
+  Each mob row and the lead line wear the Zone Board's heat map eye
+  (`ZoneBoardUI.Eye`, shown while Kill Heat is on; `Logic/Heat.lua`'s
+  Changed calls `LevelUpMini:Eyes`). The gold rim gave way to Kills &
+  Loot's plain edge, halo and header. Tested in
+  `tools/test_levelupminisize.lua`.
 
 ## Goal places and Polestar (2026-12-06)
 
