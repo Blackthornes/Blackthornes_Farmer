@@ -63,7 +63,7 @@ Grinding.OTHER = "Other"
 Grinding.GIVES = {
     -- The Level Up view (Logic/LevelUp.lua, UI/LevelUpView.lua), first and
     -- in its own group, only while its switch is on.
-    { key = "levelup", label = L["Level Up"] },
+    { key = "levelup", label = L["Grind to 60"] },
     { key = "cloth", label = L["Cloth"] },
     { key = "skinning", label = L["Leather"] },
     { key = "ore", label = L["Ore"] },

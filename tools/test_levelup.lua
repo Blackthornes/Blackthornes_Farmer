@@ -79,8 +79,10 @@ local function Names(rows)
     return table.concat(out, ",")
 end
 
--- 1. Off until switched on -------------------------------------------------
-check("off by default", LevelUp.IsOn() == false and ns.db.levelUpTab == nil)
+-- 1. On by default (the owner, 2026-12-06), off when switched off ----------
+check("on by default", LevelUp.IsOn() == true and ns.db.levelUpTab == nil)
+LevelUp:SetOn(false)
+check("switched off is saved as false", LevelUp.IsOn() == false and ns.db.levelUpTab == false)
 ns.db.grindGives = "levelup"
 check("a saved levelup reads as no pick while off", ns.Grinding:Gives() == nil)
 ns.db.grindGives = nil
@@ -94,7 +96,7 @@ end
 check("the chip is there and first", chip ~= nil and ns.GrindingUI.givesChips[1] == chip)
 check("and hidden while off", chip and not chip:IsShown())
 LevelUp:SetOn(true)
-check("the switch turns it on", LevelUp.IsOn() and ns.db.levelUpTab == true)
+check("the switch turns it back on", LevelUp.IsOn() and ns.db.levelUpTab == nil)
 check("the chip shows once on", chip and chip:IsShown())
 for _, key in ipairs({ "levelUpTab", "levelUpMoveOnAlert", "levelUpMini", "levelUpMiniSeeThrough" }) do
     check(key .. " is not an old Grind to 60 name", not key:find("^grindTo60") and not key:find("^grindPlan")
@@ -265,7 +267,7 @@ _G.IsInInstance = function() return true, "party" end
 check("in a dungeon it waits", LevelUp:View().state == "dungeon")
 check("and says so", ns.LevelUpView.EmptyText(LevelUp:View()) == L["Waits until you leave the dungeon."])
 _G.IsInInstance = nil
-LEVEL = 50
+LEVEL = 99 -- no zone anywhere fits (else Go To lists them: test_levelupaway.lua)
 LevelUp.kept = nil
 check("nothing near your level", LevelUp:View().state == "empty"
     and ns.LevelUpView.EmptyText(LevelUp:View()) == L["No mobs near your level here."])
@@ -309,7 +311,7 @@ check("the mini panel lists the next three at most", (function()
     for _, row in ipairs(ns.LevelUpMini.rows) do if row:IsShown() then shown = shown + 1 end end
     return shown >= 1 and shown <= 3
 end)())
-check("its words are Level Up, no title plate", ns.LevelUpMini.trim == nil or ns.LevelUpMini.trim.plate.label:GetText() == L["Level Up"])
+check("its words are Grind to 60, no title plate", ns.LevelUpMini.trim == nil or ns.LevelUpMini.trim.plate.label:GetText() == L["Grind to 60"])
 ns.LevelUpMini.switch:Click()
 check("its own switch puts it away", ns.db.levelUpMini == nil and not ns.LevelUpMini.frame:IsShown())
 LevelUp:SetMini(true)

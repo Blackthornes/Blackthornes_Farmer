@@ -165,12 +165,18 @@ function LevelUpMini:MakeRow(index)
     row.name:SetWordWrap(true)
 
     row:SetScript("OnClick", function(self, button)
-        if self.data and button == "RightButton" then LU():RowMenu(self.data) end
+        if not self.data then return end
+        if button == "RightButton" then
+            LU():RowMenu(self.data)
+        elseif self.data.away then
+            -- A zone on the Go To list: Take Me There.
+            LU():TakeMeThere(self.data)
+        end
     end)
     row:SetScript("OnEnter", function(self)
         self.hover = true
         LevelUpMini.Stripe(self)
-        if ns.ZoneBoardTarget and self.data then ns.ZoneBoardTarget:Arm(self) end
+        if ns.ZoneBoardTarget and self.data and not self.data.away then ns.ZoneBoardTarget:Arm(self) end
     end)
     row:SetScript("OnLeave", function(self)
         self.hover = nil
@@ -213,7 +219,7 @@ function LevelUpMini:Build()
 
     Glass("levelup", Theme.Fill(frame, "window"))
     if ns.Titanforged then
-        self.trim = ns.Titanforged:Dress(frame, { title = L["Level Up"] })
+        self.trim = ns.Titanforged:Dress(frame, { title = L["Grind to 60"] })
         local left, right, top, bottom = ns.Titanforged.Reach(self.trim)
         if frame.SetClampRectInsets then pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom) end
     else
@@ -240,7 +246,7 @@ function LevelUpMini:Build()
         gem = ns.FoldWindow:Add(frame, { key = "LevelUpMini", onToggle = function() LevelUpMini:Draw() end,
             line = function()
                 local view = LU().kept
-                return view and view.lead and view.lead.name or L["Level Up"]
+                return view and view.lead and view.lead.name or L["Grind to 60"]
             end })
         if gem then
             gem:ClearAllPoints()
@@ -263,7 +269,8 @@ function LevelUpMini:Build()
     self.empty:SetPoint("TOPRIGHT", -(pad + 8), -(self.HEAD_H + 18))
     self.empty:SetWordWrap(true)
 
-    local first = math.max(Theme.TextWidth("small", L["Forget Arrow"]), Theme.TextWidth("small", L["Show the Way"])) + 26
+    local first = math.max(Theme.TextWidth("small", L["Forget Arrow"]), Theme.TextWidth("small", L["Show the Way"]),
+        Theme.TextWidth("small", L["Take Me There"])) + 26
     local second = math.max(Theme.TextWidth("small", L["Skip"]), Theme.TextWidth("small", L["Stay Here"])) + 26
     self.first = Widgets.CreateButton(frame, L["Show the Way"], function() View().FirstButton(self.lead) end,
         { width = math.ceil(first), height = 22 })
@@ -296,7 +303,7 @@ end
 --- The rows under the lead line: the next MINI_ROWS in order.
 function LevelUpMini.Next(view)
     local out = {}
-    for _, row in ipairs(view and view.rows or {}) do
+    for _, row in ipairs(view and (view.zones or view.rows) or {}) do
         if row ~= view.lead and #out < LU().MINI_ROWS then out[#out + 1] = row end
     end
     return out
@@ -308,7 +315,7 @@ function LevelUpMini:Draw()
     local view = LU():View()
     local pad = self.PAD
     local text = View().EmptyText(view)
-    local ready = view.state == "ready" and view.lead ~= nil
+    local ready = (view.state == "ready" or view.state == "away") and view.lead ~= nil
     View().FillLead(self.lead, ready and view or nil)
     self.empty:SetShown(text ~= nil)
     self.empty:SetText(text or "")
@@ -325,8 +332,12 @@ function LevelUpMini:Draw()
             row:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -pad, -y)
             row.medal:SetRank(data.rank)
             View().Face(row.faceHolder, data.name)
-            row.name:SetText(data.name)
-            if data.measured then
+            row.name:SetText(data.away and (ns.Spots.Show(data.zone) or data.zone) or data.name)
+            row.yards:SetWidth(data.away and 64 or 52)
+            if data.away then
+                row.value:SetText(View().LevelText(data))
+                row.value:SetTextColor(Theme.Unpack("muted"))
+            elseif data.measured then
                 row.value:SetText(View().PerKillText(data))
                 row.value:SetTextColor(Theme.Unpack("text"))
             else

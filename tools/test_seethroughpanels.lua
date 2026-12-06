@@ -163,7 +163,7 @@ end
 for label, id in pairs({ ["Goals"] = "goals", ["Where to Farm"] = "places",
     ["Top 15"] = "rankup", ["Run Recap"] = "recap", ["XP Bar"] = "xpbar",
     ["Loot Feed"] = "lootfeed", ["Route"] = "route", ["Zone Board"] = "zoneboard",
-    ["Level Up"] = "levelup" }) do
+    ["Grind to 60"] = "levelup" }) do
     local pick = SeePick(label)
     suite.check(label .. " is on the page", pick ~= nil, label)
     if pick then

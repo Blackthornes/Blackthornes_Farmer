@@ -1041,7 +1041,7 @@ function OnePage.map(kit)
         function() return db().grindPins ~= false end, function(on) ns.GrindPins:SetOn(on) end)
     SideButton(grindRow, L["Open"], function() ns.Grinding:Command("") end)
     if ns.LevelUp then
-        kit:Switch(L["Level Up Tab:"], nil,
+        kit:Switch(L["Grind to 60 Tab:"], nil,
             function() return ns.LevelUp.IsOn() end, function(on) ns.LevelUp:SetOn(on); kit:Sync() end)
         local _, alert = kit:Switch(L["Move On Alert:"], nil,
             function() return ns.LevelUp.AlertOn() end, function(on) ns.LevelUp:SetAlert(on) end)
@@ -1269,7 +1269,7 @@ function OnePage.panels(kit)
     if ns.LevelUp then
         local mini = Switch(function() return ns.LevelUp.MiniOn() end, function(on) ns.LevelUp:SetMini(on) end)
         kit:OnSync(function() mini:SetDisabled(not ns.LevelUp.IsOn()) end)
-        TableLine(kit, cols, L["Level Up"], nil, mini, See("levelup"),
+        TableLine(kit, cols, L["Grind to 60"], nil, mini, See("levelup"),
             function() if ns.LevelUpMini then ns.LevelUpMini:ResetPlace() end end)
     end
 

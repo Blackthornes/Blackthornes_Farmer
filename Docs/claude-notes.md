@@ -5367,3 +5367,34 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
 - Arrival put-away comes from the all-arrows change ("Goal arrow puts
   itself away a moment after you arrive"), which covers this arrow too.
 - Tests: `tools/test_levelup.lua`, `tools/test_seethroughpanels.lua`.
+
+### Go To and the Grind to 60 name (2026-12-06)
+
+- The owner asked: when no mobs in the zone you stand in meet the band,
+  look for the closest zone whose mobs do, let the player pick any zone
+  that fits, and give a Take Me There for the recommended one and the
+  others. Mockup: farmer-level-up-away in the project's mockups.
+- `LevelUp:Away` walks the Grind tab's mob spots (`Grinding:Kept`) once per
+  stamp, with the same left-out rules (`ZoneBoard.LeftOut`, elites seen in
+  game, skips) and groups them by zone. Each zone row is its first mob by
+  `LevelUp.Order`, with `away`, `count` and the levels of all its mobs.
+  Zones the arrow can measure come first, nearest first; other continents
+  after, most mobs first. View state "away", lead mode "go".
+- The lead says "Go To:", the zone, its levels and the mob to kill first,
+  "Mobs:" and Distance, with Take Me There (Forget Arrow once it points)
+  and Skip. Skip on a zone sets `LevelUp.zoneSkips` (this session). The
+  table switches to ZONE, LEVEL, MOBS, KILL FIRST, DISTANCE with a Take Me
+  There button on every row (sort kept this session only,
+  `LevelUpView.zoneSort`). Click to target is off for zone rows. On the mini
+  panel a left-click on a zone row is Take Me There.
+- No chat line or sound in Go To. Walking into the zone clears `goZone`
+  and the normal Kill Now takes over; an arrow you asked for turns to the
+  first mob.
+- The owner renamed the feature "Grind to 60" (chip, mini panel title,
+  Settings "Grind to 60 Tab:") and made the tab on by default
+  (`levelUpTab`: nil on, false off). Saved keys keep their levelUp names;
+  the old `grindTo60*`, `grindElites` and `grindPlan*` keys stay unread.
+  `tools/test_nogrindto60.lua` still refuses the old `L["GRIND TO 60"]` and
+  `L["Grind to 60:"]` keys; the new ones are `L["Grind to 60"]` and
+  `L["Grind to 60 Tab:"]`.
+- Tested in `tools/test_levelupaway.lua`.
