@@ -5442,3 +5442,17 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   picked or the arrow off closes it. Polestar moves on by itself at a
   place, so our arrival hold is skipped. A tab turned down is asked again
   after 10 seconds. Tested in `tools/test_polestargoals.lua`.
+
+## Grind to 60 with Polestar, and no rares (2026-12-06)
+
+- With Polestar picked, a Grind to 60 lead stays in Polestar's tab when
+  you reach it (`ArrowUI.KeptOnArrival`); Grind to 60 moves it on to the
+  next mob or zone. It goes only on Forget Arrow, the red X or the tab
+  closed. Every other arrow keeps the arrival rule. Our pill and TomTom
+  still put a Grind to 60 arrow away on arrival, as asked 12-05.
+  Tested in `tools/test_polestargrind.lua`.
+- Grind to 60 leaves out every shipped rare (`ns.RareData`), named mobs
+  (one word then "the", or a title first word, `LevelUp.TITLES`) and
+  elites, rares and bosses seen in game, with or without the Zone Board,
+  in the rows, the lead and the Go To list (`LevelUp.LeftOut`). Tested in
+  `tools/test_levelupnorares.lua`.

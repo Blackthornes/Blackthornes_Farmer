@@ -5,8 +5,9 @@
 -- The mobs of the zone you stand in that meet your level, from
 -- Rankings.NEAR_BELOW under to NEAR_ABOVE over, moving as you level. It
 -- leaves out what the Zone Board leaves out (rares, bosses, guards,
--- critters, strays and dungeon mobs, through ZoneBoard:List) and elites,
--- learned when you look at one (`levelUpLeftOut`).
+-- critters, strays and dungeon mobs, through ZoneBoard:List), every
+-- shipped rare and named mob (LevelUp.LeftOut, the owner, 2026-12-06), and
+-- elites, rares and bosses learned when you look at one (`levelUpLeftOut`).
 --
 -- A mob is measured once you have Tracker.MIN_KILLS (20) of your own kills
 -- of it here; Per Kill is then what Rankings says a kill is worth. The
@@ -135,9 +136,44 @@ function LevelUp:Learn(unit, name)
     end
 end
 
+-- A first word that makes a name one mob, not a camp of them.
+LevelUp.TITLES = {
+    Captain = true, Lord = true, Lady = true, Overlord = true, Foreman = true, Chief = true,
+    Chieftain = true, King = true, Queen = true, Prince = true, Princess = true, Baron = true,
+    Baroness = true, Commander = true, General = true, Sergeant = true, Lieutenant = true,
+    Marshal = true, Warlord = true, Admiral = true, Duke = true, Magistrate = true, Mayor = true,
+    Sir = true, Count = true, Countess = true, Archmage = true, Matriarch = true, Patriarch = true,
+    Thane = true, Taskmaster = true, Boss = true,
+}
+
+--- The shipped rares (Data/Data_Rares.lua), by name, built once.
+function LevelUp.RareNames()
+    if LevelUp.rares then return LevelUp.rares end
+    local names = {}
+    for _, row in ipairs(ns.RareData and ns.RareData.rares or {}) do
+        if type(row[2]) == "string" then names[row[2]] = true end
+    end
+    LevelUp.rares = names
+    return names
+end
+
+--- One named mob, not a camp of them: "Grek the Mauler", "Captain Grek".
+function LevelUp.IsNamed(name)
+    if type(name) ~= "string" then return false end
+    -- One word, then "the": not "Druid of the Fang".
+    if name:find("^%S+ the %S") then return true end
+    local first = name:match("^(%S+)%s")
+    return first ~= nil and LevelUp.TITLES[first] == true
+end
+
+--- Rares, named mobs, and elites, rares and bosses seen in game are never
+--- ground (the owner, 2026-12-06).
 function LevelUp.LeftOut(name)
+    if type(name) ~= "string" then return true end
     local store = ns.db and ns.db.levelUpLeftOut
-    return type(store) == "table" and store[name] ~= nil
+    if type(store) == "table" and store[name] ~= nil then return true end
+    if LevelUp.RareNames()[name] then return true end
+    return LevelUp.IsNamed(name)
 end
 
 function LevelUp.Skipped(zone, name)
