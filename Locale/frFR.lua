@@ -2509,3 +2509,6 @@ L["PER HOUR"] = "PAR HEURE"
 L["XP PER KILL"] = "PE PAR VICTIME"
 L["XP PER HOUR"] = "PE PAR HEURE"
 L["No prices yet. Open the auction house once."] = "Pas encore de prix. Ouvre l'hôtel des ventes une fois."
+-- All Zones on Grind to 60 (2026-12-07)
+L["All Zones:"] = "Toutes les zones :"
+L["Adds mobs from every zone to the list."] = "Ajoute à la liste les monstres de toutes les zones."

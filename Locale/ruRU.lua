@@ -2509,3 +2509,6 @@ L["PER HOUR"] = "В ЧАС"
 L["XP PER KILL"] = "ОПЫТ ЗА УБИЙСТВО"
 L["XP PER HOUR"] = "ОПЫТ В ЧАС"
 L["No prices yet. Open the auction house once."] = "Цен пока нет. Открой аукцион один раз."
+-- All Zones on Grind to 60 (2026-12-07)
+L["All Zones:"] = "Все зоны:"
+L["Adds mobs from every zone to the list."] = "Добавляет в список существ из всех зон."

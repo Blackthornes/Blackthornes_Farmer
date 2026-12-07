@@ -826,9 +826,17 @@ function LevelUpView:FillRow(row, data)
         end
     end
     Place(row.where, row, cols.where)
-    row.where:SetText(data.location or ns.Spots.Show(data.zone) or "")
+    row.where:SetText(LevelUpView.WhereText(data))
     Place(row.distance, row, cols.distance)
     row.distance:SetText(LevelUpView.YardsText(data))
+end
+
+--- WHERE: the place in the zone you stand in; with All Zones, a mob from
+--- another zone shows its zone.
+function LevelUpView.WhereText(data)
+    if not data then return "" end
+    if data.other then return ns.Spots.Show(data.zone) or data.zone or "" end
+    return data.location or ns.Spots.Show(data.zone) or ""
 end
 
 --- Go To's zones in the order the headings ask for.
@@ -873,7 +881,7 @@ function LevelUpView.Sorted(rows, key, ascending, style)
         if key == "level" then return tonumber(row.minLevel) or 0 end
         if key == "kills" then return row.kills or 0 end
         if key == "perkill" then return row.perKill end
-        if key == "where" then return row.location or "" end
+        if key == "where" then return LevelUpView.WhereText(row) end
         if key == "distance" then return row.yards end
     end
     table.sort(list, function(a, b)

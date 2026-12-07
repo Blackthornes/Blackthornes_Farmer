@@ -2499,3 +2499,6 @@ L["PER HOUR"] = "每小时"
 L["XP PER KILL"] = "每次击杀经验"
 L["XP PER HOUR"] = "每小时经验"
 L["No prices yet. Open the auction house once."] = "还没有价格。打开一次拍卖行。"
+-- All Zones on Grind to 60 (2026-12-07)
+L["All Zones:"] = "所有区域："
+L["Adds mobs from every zone to the list."] = "把所有区域的怪物加入列表。"

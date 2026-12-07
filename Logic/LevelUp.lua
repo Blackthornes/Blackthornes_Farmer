@@ -21,6 +21,10 @@
 -- Alert:", on). It turns into Kill Now once you kill one of it or stand
 -- near it. Stay Here keeps you on your mob for that pair.
 --
+-- All Zones (the owner, 2026-12-07): the rows also hold every other zone's
+-- mobs in your band, in the same style's order; nearest first where yards
+-- are known, other continents after. Off by default.
+--
 -- Go To (the owner, 2026-12-06): with no mobs in your band here, the
 -- zones that have some, nearest first, each by its first mob. The lead
 -- line says "Go To:" and the zone; Take Me There on any zone points the
@@ -36,6 +40,7 @@
 --   levelUpMiniLast       the level its round button brings back
 --   levelUpSort           the table's column sort
 --   levelUpStyle          Grind Style (nil New Mobs First, "gold", "xp", "easy"; 2026-12-07)
+--   levelUpAllZones       All Zones (nil this zone only, true every zone; 2026-12-07)
 --   levelUpLeftOut        elites seen in game, by name
 --   levelUpSkips          Skip, kept per character (the owner, 2026-12-06):
 --                         [GUID] = { mobs = { [zone] = { [name] = true } },
@@ -56,6 +61,7 @@ ns.LevelUp = LevelUp
 LevelUp.ARRIVE = 35      -- yards: standing this near the Move On mob makes it Kill Now
 LevelUp.SOUND = 3175     -- the short click the Zone Board's alert plays
 LevelUp.MINI_ROWS = 3    -- mobs under the lead line on the mini panel
+LevelUp.FAR_SLICE = 20   -- All Zones: rows from other zones measured a tick
 
 local function Board() return ns.ZoneBoard end
 local function Tracker() return ns.Tracker end
@@ -103,6 +109,7 @@ end
 function LevelUp.IsOn() return ns.db ~= nil and ns.db.levelUpTab ~= false end
 function LevelUp.AlertOn() return not (ns.db and ns.db.levelUpMoveOnAlert == false) end
 function LevelUp.MiniOn() return LevelUp.IsOn() and ns.db.levelUpMini == true end
+function LevelUp.AllZones() return ns.db ~= nil and ns.db.levelUpAllZones == true end
 
 local function Redraw()
     if ns.LevelUpView and ns.LevelUpView.Refresh then pcall(ns.LevelUpView.Refresh, ns.LevelUpView) end
@@ -130,6 +137,16 @@ end
 
 function LevelUp:SetMini(on)
     ns.db.levelUpMini = on and true or nil
+    Redraw()
+end
+
+--- All Zones: every zone's mobs in the list, or the zone you stand in
+--- only. The lead starts over on the new order's first mob as Kill Now.
+function LevelUp:SetAllZones(on)
+    if not ns.db then return end
+    ns.db.levelUpAllZones = on and true or nil
+    self.current, self.moveOn, self.kept = nil, nil, nil
+    if ns.GrindingUI and ns.GrindingUI.PaintAllZones then pcall(ns.GrindingUI.PaintAllZones, ns.GrindingUI) end
     Redraw()
 end
 
@@ -614,7 +631,7 @@ end
 function LevelUp:Stamp(zone, level, list)
     return table.concat({ tostring(zone), tostring(level), tostring(list and list.stamp),
         tostring(list and list.ready), tostring(self.version), tostring(Board().version or 0),
-        LevelUp.Prices(), LevelUp.Style() }, "|")
+        LevelUp.Prices(), LevelUp.Style(), tostring(LevelUp.AllZones()) }, "|")
 end
 
 --- The zone's rows in your band, in order, laid out again only when the
@@ -654,6 +671,12 @@ function LevelUp:View(now)
             self:Score(row, ctx)
             rows[#rows + 1] = row
         end
+    end
+    if LevelUp.AllZones() then
+        -- All Zones: every other zone's mobs in the band join the rows.
+        local others, waiting = self:Others(zone, low, high, here, now, ctx)
+        if waiting then return { state = "wait", zone = zone, low = low, high = high } end
+        for _, row in ipairs(others or {}) do rows[#rows + 1] = row end
     end
     LevelUp.Order(rows, style)
 
@@ -703,16 +726,13 @@ end
 -- Go To: the zones that fit when the zone you stand in has none
 --------------------------------------------------------------------------------
 
---- The zones other than `zone` with mobs in your band, one row each, nearest
---- first; zones the arrow can't measure (another continent) after, most
---- mobs first. A row is the zone's first mob by the same order as in a zone
---- (still to measure first, then Per Kill), with `away`, `count` (mobs that
---- fit), and the levels of all of them. Returns rows, or nil and true while
---- the mob spots are still being laid out.
-function LevelUp:Away(zone, low, high, here, now, ctx)
+--- The mobs in your band in every zone but `zone`, by zone: byZone[zone]
+--- [name] = entry (name, zone, spots, location, levels), and the zones in
+--- the order met. Returns nil and true while the mob spots are still being
+--- laid out.
+function LevelUp:Gather(zone, low, high, now)
     local grind = ns.Grinding
     if not (grind and low and high) then return nil end
-    ctx = ctx or self:Context(nil, select(3, LevelUp.Band()))
     local mobs = grind.Kept and grind:Kept()
     if not mobs and now then mobs = grind:Mobs() end
     if not mobs then
@@ -747,18 +767,51 @@ function LevelUp:Away(zone, low, high, here, now, ctx)
             end
         end
     end
-    local min = Tracker().MIN_KILLS
+    return byZone, order
+end
+
+--- Fill in an entry from another zone the way a row here is: kills,
+--- measured, Per Kill, yards and the style's numbers.
+function LevelUp:Fill(entry, here, ctx)
+    local kills, key = Board().Kills(entry.name, entry.zone)
+    entry.kills, entry.key, entry.measured = kills, key, kills >= Tracker().MIN_KILLS
+    if entry.measured then entry.perKill = self:CachedPerKill(key, kills) end
+    entry.yards, entry.bearing = LevelUp.Measure(entry, here)
+    self:Score(entry, ctx)
+    return entry
+end
+
+--- All Zones: every other zone's mobs in your band, one row each, not in
+--- order. Returns rows, or nil and true while the spots are laid out.
+function LevelUp:Others(zone, low, high, here, now, ctx)
+    local byZone, order = self:Gather(zone, low, high, now)
+    if not byZone then return nil, order end
+    local rows = {}
+    for _, where in ipairs(order) do
+        for _, entry in pairs(byZone[where]) do
+            entry.other = true
+            rows[#rows + 1] = self:Fill(entry, here, ctx)
+        end
+    end
+    return rows
+end
+
+--- The zones other than `zone` with mobs in your band, one row each, nearest
+--- first; zones the arrow can't measure (another continent) after, most
+--- mobs first. A row is the zone's first mob by the same order as in a zone
+--- (still to measure first, then Per Kill), with `away`, `count` (mobs that
+--- fit), and the levels of all of them. Returns rows, or nil and true while
+--- the mob spots are still being laid out.
+function LevelUp:Away(zone, low, high, here, now, ctx)
+    ctx = ctx or self:Context(nil, select(3, LevelUp.Band()))
+    local byZone, order = self:Gather(zone, low, high, now)
+    if not byZone then return nil, order end
     local zones = {}
     for _, where in ipairs(order) do
         local rows = {}
         local lowest, highest
         for _, entry in pairs(byZone[where]) do
-            local kills, key = Board().Kills(entry.name, where)
-            entry.kills, entry.key, entry.measured = kills, key, kills >= min
-            if entry.measured then entry.perKill = self:CachedPerKill(key, kills) end
-            entry.yards, entry.bearing = LevelUp.Measure(entry, here)
-            self:Score(entry, ctx)
-            rows[#rows + 1] = entry
+            rows[#rows + 1] = self:Fill(entry, here, ctx)
             lowest = math.min(lowest or entry.minLevel, entry.minLevel)
             highest = math.max(highest or entry.maxLevel, entry.maxLevel)
         end
@@ -1079,12 +1132,16 @@ function LevelUp:RowMenu(row)
     })
 end
 
---- Right-click on the mini panel's top bar: Show Skipped alone, so the
---- window opens even when every row is skipped and none is left to click.
+--- Right-click on the mini panel's top bar: Show Skipped, so the window
+--- opens even when every row is skipped and none is left to click, and
+--- All Zones with its On or Off (the same choice as the tab's switch).
 function LevelUp:HeadMenu()
     if not ns.HideMenu then return false end
+    local all = LevelUp.AllZones()
     return ns.HideMenu:Open({
         { kind = "action", text = L["Show Skipped"], run = function() LevelUp:ShowSkipped() end },
+        { kind = "action", text = L["All Zones:"], back = all and L["On"] or L["Off"],
+            run = function() LevelUp:SetAllZones(not all) end },
     })
 end
 
@@ -1121,7 +1178,24 @@ function LevelUp:Tick()
     end
     if not view or view.state ~= "ready" then return false end
     local here = Board().Position()
-    for _, row in ipairs(view.rows) do row.yards, row.bearing = LevelUp.Measure(row, here) end
+    -- The rows here every tick; All Zones' rows from other zones FAR_SLICE
+    -- a tick in turn, so a long list costs the same each second.
+    local far, lead, toName = {}, view.lead, self.moveOn and self.moveOn.to
+    for _, row in ipairs(view.rows) do
+        if row.other and row ~= lead and row.name ~= toName then
+            far[#far + 1] = row
+        else
+            row.yards, row.bearing = LevelUp.Measure(row, here)
+        end
+    end
+    if #far > 0 then
+        local start = (self.farNext or 0) % #far
+        for step = 1, math.min(LevelUp.FAR_SLICE, #far) do
+            local row = far[(start + step - 1) % #far + 1]
+            row.yards, row.bearing = LevelUp.Measure(row, here)
+        end
+        self.farNext = start + math.min(LevelUp.FAR_SLICE, #far)
+    end
     local move = self.moveOn
     if move then
         local to = Find(view.rows, move.to)

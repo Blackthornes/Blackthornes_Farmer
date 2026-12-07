@@ -5481,6 +5481,30 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   carry `tip`, a one-line hover (UI/Widgets.lua).
 - Tested in `tools/test_levelupstyles.lua`.
 
+### All Zones (2026-12-07)
+
+- The owner asked for it ("an option to include All Zones, not just your
+  current in the list"); words "All Zones:" and the hover "Adds mobs from
+  every zone to the list." Saved per account as `levelUpAllZones` (nil
+  off, true on; part of Set Default). Off by default.
+- On, `LevelUp:View` adds `LevelUp:Others` to the rows here: every other
+  zone's mobs in the band from `Grinding:Kept` (the same gathering Go To
+  uses, `LevelUp:Gather`, filled by `LevelUp:Fill`), left out the same
+  way. They carry `other = true` and sort in the same `LevelUp.Order`, so
+  the Grind Style ranks across zones; rows with no yards (another
+  continent) come after. WHERE shows the zone for an `other` row
+  (`LevelUpView.WhereText`). The flag is part of the stamp; while the
+  spots are still laid out the view waits ("wait"), like Go To.
+- The tick measures rows here every second and `other` rows
+  `LevelUp.FAR_SLICE` (20) a tick in turn (the lead and the Move On mob
+  always), so a long list costs the same each second.
+- The tab's top row has an "All Zones:" switch left of "Grind Style:"
+  (`GrindingUI.allZonesSwitch`, `PaintAllZones`). The mini panel's header
+  had no room: its right-click menu (`LevelUp:HeadMenu`) has "All Zones:"
+  with On or Off after Show Skipped. Both call `LevelUp:SetAllZones`,
+  which starts the lead over as Kill Now.
+- Tested in `tools/test_levelupallzones.lua`.
+
 ## Goal places and Polestar (2026-12-06)
 
 - A goal leads with the best drop chance among places you can farm now:
