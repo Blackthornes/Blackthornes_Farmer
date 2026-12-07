@@ -230,3 +230,12 @@ Why: The mini panel and the Grind tab's view fell out of step on a Move On
   reached (2026-12-06, `tools/test_levelupsync.lua`); the hidden arrow,
   drawn a second apart, never counted its 3 seconds there
   (`tools/test_arrowhidden.lua`).
+
+## Something that aims the arrow later
+Lines: Arrow:Grind\(|Arrow\.Grind,|:SetOn\(true
+Check: Code that aims the arrow again by itself (a hunt, a walk, a kill
+  count) stops when the player put the arrow away or a newer arrow took
+  over. Only an arrow that put itself away on arrival may be aimed again.
+Why: A Zone Board hunt turned a closed arrow on again at its mob's 20th
+  kill, and took the arrow back from Take Me There on Rankings
+  (2026-12-07, `tools/test_zoneboardarrow.lua`).

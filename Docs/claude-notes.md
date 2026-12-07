@@ -4559,6 +4559,18 @@ before, the setting read TomTom while our pill showed. Both are in each
 addon's own arrow files, not in the shared `Logic/Polestar.lua`. Tested in
 `tools/test_arrowhidden.lua`.
 
+A Zone Board hunt borrows the arrow (2026-12-07). The hunt ends
+(`EndHunt` in `Logic/Arrow.lua`, which calls `ZoneBoard:StopHunt`) when the
+player puts the arrow away (`Arrow:SetOn(false)` without `arrived`), when a
+goal is followed (`Arrow:Follow`) or when a camp that is not the board's own
+takes the arrow (`Arrow:Grind` with no `zoneBoard`: Rankings, Grind to 60,
+Rares, the Grind tab). Before, the hunted mob's 20th kill turned a closed
+arrow on again, or took it back from the newer one. An arrow that put itself
+away on arrival leaves the hunt running, and the 20th kill aims at the next
+mob. `Arrow:Following` names a camp's zone once when its label is the zone
+(a mob with no place of its own): "Grind: Westfall", not "Grind: Westfall,
+Westfall". Tested in `tools/test_zoneboardarrow.lua`.
+
 ## Grow Upward on Kills & Loot (2026-11-30)
 
 The owner said build it as an option. Settings, Kills page, "Grow Upward:" (`trackerGrowUp`, off). On, Kills & Loot keeps its bottom edge (`trackerBottom`, written by `TrackerUI:SavePosition`) and its top moves as lines come and go (`TrackerUI:KeepBottom`, called after the height is set and after `RestorePosition`). The frame stays anchored by its top left, so the rest of the panel code is unchanged. A group spot, a drag and a grip drag leave it alone. Tested in `tools/test_tracker.lua`.
