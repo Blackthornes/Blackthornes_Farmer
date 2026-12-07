@@ -119,6 +119,7 @@ function LevelUpView.StyleValue(row, style)
         return LevelUpView.HourText(row, style), row.hourGuess or row.value == nil
     end
     if style == "easy" then return LevelUpView.KillTimeText(row), row.killTime == nil end
+    if style == "goldkill" then return LevelUpView.PerKillText(row), row.perKillGuess or row.value == nil end
     if row.measured then return LevelUpView.PerKillText(row), false end
     return LevelUpView.KillsText(row), true
 end
@@ -127,7 +128,8 @@ end
 function LevelUpView.StyleOptions()
     return {
         { value = "newmobs", text = L["New Mobs First"], tip = L["Learns each new mob first, then sends you to the best one."] },
-        { value = "gold", text = L["Most Gold"], tip = L["Sends you to the mob that earns the most gold in an hour."] },
+        { value = "gold", text = L["Gold Per Hour"], tip = L["Sends you to the mob that earns the most gold in an hour."] },
+        { value = "goldkill", text = L["Gold Per Kill"], tip = L["Sends you to the mob worth the most gold a kill."] },
         { value = "xp", text = L["Fastest Leveling"], tip = L["Sends you to the mob that gives the most XP in an hour."] },
         { value = "easy", text = L["Easy Kills"], tip = L["Sends you to mobs at or below your level that die fast."] },
     }
@@ -386,9 +388,10 @@ function LevelUpView.FillLead(lead, view)
     lead.levels:SetText(lead.compact and "" or LevelUpView.LevelText(row))
     local style = view.style or "newmobs"
     if style ~= "newmobs" then
-        -- The style's number: gold or XP an hour, or Kill Time.
+        -- The style's number: gold or XP an hour, gold a kill, or Kill Time.
         if rawget(lead, "statKey") then
-            lead.statKey:SetText(style == "easy" and L["Kill Time:"] or L["Per Hour:"])
+            lead.statKey:SetText(style == "easy" and L["Kill Time:"]
+                or (style == "goldkill" and L["Per Kill:"] or L["Per Hour:"]))
         end
         local text, soft = LevelUpView.StyleValue(row, style)
         lead.value:SetText(text)
@@ -424,6 +427,7 @@ LevelUpView.COLUMNS = { "mob", "level", "kills", "killtime", "perkill", "xpkill"
 LevelUpView.STYLE_COLUMNS = {
     newmobs = { "mob", "level", "kills", "perkill", "where", "distance" },
     gold = { "mob", "level", "kills", "killtime", "perkill", "perhour", "where", "distance" },
+    goldkill = { "mob", "level", "kills", "perkill", "where", "distance" },
     xp = { "mob", "level", "kills", "killtime", "xpkill", "xphour", "where", "distance" },
     easy = { "mob", "level", "kills", "killtime", "where", "distance" },
 }
@@ -609,7 +613,7 @@ function LevelUpView.Columns(width, style)
     cols.face = { x = 30, w = 32 }
     local nameX = 66
     local keys = LevelUpView.STYLE_COLUMNS[style or "newmobs"] or LevelUpView.STYLE_COLUMNS.newmobs
-    local widths = (style or "newmobs") == "newmobs" and { kills = 150, perkill = 154 } or LevelUpView.WIDTHS
+    local widths = ((style or "newmobs") == "newmobs" or style == "goldkill") and { kills = 150, perkill = 154 } or LevelUpView.WIDTHS
     local middle = 0
     for _, key in ipairs(keys) do middle = middle + (widths[key] or 0) end
     local fixed = 70 + middle + 90

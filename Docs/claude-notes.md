@@ -5479,6 +5479,12 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   the style's own order (`SortFor`). PER HOUR and XP PER HOUR carry a short
   bar, the row's share of the best (`view.best`). Dropdown options may
   carry `tip`, a one-line hover (UI/Widgets.lua).
+- Gold Per Hour and Gold Per Kill (the owner asked, 2026-12-07): Most Gold
+  became Gold Per Hour and keeps the saved value "gold", so an old save
+  needs no move. Gold Per Kill is "goldkill": Score works out Per Kill as
+  Gold Per Hour does, then `value = perKill`. Its columns are New Mobs
+  First's (no KILL TIME or PER HOUR); the lead says "Per Kill:"; Move On
+  waits for 15% better; no price known is "noprices" too.
 - Tested in `tools/test_levelupstyles.lua`.
 
 ### All Zones (2026-12-07)

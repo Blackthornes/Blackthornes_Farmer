@@ -725,7 +725,7 @@ function LevelUpMini:Draw()
             View().Face(row.faceHolder, data.name)
             row.name:SetText(data.away and (ns.Spots.Show(data.zone) or data.zone) or data.name)
             row.yards:SetWidth(data.away and 64 or 52)
-            row.value:SetWidth(view.style == "xp" and 86 or (view.style == "gold" and 80 or 70))
+            row.value:SetWidth(view.style == "xp" and 86 or ((view.style == "gold" or view.style == "goldkill") and 80 or 70))
             if data.away then
                 row.value:SetText(View().LevelText(data))
                 row.value:SetTextColor(Theme.Unpack("muted"))

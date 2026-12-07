@@ -39,7 +39,7 @@
 --   levelUpMiniSeeThrough the mini panel's Transparent (UI/SeeThrough.lua)
 --   levelUpMiniLast       the level its round button brings back
 --   levelUpSort           the table's column sort
---   levelUpStyle          Grind Style (nil New Mobs First, "gold", "xp", "easy"; 2026-12-07)
+--   levelUpStyle          Grind Style (nil New Mobs First, "gold" Gold Per Hour, "goldkill" Gold Per Kill, "xp", "easy"; 2026-12-07)
 --   levelUpAllZones       All Zones (nil this zone only, true every zone; 2026-12-07)
 --   levelUpLeftOut        elites seen in game, by name
 --   levelUpSkips          Skip, kept per character (the owner, 2026-12-06):
@@ -293,9 +293,13 @@ end
 -- One choice, "Grind Style:", on the tab's top row and the mini panel's
 -- header, saved per account as `levelUpStyle` (nil = New Mobs First):
 --   newmobs  New Mobs First: the order above, unchanged.
---   gold     Most Gold: no measuring step; gold an hour = Per Kill x kills
---            an hour. A mob under 20 kills is worth Rankings' estimate plus
---            the coin your kills gave for mobs of its level ("~").
+--   gold     Gold Per Hour (was Most Gold; a save on it stays "gold"): no
+--            measuring step; gold an hour = Per Kill x kills an hour. A mob
+--            under 20 kills is worth Rankings' estimate plus the coin your
+--            kills gave for mobs of its level ("~").
+--   goldkill Gold Per Kill (the owner asked for it, 2026-12-07): no
+--            measuring step; ranked by Per Kill alone, measured or
+--            worked out as Gold Per Hour does ("~").
 --   xp       Fastest Leveling: XP an hour = XP a kill x kills an hour. XP a
 --            kill from your own kills this session (rested and group bonus
 --            left out), else worked out from its level and yours ("~").
@@ -303,11 +307,11 @@ end
 --            shortest Kill Time first, then nearest.
 -- Kills an hour: your own pace on the mob (Stats), else its Kill Time plus
 -- your usual gap between fights, else your pace on mobs of its level ("~").
--- Move On in Most Gold and Fastest Leveling waits for a mob 15% better;
+-- Move On in Gold Per Hour, Gold Per Kill and Fastest Leveling waits for a mob 15% better;
 -- in Easy Kills only a level up moves you on.
 
-LevelUp.STYLES = { "newmobs", "gold", "xp", "easy" }
-LevelUp.BEAT = 1.15          -- how much better a mob must be to say Move On (gold, xp)
+LevelUp.STYLES = { "newmobs", "gold", "goldkill", "xp", "easy" }
+LevelUp.BEAT = 1.15          -- how much better a mob must be to say Move On (gold, goldkill, xp)
 LevelUp.GUESS_SECONDS = 30   -- a kill and the rest after it, before any pace is known
 LevelUp.GAP = 10             -- seconds between fights, before yours is known
 LevelUp.XP_KILLS = 3         -- kills of a mob this session before its own XP counts
@@ -530,7 +534,7 @@ function LevelUp:Score(row, ctx)
     row.killTime = okTime and tonumber(killTime) or nil
     row.seconds, row.secondsGuess = LevelUp.KillSeconds(row, row.killTime, ctx)
     row.killTimeGuess = not row.killTime and math.max(3, row.seconds - (ctx.gap or LevelUp.GAP)) or nil
-    if style == "gold" then
+    if style == "gold" or style == "goldkill" then
         local perKill, guessed, priced = row.measured and row.perKill or nil, false, row.measured and row.perKill ~= nil
         if not perKill then
             perKill, priced = self:Estimate(row, ctx)
@@ -542,6 +546,7 @@ function LevelUp:Score(row, ctx)
             row.hourGuess = guessed or row.secondsGuess
         end
         row.value = row.perHour
+        if style == "goldkill" then row.value = perKill end
     elseif style == "xp" then
         local xp, guessed = LevelUp.XPPerKill(row, ctx.level)
         row.xpKill, row.xpGuess = xp, guessed
@@ -554,7 +559,7 @@ function LevelUp:Score(row, ctx)
     return row
 end
 
---- Is `a` enough better than `b` to say Move On (Most Gold, Fastest Leveling)?
+--- Is `a` enough better than `b` to say Move On (Gold Per Hour, Gold Per Kill, Fastest Leveling)?
 function LevelUp.Beats(a, b)
     if not (a and a.value) then return false end
     if not (b and b.value) then return true end
@@ -574,8 +579,9 @@ end
 
 --- The rows in the style's order. New Mobs First: still to measure first,
 --- nearest first; then measured ones by Per Kill, best first, ranks 1 to 3
---- among the measured getting their medal. Most Gold and Fastest Leveling:
---- by gold or XP an hour, best first. Easy Kills: shortest Kill Time
+--- among the measured getting their medal. Gold Per Hour, Gold Per Kill
+--- and Fastest Leveling: by gold an hour, gold a kill or XP an hour, best
+--- first. Easy Kills: shortest Kill Time
 --- first, then nearest. In those three every ranked row gets its number.
 function LevelUp.Order(rows, style)
     style = style or LevelUp.Style()
@@ -696,8 +702,8 @@ function LevelUp:View(now)
     for _, row in ipairs(rows) do
         if row.value and (not view.best or row.value > view.best) then view.best = row.value end
     end
-    if style == "gold" and #rows > 0 then
-        -- Most Gold with no price known for any mob here (coin alone is
+    if (style == "gold" or style == "goldkill") and #rows > 0 then
+        -- Gold Per Hour or Gold Per Kill with no price known for any mob here (coin alone is
         -- not enough to rank by): it says to open the auction house.
         local priced = false
         for _, row in ipairs(rows) do
@@ -874,10 +880,10 @@ function LevelUp.Stayed(zone, from, to)
 end
 
 --- Does `first` take over from `current`? New Mobs First: the mob you are
---- on is measured, or a level up brought `first` in. Most Gold and Fastest
---- Leveling: `first` is 15% better. Easy Kills: a level up brought it in.
+--- on is measured, or a level up brought `first` in. Gold Per Hour, Gold
+--- Per Kill and Fastest Leveling: `first` is 15% better. Easy Kills: a level up brought it in.
 function LevelUp.MoveOnWanted(style, current, first)
-    if style == "gold" or style == "xp" then return LevelUp.Beats(first, current) end
+    if style == "gold" or style == "goldkill" or style == "xp" then return LevelUp.Beats(first, current) end
     if style == "easy" then return first.fresh == true end
     return current.measured or first.fresh or false
 end

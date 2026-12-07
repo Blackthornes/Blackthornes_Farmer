@@ -6,7 +6,7 @@
 --   2. On: every other zone's mobs in your band join the rows, left out
 --      the same way (rares, critters, dungeon mobs, elites, out of band).
 --   3. They follow the Grind Style: New Mobs First nearest first, another
---      continent last; Most Gold best first whatever the zone.
+--      continent last; Gold Per Hour best first whatever the zone.
 --   4. WHERE shows the zone for a mob from another zone, the place for
 --      one here.
 --   5. Skip on a mob from another zone takes it off.
@@ -98,13 +98,13 @@ check("a row from another zone keeps its zone", hawk.zone == "Az Near Hills" and
 check("and its yards", hawk.yards == 1200)
 check("the lead is still the first row here", view.mode == "kill" and view.lead.name == "Az Vale Wolf")
 
--- Most Gold: best first, whatever the zone.
+-- Gold Per Hour: best first, whatever the zone.
 local VALUE = { ["Az Vale Wolf"] = 100, ["Az Vale Boar"] = 200, ["Az Hill Hawk"] = 900, ["Az Isle Crab"] = 50 }
 local scoreWas = LevelUp.Score
 LevelUp.Score = function(_, row) row.value, row.priced = VALUE[row.name], VALUE[row.name] ~= nil end
 LevelUp:SetStyle("gold")
 view = LevelUp:View(true)
-check("Most Gold ranks across zones", Names(view.rows) == "Az Hill Hawk,Az Vale Boar,Az Vale Wolf,Az Isle Crab",
+check("Gold Per Hour ranks across zones", Names(view.rows) == "Az Hill Hawk,Az Vale Boar,Az Vale Wolf,Az Isle Crab",
     Names(view.rows))
 check("and leads with the best, even in another zone", view.lead.name == "Az Hill Hawk")
 LevelUp:SetStyle("newmobs")
