@@ -23,6 +23,13 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.50.1
+
+Fixes and changes:
+- Pressing Remove again on an import that was cut short no longer takes away your own kills and loot.
+- With All Zones on, Grind to 60 stays in your zone when another zone has a mob with the same name.
+- XP a kill counts the group bonus when you are rested.
+
 ## 1.50.0
 
 - Grind to 60 has an All Zones switch that adds mobs near your level from every zone.
