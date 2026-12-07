@@ -145,7 +145,7 @@ end
 function LevelUp:SetAllZones(on)
     if not ns.db then return end
     ns.db.levelUpAllZones = on and true or nil
-    self.current, self.moveOn, self.kept = nil, nil, nil
+    self.current, self.currentZone, self.moveOn, self.kept = nil, nil, nil, nil
     if ns.GrindingUI and ns.GrindingUI.PaintAllZones then pcall(ns.GrindingUI.PaintAllZones, ns.GrindingUI) end
     Redraw()
 end
@@ -336,7 +336,7 @@ function LevelUp:SetStyle(style)
     end
     if not (ns.db and known) then return false end
     ns.db.levelUpStyle = style ~= "newmobs" and style or nil
-    self.current, self.moveOn, self.kept = nil, nil, nil
+    self.current, self.currentZone, self.moveOn, self.kept = nil, nil, nil, nil
     if ns.GrindingUI and ns.GrindingUI.PaintStyle then pcall(ns.GrindingUI.PaintStyle, ns.GrindingUI) end
     Redraw()
     return true
@@ -851,7 +851,7 @@ end
 --- nearest. Never a chat line or a sound: you are not in a fight there.
 function LevelUp:GoLead(view)
     if self.zone ~= view.zone then self.zone = view.zone end
-    self.current, self.moveOn = nil, nil
+    self.current, self.currentZone, self.moveOn = nil, nil, nil
     local lead = view.zones[1]
     for _, row in ipairs(view.zones) do
         if row.zone == self.goZone then lead = row break end
@@ -864,10 +864,12 @@ end
 -- The lead line
 --------------------------------------------------------------------------------
 
-local function Find(rows, name)
+--- The row for the mob `name` in `zone`. With All Zones on, one name can
+--- stand in two zones, so the lead follows both; no zone matches any.
+local function Find(rows, name, zone)
     if not name then return nil end
     for _, row in ipairs(rows or {}) do
-        if row.name == name then return row end
+        if row.name == name and (zone == nil or row.zone == zone) then return row end
     end
     return nil
 end
@@ -893,18 +895,18 @@ end
 function LevelUp:Lead(view)
     local rows = view.rows or {}
     if self.zone ~= view.zone then
-        self.zone, self.current, self.moveOn = view.zone, nil, nil
+        self.zone, self.current, self.currentZone, self.moveOn = view.zone, nil, nil, nil
     end
     local first = rows[1]
     if not first then
-        self.current, self.moveOn = nil, nil
+        self.current, self.currentZone, self.moveOn = nil, nil, nil
         view.lead, view.mode = nil, nil
         return nil
     end
 
-    local current = Find(rows, self.current)
+    local current = Find(rows, self.current, self.currentZone)
     if not current then
-        self.current, self.moveOn = first.name, nil
+        self.current, self.currentZone, self.moveOn = first.name, first.zone, nil
         current = first
         self:Aim(current)
         view.lead, view.mode = current, "kill"
@@ -913,10 +915,10 @@ function LevelUp:Lead(view)
 
     local move = self.moveOn
     if move then
-        local to = Find(rows, move.to)
+        local to = Find(rows, move.to, move.toZone)
         if to and to ~= current then
             if to.kills > (move.kills or 0) or (to.yards and to.yards <= LevelUp.ARRIVE) then
-                self.current, self.moveOn = to.name, nil
+                self.current, self.currentZone, self.moveOn = to.name, to.zone, nil
                 view.lead, view.mode = to, "kill"
                 return to
             end
@@ -930,7 +932,8 @@ function LevelUp:Lead(view)
 
     if first ~= current and LevelUp.MoveOnWanted(view.style, current, first)
         and not LevelUp.Stayed(view.zone, current.name, first.name) then
-        self.moveOn = { from = current.name, to = first.name, kills = first.kills }
+        self.moveOn = { from = current.name, fromZone = current.zone, to = first.name, toZone = first.zone,
+            kills = first.kills }
         view.lead, view.mode = first, "move"
         self:MoveOnStarted(first)
         return first
@@ -1032,8 +1035,10 @@ function LevelUp:Skip(name, zone)
     local mobs = self:SkipStore(true).mobs
     if type(mobs[zone]) ~= "table" then mobs[zone] = {} end
     mobs[zone][name] = true
-    if self.current == name then self.current = nil end
-    if self.moveOn and (self.moveOn.to == name or self.moveOn.from == name) then self.moveOn = nil end
+    local function Same(other, otherZone) return other == name and (otherZone == nil or otherZone == zone) end
+    if Same(self.current, self.currentZone) then self.current, self.currentZone = nil, nil end
+    local move = self.moveOn
+    if move and (Same(move.to, move.toZone) or Same(move.from, move.fromZone)) then self.moveOn = nil end
     Changed()
     local view = self:View()
     if view.lead then self:Aim(view.lead) end
@@ -1066,7 +1071,7 @@ function LevelUp:TakeMeThere(row)
         self:ShowWay(row)
         return true
     end
-    self.current, self.moveOn = row.name, nil
+    self.current, self.currentZone, self.moveOn = row.name, row.zone, nil
     Changed()
     self:ShowWay(row)
     return true
@@ -1186,9 +1191,11 @@ function LevelUp:Tick()
     local here = Board().Position()
     -- The rows here every tick; All Zones' rows from other zones FAR_SLICE
     -- a tick in turn, so a long list costs the same each second.
-    local far, lead, toName = {}, view.lead, self.moveOn and self.moveOn.to
+    local move = self.moveOn
+    local to = move and Find(view.rows, move.to, move.toZone)
+    local far, lead = {}, view.lead
     for _, row in ipairs(view.rows) do
-        if row.other and row ~= lead and row.name ~= toName then
+        if row.other and row ~= lead and row ~= to then
             far[#far + 1] = row
         else
             row.yards, row.bearing = LevelUp.Measure(row, here)
@@ -1202,9 +1209,7 @@ function LevelUp:Tick()
         end
         self.farNext = start + math.min(LevelUp.FAR_SLICE, #far)
     end
-    local move = self.moveOn
     if move then
-        local to = Find(view.rows, move.to)
         if to and to.yards and to.yards <= LevelUp.ARRIVE then
             self:Lead(view)
             Redraw()

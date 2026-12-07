@@ -352,13 +352,19 @@ function XP:Changed(kind, amount, extra)
 end
 
 --- The bonus in a kill's chat line: "(+100 exp Rested bonus)" or a group
---- bonus, less any penalty, so a kill's own XP is amount less this.
+--- bonus, less any penalty, so a kill's own XP is amount less this. One
+--- pair of brackets can hold several: "(+75 exp Rested bonus, +15 group
+--- bonus)" is 90.
 function XP.Bonus(message)
     if type(message) ~= "string" then return 0 end
     local bonus = 0
-    for sign, number in message:gmatch("%(%s*([%+%-])%s*([%d%.,]+)") do
-        local value = tonumber((number:gsub("[^%d]", ""))) or 0
-        bonus = bonus + (sign == "-" and -value or value)
+    for group in message:gmatch("%b()") do
+        if group:find("^%(%s*[%+%-]") then
+            for sign, number in group:gmatch("([%+%-])%s*(%d[%d%.,]*)") do
+                local value = tonumber((number:gsub("[^%d]", ""))) or 0
+                bonus = bonus + (sign == "-" and -value or value)
+            end
+        end
     end
     return bonus
 end
