@@ -402,6 +402,10 @@ subtracts exactly the ledger from the records (dropping one that is left
 empty) and deletes it. Everything is worked a few records a frame. Tested in
 `tools/test_transfer.lua` and `tools/test_importwindow.lua`.
 A fix to `Core/Serialize.lua` still belongs in Tradeskills' too.
+Remove crosses each record off the ledger as it comes out (2026-12-07): a
+removal cut short by a reload or a crash left the whole ledger, and a
+second Remove took the records already out again, from the player's own
+counts. Guarded by `tools/test_deepaudit.lua`.
 
 Paste without the freeze (the owner said build it, 2026-11-28, from the
 mockup `farmer-paste-no-freeze`). Farmer's own reading was never the
@@ -5510,6 +5514,11 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   with On or Off after Show Skipped. Both call `LevelUp:SetAllZones`,
   which starts the lead over as Kill Now.
 - Tested in `tools/test_levelupallzones.lua`.
+- The lead follows a mob by name and zone (`LevelUp.currentZone`, the
+  Move On's `toZone` and `fromZone`; 2026-12-07). With All Zones on, a
+  name in two zones (Crushridge Ogre in Hillsbrad and Alterac) made Kill
+  Now jump to the other zone's row and stay, and Skip on that row let go
+  of the lead here. Guarded by `tools/test_deepaudit.lua`.
 
 ## Goal places and Polestar (2026-12-06)
 

@@ -239,3 +239,20 @@ Check: Code that aims the arrow again by itself (a hunt, a walk, a kill
 Why: A Zone Board hunt turned a closed arrow on again at its mob's 20th
   kill, and took the arrow back from Take Me There on Rankings
   (2026-12-07, `tools/test_zoneboardarrow.lua`).
+
+## Saved data changed over frames
+Lines: Steps\(|Share\.SLICE|removing\[
+Check: A job that changes saved data a few records a frame crosses each
+  record off as it goes. A reload or a crash part way through, then the
+  same job again, must not do a record twice.
+Why: Remove on an import took the records already out a second time from
+  the player's own counts after a reload cut it short (2026-12-07,
+  `tools/test_deepaudit.lua`).
+
+## A mob followed by name alone
+Lines: Find\(rows|Find\(view\.rows|currentZone|\.current ==
+Check: With All Zones on, one mob name can stand in two zones. Follow a
+  row by name and zone, and let a Skip touch only the row in its own
+  zone.
+Why: Grind to 60's Kill Now jumped to a same-named mob in another zone at
+  0 kills (2026-12-07, `tools/test_deepaudit.lua`).
