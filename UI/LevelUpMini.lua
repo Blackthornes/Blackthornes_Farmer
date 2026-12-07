@@ -293,8 +293,15 @@ function LevelUpMini:MakeRow(index)
     return row
 end
 
---- Dark glass by place, glassHover and a gold edge under the mouse.
+--- Dark glass by place, glassHover and a gold edge under the mouse. The
+--- lead line has no place in the list (no `index`): it keeps its picked
+--- glass and gold edge, with or without the mouse on it.
 function LevelUpMini.Stripe(row)
+    if type(row.index) ~= "number" then
+        row.stripe:SetColorTexture(Theme.Unpack("glassActive"))
+        row.edge:Show()
+        return
+    end
     local key = row.hover and "glassHover" or (row.index % 2 == 1 and "glass" or "glassAlt")
     row.stripe:SetColorTexture(Theme.Unpack(key))
     row.edge:SetShown(row.hover and true or false)

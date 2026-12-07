@@ -256,3 +256,12 @@ Check: With All Zones on, one mob name can stand in two zones. Follow a
   zone.
 Why: Grind to 60's Kill Now jumped to a same-named mob in another zone at
   0 kills (2026-12-07, `tools/test_deepaudit.lua`).
+
+## A row look shared with a lead line
+Lines: \.Stripe\b|targetHost|Watch\(lead
+Check: A hover or stripe function a host hands out may get the lead line
+  as well as the rows. The lead has no `index`; read a row's fields only
+  when they are there.
+Why: Hover on the Grind to 60 mini panel's lead line raised an error in
+  LevelUpMini.Stripe, which did `row.index % 2` (2026-12-07,
+  `tools/test_levelupminilead.lua`).
