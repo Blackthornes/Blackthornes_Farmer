@@ -35,6 +35,7 @@
 --   levelUpMiniSeeThrough the mini panel's Transparent (UI/SeeThrough.lua)
 --   levelUpMiniLast       the level its round button brings back
 --   levelUpSort           the table's column sort
+--   levelUpStyle          Grind Style (nil New Mobs First, "gold", "xp", "easy"; 2026-12-07)
 --   levelUpLeftOut        elites seen in game, by name
 --   levelUpSkips          Skip, kept per character (the owner, 2026-12-06):
 --                         [GUID] = { mobs = { [zone] = { [name] = true } },
@@ -269,24 +270,337 @@ function LevelUp:CachedPerKill(key, kills)
     return value
 end
 
---- Mobs still to measure first, nearest first; then measured ones by Per
---- Kill, best first. Ranks 1 to 3 among the measured get their medal.
-function LevelUp.Order(rows)
-    table.sort(rows, function(a, b)
-        if a.measured ~= b.measured then return not a.measured end
-        if not a.measured then
-            if (a.yards ~= nil) ~= (b.yards ~= nil) then return a.yards ~= nil end
-            if a.yards and b.yards and a.yards ~= b.yards then return a.yards < b.yards end
-            if a.kills ~= b.kills then return a.kills > b.kills end
-            return a.name < b.name
+--------------------------------------------------------------------------------
+-- Grind styles (the owner said "Build all four", 2026-12-07)
+--------------------------------------------------------------------------------
+-- One choice, "Grind Style:", on the tab's top row and the mini panel's
+-- header, saved per account as `levelUpStyle` (nil = New Mobs First):
+--   newmobs  New Mobs First: the order above, unchanged.
+--   gold     Most Gold: no measuring step; gold an hour = Per Kill x kills
+--            an hour. A mob under 20 kills is worth Rankings' estimate plus
+--            the coin your kills gave for mobs of its level ("~").
+--   xp       Fastest Leveling: XP an hour = XP a kill x kills an hour. XP a
+--            kill from your own kills this session (rested and group bonus
+--            left out), else worked out from its level and yours ("~").
+--   easy     Easy Kills: only mobs 3 under your level to your level,
+--            shortest Kill Time first, then nearest.
+-- Kills an hour: your own pace on the mob (Stats), else its Kill Time plus
+-- your usual gap between fights, else your pace on mobs of its level ("~").
+-- Move On in Most Gold and Fastest Leveling waits for a mob 15% better;
+-- in Easy Kills only a level up moves you on.
+
+LevelUp.STYLES = { "newmobs", "gold", "xp", "easy" }
+LevelUp.BEAT = 1.15          -- how much better a mob must be to say Move On (gold, xp)
+LevelUp.GUESS_SECONDS = 30   -- a kill and the rest after it, before any pace is known
+LevelUp.GAP = 10             -- seconds between fights, before yours is known
+LevelUp.XP_KILLS = 3         -- kills of a mob this session before its own XP counts
+LevelUp.COIN_KILLS = 5       -- kills of a mob before its coin counts toward its level
+LevelUp.NEAR_LEVELS = 2      -- levels either side a pace or coin average may borrow from
+LevelUp.KEEP = 60            -- seconds the coin and pace by level are kept
+
+function LevelUp.Style()
+    local style = ns.db and ns.db.levelUpStyle
+    for _, each in ipairs(LevelUp.STYLES) do
+        if each == style then return style end
+    end
+    return "newmobs"
+end
+
+--- Pick a style. The lead line starts over on the new order's first mob as
+--- Kill Now (no Move On alert for a choice you just made); one redraw.
+function LevelUp:SetStyle(style)
+    local known = false
+    for _, each in ipairs(LevelUp.STYLES) do
+        if each == style then known = true end
+    end
+    if not (ns.db and known) then return false end
+    ns.db.levelUpStyle = style ~= "newmobs" and style or nil
+    self.current, self.moveOn, self.kept = nil, nil, nil
+    if ns.GrindingUI and ns.GrindingUI.PaintStyle then pcall(ns.GrindingUI.PaintStyle, ns.GrindingUI) end
+    Redraw()
+    return true
+end
+
+local function Now()
+    local ok, now = pcall(function() return GetTime and GetTime() or 0 end)
+    return ok and tonumber(now) or 0
+end
+
+--- The middle of a level range, or nil.
+local function MidLevel(low, high)
+    low = tonumber(low)
+    if not low then return nil end
+    high = tonumber(high) or low
+    return math.floor((low + high) / 2)
+end
+
+--- From sums kept by level ({ [level] = { sum, count } }), the average
+--- near `level`: its own level first, then one either side, and so on.
+local function Near(byLevel, level, least)
+    if not (byLevel and level) then return nil end
+    for reach = 0, LevelUp.NEAR_LEVELS do
+        local sum, count = 0, 0
+        for _, at in ipairs(reach == 0 and { level } or { level - reach, level + reach }) do
+            local kept = byLevel[at]
+            if kept then sum, count = sum + kept[1], count + kept[2] end
         end
-        if (a.perKill ~= nil) ~= (b.perKill ~= nil) then return a.perKill ~= nil end
-        if a.perKill and b.perKill and a.perKill ~= b.perKill then return a.perKill > b.perKill end
+        if count >= (least or 1) then return sum / count end
+    end
+    return nil
+end
+LevelUp.Near = Near
+
+--- Your pace (seconds a kill, rest between fights included) and the coin
+--- a kill gave, by mob level, from your own records. Worked out at most
+--- once a minute, and only for the styles that use it.
+function LevelUp:ByLevel()
+    local kept = self.byLevel
+    local now = Now()
+    if kept and now - kept.at < LevelUp.KEEP then return kept end
+    kept = { at = now, pace = {}, coin = {} }
+    self.byLevel = kept
+    local Rankings, Tracker, Stats = ns.Rankings, Tracker(), ns.Stats
+    local okLevels, levels = pcall(Rankings.OwnLevels, Rankings)
+    if not okLevels or type(levels) ~= "table" then return kept end
+    local function LevelOf(name)
+        local own = levels[name]
+        return own and MidLevel(own.min, own.max)
+    end
+    local okStore, store = pcall(Tracker.Store, Tracker)
+    for name, mob in pairs(okStore and type(store) == "table" and store or {}) do
+        if type(name) == "string" and type(mob) == "table" and (tonumber(mob.coinKills) or 0) >= LevelUp.COIN_KILLS then
+            local level, coin = LevelOf(name), Tracker:CoinPerKill(name)
+            if level and coin then
+                local at = kept.coin[level] or { 0, 0 }
+                at[1], at[2] = at[1] + coin * mob.coinKills, at[2] + mob.coinKills
+                kept.coin[level] = at
+            end
+        end
+    end
+    local okPace, paces = pcall(function() return Stats:Store().pace end)
+    for name, pace in pairs(okPace and type(paces) == "table" and paces or {}) do
+        local kills, seconds = tonumber(type(pace) == "table" and pace.kills), tonumber(type(pace) == "table" and pace.seconds)
+        local level = LevelOf(name)
+        if level and kills and seconds and kills > 0 then
+            local at = kept.pace[level] or { 0, 0 }
+            at[1], at[2] = at[1] + seconds, at[2] + kills
+            kept.pace[level] = at
+        end
+    end
+    return kept
+end
+
+--- Your usual rest between fights: your pace over every mob less your
+--- average Kill Time, or GAP before both are known.
+function LevelUp.Gap(pace)
+    local KillTime = ns.KillTime
+    local me = KillTime and KillTime:Me()
+    local all = me and type(ns.db.killTime) == "table" and ns.db.killTime[me]
+    if not (pace and type(all) == "table") then return LevelUp.GAP end
+    local sum, count = 0, 0
+    for _, mob in pairs(all) do
+        local n, avg = tonumber(type(mob) == "table" and mob.n), tonumber(type(mob) == "table" and mob.avg)
+        if n and avg and n >= KillTime.NEED then sum, count = sum + avg, count + 1 end
+    end
+    if count == 0 then return LevelUp.GAP end
+    return math.max(2, math.min(60, pace - sum / count))
+end
+
+--- What the styles need once per layout.
+function LevelUp:Context(style, level)
+    local ctx = { style = style or LevelUp.Style(), level = level }
+    if ctx.style == "newmobs" then return ctx end
+    local Stats = ns.Stats
+    if Stats and Stats.SecondsPerKill then
+        -- No mob of that name: your pace over every mob.
+        local ok, seconds, own = pcall(Stats.SecondsPerKill, Stats, "\0")
+        if ok and seconds and not own then ctx.pace = seconds end
+    end
+    ctx.gap = LevelUp.Gap(ctx.pace)
+    ctx.byLevel = self:ByLevel()
+    return ctx
+end
+
+--- Seconds a kill of `row` takes you, rest included, and true when it is
+--- a guess.
+function LevelUp.KillSeconds(row, killTime, ctx)
+    local Stats = ns.Stats
+    if Stats and Stats.SecondsPerKill then
+        local ok, seconds, own = pcall(Stats.SecondsPerKill, Stats, row.name)
+        if ok and seconds and own then return seconds, false end
+    end
+    if killTime then return killTime + (ctx.gap or LevelUp.GAP), false end
+    local near = Near(ctx.byLevel and ctx.byLevel.pace, MidLevel(row.minLevel, row.maxLevel),
+        ns.Stats and ns.Stats.PACE_MIN or 8)
+    if near then return math.max(5, near), true end
+    if ctx.pace then return ctx.pace, true end
+    return LevelUp.GUESS_SECONDS, true
+end
+
+-- Zero difference levels: how far under you a mob still gives XP.
+local ZERO_DIFF = { { 7, 5 }, { 9, 6 }, { 11, 7 }, { 15, 8 }, { 19, 9 }, { 29, 11 }, { 39, 12 },
+    { 44, 13 }, { 49, 14 }, { 54, 15 }, { 59, 16 } }
+
+--- XP a kill of a normal mob of `mobLevel` gives at `level`, worked out.
+function LevelUp.XPGuess(mobLevel, level)
+    mobLevel, level = tonumber(mobLevel), tonumber(level)
+    if not (mobLevel and level) then return nil end
+    -- A grey mob gives nothing.
+    local grey = 0
+    if level >= 60 then grey = 48
+    elseif level >= 40 then grey = level - math.floor(level / 5) - 1
+    elseif level > 5 then grey = level - math.floor(level / 10) - 5 end
+    if mobLevel <= grey then return 0 end
+    local base = level * 5 + 45
+    local xp
+    if mobLevel >= level then
+        xp = base * (1 + 0.05 * math.min(mobLevel - level, 4))
+    else
+        local zero = 17
+        for _, step in ipairs(ZERO_DIFF) do
+            if level <= step[1] then zero = step[2] break end
+        end
+        xp = base * (1 - (level - mobLevel) / zero)
+    end
+    return math.max(0, math.floor(xp + 0.5))
+end
+
+--- XP a kill of `row`, and true when it is worked out rather than seen.
+function LevelUp.XPPerKill(row, level)
+    local XP = ns.XP
+    local mob = XP and type(XP.mobs) == "table" and XP.mobs[row.name]
+    if type(mob) == "table" and (tonumber(mob.baseKills) or 0) >= LevelUp.XP_KILLS then
+        return mob.base / mob.baseKills, false
+    end
+    local xp = LevelUp.XPGuess(MidLevel(row.minLevel, row.maxLevel), level)
+    if xp then return xp, true end
+    return nil
+end
+
+--- Rankings' number for a mob under 20 kills, kept by name and kills like
+--- Per Kill, so a kill asks Rankings again only for the mob killed; a
+--- price or a Rankings choice (LevelUp.Prices) clears it.
+function LevelUp:CachedEstimate(name, kills)
+    local key = "~" .. tostring(name)
+    local kept = self.perKills[key]
+    local prices = LevelUp.Prices()
+    if kept and kept.kills == kills and kept.version == prices then return kept.value end
+    local Rankings = ns.Rankings
+    local ok, entry = pcall(Rankings.Entry, Rankings, name)
+    local value = ok and type(entry) == "table" and entry.group ~= "measured" and tonumber(entry.value) or nil
+    self.perKills[key] = { kills = kills, value = value, version = prices }
+    return value
+end
+
+--- A mob under 20 kills: Rankings' estimate (no coin) plus the coin your
+--- kills gave for mobs of its level. Second value: true when a price was
+--- known (not coin alone).
+function LevelUp:Estimate(row, ctx)
+    local value = self:CachedEstimate(row.name, row.kills)
+    local coin = Near(ctx.byLevel and ctx.byLevel.coin, MidLevel(row.minLevel, row.maxLevel))
+    if not (value or coin) then return nil, false end
+    return (value or 0) + (coin or 0), value ~= nil
+end
+
+--- Fill in what the style ranks `row` by: row.value (bigger is better for
+--- gold and xp; easy ranks by Kill Time).
+function LevelUp:Score(row, ctx)
+    local style = ctx.style
+    row.value = nil
+    if style == "newmobs" then return row end
+    local KillTime = ns.KillTime
+    local okTime, killTime = pcall(function() return KillTime and KillTime:Seconds(row.key) end)
+    row.killTime = okTime and tonumber(killTime) or nil
+    row.seconds, row.secondsGuess = LevelUp.KillSeconds(row, row.killTime, ctx)
+    row.killTimeGuess = not row.killTime and math.max(3, row.seconds - (ctx.gap or LevelUp.GAP)) or nil
+    if style == "gold" then
+        local perKill, guessed, priced = row.measured and row.perKill or nil, false, row.measured and row.perKill ~= nil
+        if not perKill then
+            perKill, priced = self:Estimate(row, ctx)
+            guessed = perKill ~= nil
+        end
+        row.perKill, row.perKillGuess, row.priced = perKill, guessed, priced
+        if perKill then
+            row.perHour = perKill * 3600 / row.seconds
+            row.hourGuess = guessed or row.secondsGuess
+        end
+        row.value = row.perHour
+    elseif style == "xp" then
+        local xp, guessed = LevelUp.XPPerKill(row, ctx.level)
+        row.xpKill, row.xpGuess = xp, guessed
+        if xp then
+            row.xpHour = xp * 3600 / row.seconds
+            row.hourGuess = guessed or row.secondsGuess
+        end
+        row.value = row.xpHour
+    end
+    return row
+end
+
+--- Is `a` enough better than `b` to say Move On (Most Gold, Fastest Leveling)?
+function LevelUp.Beats(a, b)
+    if not (a and a.value) then return false end
+    if not (b and b.value) then return true end
+    return a.value >= b.value * LevelUp.BEAT
+end
+
+--- How long a kill of `row` takes, seen or guessed.
+local function KillLength(row)
+    return row.killTime or row.killTimeGuess or math.huge
+end
+
+local function Nearer(a, b)
+    if (a.yards ~= nil) ~= (b.yards ~= nil) then return a.yards ~= nil end
+    if a.yards and b.yards and a.yards ~= b.yards then return a.yards < b.yards end
+    return nil
+end
+
+--- The rows in the style's order. New Mobs First: still to measure first,
+--- nearest first; then measured ones by Per Kill, best first, ranks 1 to 3
+--- among the measured getting their medal. Most Gold and Fastest Leveling:
+--- by gold or XP an hour, best first. Easy Kills: shortest Kill Time
+--- first, then nearest. In those three every ranked row gets its number.
+function LevelUp.Order(rows, style)
+    style = style or LevelUp.Style()
+    if style == "newmobs" then
+        table.sort(rows, function(a, b)
+            if a.measured ~= b.measured then return not a.measured end
+            if not a.measured then
+                if (a.yards ~= nil) ~= (b.yards ~= nil) then return a.yards ~= nil end
+                if a.yards and b.yards and a.yards ~= b.yards then return a.yards < b.yards end
+                if a.kills ~= b.kills then return a.kills > b.kills end
+                return a.name < b.name
+            end
+            if (a.perKill ~= nil) ~= (b.perKill ~= nil) then return a.perKill ~= nil end
+            if a.perKill and b.perKill and a.perKill ~= b.perKill then return a.perKill > b.perKill end
+            return a.name < b.name
+        end)
+        local rank = 0
+        for _, row in ipairs(rows) do
+            if row.measured and row.perKill then
+                rank = rank + 1
+                row.rank = rank
+            else
+                row.rank = nil
+            end
+        end
+        return rows
+    end
+    table.sort(rows, function(a, b)
+        if style == "easy" then
+            local ka, kb = KillLength(a), KillLength(b)
+            if ka ~= kb then return ka < kb end
+        else
+            if (a.value ~= nil) ~= (b.value ~= nil) then return a.value ~= nil end
+            if a.value and b.value and a.value ~= b.value then return a.value > b.value end
+        end
+        local nearer = Nearer(a, b)
+        if nearer ~= nil then return nearer end
         return a.name < b.name
     end)
     local rank = 0
     for _, row in ipairs(rows) do
-        if row.measured and row.perKill then
+        if style == "easy" or row.value then
             rank = rank + 1
             row.rank = rank
         else
@@ -300,7 +614,7 @@ end
 function LevelUp:Stamp(zone, level, list)
     return table.concat({ tostring(zone), tostring(level), tostring(list and list.stamp),
         tostring(list and list.ready), tostring(self.version), tostring(Board().version or 0),
-        LevelUp.Prices() }, "|")
+        LevelUp.Prices(), LevelUp.Style() }, "|")
 end
 
 --- The zone's rows in your band, in order, laid out again only when the
@@ -311,6 +625,9 @@ function LevelUp:View(now)
     if Tracker().InInstance() then return { state = "dungeon" } end
     local zone = Board().Here()
     local low, high, level = LevelUp.Band()
+    local style = LevelUp.Style()
+    -- Easy Kills: your level and under only.
+    if style == "easy" and level then high = level end
     if not zone then return { state = "empty" } end
     local list = Board():List(zone, now)
     if not list or not list.ready then return { state = "wait", zone = zone, low = low, high = high } end
@@ -322,6 +639,7 @@ function LevelUp:View(now)
     local here = Board().Position()
     local rows = {}
     local min = Tracker().MIN_KILLS
+    local ctx = self:Context(style, level)
     for _, entry in ipairs(list.entries) do
         if LevelUp.InBand(entry, low, high) and not LevelUp.LeftOut(entry.name)
             and not LevelUp.Skipped(zone, entry.name) then
@@ -333,10 +651,11 @@ function LevelUp:View(now)
             }
             if row.measured then row.perKill = self:CachedPerKill(key, kills) end
             row.yards, row.bearing = LevelUp.Measure(row, here)
+            self:Score(row, ctx)
             rows[#rows + 1] = row
         end
     end
-    LevelUp.Order(rows)
+    LevelUp.Order(rows, style)
 
     -- A level up that brought new mobs into the band here marks them.
     local known = self.known
@@ -350,17 +669,33 @@ function LevelUp:View(now)
     self.known = { zone = zone, level = level, names = names }
 
     local view = { state = #rows > 0 and "ready" or "empty", zone = zone, low = low, high = high,
-        level = level, rows = rows, stamp = stamp, prices = LevelUp.Prices() }
+        level = level, rows = rows, stamp = stamp, prices = LevelUp.Prices(), style = style }
+    for _, row in ipairs(rows) do
+        if row.value and (not view.best or row.value > view.best) then view.best = row.value end
+    end
+    if style == "gold" and #rows > 0 then
+        -- Most Gold with no price known for any mob here (coin alone is
+        -- not enough to rank by): it says to open the auction house.
+        local priced = false
+        for _, row in ipairs(rows) do
+            if row.priced then priced = true break end
+        end
+        if not priced then view.state = "noprices" end
+    end
     if #rows == 0 then
         -- Nothing here fits: the zones that do, nearest first (Go To).
-        local zones, waiting = self:Away(zone, low, high, here, now)
+        local zones, waiting = self:Away(zone, low, high, here, now, ctx)
         if waiting then return { state = "wait", zone = zone, low = low, high = high } end
         if zones and #zones > 0 then
             view.state, view.zones = "away", zones
         end
     end
     self.kept = view
-    if view.state == "away" then self:GoLead(view) else self:Lead(view) end
+    if view.state == "away" then
+        self:GoLead(view)
+    elseif view.state ~= "noprices" then
+        self:Lead(view)
+    end
     return view
 end
 
@@ -374,9 +709,10 @@ end
 --- (still to measure first, then Per Kill), with `away`, `count` (mobs that
 --- fit), and the levels of all of them. Returns rows, or nil and true while
 --- the mob spots are still being laid out.
-function LevelUp:Away(zone, low, high, here, now)
+function LevelUp:Away(zone, low, high, here, now, ctx)
     local grind = ns.Grinding
     if not (grind and low and high) then return nil end
+    ctx = ctx or self:Context(nil, select(3, LevelUp.Band()))
     local mobs = grind.Kept and grind:Kept()
     if not mobs and now then mobs = grind:Mobs() end
     if not mobs then
@@ -421,11 +757,12 @@ function LevelUp:Away(zone, low, high, here, now)
             entry.kills, entry.key, entry.measured = kills, key, kills >= min
             if entry.measured then entry.perKill = self:CachedPerKill(key, kills) end
             entry.yards, entry.bearing = LevelUp.Measure(entry, here)
+            self:Score(entry, ctx)
             rows[#rows + 1] = entry
             lowest = math.min(lowest or entry.minLevel, entry.minLevel)
             highest = math.max(highest or entry.maxLevel, entry.maxLevel)
         end
-        LevelUp.Order(rows)
+        LevelUp.Order(rows, ctx.style)
         local first = rows[1]
         local nearest
         for _, row in ipairs(rows) do
@@ -434,6 +771,9 @@ function LevelUp:Away(zone, low, high, here, now)
         zones[#zones + 1] = {
             away = true, zone = where, name = first.name, location = first.location, spots = first.spots,
             kills = first.kills, key = first.key, measured = first.measured, perKill = first.perKill,
+            perKillGuess = first.perKillGuess, value = first.value, perHour = first.perHour,
+            xpKill = first.xpKill, xpHour = first.xpHour, hourGuess = first.hourGuess,
+            killTime = first.killTime, killTimeGuess = first.killTimeGuess,
             yards = first.yards, bearing = first.bearing, nearest = nearest,
             count = #rows, minLevel = lowest, maxLevel = highest,
         }
@@ -480,6 +820,15 @@ function LevelUp.Stayed(zone, from, to)
     return stays ~= nil and stays[PairKey(from, to)] == true
 end
 
+--- Does `first` take over from `current`? New Mobs First: the mob you are
+--- on is measured, or a level up brought `first` in. Most Gold and Fastest
+--- Leveling: `first` is 15% better. Easy Kills: a level up brought it in.
+function LevelUp.MoveOnWanted(style, current, first)
+    if style == "gold" or style == "xp" then return LevelUp.Beats(first, current) end
+    if style == "easy" then return first.fresh == true end
+    return current.measured or first.fresh or false
+end
+
 --- Work out the lead line for `view`: view.lead (a row) and view.mode
 --- ("kill" or "move"). A new Move On sends its alert and turns the arrow.
 function LevelUp:Lead(view)
@@ -520,7 +869,7 @@ function LevelUp:Lead(view)
         self.moveOn = nil
     end
 
-    if first ~= current and (current.measured or first.fresh)
+    if first ~= current and LevelUp.MoveOnWanted(view.style, current, first)
         and not LevelUp.Stayed(view.zone, current.name, first.name) then
         self.moveOn = { from = current.name, to = first.name, kills = first.kills }
         view.lead, view.mode = first, "move"

@@ -50,6 +50,7 @@ LevelUpMini.MAX_WIDTH = 600
 LevelUpMini.SCALE_MIN, LevelUpMini.SCALE_MAX = 50, 150
 LevelUpMini.GRIP = 20
 LevelUpMini.EYE = 20
+LevelUpMini.HEAD_RIGHT = 8 + 40 + 6 + 18 + 6 + 16 + 8   -- the switch, fold gem and round button, with gaps
 
 local ROUND = [[Interface\CharacterFrame\TempPortraitAlphaMask]]
 
@@ -580,6 +581,20 @@ function LevelUpMini:Build()
     self.round:SetPoint("RIGHT", gem or switch, "LEFT", -6, 0)
     self:PaintRound()
 
+    -- "Grind Style:" in the header, the same choice as the tab's menu.
+    local style = View().StyleMenu(frame)
+    style:SetHeight(20)
+    style:SetPoint("RIGHT", self.round, "LEFT", -8, 0)
+    style:HookScript("OnEnter", function(self)
+        if not GameTooltip or (self.menu and self.menu:IsShown()) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(L["Grind Style:"], Theme.Unpack("heading"))
+        GameTooltip:Show()
+    end)
+    style:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    style:HookScript("OnMouseDown", function() if GameTooltip then GameTooltip:Hide() end end)
+    self.style = style
+
     local pad = self.PAD
     self.lead = View().MakeLead(frame, true, self.host)
     self.lead:SetPoint("TOPLEFT", pad, -self.HEAD_H)
@@ -660,10 +675,31 @@ function LevelUpMini.LeadHeight(lead)
     return math.max(50, math.ceil(tall))
 end
 
+--- The header's Grind Style menu: the saved style, as wide as the header
+--- leaves room for between the title and the round button.
+function LevelUpMini:PaintStyle()
+    local menu, frame = self.style, self.frame
+    if not (menu and frame) then return end
+    if menu:GetValue() ~= LU().Style() then menu:SetValue(LU().Style()) end
+    local width = tonumber(frame:GetWidth()) or self.Width()
+    local title = LevelUpMini.TextWidth(self.title, 80)
+    local room = width - 10 - title - 12 - LevelUpMini.HEAD_RIGHT
+    menu:SetWidth(math.max(60, math.min(View().StyleMenuWidth(), math.floor(room))))
+end
+
+--- How wide a label's words are drawn, or `fallback`.
+function LevelUpMini.TextWidth(label, fallback)
+    local ok, width = pcall(label.GetStringWidth, label)
+    width = ok and tonumber(width) or nil
+    if not width or width ~= width or width <= 0 then return fallback end
+    return width
+end
+
 function LevelUpMini:Draw()
     local frame = self.frame
     if not (frame and frame:IsShown()) then return nil end
     local view = LU():View()
+    self:PaintStyle()
     local pad = self.PAD
     local text = View().EmptyText(view)
     local ready = (view.state == "ready" or view.state == "away") and view.lead ~= nil
@@ -689,15 +725,16 @@ function LevelUpMini:Draw()
             View().Face(row.faceHolder, data.name)
             row.name:SetText(data.away and (ns.Spots.Show(data.zone) or data.zone) or data.name)
             row.yards:SetWidth(data.away and 64 or 52)
+            row.value:SetWidth(view.style == "xp" and 86 or (view.style == "gold" and 80 or 70))
             if data.away then
                 row.value:SetText(View().LevelText(data))
                 row.value:SetTextColor(Theme.Unpack("muted"))
-            elseif data.measured then
-                row.value:SetText(View().PerKillText(data))
-                row.value:SetTextColor(Theme.Unpack("text"))
             else
-                row.value:SetText(View().KillsText(data))
-                row.value:SetTextColor(Theme.Unpack("muted"))
+                -- The style's number: Per Kill or 0/20, gold or XP an
+                -- hour, or Kill Time.
+                local text, soft = View().StyleValue(data, view.style)
+                row.value:SetText(text)
+                row.value:SetTextColor(Theme.Unpack(soft and "muted" or "text"))
             end
             row.yards:SetText(View().YardsText(data))
             self:FillRowEye(row)
