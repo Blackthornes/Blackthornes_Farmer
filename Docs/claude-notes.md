@@ -5434,6 +5434,41 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   Stay Here still lasts the session. Tested in
   `tools/test_levelupkeepskips.lua`.
 
+### Grind styles (2026-12-07)
+
+- The owner tapped "Build all four" on the grind styles mockup, words as
+  drawn (farmer-grind-styles in the project's mockups). One choice,
+  "Grind Style:", saved per account as `levelUpStyle` (nil = New Mobs
+  First, "gold", "xp", "easy"; part of Set Default). The tab's top row
+  has it left of "Mini Panel:" (`GrindingUI.styleMenu`, `PaintStyle`), the
+  mini panel's header has a small one left of the round button
+  (`LevelUpMini.style`, as wide as the header leaves room). Both call
+  `LevelUp:SetStyle`, which starts the lead line over as Kill Now (no Move
+  On alert) and redraws once. The style is part of the stamp.
+- `LevelUp:Context` (once a layout) and `LevelUp:Score(row, ctx)` fill
+  each row: `killTime` (Logic/KillTime.lua) or `killTimeGuess`, `seconds`
+  (Stats:SecondsPerKill own pace, else Kill Time plus `LevelUp.Gap`, else
+  pace on mobs within 2 levels from `LevelUp:ByLevel`, else pace overall,
+  else 30 s), and `value`: Most Gold `perHour` (Per Kill at 20 kills, else
+  `CachedEstimate` from Rankings:Entry plus coin by level, `perKillGuess`),
+  Fastest Leveling `xpHour` (`XP.mobs[name].base / baseKills` from 3
+  kills this session, the bonus in the chat line taken off by `XP.Bonus`;
+  else `LevelUp.XPGuess`, the usual level formula with grey mobs at 0).
+  `ByLevel` is kept a minute. A guess shows "~" in the muted color.
+- `LevelUp.Order(rows, style)`: gold and xp by value, easy by Kill Time,
+  then nearest; every ranked row gets its number. Easy Kills' band tops
+  out at your level. Move On: gold and xp only for 15% better
+  (`LevelUp.Beats`, `BEAT`), easy only on a level up
+  (`LevelUp.MoveOnWanted`). Most Gold with no row priced is state
+  "noprices": "No prices yet. Open the auction house once."
+- Columns per style (`LevelUpView.STYLE_COLUMNS`): KILL TIME, PER HOUR,
+  XP PER KILL and XP PER HOUR are new and do not sort (no hover words were
+  approved for them); a saved sort on a column the style lacks reads as
+  the style's own order (`SortFor`). PER HOUR and XP PER HOUR carry a short
+  bar, the row's share of the best (`view.best`). Dropdown options may
+  carry `tip`, a one-line hover (UI/Widgets.lua).
+- Tested in `tools/test_levelupstyles.lua`.
+
 ## Goal places and Polestar (2026-12-06)
 
 - A goal leads with the best drop chance among places you can farm now:

@@ -35,6 +35,7 @@
 --   levelUpMiniSeeThrough the mini panel's Transparent (UI/SeeThrough.lua)
 --   levelUpMiniLast       the level its round button brings back
 --   levelUpSort           the table's column sort
+--   levelUpStyle          Grind Style (nil New Mobs First, "gold", "xp", "easy"; 2026-12-07)
 --   levelUpLeftOut        elites seen in game, by name
 --   levelUpSkips          Skip, kept per character (the owner, 2026-12-06):
 --                         [GUID] = { mobs = { [zone] = { [name] = true } },
@@ -444,6 +445,12 @@ local ZERO_DIFF = { { 7, 5 }, { 9, 6 }, { 11, 7 }, { 15, 8 }, { 19, 9 }, { 29, 1
 function LevelUp.XPGuess(mobLevel, level)
     mobLevel, level = tonumber(mobLevel), tonumber(level)
     if not (mobLevel and level) then return nil end
+    -- A grey mob gives nothing.
+    local grey = 0
+    if level >= 60 then grey = 48
+    elseif level >= 40 then grey = level - math.floor(level / 5) - 1
+    elseif level > 5 then grey = level - math.floor(level / 10) - 5 end
+    if mobLevel <= grey then return 0 end
     local base = level * 5 + 45
     local xp
     if mobLevel >= level then
@@ -470,13 +477,26 @@ function LevelUp.XPPerKill(row, level)
     return nil
 end
 
+--- Rankings' number for a mob under 20 kills, kept by name and kills like
+--- Per Kill, so a kill asks Rankings again only for the mob killed; a
+--- price or a Rankings choice (LevelUp.Prices) clears it.
+function LevelUp:CachedEstimate(name, kills)
+    local key = "~" .. tostring(name)
+    local kept = self.perKills[key]
+    local prices = LevelUp.Prices()
+    if kept and kept.kills == kills and kept.version == prices then return kept.value end
+    local Rankings = ns.Rankings
+    local ok, entry = pcall(Rankings.Entry, Rankings, name)
+    local value = ok and type(entry) == "table" and entry.group ~= "measured" and tonumber(entry.value) or nil
+    self.perKills[key] = { kills = kills, value = value, version = prices }
+    return value
+end
+
 --- A mob under 20 kills: Rankings' estimate (no coin) plus the coin your
 --- kills gave for mobs of its level. Second value: true when a price was
 --- known (not coin alone).
 function LevelUp:Estimate(row, ctx)
-    local Rankings = ns.Rankings
-    local ok, entry = pcall(Rankings.Entry, Rankings, row.name)
-    local value = ok and type(entry) == "table" and entry.group ~= "measured" and tonumber(entry.value) or nil
+    local value = self:CachedEstimate(row.name, row.kills)
     local coin = Near(ctx.byLevel and ctx.byLevel.coin, MidLevel(row.minLevel, row.maxLevel))
     if not (value or coin) then return nil, false end
     return (value or 0) + (coin or 0), value ~= nil
