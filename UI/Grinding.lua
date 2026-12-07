@@ -348,6 +348,20 @@ function GrindingUI:Build(frame)
     styleLabel:SetPoint("RIGHT", styleMenu, "LEFT", -8, 0)
     styleLabel:Hide()
     self.styleLabel = styleLabel
+    -- "All Zones:", left of Grind Style: every zone's mobs in the list.
+    local allZones = Widgets.CreateSwitch(view, L["All Zones:"], function(on)
+        if ns.LevelUp then ns.LevelUp:SetAllZones(on) end
+    end, ns.LevelUp and ns.LevelUp.AllZones() or false)
+    allZones:SetPoint("RIGHT", styleLabel, "LEFT", -18, 0)
+    allZones:HookScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(L["Adds mobs from every zone to the list."], Theme.Unpack("text"))
+        GameTooltip:Show()
+    end)
+    allZones:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    allZones:Hide()
+    self.allZonesSwitch = allZones
 
     local list = Widgets.CreateRowList(panel, {
         rowHeight = ROW_HEIGHT,
@@ -1838,6 +1852,7 @@ function GrindingUI:ShowLevelUp(on)
     end
     if self.levelUpTop then self.levelUpTop:SetShown(on) end
     if self.miniSwitch then self.miniSwitch:SetShown(on) end
+    if self.allZonesSwitch then self.allZonesSwitch:SetShown(on) end
     if self.styleMenu then
         self.styleMenu:SetShown(on)
         self.styleLabel:SetShown(on)
@@ -1866,6 +1881,15 @@ function GrindingUI:PaintLevelUpTop(view)
     local settings = ns.UI and ns.UI.settingsButton and ns.UI.settingsButton:GetWidth() or 0
     switch:SetPoint("RIGHT", self.view, "TOPRIGHT", -(PADDING + settings + 12), -((ns.UI.HEAD_TOP or 26) + 12))
     self:PaintStyle()
+    self:PaintAllZones()
+end
+
+--- The All Zones switch shows the saved choice.
+function GrindingUI:PaintAllZones()
+    local switch = self.allZonesSwitch
+    if not switch then return end
+    local on = ns.LevelUp.AllZones()
+    if switch:GetChecked() ~= on then switch:SetChecked(on) end
 end
 
 --- The Grind Style menu shows the saved style, left of the switch.
