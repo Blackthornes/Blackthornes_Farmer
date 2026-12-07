@@ -76,9 +76,80 @@ function LevelUpView.YardsText(row)
     return ns.Arrow.Yards(row.yards)
 end
 
+--- A guess carries a "~", as on Rankings.
+local function Guess(text, guessed)
+    return guessed and ("~" .. text) or text
+end
+
 function LevelUpView.PerKillText(row)
     if not (row and row.perKill) then return "--" end
-    return ns.Coins.Text(row.perKill)
+    return Guess(ns.Coins.Text(row.perKill), row.perKillGuess)
+end
+
+--- Kill Time: yours from 5 fights, else a guess.
+function LevelUpView.KillTimeText(row)
+    local KillTime = ns.KillTime
+    if not (row and KillTime) then return "--" end
+    if row.killTime then return KillTime.Text(row.killTime) end
+    if row.killTimeGuess then return Guess(KillTime.Text(row.killTimeGuess), true) end
+    return "--"
+end
+
+--- XP a kill: "285".
+function LevelUpView.XPKillText(row)
+    if not (row and row.xpKill and ns.XP) then return "--" end
+    return Guess(ns.XP.Comma(row.xpKill), row.xpGuess)
+end
+
+--- Gold or XP an hour, as the style ranks: "31g 05s" or "26,700 XP".
+function LevelUpView.HourText(row, style)
+    if not row then return "--" end
+    if style == "xp" then
+        if not (row.xpHour and ns.XP) then return "--" end
+        return Guess(L.Format("%s XP", ns.XP.Comma(row.xpHour)), row.hourGuess)
+    end
+    if not row.perHour then return "--" end
+    return Guess(ns.Coins.Text(row.perHour), row.hourGuess)
+end
+
+--- The number a style shows for a row on the mini panel and the lead
+--- line, and whether it is soft (a guess, or still measuring).
+function LevelUpView.StyleValue(row, style)
+    if style == "gold" or style == "xp" then
+        return LevelUpView.HourText(row, style), row.hourGuess or row.value == nil
+    end
+    if style == "easy" then return LevelUpView.KillTimeText(row), row.killTime == nil end
+    if row.measured then return LevelUpView.PerKillText(row), false end
+    return LevelUpView.KillsText(row), true
+end
+
+--- The grind styles for the "Grind Style:" menus, each with its hover.
+function LevelUpView.StyleOptions()
+    return {
+        { value = "newmobs", text = L["New Mobs First"], tip = L["Learns each new mob first, then sends you to the best one."] },
+        { value = "gold", text = L["Most Gold"], tip = L["Sends you to the mob that earns the most gold in an hour."] },
+        { value = "xp", text = L["Fastest Leveling"], tip = L["Sends you to the mob that gives the most XP in an hour."] },
+        { value = "easy", text = L["Easy Kills"], tip = L["Sends you to mobs at or below your level that die fast."] },
+    }
+end
+
+--- A "Grind Style:" menu; both set the same choice.
+function LevelUpView.StyleMenu(parent, width)
+    local menu = Widgets.CreateDropdown(parent, LevelUpView.StyleOptions(), function(value)
+        LU():SetStyle(value)
+    end, { width = width or LevelUpView.StyleMenuWidth(), glass = true })
+    menu:SetValue(LU().Style())
+    return menu
+end
+
+--- Wide enough for the longest style's name.
+function LevelUpView.StyleMenuWidth()
+    local widest = 0
+    for _, option in ipairs(LevelUpView.StyleOptions()) do
+        local ok, w = pcall(Theme.TextWidth, "small", option.text)
+        widest = math.max(widest, math.ceil(ok and tonumber(w) or 90))
+    end
+    return widest + 30
 end
 
 --- The top row of the Grind tab: "Zone: Stranglethorn Vale  Levels: 45 to 50".
@@ -99,6 +170,7 @@ end
 function LevelUpView.EmptyText(view)
     if not view or view.state == "dungeon" then return L["Waits until you leave the dungeon."] end
     if view.state == "empty" then return L["No mobs near your level here."] end
+    if view.state == "noprices" then return L["No prices yet. Open the auction house once."] end
     return nil
 end
 
@@ -293,6 +365,7 @@ function LevelUpView.FillLead(lead, view)
         lead.sub:SetText(row.name)
         lead.sub:SetShown(not lead.compact)
         lead.bar:Hide()
+        lead.value:SetTextColor(Theme.Unpack("text"))
         if rawget(lead, "statKey") then
             lead.statKey:SetText(L["Mobs:"])
             lead.value:SetText(tostring(row.count or 0))
@@ -311,13 +384,25 @@ function LevelUpView.FillLead(lead, view)
     lead.tag:SetText(mode == "move" and L["Move On:"] or L["Kill Now:"])
     lead.name:SetText(row.name)
     lead.levels:SetText(lead.compact and "" or LevelUpView.LevelText(row))
-    if row.measured then
+    local style = view.style or "newmobs"
+    if style ~= "newmobs" then
+        -- The style's number: gold or XP an hour, or Kill Time.
+        if rawget(lead, "statKey") then
+            lead.statKey:SetText(style == "easy" and L["Kill Time:"] or L["Per Hour:"])
+        end
+        local text, soft = LevelUpView.StyleValue(row, style)
+        lead.value:SetText(text)
+        lead.value:SetTextColor(Theme.Unpack(soft and "muted" or "text"))
+        lead.bar:Hide()
+    elseif row.measured then
         if rawget(lead, "statKey") then lead.statKey:SetText(L["Per Kill:"]) end
         lead.value:SetText(LevelUpView.PerKillText(row))
+        lead.value:SetTextColor(Theme.Unpack("text"))
         lead.bar:Hide()
     else
         if rawget(lead, "statKey") then lead.statKey:SetText(L["Kills:"]) end
         lead.value:SetText(LevelUpView.KillsText(row))
+        lead.value:SetTextColor(Theme.Unpack("text"))
         lead.bar:SetShare((row.kills or 0) / ns.Tracker.MIN_KILLS)
         lead.bar:Show()
     end
@@ -334,11 +419,46 @@ end
 -- The view
 --------------------------------------------------------------------------------
 
-LevelUpView.COLUMNS = { "mob", "level", "kills", "perkill", "where", "distance" }
+LevelUpView.COLUMNS = { "mob", "level", "kills", "killtime", "perkill", "xpkill", "perhour", "xphour", "where", "distance" }
+-- Each grind style's columns (the owner said "Build all four", 2026-12-07).
+LevelUpView.STYLE_COLUMNS = {
+    newmobs = { "mob", "level", "kills", "perkill", "where", "distance" },
+    gold = { "mob", "level", "kills", "killtime", "perkill", "perhour", "where", "distance" },
+    xp = { "mob", "level", "kills", "killtime", "xpkill", "xphour", "where", "distance" },
+    easy = { "mob", "level", "kills", "killtime", "where", "distance" },
+}
 LevelUpView.HEADINGS = {
     mob = "MOB", level = "LEVEL", kills = "KILLS", perkill = "PER KILL", where = "WHERE", distance = "DISTANCE",
+    killtime = "KILL TIME", perhour = "PER HOUR", xpkill = "XP PER KILL", xphour = "XP PER HOUR",
 }
+-- Read through L at Build: L["KILL TIME"], L["PER HOUR"], L["XP PER KILL"], L["XP PER HOUR"].
+LevelUpView.RIGHT = { perkill = true, distance = true, killtime = true, perhour = true, xpkill = true, xphour = true }
+-- The columns between LEVEL and WHERE, each with the room after it.
+LevelUpView.WIDTHS = { kills = 150, killtime = 84, perkill = 120, xpkill = 100, perhour = 160, xphour = 160 }
+LevelUpView.HOUR_BAR_W = 40
 LevelUpView.STARTS_LOW = { mob = true, level = true, where = true, distance = true }
+
+local function Style() return LU().Style() end
+
+--- Is `key` one of `style`'s columns?
+function LevelUpView.HasColumn(style, key)
+    for _, each in ipairs(LevelUpView.STYLE_COLUMNS[style or "newmobs"] or LevelUpView.STYLE_COLUMNS.newmobs) do
+        if each == key then return true end
+    end
+    return false
+end
+
+--- The sort the headings ask for in `style`: key and ascending. A saved
+--- sort on a column the style lacks reads as the style's own order (nil).
+function LevelUpView.SortFor(style)
+    local saved = ns.db and ns.db.levelUpSort
+    style = style or "newmobs"
+    if type(saved) ~= "table" or not saved.key then
+        return style == "newmobs" and "perkill" or nil, false
+    end
+    if not LevelUpView.HasColumn(style, saved.key) then return nil, false end
+    return saved.key, saved.ascending and true or false
+end
 
 -- Go To's zone list (Logic/LevelUp.lua's view.zones).
 LevelUpView.ZONE_COLUMNS = { "zone", "level", "mobs", "killfirst", "distance" }
@@ -398,7 +518,7 @@ function LevelUpView:Build(panel)
     self.headings = headings
     self.headingLabels = {}
     for _, key in ipairs(self.COLUMNS) do
-        local justify = (key == "perkill" or key == "distance") and "RIGHT" or "LEFT"
+        local justify = self.RIGHT[key] and "RIGHT" or "LEFT"
         local label = Theme.CreateLabel(headings, "tiny", "heading", justify)
         label:SetText(L[self.HEADINGS[key]])
         label:SetHeight(self.HEADING_H)
@@ -482,20 +602,30 @@ function LevelUpView:Build(panel)
 end
 
 --- Column spots across `width`: { key = { x, w } }.
-function LevelUpView.Columns(width)
+function LevelUpView.Columns(width, style)
     width = math.max(600, width or 900)
     local cols = {}
     cols.rank = { x = 4, w = 22 }
     cols.face = { x = 30, w = 32 }
     local nameX = 66
-    local fixed = 70 + 150 + 150 + 90
+    local keys = LevelUpView.STYLE_COLUMNS[style or "newmobs"] or LevelUpView.STYLE_COLUMNS.newmobs
+    local widths = (style or "newmobs") == "newmobs" and { kills = 150, perkill = 154 } or LevelUpView.WIDTHS
+    local middle = 0
+    for _, key in ipairs(keys) do middle = middle + (widths[key] or 0) end
+    local fixed = 70 + middle + 90
     local flex = width - nameX - fixed - 24
-    local mobW = math.floor(flex * 0.55)
+    local mobW = math.max(100, math.floor(flex * 0.55))
     cols.mob = { x = nameX, w = mobW }
     cols.level = { x = nameX + mobW + 8, w = 62 }
-    cols.kills = { x = cols.level.x + 70, w = 140 }
-    cols.perkill = { x = cols.kills.x + 150, w = 140 }
-    cols.where = { x = cols.perkill.x + 154, w = width - (cols.perkill.x + 154) - 100 }
+    local x = cols.level.x + 70
+    for _, key in ipairs(keys) do
+        local room = widths[key]
+        if room then
+            cols[key] = { x = x, w = room - 10 }
+            x = x + room
+        end
+    end
+    cols.where = { x = x, w = math.max(60, width - x - 100) }
     cols.distance = { x = width - 94, w = 86 }
     return cols
 end
@@ -519,16 +649,27 @@ end
 function LevelUpView:PlaceColumns()
     local width = self.frame:GetWidth()
     if type(width) ~= "number" or width <= 0 then width = 900 end
-    local cols = LevelUpView.Columns(width)
-    self.cols = cols
+    local style = Style()
+    local cols = LevelUpView.Columns(width, style)
+    self.cols, self.colsStyle = cols, style
     for key, label in pairs(self.headingLabels) do
         local col = cols[key == "mob" and "face" or key]
-        local x, w = col.x, col.w
-        if key == "mob" then w = cols.mob.x + cols.mob.w - x end
-        label:ClearAllPoints()
-        label:SetPoint("LEFT", self.headings, "LEFT", x, 0)
-        label:SetWidth(w)
+        local shown = col ~= nil and LevelUpView.HasColumn(style, key)
+        label:SetShown(shown)
+        local button = self.sorter.buttons[key]
+        if button then button:SetShown(shown) end
+        if shown then
+            local x, w = col.x, col.w
+            if key == "mob" then w = cols.mob.x + cols.mob.w - x end
+            label:ClearAllPoints()
+            label:SetPoint("LEFT", self.headings, "LEFT", x, 0)
+            label:SetWidth(w)
+        end
     end
+    -- The arrow sits on the column the order follows (none for a style's
+    -- own order, which no heading sorts).
+    local key, ascending = LevelUpView.SortFor(style)
+    self.sorter.key, self.sorter.ascending = key, ascending
     self.sorter.Paint()
     local zcols = LevelUpView.ZoneColumns(width, self.goWidth)
     self.zcols = zcols
@@ -563,6 +704,10 @@ function LevelUpView:CreateRow(row)
     row.bar = LevelUpView.Bar(row, LevelUpView.BAR_W)
     row.kills = Theme.CreateLabel(row, "small", "text")
     row.perkill = Theme.CreateLabel(row, "small", "text", "RIGHT")
+    row.killtime = Theme.CreateLabel(row, "small", "text", "RIGHT")
+    row.xpkill = Theme.CreateLabel(row, "small", "text", "RIGHT")
+    row.hour = Theme.CreateLabel(row, "small", "text", "RIGHT")
+    row.hourBar = LevelUpView.Bar(row, LevelUpView.HOUR_BAR_W, "good")
     row.where = Theme.CreateLabel(row, "small", "text")
     row.distance = Theme.CreateLabel(row, "small", "text", "RIGHT")
     for _, label in ipairs({ row.name, row.where }) do label:SetWordWrap(true) end
@@ -602,6 +747,8 @@ function LevelUpView:FillZoneRow(row, data)
     Place(row.kills, row, cols.mobs)
     row.kills:SetText(tostring(data.count or 0))
     row.perkill:SetText("")
+    for _, label in ipairs({ row.killtime, row.xpkill, row.hour }) do label:Hide() end
+    row.hourBar:Hide()
     Place(row.where, row, cols.killfirst)
     row.where:SetText(data.name)
     row.where:SetTextColor(Theme.Unpack("muted"))
@@ -646,9 +793,38 @@ function LevelUpView:FillRow(row, data)
         row.kills:SetWidth(cols.kills.w - LevelUpView.BAR_W - 8)
         row.kills:SetText(LevelUpView.KillsText(data))
     end
-    Place(row.perkill, row, cols.perkill)
-    row.perkill:SetText(LevelUpView.PerKillText(data))
-    row.perkill:SetTextColor(Theme.Unpack(data.perKill and "text" or "muted"))
+    local style = (LU().kept and LU().kept.style) or "newmobs"
+    local function Column(label, key, text, soft)
+        local col = LevelUpView.HasColumn(style, key) and cols[key]
+        label:SetShown(col and true or false)
+        if not col then return end
+        Place(label, row, col)
+        label:SetText(text)
+        label:SetTextColor(Theme.Unpack(soft and "muted" or "text"))
+    end
+    Column(row.perkill, "perkill", LevelUpView.PerKillText(data), not data.perKill or data.perKillGuess)
+    Column(row.killtime, "killtime", LevelUpView.KillTimeText(data), data.killTime == nil)
+    Column(row.xpkill, "xpkill", LevelUpView.XPKillText(data), not data.xpKill or data.xpGuess)
+    local hourKey = style == "xp" and "xphour" or "perhour"
+    local hourCol = LevelUpView.HasColumn(style, hourKey) and cols[hourKey]
+    row.hour:SetShown(hourCol and true or false)
+    row.hourBar:SetShown(false)
+    if hourCol then
+        -- The number, then a short bar: its share of the best here.
+        local barW = LevelUpView.HOUR_BAR_W
+        row.hour:ClearAllPoints()
+        row.hour:SetPoint("LEFT", row, "LEFT", hourCol.x, 0)
+        row.hour:SetWidth(hourCol.w - barW - 8)
+        row.hour:SetText(LevelUpView.HourText(data, style))
+        row.hour:SetTextColor(Theme.Unpack((data.value == nil or data.hourGuess) and "muted" or "text"))
+        local best = LU().kept and LU().kept.best
+        if data.value and best and best > 0 then
+            row.hourBar:ClearAllPoints()
+            row.hourBar:SetPoint("LEFT", row, "LEFT", hourCol.x + hourCol.w - barW, 0)
+            row.hourBar:SetShare(data.value / best)
+            row.hourBar:Show()
+        end
+    end
     Place(row.where, row, cols.where)
     row.where:SetText(data.location or ns.Spots.Show(data.zone) or "")
     Place(row.distance, row, cols.distance)
@@ -682,10 +858,11 @@ function LevelUpView.SortedZones(zones, key, ascending)
 end
 
 --- The rows in the order the headings ask for.
-function LevelUpView.Sorted(rows, key, ascending)
+function LevelUpView.Sorted(rows, key, ascending, style)
     local list = {}
     for i, row in ipairs(rows or {}) do list[i] = row end
-    if not key or key == "perkill" then
+    style = style or "newmobs"
+    if not key or (key == "perkill" and style == "newmobs") then
         if ascending then
             for i = 1, math.floor(#list / 2) do list[i], list[#list + 1 - i] = list[#list + 1 - i], list[i] end
         end
@@ -695,6 +872,7 @@ function LevelUpView.Sorted(rows, key, ascending)
         if key == "mob" then return row.name end
         if key == "level" then return tonumber(row.minLevel) or 0 end
         if key == "kills" then return row.kills or 0 end
+        if key == "perkill" then return row.perKill end
         if key == "where" then return row.location or "" end
         if key == "distance" then return row.yards end
     end
@@ -758,10 +936,8 @@ function LevelUpView:Draw()
         if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Follow() end
         return view
     end
-    local saved = ns.db.levelUpSort
-    local key = type(saved) == "table" and saved.key or "perkill"
-    local ascending = type(saved) == "table" and saved.ascending or false
-    self.list:SetData(hasRows and LevelUpView.Sorted(rows, key, ascending) or {}, true)
+    local key, ascending = LevelUpView.SortFor(view.style)
+    self.list:SetData(hasRows and LevelUpView.Sorted(rows, key, ascending, view.style) or {}, true)
     if ns.GrindingUI and ns.GrindingUI.PaintLevelUpTop then pcall(ns.GrindingUI.PaintLevelUpTop, ns.GrindingUI, view) end
     if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Follow() end
     return view

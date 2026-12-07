@@ -581,6 +581,23 @@ function Widgets.CreateDropdown(parent, options, onSelect, opts)
                 entry.columns = {}
                 entry.mark = Theme.AccentStripe(entry, 2)
                 entry.mark:Hide()
+                -- An option may carry a one-sentence hover (`option.tip`),
+                -- under its name.
+                local enter, leave = entry:GetScript("OnEnter"), entry:GetScript("OnLeave")
+                entry:SetScript("OnEnter", function(self)
+                    if enter then enter(self) end
+                    local option = self.option
+                    if option and option.tip and GameTooltip then
+                        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+                        GameTooltip:AddLine(option.text, Theme.Unpack("heading"))
+                        GameTooltip:AddLine(option.tip, 1, 1, 1, true)
+                        GameTooltip:Show()
+                    end
+                end)
+                entry:SetScript("OnLeave", function(self)
+                    if leave then leave(self) end
+                    if self.option and self.option.tip and GameTooltip then GameTooltip:Hide() end
+                end)
                 entries[index] = entry
             end
 

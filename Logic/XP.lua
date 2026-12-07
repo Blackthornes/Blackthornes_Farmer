@@ -351,8 +351,21 @@ function XP:Changed(kind, amount, extra)
     end
 end
 
---- A kill's XP, from its chat line.
-function XP:Killed(name, amount)
+--- The bonus in a kill's chat line: "(+100 exp Rested bonus)" or a group
+--- bonus, less any penalty, so a kill's own XP is amount less this.
+function XP.Bonus(message)
+    if type(message) ~= "string" then return 0 end
+    local bonus = 0
+    for sign, number in message:gmatch("%(%s*([%+%-])%s*([%d%.,]+)") do
+        local value = tonumber((number:gsub("[^%d]", ""))) or 0
+        bonus = bonus + (sign == "-" and -value or value)
+    end
+    return bonus
+end
+
+--- A kill's XP, from its chat line. `bonus` (rested, group) is kept apart
+--- so Grind to 60's Fastest Leveling ranks by the kill's own XP.
+function XP:Killed(name, amount, bonus)
     local session = self.session
     if not session then return end
     session.kills = session.kills + 1
@@ -364,6 +377,10 @@ function XP:Killed(name, amount)
         self.mobs[name] = mob
     end
     mob.xp, mob.kills = mob.xp + amount, mob.kills + 1
+    local base = amount - (tonumber(bonus) or 0)
+    if base > 0 then
+        mob.base, mob.baseKills = (mob.base or 0) + base, (mob.baseKills or 0) + 1
+    end
     self.lastMob = name
 
     local now = Now()
@@ -708,7 +725,11 @@ function XP:OnEnable()
     ns.RegisterEvent(self, "TIME_PLAYED_MSG", function(_, _, total, level) XP:TimePlayed(total, level) end)
     ns.RegisterEvent(self, "CHAT_MSG_COMBAT_XP_GAIN", function(_, _, message)
         local name, amount = XP.ParseKill(message)
-        if name then XP:Killed(name, amount) end
+        if name then
+            -- Inside a pcall: an instance may hand out a secret line.
+            local ok, bonus = pcall(XP.Bonus, message)
+            XP:Killed(name, amount, ok and bonus or 0)
+        end
     end)
     ns.RegisterEvent(self, "QUEST_TURNED_IN", function(_, _, _, xp) XP:TurnedIn(xp) end)
     ns.RegisterEvent(self, "QUEST_LOG_UPDATE", function() XP:QuestLogChanged() end)

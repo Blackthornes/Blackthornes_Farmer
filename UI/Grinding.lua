@@ -339,6 +339,15 @@ function GrindingUI:Build(frame)
     end, ns.LevelUp and ns.LevelUp.MiniOn() or false)
     miniSwitch:Hide()
     self.miniSwitch = miniSwitch
+    -- "Grind Style:" and its menu, left of the Mini Panel switch.
+    local styleMenu = ns.LevelUpView.StyleMenu(view)
+    styleMenu:Hide()
+    self.styleMenu = styleMenu
+    local styleLabel = Theme.CreateLabel(view, "small", "text", "RIGHT")
+    styleLabel:SetText(L["Grind Style:"])
+    styleLabel:SetPoint("RIGHT", styleMenu, "LEFT", -8, 0)
+    styleLabel:Hide()
+    self.styleLabel = styleLabel
 
     local list = Widgets.CreateRowList(panel, {
         rowHeight = ROW_HEIGHT,
@@ -1829,6 +1838,11 @@ function GrindingUI:ShowLevelUp(on)
     end
     if self.levelUpTop then self.levelUpTop:SetShown(on) end
     if self.miniSwitch then self.miniSwitch:SetShown(on) end
+    if self.styleMenu then
+        self.styleMenu:SetShown(on)
+        self.styleLabel:SetShown(on)
+        if not on and self.styleMenu.menu then self.styleMenu.menu:Hide() end
+    end
     if not view or not view.frame then return end
     local was = self.levelUpShown
     self.levelUpShown = on
@@ -1851,6 +1865,17 @@ function GrindingUI:PaintLevelUpTop(view)
     switch:ClearAllPoints()
     local settings = ns.UI and ns.UI.settingsButton and ns.UI.settingsButton:GetWidth() or 0
     switch:SetPoint("RIGHT", self.view, "TOPRIGHT", -(PADDING + settings + 12), -((ns.UI.HEAD_TOP or 26) + 12))
+    self:PaintStyle()
+end
+
+--- The Grind Style menu shows the saved style, left of the switch.
+function GrindingUI:PaintStyle()
+    local menu = self.styleMenu
+    if not menu then return end
+    menu:ClearAllPoints()
+    menu:SetPoint("RIGHT", self.miniSwitch, "LEFT", -18, 0)
+    if menu:GetValue() ~= ns.LevelUp.Style() then menu:SetValue(ns.LevelUp.Style()) end
+    if ns.LevelUpMini and ns.LevelUpMini.PaintStyle then ns.LevelUpMini:PaintStyle() end
 end
 
 --- "Hide skinning" moved: the chips are laid out again (the Skinning
