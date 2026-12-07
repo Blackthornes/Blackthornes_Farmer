@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.50.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **All Zones on Grind to 60.** An All Zones: switch on the Grind to 60 tab's top row adds mobs near your level from every zone to the list. The small panel's right-click menu has it too. It starts off.
+- **Gold Per Hour and Gold Per Kill.** Most Gold in Grind Style is now two choices. Gold Per Hour sorts mobs by gold an hour, as Most Gold did. Gold Per Kill sorts them by gold a kill.
+
 ## 1.49.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.50.0
+
+- Grind to 60 has an All Zones switch that adds mobs near your level from every zone.
+- Grind Style splits Most Gold into Gold Per Hour and Gold Per Kill.
+
 ## 1.49.0
 
 - Grind to 60 has a Grind Style choice: New Mobs First, Most Gold, Fastest Leveling or Easy Kills.
