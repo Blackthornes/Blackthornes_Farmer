@@ -5,7 +5,7 @@
 --   1. New Mobs First is the default and today's order. The choice is a new
 --      key, `levelUpStyle` (nil = New Mobs First), never an old Grind to 60
 --      name. A style you pick starts the lead line over with no Move On.
---   2. Most Gold: no measuring step; gold an hour = Per Kill x kills an
+--   2. Gold Per Hour (was Most Gold, still saved as "gold"): no measuring step; gold an hour = Per Kill x kills an
 --      hour. A mob under 20 kills is worth Rankings' estimate plus the coin
 --      your kills gave for mobs of its level, marked as a guess. With no
 --      price known it says to open the auction house.
@@ -14,7 +14,10 @@
 --   4. Easy Kills: your level and under, shortest Kill Time, then nearest.
 --   5. Kills an hour: your pace on the mob, else Kill Time plus your usual
 --      gap, else your pace on mobs of that level, else your pace overall.
---   6. Move On in Most Gold and Fastest Leveling waits for 15% better.
+--   2b. Gold Per Kill (the owner asked for it, 2026-12-07): ranked by Per
+--      Kill alone, measured and worked out alike, the guess keeps its "~".
+--   6. Move On in Gold Per Hour, Gold Per Kill and Fastest Leveling waits
+--      for 15% better.
 --   7. The tab's "Grind Style:" menu and the mini panel's menu set the same
 --      choice; the columns and the mini rows follow the style.
 
@@ -103,11 +106,11 @@ check("no per hour numbers in New Mobs First", view.rows[1].value == nil and vie
 check("the key is a new name", not ("levelUpStyle"):find("^grindTo60") and not ("levelUpStyle"):find("^grindPlan"))
 check("an unknown style is refused", LevelUp:SetStyle("fastest") == false and ns.db.levelUpStyle == nil)
 
--- 2. Most Gold -------------------------------------------------------------
+-- 2. Gold Per Hour (was Most Gold) -------------------------------------------------------------
 local printed = {}
 local realPrint = ns.Print
 ns.Print = function(text) printed[#printed + 1] = text end
-check("Most Gold is saved", LevelUp:SetStyle("gold") and ns.db.levelUpStyle == "gold")
+check("Gold Per Hour is saved", LevelUp:SetStyle("gold") and ns.db.levelUpStyle == "gold")
 view = LevelUp:View(true)
 check("by gold an hour: measured and estimates in one list", Names(view.rows) == "St Wolf,St Spider,St Bear",
     Names(view.rows))
@@ -152,6 +155,35 @@ check("and says to open the auction house",
     ns.LevelUpView.EmptyText(view) == L["No prices yet. Open the auction house once."])
 WORTH, ESTIMATE = savedWorth, savedEstimate
 LevelUp.perKills = {}
+
+-- 2b. Gold Per Kill ----------------------------------------------------------
+LevelUp.moveOn, LevelUp.current = nil, nil
+check("Gold Per Kill is saved", LevelUp:SetStyle("goldkill") and ns.db.levelUpStyle == "goldkill")
+view = Fresh()
+wolf, spider = Find(view.rows, "St Wolf"), Find(view.rows, "St Spider")
+bear = Find(view.rows, "St Bear")
+check("ranked by Per Kill alone", Names(view.rows) == "St Bear,St Spider,St Wolf"
+    and bear.perKill > spider.perKill and spider.perKill > wolf.perKill, Names(view.rows))
+check("the number it ranks by is Per Kill", spider.value == spider.perKill and wolf.value == 100,
+    tostring(wolf.value))
+check("a worked out Per Kill counts, with its ~", spider.perKillGuess == true
+    and ns.LevelUpView.StyleValue(spider, "goldkill"):sub(1, 1) == "~")
+check("a measured one shows plain", ns.LevelUpView.StyleValue(wolf, "goldkill") == ns.LevelUpView.PerKillText(wolf)
+    and ns.LevelUpView.StyleValue(wolf, "goldkill"):sub(1, 1) ~= "~")
+check("no measuring step: every row with a Per Kill has a number", bear.rank == 1 and spider.rank == 2 and wolf.rank == 3)
+check("Move On waits for 15% here too", LevelUp.MoveOnWanted("goldkill", { value = 100 }, { value = 114 }) == false
+    and LevelUp.MoveOnWanted("goldkill", { value = 100 }, { value = 115 }) == true)
+WORTH, ESTIMATE = {}, {}
+LevelUp.perKills = {}
+view = Fresh()
+check("no prices yet here too", view.state == "noprices", view.state)
+WORTH, ESTIMATE = savedWorth, savedEstimate
+LevelUp.perKills = {}
+ns.db.levelUpStyle = "gold"
+check("a save on Most Gold reads as Gold Per Hour", LevelUp.Style() == "gold"
+    and ns.LevelUpView.StyleOptions()[2].value == "gold"
+    and ns.LevelUpView.StyleOptions()[2].text == L["Gold Per Hour"])
+LevelUp.moveOn, LevelUp.current = nil, nil
 
 -- 3. Fastest Leveling --------------------------------------------------------
 OWN["St Wolf"] = 20
@@ -216,16 +248,27 @@ check("New Mobs First keeps today's columns", View.headingLabels.perkill:IsShown
     and not View.headingLabels.perhour:IsShown() and not View.headingLabels.killtime:IsShown())
 Grinding.styleMenu:Toggle()
 local entry = Grinding.styleMenu.entries[2]
-check("the menu lists the four styles", #Grinding.styleMenu.entries == 4 and entry.option.text == L["Most Gold"])
+check("the menu lists the five styles", #Grinding.styleMenu.entries == 5 and entry.option.text == L["Gold Per Hour"]
+    and Grinding.styleMenu.entries[3].option.text == L["Gold Per Kill"])
 check("each with its hover", entry.option.tip == L["Sends you to the mob that earns the most gold in an hour."])
 entry:GetScript("OnClick")(entry)
 check("picking from the menu sets the style", ns.db.levelUpStyle == "gold")
 View:Draw()
-check("Most Gold's columns", View.headingLabels.perhour:IsShown() and View.headingLabels.killtime:IsShown()
+check("Gold Per Hour's columns", View.headingLabels.perhour:IsShown() and View.headingLabels.killtime:IsShown()
     and View.headingLabels.perkill:IsShown() and not View.headingLabels.xpkill:IsShown())
 check("the lead says Per Hour:", View.lead.statKey:GetText() == L["Per Hour:"])
 local shown = View.list.rows and View.list.rows[1]
 check("a row shows its gold an hour", shown and shown.hour:IsShown() and shown.hour:GetText() ~= "--")
+Grinding.styleMenu:Toggle()
+local killEntry = Grinding.styleMenu.entries[3]
+check("Gold Per Kill has its hover", killEntry.option.tip == L["Sends you to the mob worth the most gold a kill."])
+killEntry:GetScript("OnClick")(killEntry)
+View:Draw()
+check("Gold Per Kill's columns", View.headingLabels.perkill:IsShown() and not View.headingLabels.perhour:IsShown()
+    and not View.headingLabels.xpkill:IsShown())
+check("the lead says Per Kill:", View.lead.statKey:GetText() == L["Per Kill:"])
+LevelUp:SetStyle("gold")
+View:Draw()
 
 LevelUp:SetMini(true)
 local Mini = ns.LevelUpMini
@@ -235,7 +278,7 @@ local row = Mini.rows[1]
 check("its rows show gold an hour", row:IsShown()
     and row.value:GetText() == View.HourText(row.data, "gold"), row.value:GetText())
 Mini.style:Toggle()
-local xpEntry = Mini.style.entries[3]
+local xpEntry = Mini.style.entries[4]
 xpEntry:GetScript("OnClick")(xpEntry)
 check("the mini menu sets the same choice", ns.db.levelUpStyle == "xp" and Grinding.styleMenu:GetValue() == "xp")
 row = Mini.rows[1]
@@ -243,6 +286,9 @@ check("and its rows follow", row.value:GetText() == View.HourText(row.data, "xp"
 View:Draw()
 check("Fastest Leveling's columns", View.headingLabels.xphour:IsShown() and View.headingLabels.xpkill:IsShown()
     and not View.headingLabels.perkill:IsShown())
+LevelUp:SetStyle("goldkill")
+row = Mini.rows[1]
+check("Gold Per Kill rows show Per Kill", row.value:GetText() == View.PerKillText(row.data), row.value:GetText())
 LevelUp:SetStyle("easy")
 row = Mini.rows[1]
 check("Easy Kills shows Kill Time", row.value:GetText() == View.KillTimeText(row.data), row.value:GetText())
