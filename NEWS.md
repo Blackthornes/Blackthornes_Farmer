@@ -23,6 +23,16 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.49.0
+
+- Grind to 60 has a Grind Style choice: New Mobs First, Most Gold, Fastest Leveling or Easy Kills.
+- Right-click a mob on Rankings and pick Take Me There to get an arrow to it.
+
+Fixes and changes:
+- Buttons that start an arrow say Take Me There.
+- Putting the arrow away during a Zone Board hunt ends the hunt.
+- The arrow names a zone once.
+
 ## 1.48.0
 
 - Right-click a Grind to 60 row and click Show Skipped. A small window lists every mob and zone you skipped, each with Bring Back.
