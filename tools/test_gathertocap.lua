@@ -171,7 +171,7 @@ local rows = UIPath.rows
 check("a done row, then the one you're on", rows[1]:IsShown() and rows[1].stop.state == "done"
     and rows[1].done:IsShown() and not rows[1].button:IsShown())
 check("the one you're on is lit, with Show the Way", rows[2].stop.state == "now" and rows[2].active:IsShown()
-    and rows[2].button:IsShown() and rows[2].button.label:GetText() == "Show the Way")
+    and rows[2].button:IsShown() and rows[2].button.label:GetText() == "Take Me There")
 check("later ones have no button", rows[3].stop.state == "later" and not rows[3].button:IsShown())
 check("a segment a stop", #UIPath.meter.segments >= #GatherToCap:Path("ore").stops)
 check("the list moves down under it", GrindingUI.headings.mob._point[3] == -8 - GrindingUI.pathRoom)

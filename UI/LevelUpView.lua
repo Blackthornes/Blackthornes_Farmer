@@ -206,9 +206,9 @@ function LevelUpView.MakeLead(parent, compact, host)
         lead.yards:SetPoint("BOTTOMRIGHT", -10, 7)
         lead.name:SetPoint("RIGHT", lead, "RIGHT", -84, 0)
     else
-        local first = ButtonWidth(L["Forget Arrow"], L["Show the Way"], L["Take Me There"])
+        local first = ButtonWidth(L["Forget Arrow"], L["Take Me There"])
         local second = ButtonWidth(L["Skip"], L["Stay Here"])
-        lead.first = Widgets.CreateButton(lead, L["Show the Way"], function()
+        lead.first = Widgets.CreateButton(lead, L["Take Me There"], function()
             LevelUpView.FirstButton(lead)
         end, { width = first, height = 24 })
         lead.second = Widgets.CreateButton(lead, L["Skip"], function()
@@ -267,7 +267,7 @@ end
 
 --- The buttons' words, as the lead line stands. Returns first, second.
 function LevelUpView.ButtonWords(mode)
-    local first = LU().Asked() and L["Forget Arrow"] or (mode == "go" and L["Take Me There"] or L["Show the Way"])
+    local first = LU().Asked() and L["Forget Arrow"] or L["Take Me There"]
     local second = mode == "move" and L["Stay Here"] or L["Skip"]
     return first, second
 end

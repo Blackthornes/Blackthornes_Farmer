@@ -1352,10 +1352,10 @@ function GrindingUI:OnRowClick(data, button)
             ns.HideMenu:Open({ { kind = "action", text = L["Open Loot Table"], run = Do },
                 { kind = "source", name = data.mob.name } })
         elseif data.type == "node" then
-            ns.HideMenu:Open({ { kind = "action", text = L["Show the Way"], run = Do },
+            ns.HideMenu:Open({ { kind = "action", text = L["Take Me There"], run = Do },
                 { kind = "source", name = data.node.name } })
         elseif data.type == "spot" then
-            ns.HideMenu:Open({ { kind = "action", text = L["Show the Way"], run = Do },
+            ns.HideMenu:Open({ { kind = "action", text = L["Take Me There"], run = Do },
                 { kind = "source", name = data.spot.name } })
         end
         return

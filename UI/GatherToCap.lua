@@ -185,9 +185,9 @@ function GatherToCapUI:Row(index)
     row.done:SetText(L["Done"])
     row.done:SetPoint("RIGHT", -10, 0)
 
-    row.button = Widgets.CreateButton(row, L["Show the Way"], function()
+    row.button = Widgets.CreateButton(row, L["Take Me There"], function()
         ns.GatherToCap:ShowTheWay(row.stop)
-    end, { primary = true, width = ButtonWidth(L["Show the Way"]), height = 20 })
+    end, { primary = true, width = ButtonWidth(L["Take Me There"]), height = 20 })
     row.button:SetPoint("RIGHT", -8, 0)
 
     row:SetScript("OnEnter", function(self)
