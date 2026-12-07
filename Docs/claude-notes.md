@@ -5510,3 +5510,15 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   then it scrolls. LevelUp's Redraw draws it while open. Spot key
   `farmer.levelupskipped`. `SkippedHere` and the "Skipped:" word are gone;
   HideMenu keeps its `head` and `back` kinds. Same test file.
+
+## Take Me There on Rankings (2026-12-07)
+
+The owner asked for it. Right-click a mob on the Rankings board: Open
+Loot Table, Take Me There, then the hide line. `Rankings:Camp(entry)`
+builds a one-mob camp from the mob's database spot (the Where column's
+zone, place and coords), else from the zone of the first place you farmed
+it in; with neither, the menu leaves Take Me There out.
+`Rankings:TakeMeThere` hands the camp to `Arrow:Grind`, so the arrow
+follows the "Arrow:" choice (ours, TomTom or Polestar) and puts itself
+away on arrival like the other camps. No new words: "Take Me There" was
+already in all six languages. Tested in `tools/test_rankingstakeme.lua`.
