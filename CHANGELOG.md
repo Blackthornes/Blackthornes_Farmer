@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.50.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Pressing Remove again on an import that was cut short no longer takes away your own kills and loot.
+- **Fix.** With All Zones on, Grind to 60 stays in your zone when another zone has a mob with the same name.
+- **Fix.** XP a kill counts the group bonus when you are rested.
+
 ## 1.50.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
