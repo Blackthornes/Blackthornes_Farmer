@@ -4,6 +4,16 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.49.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Grind Style.** Grind to 60 has a Grind Style: choice on the tab's top row and in the small panel's header. Pick New Mobs First, Most Gold, Fastest Leveling or Easy Kills. Each style sorts the mobs its own way and shows its own columns. A "~" marks a guess. New Mobs First keeps the order you know.
+- **Take Me There on Rankings.** Right-click a mob on the Rankings board and pick Take Me There. The arrow points to the mob's spot.
+- **Take Me There.** Show the Way is now Take Me There on Gather Route, Gather to Cap, the Grind menu and the Grind to 60 lead line.
+- **Fix.** Putting the arrow away during a Zone Board hunt ends the hunt, and the arrow no longer comes back on its own.
+- **Fix.** The arrow names a zone once, like "Grind: Westfall".
+
 ## 1.48.0
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.

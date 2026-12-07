@@ -5,6 +5,10 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "1.49.0", lines = {
+        "Grind to 60 has a Grind Style choice: New Mobs First, Most Gold, Fastest Leveling or Easy Kills.",
+        "Right-click a mob on Rankings and pick Take Me There to get an arrow to it.",
+    } },
     { version = "1.48.0", lines = {
         "Right-click a Grind to 60 row and click Show Skipped. A small window lists every mob and zone you skipped, each with Bring Back.",
     } },
@@ -13,10 +17,5 @@ ns.WHATS_NEW = {
         "Grind to 60 remembers the mobs and zones you skip. Right-click a row and click Bring Back to put one back.",
         "The Grind to 60 small panel resizes, and its long names fit.",
         "A goal leads with the place that drops the item most.",
-    } },
-    { version = "1.46.0", lines = {
-        "The Grind tab has Grind to 60. It lists the mobs near your level in the zone you stand in, best gold a kill first, with a Move On line and a small panel. When no mob here fits, it lists zones that do, each with Take Me There. To turn it off: 1. Open Farmer. 2. Click Settings. 3. Open the Map page and find Grind to 60 Tab:. 4. Turn it off.",
-        "Farmer can hand its arrow to Polestar. To turn it on: 1. Open Farmer. 2. Click Settings. 3. Open All Addons, then Every Arrow. 4. Pick Polestar in Arrow:. The row shows only when Polestar is installed.",
-        "The goal arrow shows \"You're there\" for about 3 seconds after you arrive, then puts itself away. On a gathering walk it moves on to the next spot.",
     } },
 }
