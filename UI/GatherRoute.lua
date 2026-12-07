@@ -290,10 +290,10 @@ function GatherRouteUI:Build(panel)
     empty.count:SetPoint("TOP", empty.title, "BOTTOM", 0, -8)
     empty.best = Theme.CreateLabel(empty, "small", "text", "CENTER")
     empty.best:SetPoint("TOP", empty.count, "BOTTOM", 0, -16)
-    empty.button = Widgets.CreateButton(empty, L["Show the Way"], function()
+    empty.button = Widgets.CreateButton(empty, L["Take Me There"], function()
         local plan = GatherRouteUI.plan
         if plan and plan.best then Route():ShowZone(plan.best) end
-    end, { primary = true, width = ButtonWidth(L["Show the Way"]), height = 20 })
+    end, { primary = true, width = ButtonWidth(L["Take Me There"]), height = 20 })
     empty.button:SetPoint("TOP", empty.best, "BOTTOM", 0, -10)
     empty:Hide()
     self.empty = empty

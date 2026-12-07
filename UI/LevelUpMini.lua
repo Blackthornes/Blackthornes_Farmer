@@ -598,10 +598,9 @@ function LevelUpMini:Build()
     self.empty:SetPoint("TOPRIGHT", -(pad + 8), -(self.HEAD_H + 18))
     self.empty:SetWordWrap(true)
 
-    local first = math.max(Theme.TextWidth("small", L["Forget Arrow"]), Theme.TextWidth("small", L["Show the Way"]),
-        Theme.TextWidth("small", L["Take Me There"])) + 26
+    local first = math.max(Theme.TextWidth("small", L["Forget Arrow"]), Theme.TextWidth("small", L["Take Me There"])) + 26
     local second = math.max(Theme.TextWidth("small", L["Skip"]), Theme.TextWidth("small", L["Stay Here"])) + 26
-    self.first = Widgets.CreateButton(frame, L["Show the Way"], function() View().FirstButton(self.lead) end,
+    self.first = Widgets.CreateButton(frame, L["Take Me There"], function() View().FirstButton(self.lead) end,
         { width = math.ceil(first), height = 22 })
     self.second = Widgets.CreateButton(frame, L["Skip"], function() View().SecondButton(self.lead) end,
         { width = math.ceil(second), height = 22 })

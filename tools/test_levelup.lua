@@ -288,7 +288,7 @@ check("the type chips grey out", Grinding.typeChips[2].resting == true)
 check("Sort steps aside", not Grinding.sortChip:IsShown())
 local leadFrame = ns.LevelUpView.lead
 check("the lead line says Kill Now", leadFrame:IsShown() and leadFrame.tag:GetText() == L["Kill Now:"])
-check("Show the Way while no arrow", leadFrame.first.label:GetText() == L["Show the Way"])
+check("Show the Way while no arrow", leadFrame.first.label:GetText() == L["Take Me There"])
 leadFrame.first:Click()
 check("Show the Way aims the arrow", LevelUp.Asked())
 ns.LevelUpView:Draw()
