@@ -265,3 +265,11 @@ Check: A hover or stripe function a host hands out may get the lead line
 Why: Hover on the Grind to 60 mini panel's lead line raised an error in
   LevelUpMini.Stripe, which did `row.index % 2` (2026-12-07,
   `tools/test_levelupminilead.lua`).
+
+## A list that hands its rows to click to target
+Lines: ZoneBoardTarget:Watch\(|targetHost
+Check: The click to target button lies over the row under the mouse, so
+  the row gets its OnLeave. The host needs a Stripe that lights the row by
+  `hover`, and a redraw must not take that light off.
+Why: Grind to 60 rows on the Grind tab went dark under the mouse; the
+  view's host had no Stripe (2026-12-08, `tools/test_leveluphover.lua`).

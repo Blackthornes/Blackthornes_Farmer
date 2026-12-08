@@ -540,6 +540,9 @@ function ZoneTarget:Follow()
         if self.tipRow then self:ShowTip() end
     end
     self:Place(row)
+    -- A redraw can take the row's hover look off (a row list lights only
+    -- the row it thinks the mouse is on): put it back.
+    if self.tipRow == row then Hover(row, true) end
 end
 
 --------------------------------------------------------------------------------
