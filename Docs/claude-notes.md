@@ -1934,8 +1934,7 @@ list; the code, the module and the saved keys keep their see-through
 names. Never announce the wording change.
 
 Brighter words, thin outline (the owner picked it, 2026-12-04): while a
-panel is see-through and the mouse is off it (or always, under Like Quest
-List), every word gets the font's OUTLINE flag and the greys (`muted`,
+panel is see-through and the mouse is off it (or always, under Borderless), every word gets the font's OUTLINE flag and the greys (`muted`,
 `dim`) turn `mutedSeeThrough` (#EFE6CF). `Theme.WordsOverWorld(frame, on)`
 in `UI/Theme.lua` does it and keeps each word's own flags and color; it
 wraps that word's `SetTextColor` and `SetFont` once, so a redraw while
@@ -3725,18 +3724,18 @@ The owner said build it (2026-11-21, from the UI pass mockup), in Farmer, Trades
 Order: price (Tradeskills `Tradeskills:price` 1, Butler vendor prices `Butler:price` 2), source (Farmer `Farmer:source` 1 "Farm At:", Equipment `Equipment:source` 2 "Drops From:"), advice (Equipment `Equipment:advice` 1 "For <spec>:", "For <alt>:", "Best Enchant:", "Weapon Master:", the suffix name or "Random Roll:", "Crafting:"; Butler `Butler:advice` 2 "Butler Says:"), holders (Butler `Butler:holders` 1 "You Have:", "Your Characters:"). Tradeskills maps its line names to the block's at write time (`ItemTooltip.BLOCK_LABELS`), so other windows keep "Demand" and the like; the stack count is read from the tooltip owner's bag slot. Pets' taming lines, Farmer's kill lines and Tradeskills' enchant spell lines are not item tooltips and are left alone. Tested in each addon's `tools/test_tooltipblock.lua`.
 
 Shift lines open at the bottom (the owner said build it, 2026-11-26, Tradeskills idea 8, a player asked). A line that shows only because Shift is held carries `shift = true`; the board writes every other line first, then a second blank row with its own thin gold line (`shared.shiftRules`, hidden on clear and at each write), then the Shift lines, each group in the block's order. Holding Shift adds to the bottom and nothing above moves. Each line keeps its Off, Shift or Always choice; a line on Always never gets `shift`. Detail lines that show only while Shift is held whatever the choice (Tradeskills' crate extras, Average Paid, Used In recipes) are always `shift`. The hook on OnTooltipCleared calls the newest copy's `Forget` (`shared.handlers.Forget`). No setting of its own: the hint shows only while a line is on Shift, so setting every line to Off or Always on the Tooltips page takes it away.
-## Panel Style (Like Quest List)
+## Panel Style (Borderless)
 
 The owner said build it (2026-11-21, from the mockup
 `Docs/mockups/ui-pass-3-quest-list-look.html` in the project files, Farmer
 first; Equipment's and Pets' trackers only after he tries this) and
 approved the words: "Panel Style:" on the WINDOWS page under Snap Panels,
-Boxed (the default) or Like Quest List, with the line "Kills & Loot and
+Boxed (the default) or Borderless, with the line "Kills & Loot and
 Goals as plain text under the game's quest list." Saved account wide as
 `panelStyle` ("boxed" or "quest"; nil reads as boxed), never rename it.
 `UI/PanelStyle.lua` (a new file in the TOC).
 
-Like Quest List, for Kills & Loot and the goals panel:
+Borderless, for Kills & Loot and the goals panel:
 
 - The box goes: every piece of glass is clear (`TrackerUI.glassBare`,
   `SeeThrough` state `bare` for "goals"; floors such as the open card's
@@ -4130,7 +4129,7 @@ files, and approved its words.
   under it. `TrackerUI:PlaceTimer` lays it out and `Top()` counts
   `graphHeight`. Shown only while "Run Graph:" (Kills page, under Pause
   When Away) is ticked (`runGraph`, false when off, never rename it), the
-  panel knows its gold an hour, and not in Slim Bar, Like Quest List or
+  panel knows its gold an hour, and not in Slim Bar, Borderless or
   while folded.
 - Points come from the panel's own numbers (`RunGraph.Read`: the panel's
   value and clock, or the session timer's run while it is on), taken in

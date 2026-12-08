@@ -697,7 +697,7 @@ function TrackerUI:Build()
     header:SetHeight(HEADER)
 
     Theme.HouseHeader(header)
-    -- The box, for Panel Style's Like Quest List (UI/PanelStyle.lua): the
+    -- The box, for Panel Style's Borderless (UI/PanelStyle.lua): the
     -- header's fill, stripe, glow and sheen, taken before its words go on.
     local chrome = ns.PanelStyle and ns.PanelStyle.Chrome(header) or {}
 
@@ -810,7 +810,7 @@ end
 
 --- Hand the panel to Panel Style (UI/PanelStyle.lua): its box (the rim, the
 --- header, the rule and the tabs' edges), its heading and the buttons that
---- show only under the mouse in the Like Quest List style.
+--- show only under the mouse in the Borderless style.
 function TrackerUI:BuildPanelStyle(frame, chrome)
     local PanelStyle = ns.PanelStyle
     if not PanelStyle then return end
@@ -965,7 +965,7 @@ function TrackerUI:ApplySeeThrough()
     local frame, watch = self.frame, self.seeThroughWatch
     if not frame or not watch then return end
 
-    -- Like Quest List (UI/PanelStyle.lua): no glass at all, the mouse
+    -- Borderless (UI/PanelStyle.lua): no glass at all, the mouse
     -- brings none back, and every word keeps its shadow.
     if ns.PanelStyle and ns.PanelStyle:IsQuest() then
         watch:SetScript("OnUpdate", nil)
@@ -2970,7 +2970,7 @@ function TrackerUI:DrawCard(index, first, last, live)
     card:SetPoint("TOPLEFT", first, "TOPLEFT", PADDING - 5, 1)
     card:SetPoint("BOTTOMRIGHT", last, "BOTTOMRIGHT", -(PADDING - 5), -1)
 
-    -- Like Quest List: no card round the lines, only the gold left edge.
+    -- Borderless: no card round the lines, only the gold left edge.
     local bare = self.glassBare == true
     for _, edge in ipairs(card.edges) do
         edge:SetShown(not bare)
@@ -3457,7 +3457,7 @@ function TrackerUI:SetFolded(on)
         for _, part in ipairs({ self.tabStrip, self.toolbar, self.rule }) do
             if part then part:Show() end
         end
-        -- Like Quest List keeps the rule hidden: the yellow line is its own.
+        -- Borderless keeps the rule hidden: the yellow line is its own.
         if self.glassBare and self.rule then self.rule:Hide() end
     end
     if self.frame and self.frame:IsShown() then self:Refresh() end
@@ -3872,7 +3872,7 @@ function TrackerUI:Place()
     local groupSpot = self.grouped and type(db.trackerGroupX) == "number"
         and type(db.trackerGroupY) == "number"
 
-    -- Like Quest List: never dragged, it lines up under the game's quest
+    -- Borderless: never dragged, it lines up under the game's quest
     -- list (UI/PanelStyle.lua). A spot picked for groups still wins.
     if not groupSpot and self:AtFirstSpot() and ns.PanelStyle
         and ns.PanelStyle:PlaceUnderQuestList(self.frame) then

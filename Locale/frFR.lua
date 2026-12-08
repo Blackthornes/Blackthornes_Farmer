@@ -2170,7 +2170,7 @@ L["Farm At:"] = "Farmer à :"
 -- Panel Style (UI/PanelStyle.lua)
 L["Panel Style:"] = "Style des panneaux :"
 L["Boxed"] = "Encadré"
-L["Like Quest List"] = "Comme la liste des quêtes"
+L["Borderless"] = "Sans bordure"
 L["Kills & Loot and Goals as plain text under the game's quest list."] = "Victimes et butin et Objectifs en texte simple sous la liste des quêtes du jeu."
 L["Open or close the window"] = "Ouvrir ou fermer la fenêtre"
 

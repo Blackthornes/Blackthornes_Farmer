@@ -205,7 +205,7 @@ function ZoneBoardUI.Stripe(row)
     row.edge:SetAlpha(row.picked and 1 or 0.6)
 end
 
---- True while the board is borderless (Panel Style, nil or Like Quest List).
+--- True while the board is borderless (Panel Style, nil or Borderless).
 function ZoneBoardUI.Bare()
     return ns.PanelStyle ~= nil and ns.PanelStyle:IsBare("zoneboard")
 end

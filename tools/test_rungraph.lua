@@ -2,7 +2,7 @@
 -- stays (UI/Recap.lua), the owner said build them 2026-11-26.
 --
 -- What matters: the graph is on unless unticked, shows only once the panel
--- knows its gold an hour, and hides in Slim Bar, Like Quest List and when
+-- knows its gold an hour, and hides in Slim Bar, Borderless and when
 -- unticked; it takes a point at most once a minute, from the panel's own
 -- numbers, and starts again after a Clear; your usual here is the play in
 -- this zone before this session; the lines move only when a point is
@@ -81,7 +81,7 @@ local drawn = Graph.drawn
 TUI:Refresh()
 suite.check("the lines are not drawn again for nothing", Graph.drawn == drawn)
 
--- Folded, Slim Bar and Like Quest List hide it.
+-- Folded, Slim Bar and Borderless hide it.
 ns.SlimBar:Set(2)
 suite.check("hidden in Slim Bar", not Graph:Shows(TUI) and not Graph.strip:IsShown())
 TUI.frame.IsMouseOver = function() return true end
@@ -91,7 +91,7 @@ TUI.frame.IsMouseOver = function() return false end
 ns.SlimBar:Set(1)
 suite.check("back with Full Panel", Graph.strip:IsShown())
 ns.PanelStyle:Set("quest")
-suite.check("hidden in Like Quest List", not Graph.strip:IsShown())
+suite.check("hidden in Borderless", not Graph.strip:IsShown())
 ns.PanelStyle:Set("boxed")
 Graph:SetOn(false)
 suite.check("unticked, it goes", ns.db.runGraph == false and not Graph.strip:IsShown()

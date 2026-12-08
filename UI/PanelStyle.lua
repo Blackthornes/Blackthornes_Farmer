@@ -4,9 +4,9 @@
 -- Panel Style (the owner said build it, 2026-11-21, from the mockup
 -- ui-pass-3-quest-list-look; he approved the words): Kills & Loot and the
 -- goals panel can drop their box and read like the game's own quest list.
--- "Panel Style:" on the WINDOWS page, Boxed (the default) or Like Quest List.
+-- "Panel Style:" on the WINDOWS page, Boxed (the default) or Borderless.
 --
--- Like Quest List: no glass, rim, glow or row lines; every word gets a black
+-- Borderless: no glass, rim, glow or row lines; every word gets a black
 -- shadow; the heading turns the game's yellow with a thin yellow line under
 -- it; the heading's buttons (sort, fold, close and the rest) show only while
 -- the mouse is on the panel. Icons, bars and cheers stay. A panel never
@@ -55,7 +55,7 @@ PanelStyle.panels = PanelStyle.panels or {}
 --- The style's names as a player reads them, by index into STYLES.
 function PanelStyle.Names()
     local L = ns.L
-    return { L["Boxed"], L["Like Quest List"] }
+    return { L["Boxed"], L["Borderless"] }
 end
 
 function PanelStyle:Style()
@@ -69,7 +69,7 @@ function PanelStyle:IsQuest()
 end
 
 --- Whether panel `id` is bare right now: for the BARE_FIRST panels, any
---- style but a saved "boxed"; for the rest, Like Quest List.
+--- style but a saved "boxed"; for the rest, Borderless.
 function PanelStyle:IsBare(id)
     if PanelStyle.BARE_FIRST[id] then
         return not (ns.db and ns.db.panelStyle == "boxed")

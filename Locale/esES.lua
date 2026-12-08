@@ -2169,7 +2169,7 @@ L["Farm At:"] = "Farmear en:"
 -- Panel Style (UI/PanelStyle.lua)
 L["Panel Style:"] = "Estilo de paneles:"
 L["Boxed"] = "Con marco"
-L["Like Quest List"] = "Como la lista de misiones"
+L["Borderless"] = "Sin borde"
 L["Kills & Loot and Goals as plain text under the game's quest list."] = "Muertes y botín y Objetivos como texto simple bajo la lista de misiones del juego."
 L["Open or close the window"] = "Abre o cierra la ventana"
 

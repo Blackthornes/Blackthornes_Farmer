@@ -320,7 +320,7 @@ Fixes and changes:
 ## 1.28.0
 
 - Panels and rows have a warm brown-black look.
-- Kills & Loot and Goals can look like the game's quest list. Pick Like Quest List under Panel Style on the Windows page.
+- Kills & Loot and Goals can look like the game's quest list. Pick Borderless under Panel Style on the Windows page.
 - Item rows link in chat and try on gear.
 - Farmer has its own key in Key Bindings.
 

@@ -327,8 +327,8 @@ function LevelUpMini.Stripe(row)
 end
 LevelUpMini.host.Stripe = LevelUpMini.Stripe
 
---- True while the mini panel is borderless (Panel Style, nil or Like Quest
---- List; the owner, 2026-12-08).
+--- True while the mini panel is borderless (Panel Style, nil or Borderless;
+--- the owner, 2026-12-08).
 function LevelUpMini.Bare()
     return ns.PanelStyle ~= nil and ns.PanelStyle:IsBare("levelup")
 end

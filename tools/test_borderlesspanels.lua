@@ -2,7 +2,7 @@
 -- 2026-12-08, from the mockup farmer-borderless-panels).
 --
 -- What must hold:
---   1. With no style saved (nil) or Like Quest List ("quest"), both panels
+--   1. With no style saved (nil) or Borderless ("quest"), both panels
 --      are bare: no box, no glass, no row lines, the words over the world;
 --      the Zone Board's tabs are plain words (the picked one yellow), the
 --      mini panel's title is yellow, a thin yellow line sits under each.
@@ -175,7 +175,7 @@ mrow:GetScript("OnLeave")(mrow)
 check("and loses it after", Near(mrow.stripe:GetAlpha(), 0) and not mrow.edge:IsShown())
 
 -- "quest" reads as bare too.
-check("Like Quest List keeps them bare", Style:Set("quest") and Style:IsBare("zoneboard")
+check("Borderless keeps them bare", Style:Set("quest") and Style:IsBare("zoneboard")
     and Style:IsBare("levelup") and AllHidden(zb) and AllHidden(mp))
 
 -- 4. Boxed ----------------------------------------------------------------------------
