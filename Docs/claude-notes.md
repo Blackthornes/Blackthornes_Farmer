@@ -5672,3 +5672,24 @@ it in; with neither, the menu leaves Take Me There out.
 follows the "Arrow:" choice (ours, TomTom or Polestar) and puts itself
 away on arrival like the other camps. No new words: "Take Me There" was
 already in all six languages. Tested in `tools/test_rankingstakeme.lua`.
+
+## Lock Panels (2026-12-08)
+
+From a player's ask, built on the owner's yes. A round gold lock gem sits on
+Kills & Loot (left of the fold gem), the Zone Board (left of its fold gem)
+and the Grind to 60 mini panel (between the Grind Style menu and
+See-Through). It shows with the panel's other hover controls when
+borderless. A click locks or frees that panel; the shackle shuts when
+locked. "Lock Panels:" under Snap Panels on the Settings Windows page locks
+or frees all three and shows on only when all three are locked.
+
+- Code: `ns.PanelLock` at the end of `UI/PanelSnap.lua` (kept out of a new
+  file so the update needs only `/reload`). Each panel's `OnDragStart` asks
+  `ns.PanelLock.IsLocked(id)`; Kills & Loot's rows and total line pass their
+  drags to the panel's, so one check holds them.
+- Saved, account wide, never renamed: `lockedPanels` = { tracker,
+  zoneboard, levelupmini = true }. Nil means free; nothing is locked by
+  default. In `SETTING_KEYS`, so Set Default frees all.
+- The size grips and Move Windows still place a locked panel. The folded
+  round button keeps its own drag.
+- Tested in `tools/test_panellock.lua`.
