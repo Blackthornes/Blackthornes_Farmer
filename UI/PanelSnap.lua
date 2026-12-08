@@ -156,7 +156,7 @@ end
 function PanelLock:Set(id, on)
     if not ns.db then return end
     Store(id, on)
-    self:PaintAll()
+    PanelLock.PaintAll()
     SettingsChanged()
 end
 
@@ -164,7 +164,7 @@ end
 function PanelLock:SetAll(on)
     if not ns.db then return end
     for _, id in ipairs(PanelLock.IDS) do Store(id, on) end
-    self:PaintAll()
+    PanelLock.PaintAll()
     SettingsChanged()
 end
 
@@ -187,8 +187,8 @@ function PanelLock.Paint(button)
     glyph.right:SetPoint("BOTTOM", glyph.body, "TOP", 2 * u, shut and 0 or 3 * u)
 end
 
-function PanelLock:PaintAll()
-    for _, list in pairs(self.gems) do
+function PanelLock.PaintAll()
+    for _, list in pairs(PanelLock.gems) do
         for _, button in ipairs(list) do PanelLock.Paint(button) end
     end
 end
@@ -257,9 +257,10 @@ function PanelLock:Gem(parent, id, size)
 
     button:SetScript("OnEnter", function(self) Hover(self, true) end)
     button:SetScript("OnLeave", function(self) Hover(self, false) end)
-    button:SetScript("OnClick", function(self)
-        PanelLock:Set(self.lockId, not PanelLock.IsLocked(self.lockId))
-        if self.IsMouseOver and self:IsMouseOver() then Tip(self) end
+    button:SetScript("OnClick", function(clicked)
+        PanelLock:Set(clicked.lockId, not PanelLock.IsLocked(clicked.lockId))
+        local ok, over = pcall(clicked.IsMouseOver, clicked)
+        if ok and over == true then Tip(clicked) end
     end)
 
     local list = self.gems[id] or {}
