@@ -128,15 +128,25 @@ end
 
 --- Keep a piece of the panel's glass, to thin out while see-through.
 --- `floor` is the least of it that ever stays (a picked row's gold).
-function SeeThrough:AddGlass(id, texture, floor)
+--- `keepBare` true: it stays whole while Panel Style leaves the panel bare
+--- (a button's face, shown only under the mouse then).
+function SeeThrough:AddGlass(id, texture, floor, keepBare)
     if not texture then return texture end
     local state = State(id)
-    state.parts[#state.parts + 1] = { texture = texture, floor = floor or 0 }
+    local part = { texture = texture, floor = floor or 0, keepBare = keepBare and true or nil }
+    state.parts[#state.parts + 1] = part
     -- A line made while the panel is see-through starts that way.
     if state.shown < 1 then
-        pcall(texture.SetAlpha, texture, math.max(state.shown, state.bare and 0 or floor or 0))
+        pcall(texture.SetAlpha, texture, math.max(state.shown, SeeThrough.Least(state, part)))
     end
     return texture
+end
+
+--- The least of a piece of glass that stays: its floor, or none while
+--- bare, or all of it while bare for a piece kept whole.
+function SeeThrough.Least(state, part)
+    if state.bare then return part.keepBare and 1 or 0 end
+    return part.floor
 end
 
 --- A row or card the panel made after it was built: its words get the
@@ -152,7 +162,7 @@ function SeeThrough:SetGlass(id, shown)
     local state = State(id)
     state.shown = shown
     for _, part in ipairs(state.parts) do
-        pcall(part.texture.SetAlpha, part.texture, math.max(shown, state.bare and 0 or part.floor))
+        pcall(part.texture.SetAlpha, part.texture, math.max(shown, SeeThrough.Least(state, part)))
     end
 end
 

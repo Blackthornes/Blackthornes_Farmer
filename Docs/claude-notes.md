@@ -3774,6 +3774,45 @@ panels again only when it moved; nothing is placed mid-drag. Boxed puts
 every piece back. Tested in `tools/test_panelstyle.lua`. Not yet seen in
 game.
 
+### Borderless Zone Board and mini panel (2026-12-08)
+
+The owner said build it as the new default, from the mockup
+`Docs/mockups/farmer-borderless-panels/` in the project files. The Zone
+Board and the Grind to 60 mini panel are bare unless the player picked
+Boxed: `PanelStyle.BARE_FIRST` and `PanelStyle:IsBare(id)`, where nil or
+"quest" means bare for those two and only a saved "boxed" keeps the box.
+Kills & Loot and Goals keep nil as boxed. Nothing writes `panelStyle`.
+No new words, no new saved keys. The Panel Style menu still reads Boxed
+while nothing is saved (it shows Kills & Loot's look).
+
+- Both register with `PanelStyle:Register` ("zoneboard", "levelup") and
+  are in `COVERS`, so `SeeThrough:Bare` clears all their glass and gives
+  the words the over-the-world look. Button faces are added with
+  `SeeThrough:AddGlass(id, texture, floor, true)` (`keepBare`): whole while
+  bare, as they show only under the mouse then.
+- Zone Board chrome: the frame's regions right after `Titanforged:Dress`
+  (or the Blizzard style's), the trim's corners and glint, the plate and
+  the Show More strip's gold line. Tabs drawn bare by
+  `ZoneBoardUI:PaintTabs` (no fills, no gold line, sized to their words,
+  picked one `PanelStyle.YELLOW`, the other `mutedSeeThrough`), again
+  after every `Draw`; Boxed runs `strip:Relayout()`. The yellow line sits
+  under the tab strip (`lineAnchor`, `lineY`). Rings get a dark
+  `HudDisc` track (`ZoneBoardUI.Track`, `TRACK_ALPHA`).
+- Mini panel chrome: the frame's fill, edge and glow, the header's
+  textures. The lead loses its glass and gold edge, "Kill Now:" turns
+  yellow and its bar's track goes dark (`LevelUpMini:PaintLead`).
+- Under the mouse (PanelStyle's 0.1 s look): close and fold gems, the
+  buttons, the ticks, Show Again, Show More, eyes and the size grip on the
+  Zone Board; Grind Style, See-Through, the fold gem, the switch, the two
+  buttons, eyes and both grips on the mini panel. `reach = true` makes a
+  button past the edge (a grip) count as the panel. Only the row under the
+  mouse gets glass (`Stripe` reads `rawget(row, "hover")`).
+- `PanelStyle:Apply` touches the edge glow only for a panel that has one
+  (`rawget(frame, "haloTextures")`).
+
+Tested in `tools/test_borderlesspanels.lua`; the older suites for the boxed
+look pick "boxed" first.
+
 ## The window key (2026-11-21)
 
 The owner said build it (UI pass, keys and Options line): every addon has

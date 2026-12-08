@@ -45,6 +45,7 @@ LevelUpMini.SPOT_KEY = "farmer.levelupmini"
 LevelUpMini.HOME = { "BOTTOMLEFT", "TOPLEFT", 20, 6 }   -- above the player frame
 LevelUpMini.LOOK = 1
 LevelUpMini.BUTTON_FLOOR = 0.4
+LevelUpMini.TRACK_ALPHA = 0.55  -- the dark track under the bar while borderless
 LevelUpMini.MIN_WIDTH = 230
 LevelUpMini.MAX_WIDTH = 600
 LevelUpMini.SCALE_MIN, LevelUpMini.SCALE_MAX = 50, 150
@@ -296,10 +297,21 @@ end
 --- Dark glass by place, glassHover and a gold edge under the mouse. The
 --- lead line has no place in the list (no `index`): it keeps its picked
 --- glass and gold edge, with or without the mouse on it.
+--- Borderless (UI/PanelStyle.lua): no glass and no gold edge on the lead
+--- line, and only the row under the mouse has glass.
 function LevelUpMini.Stripe(row)
+    local bare = LevelUpMini.Bare()
     if type(row.index) ~= "number" then
         row.stripe:SetColorTexture(Theme.Unpack("glassActive"))
-        row.edge:Show()
+        row.edge:SetShown(not bare)
+        return
+    end
+    if bare then
+        row.stripe:SetColorTexture(Theme.Unpack("glassHover"))
+        -- Asked as == true: a test frame answers any field it was never given.
+        local hover = rawget(row, "hover") == true
+        row.stripe:SetAlpha(hover and 1 or 0)
+        row.edge:SetShown(hover)
         return
     end
     local key = row.hover and "glassHover" or (row.index % 2 == 1 and "glass" or "glassAlt")
@@ -307,6 +319,12 @@ function LevelUpMini.Stripe(row)
     row.edge:SetShown(row.hover and true or false)
 end
 LevelUpMini.host.Stripe = LevelUpMini.Stripe
+
+--- True while the mini panel is borderless (Panel Style, nil or Like Quest
+--- List; the owner, 2026-12-08).
+function LevelUpMini.Bare()
+    return ns.PanelStyle ~= nil and ns.PanelStyle:IsBare("levelup")
+end
 
 --------------------------------------------------------------------------------
 -- Size
@@ -548,6 +566,15 @@ function LevelUpMini:Build()
     self.title = Theme.CreateLabel(header, "normal", "accent")
     self.title:SetPoint("LEFT", header, "LEFT", 10, 0)
     self.title:SetText(L["Grind to 60"])
+    -- The box, for borderless (UI/PanelStyle.lua): the fill, edge and glow,
+    -- and the header's fill, stripe and sheen.
+    local chrome = ns.PanelStyle and ns.PanelStyle.Chrome(frame) or {}
+    if ns.PanelStyle then
+        ns.PanelStyle.Chrome(header, chrome)
+        -- Named too, for a client that lists no regions.
+        ns.PanelStyle.Add(chrome, rawget(frame, "borderTextures"))
+        ns.PanelStyle.Add(chrome, rawget(header, "borderTextures"))
+    end
     frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     -- A right-click on the top bar opens Show Skipped, so the Skipped
@@ -627,7 +654,9 @@ function LevelUpMini:Build()
     self.second = Widgets.CreateButton(frame, L["Skip"], function() View().SecondButton(self.lead) end,
         { width = math.ceil(second), height = 22 })
     for _, button in ipairs({ self.first, self.second }) do
-        if button.background then Glass("levelup", button.background, self.BUTTON_FLOOR) end
+        if button.background and ns.SeeThrough then
+            ns.SeeThrough:AddGlass("levelup", button.background, self.BUTTON_FLOOR, true)
+        end
     end
 
     local since = 0
@@ -645,8 +674,69 @@ function LevelUpMini:Build()
     self:BuildSizeGrip(frame)
 
     if ns.SeeThrough then ns.SeeThrough:Attach("levelup", frame) end
+    self.gem = gem
+    self:BuildPanelStyle(frame, chrome)
     if ns.SharedWindow and ns.SharedWindow.KeepSpot then ns.SharedWindow.KeepSpot(frame, self.SPOT_KEY) end
     return frame
+end
+
+--- Hand the panel to Panel Style (UI/PanelStyle.lua), borderless unless
+--- the player picked Boxed (the owner, 2026-12-08): no box, the title in
+--- the game's yellow over a thin yellow line, the controls under the mouse.
+function LevelUpMini:BuildPanelStyle(frame, chrome)
+    local PanelStyle = ns.PanelStyle
+    if not PanelStyle then return end
+    PanelStyle:Register("levelup", {
+        frame = frame,
+        chrome = chrome,
+        title = self.title,
+        lineParent = self.header,
+        lineRight = 8,
+        reach = true,
+        buttons = function() return LevelUpMini:HoverButtons() end,
+        refresh = function() LevelUpMini:PaintBare() end,
+    })
+end
+
+--- What shows only while the mouse is on the borderless panel.
+function LevelUpMini:HoverButtons()
+    local list = {}
+    for _, piece in ipairs({ "style", "round", "gem", "switch", "first", "second", "grip", "sizeGrip" }) do
+        if self[piece] then list[#list + 1] = self[piece] end
+    end
+    if self.lead and self.lead.eye then list[#list + 1] = self.lead.eye end
+    for _, row in ipairs(self.rows or {}) do
+        if row.eye then list[#list + 1] = row.eye end
+    end
+    return list
+end
+
+--- The lead's words and bar as the style stands: "Kill Now:" in the
+--- game's yellow and a dark track under the bar while borderless.
+function LevelUpMini:PaintLead()
+    local lead = self.lead
+    if not lead then return end
+    local bare = LevelUpMini.Bare()
+    if bare then
+        local y = ns.PanelStyle.YELLOW
+        lead.tag:SetTextColor(y[1], y[2], y[3])
+    else
+        lead.tag:SetTextColor(Theme.Unpack("accent"))
+    end
+    if lead.bar and lead.bar.back then
+        if bare then lead.bar.back:SetColorTexture(0, 0, 0, LevelUpMini.TRACK_ALPHA)
+        else lead.bar.back:SetColorTexture(Theme.Unpack("border", 0.9)) end
+    end
+    LevelUpMini.Stripe(lead)
+end
+
+--- Put the panel in step with Panel Style: its glass and words, the lead
+--- and the rows' glass.
+function LevelUpMini:PaintBare()
+    if ns.SeeThrough then ns.SeeThrough:Apply("levelup") end
+    self:PaintLead()
+    for _, row in ipairs(self.rows or {}) do LevelUpMini.Stripe(row) end
+    if self.frame and self.frame:IsShown() then self:Draw() end
 end
 
 --------------------------------------------------------------------------------
@@ -711,6 +801,7 @@ function LevelUpMini:Draw()
     local text = View().EmptyText(view)
     local ready = (view.state == "ready" or view.state == "away") and view.lead ~= nil
     View().FillLead(self.lead, ready and view or nil)
+    self:PaintLead()
     self.empty:SetShown(text ~= nil)
     self.empty:SetText(text or "")
 
