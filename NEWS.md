@@ -23,6 +23,17 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.52.0
+
+- The Gather Route window has no border now. Its buttons show when your mouse is over it.
+- The Gather Route window has a lock gem to keep it in place.
+- With Polestar as your arrow, Gather Route follows the walk between stops, not a straight line.
+- With Polestar as your arrow, Gather Route gets its own tab in Polestar.
+
+Fixes and changes:
+- Polestar moves on to the next Gather Route stop instead of stopping after the first one.
+- With Polestar as your arrow, our route lines stay off the minimap.
+
 ## 1.51.0
 
 - The Zone Board and the Grind to 60 mini panel have no border now. Their buttons show when your mouse is over them.
