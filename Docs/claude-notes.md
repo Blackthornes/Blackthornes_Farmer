@@ -5575,6 +5575,15 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   name in two zones (Crushridge Ogre in Hillsbrad and Alterac) made Kill
   Now jump to the other zone's row and stay, and Skip on that row let go
   of the lead here. Guarded by `tools/test_deepaudit.lua`.
+- The mini panel shows only the lead at first (the owner asked,
+  2026-12-08): `MakeLead(frame, true, host, true)` gives it a bigger face
+  (`LevelUpView.BIG_FACE_SCALE`), a "title" name and a "normal" tag, with
+  the words at `BIG_NAME_LEFT` (`lead.nameLeft`, read by `FillLead`). A
+  "Show More" / "Show Less" strip at the foot, as on the Zone Board, opens
+  the next mobs; kept as `levelUpMiniOpen` (nil the lead only, true open;
+  never rename). No strip when nothing follows the lead. Borderless, the
+  strip shows only under the mouse with yellow words. Tested in
+  `tools/test_levelupminimore.lua`; older suites open it first.
 
 ## Goal places and Polestar (2026-12-06)
 

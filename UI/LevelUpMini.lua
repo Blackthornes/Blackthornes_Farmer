@@ -25,6 +25,11 @@
 -- panel, as Kills & Loot's does (`levelUpMiniScale`, percent; right-click
 -- for Normal). Both go back with the window spots.
 --
+-- Only the lead line shows at first, its face and name a step bigger (the
+-- owner, 2026-12-08); "Show More" at the foot opens the next mobs and "Show
+-- Less" closes them. Kept as `levelUpMiniOpen` (nil shows the lead only,
+-- true open; never rename).
+--
 -- Nothing runs while it is hidden. Drawn again only when Logic/LevelUp.lua
 -- says its rows moved; a once a second look while shown sets the yards.
 
@@ -46,6 +51,8 @@ LevelUpMini.HOME = { "BOTTOMLEFT", "TOPLEFT", 20, 6 }   -- above the player fram
 LevelUpMini.LOOK = 1
 LevelUpMini.BUTTON_FLOOR = 0.4
 LevelUpMini.TRACK_ALPHA = 0.55  -- the dark track under the bar while borderless
+LevelUpMini.STRIP_H = 16        -- the Show More / Show Less strip
+LevelUpMini.LEAD_MIN = 60       -- the lead line's least height, for its big face
 LevelUpMini.MIN_WIDTH = 230
 LevelUpMini.MAX_WIDTH = 600
 LevelUpMini.SCALE_MIN, LevelUpMini.SCALE_MAX = 50, 150
@@ -630,7 +637,7 @@ function LevelUpMini:Build()
     self.style = style
 
     local pad = self.PAD
-    self.lead = View().MakeLead(frame, true, self.host)
+    self.lead = View().MakeLead(frame, true, self.host, true)
     self.lead:SetPoint("TOPLEFT", pad, -self.HEAD_H)
     self.lead:SetPoint("TOPRIGHT", -pad, -self.HEAD_H)
     Glass("levelup", self.lead.stripe, 0.3)
@@ -670,6 +677,9 @@ function LevelUpMini:Build()
         if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Disarm() end
     end)
 
+    self.strip = self:MakeStrip(frame)
+    chrome[#chrome + 1] = self.strip.line
+
     self:BuildWidthGrip(frame)
     self:BuildSizeGrip(frame)
 
@@ -678,6 +688,71 @@ function LevelUpMini:Build()
     self:BuildPanelStyle(frame, chrome)
     if ns.SharedWindow and ns.SharedWindow.KeepSpot then ns.SharedWindow.KeepSpot(frame, self.SPOT_KEY) end
     return frame
+end
+
+--------------------------------------------------------------------------------
+-- Show More
+--------------------------------------------------------------------------------
+
+--- True while the next mobs show (Show More), false while only the lead does.
+function LevelUpMini.IsOpen()
+    return ns.db ~= nil and ns.db.levelUpMiniOpen == true
+end
+
+--- Show More (true) or Show Less (false): saved, then one redraw.
+function LevelUpMini:SetOpen(on)
+    if ns.db then ns.db.levelUpMiniOpen = on and true or nil end
+    self:Draw()
+end
+
+--- The strip across the foot, as on the Zone Board: "Show More" with the
+--- gold arrow down, or "Show Less" with it up.
+function LevelUpMini:MakeStrip(frame)
+    local strip = CreateFrame("Button", nil, frame)
+    strip:SetHeight(self.STRIP_H)
+    strip:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 1, 1)
+    strip:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -1, 1)
+    strip.fill = Glass("levelup", Theme.Fill(strip, "header", 0.7))
+    strip.line = strip:CreateTexture(nil, "BORDER")
+    strip.line:SetPoint("TOPLEFT")
+    strip.line:SetPoint("TOPRIGHT")
+    strip.line:SetHeight(1)
+    strip.line:SetColorTexture(Theme.Unpack("accent", 0.8))
+    strip.label = Theme.CreateLabel(strip, "tiny", "heading", "CENTER")
+    strip.label:SetPoint("CENTER", -6, 0)
+    strip.arrow = strip:CreateTexture(nil, "OVERLAY")
+    strip.arrow:SetTexture([[Interface\AddOns\Blackthornes_Farmer\Media\Frame\SortArrow]])
+    strip.arrow:SetSize(8, 8)
+    strip.arrow:SetPoint("LEFT", strip.label, "RIGHT", 4, 0)
+    strip:SetScript("OnEnter", function() LevelUpMini:PaintStrip(true) end)
+    strip:SetScript("OnLeave", function() LevelUpMini:PaintStrip(false) end)
+    strip:SetScript("OnClick", function() LevelUpMini:SetOpen(not LevelUpMini.IsOpen()) end)
+    strip:Hide()
+    return strip
+end
+
+--- Show More's words: the game's yellow while borderless, the house gold
+--- boxed; brighter under the mouse.
+function LevelUpMini:PaintStrip(hover)
+    local strip = self.strip
+    if not strip then return end
+    if hover then
+        strip.label:SetTextColor(Theme.Unpack("accentHi"))
+    elseif LevelUpMini.Bare() then
+        local y = ns.PanelStyle.YELLOW
+        strip.label:SetTextColor(y[1], y[2], y[3])
+    else
+        strip.label:SetTextColor(Theme.Unpack("heading"))
+    end
+end
+
+--- Show More or Show Less, as the panel stands.
+function LevelUpMini:FillStrip()
+    local open = LevelUpMini.IsOpen()
+    local strip = self.strip
+    strip.label:SetText(open and L["Show Less"] or L["Show More"])
+    if open then strip.arrow:SetTexCoord(0, 1, 1, 0) else strip.arrow:SetTexCoord(0, 1, 0, 1) end
+    self:PaintStrip(false)
 end
 
 --- Hand the panel to Panel Style (UI/PanelStyle.lua), borderless unless
@@ -701,7 +776,7 @@ end
 --- What shows only while the mouse is on the borderless panel.
 function LevelUpMini:HoverButtons()
     local list = {}
-    for _, piece in ipairs({ "style", "round", "gem", "switch", "first", "second", "grip", "sizeGrip" }) do
+    for _, piece in ipairs({ "style", "round", "gem", "switch", "first", "second", "strip", "grip", "sizeGrip" }) do
         if self[piece] then list[#list + 1] = self[piece] end
     end
     if self.lead and self.lead.eye then list[#list + 1] = self.lead.eye end
@@ -735,6 +810,7 @@ end
 function LevelUpMini:PaintBare()
     if ns.SeeThrough then ns.SeeThrough:Apply("levelup") end
     self:PaintLead()
+    self:PaintStrip(false)
     for _, row in ipairs(self.rows or {}) do LevelUpMini.Stripe(row) end
     if self.frame and self.frame:IsShown() then self:Draw() end
 end
@@ -769,7 +845,7 @@ end
 --- wraps on a narrow panel.
 function LevelUpMini.LeadHeight(lead)
     local tall = 8 + LevelUpMini.TextHeight(lead.tag, 10) + 3 + LevelUpMini.TextHeight(lead.name, 16) + 8
-    return math.max(50, math.ceil(tall))
+    return math.max(LevelUpMini.LEAD_MIN, math.ceil(tall))
 end
 
 --- The header's Grind Style menu: the saved style, as wide as the header
@@ -811,7 +887,9 @@ function LevelUpMini:Draw()
         self.lead:SetHeight(LevelUpMini.LeadHeight(self.lead))
         y = y + self.lead:GetHeight()
     end
-    local rows = ready and LevelUpMini.Next(view) or {}
+    -- Only the lead until Show More (the owner, 2026-12-08).
+    local more = ready and LevelUpMini.Next(view) or {}
+    local rows = LevelUpMini.IsOpen() and more or {}
     for index, row in ipairs(self.rows) do
         local data = rows[index]
         row.data = data
@@ -860,6 +938,14 @@ function LevelUpMini:Draw()
         self.first:Hide()
         self.second:Hide()
         y = y + math.max(50, LevelUpMini.TextHeight(self.empty, 14) + 36)
+    end
+    -- Show More only when there is more to show.
+    if #more > 0 then
+        self:FillStrip()
+        self.strip:Show()
+        y = y + self.STRIP_H
+    else
+        self.strip:Hide()
     end
     frame:SetHeight(y)
     if ns.SeeThrough then ns.SeeThrough:Grew("levelup", frame) end

@@ -35,6 +35,8 @@ LevelUpView.LEAD_H = 64
 LevelUpView.HEADING_H = 20
 LevelUpView.ROW_H = 30
 LevelUpView.FACE_SCALE = 1.7   -- the lead line's face, from the rows' size
+LevelUpView.BIG_FACE_SCALE = 1.6  -- the mini panel's lead face, shown alone
+LevelUpView.BIG_NAME_LEFT = 70    -- where its words start, clear of that face
 LevelUpView.LOOK = 1           -- seconds between looks while shown
 LevelUpView.BAR_W = 70
 
@@ -235,12 +237,15 @@ end
 -- The lead line (shared with the mini panel)
 --------------------------------------------------------------------------------
 
---- The lead line's frame. `compact` lays it out for the mini panel.
-function LevelUpView.MakeLead(parent, compact, host)
+--- The lead line's frame. `compact` lays it out for the mini panel; `big`
+--- (with compact) gives it a bigger face and name, for the mini panel that
+--- shows only the lead until Show More (the owner, 2026-12-08).
+function LevelUpView.MakeLead(parent, compact, host, big)
     local lead = CreateFrame("Button", nil, parent)
     lead:SetHeight(compact and 50 or LevelUpView.LEAD_H)
     pcall(lead.RegisterForClicks, lead, "LeftButtonUp", "RightButtonUp")
     lead.compact = compact
+    big = compact and big and true or false
     lead.stripe = Theme.Fill(lead, "glassActive")
     lead.edge = lead:CreateTexture(nil, "ARTWORK")
     lead.edge:SetPoint("TOPLEFT")
@@ -253,14 +258,15 @@ function LevelUpView.MakeLead(parent, compact, host)
     lead.holder:SetPoint("LEFT", compact and 12 or 16, 0)
     if ns.MobFaces then
         local face = ns.MobFaces:Make(lead.holder)
-        face:SetScale(compact and 1.3 or LevelUpView.FACE_SCALE)
+        face:SetScale(big and LevelUpView.BIG_FACE_SCALE or (compact and 1.3 or LevelUpView.FACE_SCALE))
         face:SetPoint("LEFT", lead.holder, "LEFT", 0, 0)
     end
-    local nameLeft = compact and 60 or 80
+    local nameLeft = big and LevelUpView.BIG_NAME_LEFT or (compact and 60 or 80)
+    lead.nameLeft = nameLeft
 
-    lead.tag = Theme.CreateLabel(lead, compact and "small" or "normal", "accent")
+    lead.tag = Theme.CreateLabel(lead, (compact and not big) and "small" or "normal", "accent")
     lead.tag:SetPoint("TOPLEFT", nameLeft, compact and -8 or -12)
-    lead.name = Theme.CreateLabel(lead, compact and "large" or "title", "text")
+    lead.name = Theme.CreateLabel(lead, (compact and not big) and "large" or "title", "text")
     lead.name:SetPoint("TOPLEFT", lead.tag, "BOTTOMLEFT", 0, -3)
     lead.name:SetWordWrap(true)
     lead.levels = Theme.CreateLabel(lead, "small", "muted")
@@ -356,13 +362,13 @@ function LevelUpView.FillLead(lead, view)
     end
     lead:Show()
     local faced = LevelUpView.Face(lead.holder, row.name)
-    lead.tag:SetPoint("TOPLEFT", faced and (lead.compact and 60 or 80) or 16, lead.compact and -8 or -12)
+    lead.tag:SetPoint("TOPLEFT", faced and lead.nameLeft or 16, lead.compact and -8 or -12)
     if mode == "go" then
         -- Go To: the zone, its levels and the mob to kill first; Mobs: how
         -- many fit there.
         lead.tag:SetText(L["Go To:"])
         lead.name:SetText(ns.Spots.Show(row.zone) or row.zone)
-        lead.tag:SetPoint("TOPLEFT", faced and (lead.compact and 60 or 80) or 16, lead.compact and -8 or -6)
+        lead.tag:SetPoint("TOPLEFT", faced and lead.nameLeft or 16, lead.compact and -8 or -6)
         lead.levels:SetText(lead.compact and "" or LevelUpView.LevelText(row))
         lead.sub:SetText(row.name)
         lead.sub:SetShown(not lead.compact)

@@ -25,6 +25,9 @@ local suite = env.NewSuite("levelup")
 local check = suite.check
 
 local ns = env.Load({ ui = true })
+-- Show More open: these checks are of the mini panel's rows
+-- (only the lead shows until then, tools/test_levelupminimore.lua).
+ns.db.levelUpMiniOpen = true
 local L = ns.L
 local LevelUp, Board, Tracker = ns.LevelUp, ns.ZoneBoard, ns.Tracker
 

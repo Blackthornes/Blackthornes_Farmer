@@ -16,6 +16,9 @@ local suite = env.NewSuite("levelupminisize")
 local check = suite.check
 
 local ns = env.Load({ ui = true })
+-- Show More open: these checks are of the mini panel's rows
+-- (only the lead shows until then, tools/test_levelupminimore.lua).
+ns.db.levelUpMiniOpen = true
 local LevelUp, Mini = ns.LevelUp, ns.LevelUpMini
 check("the mini panel loads", LevelUp and Mini)
 
