@@ -2514,3 +2514,7 @@ L["No prices yet. Open the auction house once."] = "Pas encore de prix. Ouvre l'
 -- All Zones on Grind to 60 (2026-12-07)
 L["All Zones:"] = "Toutes les zones :"
 L["Adds mobs from every zone to the list."] = "Ajoute à la liste les monstres de toutes les zones."
+-- Lock Panels (2026-12-08)
+L["Click to lock it in place."] = "Clique pour le fixer en place."
+L["Click to let it move again."] = "Clique pour pouvoir le déplacer à nouveau."
+L["Lock Panels:"] = "Verrouiller les panneaux :"

@@ -234,7 +234,7 @@ SettingsUI.SETTING_KEYS = {
     "harvestPaused", "heatLevel", "heatMinimap", "heatWorld", "hideSkinning",
     "itemTooltip", "itemTooltipCraft", "keepPanel", "killPlates",
     "killPlatesSide", "killPlatesWorth", "killTimeTooltip", "killTooltip", "killTooltipDrops",
-    "lastFarmOnSearch", "levelUpAllZones", "levelUpMini", "levelUpMiniSeeThrough", "levelUpMoveOnAlert", "levelUpStyle", "levelUpTab", "lootBeacon", "lootBeaconColor", "lootBeaconHeight",
+    "lastFarmOnSearch", "levelUpAllZones", "levelUpMini", "levelUpMiniSeeThrough", "levelUpMoveOnAlert", "levelUpStyle", "levelUpTab", "lockedPanels", "lootBeacon", "lootBeaconColor", "lootBeaconHeight",
     "lootBeaconWidth", "lootFeed", "lootFeedHold", "lootFeedHoldPicked",
     "lootFeedSeeThrough", "lootFeedWorth", "mapButton", "markerSize",
     "markersMinimap", "markersMyProfessions", "markersWorld", "nodeSparkle",
@@ -1289,6 +1289,11 @@ function OnePage.panels(kit)
     kit:Switch(L["Snap Panels:"], nil,
         function() return not ns.PanelSnap or ns.PanelSnap:IsOn() end,
         function(on) if ns.PanelSnap then ns.PanelSnap:SetOn(on) end end)
+    if ns.PanelLock then
+        kit:Switch(L["Lock Panels:"], nil,
+            function() return ns.PanelLock.AllLocked() end,
+            function(on) ns.PanelLock:SetAll(on) end)
+    end
     kit:Button(L["Move Windows:"], L["Shows every Farmer piece at once so you can drag each one into place."],
         L["Move"], function() ns.HandleSlash("move") end)
 end

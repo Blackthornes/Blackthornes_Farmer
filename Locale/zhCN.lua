@@ -2504,3 +2504,7 @@ L["No prices yet. Open the auction house once."] = "还没有价格。打开一�
 -- All Zones on Grind to 60 (2026-12-07)
 L["All Zones:"] = "所有区域："
 L["Adds mobs from every zone to the list."] = "把所有区域的怪物加入列表。"
+-- Lock Panels (2026-12-08)
+L["Click to lock it in place."] = "点击将其固定在原位。"
+L["Click to let it move again."] = "点击后可再次移动。"
+L["Lock Panels:"] = "锁定面板："

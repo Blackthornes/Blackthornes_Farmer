@@ -58,7 +58,9 @@ LevelUpMini.MAX_WIDTH = 600
 LevelUpMini.SCALE_MIN, LevelUpMini.SCALE_MAX = 50, 150
 LevelUpMini.GRIP = 20
 LevelUpMini.EYE = 20
-LevelUpMini.HEAD_RIGHT = 8 + 40 + 6 + 18 + 6 + 16 + 8   -- the switch, fold gem and round button, with gaps
+LevelUpMini.LOCK = 18
+-- The switch, fold gem, round button and lock gem, with gaps.
+LevelUpMini.HEAD_RIGHT = 8 + 40 + 6 + 18 + 6 + 16 + 6 + LevelUpMini.LOCK + 8
 
 local ROUND = [[Interface\CharacterFrame\TempPortraitAlphaMask]]
 
@@ -582,7 +584,10 @@ function LevelUpMini:Build()
         ns.PanelStyle.Add(chrome, rawget(frame, "borderTextures"))
         ns.PanelStyle.Add(chrome, rawget(header, "borderTextures"))
     end
-    frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    frame:SetScript("OnDragStart", function(self)
+        if ns.PanelLock and ns.PanelLock.IsLocked("levelupmini") then return end
+        self:StartMoving()
+    end)
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     -- A right-click on the top bar opens Show Skipped, so the Skipped
     -- window opens even when every row is skipped (the owner, 2026-12-06).
@@ -621,11 +626,16 @@ function LevelUpMini:Build()
     self.round = MakeRound(frame)
     self.round:SetPoint("RIGHT", gem or switch, "LEFT", -6, 0)
     self:PaintRound()
+    -- The lock gem left of See-Through (Lock Panels, 2026-12-08).
+    if ns.PanelLock then
+        self.lock = ns.PanelLock:Gem(frame, "levelupmini", LevelUpMini.LOCK)
+        self.lock:SetPoint("RIGHT", self.round, "LEFT", -6, 0)
+    end
 
     -- "Grind Style:" in the header, the same choice as the tab's menu.
     local style = View().StyleMenu(frame)
     style:SetHeight(20)
-    style:SetPoint("RIGHT", self.round, "LEFT", -8, 0)
+    style:SetPoint("RIGHT", self.lock or self.round, "LEFT", -8, 0)
     style:HookScript("OnEnter", function(self)
         if not GameTooltip or (self.menu and self.menu:IsShown()) then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -776,7 +786,7 @@ end
 --- What shows only while the mouse is on the borderless panel.
 function LevelUpMini:HoverButtons()
     local list = {}
-    for _, piece in ipairs({ "style", "round", "gem", "switch", "first", "second", "strip", "grip", "sizeGrip" }) do
+    for _, piece in ipairs({ "style", "round", "lock", "gem", "switch", "first", "second", "strip", "grip", "sizeGrip" }) do
         if self[piece] then list[#list + 1] = self[piece] end
     end
     if self.lead and self.lead.eye then list[#list + 1] = self.lead.eye end
