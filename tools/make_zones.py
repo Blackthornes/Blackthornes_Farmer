@@ -1,10 +1,15 @@
-"""Writes Data/Zones.lua: Forever's zones by map ID, and their German names.
+"""Writes Data/Zones.lua: Forever's zones by map ID, and their names in each
+client language.
 
 Run from the repository root with the Forever client's game tables exported
-as CSV, one file per table, the English ones in one folder and the German
-(deDE) ones in another:
+as CSV, one file per table, the English ones in one folder and each other
+language's in a folder of its own:
 
-    python tools/make_zones.py <tables> <tables-deDE> <build>
+    python tools/make_zones.py <tables> <build> deDE=<folder> frFR=<folder> ...
+
+Give every language a client can run in that the tables have: deDE, frFR,
+esES, esMX, ruRU and zhCN. A shared text from a client in one language must
+find its zones on a client in any other (Share.EnglishZone).
 
 It reads AreaTable (each zone and dungeon as GetRealZoneText names it),
 Map (each instance) and UiMap (each zone's map ID, as C_Map numbers it).
@@ -12,11 +17,12 @@ What it writes:
 
 - ns.ZONE_DATA.maps: each zone's map ID by its English name, so a client in
   another language is told its zone by the map it stands on (Spots.ZONE_MAPS).
-- ns.ZONE_DATA.names.deDE: each zone, dungeon and raid's German name by its
-  English one, for showing (Spots.Show).
-- ns.ZONE_DATA.english.deDE: the English name of every German name the
-  client can give, so a record kept under a German name finds its zone without the
-  player standing in it first (Spots.English).
+- ns.ZONE_DATA.names[locale]: each zone, dungeon and raid's name in that
+  language by its English one, for showing (Spots.Show).
+- ns.ZONE_DATA.english[locale]: the English name of every name a client in
+  that language can give, so a record kept under it finds its zone without
+  the player standing in it first (Spots.English), and data shared from that
+  client finds its zones anywhere (Share.EnglishZone).
 - ns.ZONE_DATA.instances: "dungeon" or "raid" by each instance's English
   name, as the map and GetRealZoneText inside it give it, for Rankings'
   "Outside dungeons only" (Spots.IsInstance). A name that is also an open
@@ -71,18 +77,17 @@ def lua_string(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def build(english, german):
-    """Return (maps, deDE, fromDeDE, instances) from the two folders' tables."""
+def build(english, locales):
+    """Return (maps, show, back, instances) from the English folder and
+    {locale: folder}; show and back hold one table per locale."""
     areas = read(english, "AreaTable")
-    areas_de = {row["ID"]: row["AreaName_lang"] for row in read(german, "AreaTable")}
     instances = {row["ID"]: row for row in read(english, "Map")}
-    instances_de = {row["ID"]: row["MapName_lang"] for row in read(german, "Map")}
     ui_maps = read(english, "UiMap")
-    ui_maps_de = {row["ID"]: row["Name_lang"] for row in read(german, "UiMap")}
 
-    # (English, German, rank): a lower rank wins when an English name has
-    # more than one German one. The zone's own area beats the world map's
-    # name, and the open world beats an instance's copy of it.
+    # (English, area ID, map ID, UiMap ID, rank): a lower rank wins when an
+    # English name has more than one name in another language. The zone's
+    # own area beats the world map's name, and the open world beats an
+    # instance's copy of it.
     pairs = []
 
     for row in areas:
@@ -95,11 +100,11 @@ def build(english, german):
             rank = 2
         else:
             continue
-        pairs.append((row["AreaName_lang"], areas_de.get(row["ID"], ""), rank))
+        pairs.append((row["AreaName_lang"], "AreaTable", row["ID"], rank))
 
     for row in instances.values():
         if row["InstanceType"] in INSTANCES:
-            pairs.append((row["MapName_lang"], instances_de.get(row["ID"], ""), 3))
+            pairs.append((row["MapName_lang"], "Map", row["ID"], 3))
 
     maps = {}
     for row in ui_maps:
@@ -109,14 +114,22 @@ def build(english, german):
         name = row["Name_lang"]
         if row["Type"] == "3" and usable(name):
             maps.setdefault(name, int(row["ID"]))
-        pairs.append((name, ui_maps_de.get(row["ID"], ""), 1))
+        pairs.append((name, "UiMap", row["ID"], 1))
 
     show, back = {}, {}
-    for name, local, rank in sorted(pairs, key=lambda pair: pair[2]):
-        if not (usable(name) and usable(local)) or name == local:
-            continue
-        show.setdefault(name, local)
-        back.setdefault(local, name)
+    for locale, folder in locales.items():
+        local_names = {
+            "AreaTable": {row["ID"]: row["AreaName_lang"] for row in read(folder, "AreaTable")},
+            "Map": {row["ID"]: row["MapName_lang"] for row in read(folder, "Map")},
+            "UiMap": {row["ID"]: row["Name_lang"] for row in read(folder, "UiMap")},
+        }
+        shown, read_back = show.setdefault(locale, {}), back.setdefault(locale, {})
+        for name, table, row_id, _ in sorted(pairs, key=lambda pair: pair[3]):
+            local = local_names[table].get(row_id, "")
+            if not (usable(name) and usable(local)) or name == local:
+                continue
+            shown.setdefault(name, local)
+            read_back.setdefault(local, name)
 
     return maps, show, back, dungeons(areas, instances, maps)
 
@@ -172,15 +185,21 @@ def write(maps, show, back, instances, build_name):
     for name, map_id in sorted(maps.items(), key=lambda item: item[1]):
         out.append(f"        [{lua_string(name)}] = {map_id},")
     out += ["    },", "", "    -- Each zone, dungeon and raid's name in a client's language, by its",
-            "    -- English one.", "    names = {", "        deDE = {"]
-    for name in sorted(show):
-        out.append(f"            [{lua_string(name)}] = {lua_string(show[name])},")
-    out += ["        },", "    },", "",
+            "    -- English one.", "    names = {"]
+    for locale in sorted(show):
+        out.append(f"        {locale} = {{")
+        for name in sorted(show[locale]):
+            out.append(f"            [{lua_string(name)}] = {lua_string(show[locale][name])},")
+        out.append("        },")
+    out += ["    },", "",
             "    -- The English name of each name a client in that language gives.",
-            "    english = {", "        deDE = {"]
-    for local in sorted(back):
-        out.append(f"            [{lua_string(local)}] = {lua_string(back[local])},")
-    out += ["        },", "    },", "",
+            "    english = {"]
+    for locale in sorted(back):
+        out.append(f"        {locale} = {{")
+        for local in sorted(back[locale]):
+            out.append(f"            [{lua_string(local)}] = {lua_string(back[locale][local])},")
+        out.append("        },")
+    out += ["    },", "",
             "    -- Each dungeon and raid, by its English name: \"dungeon\" or \"raid\".",
             "    instances = {"]
     for name in sorted(instances):
@@ -189,13 +208,23 @@ def write(maps, show, back, instances, build_name):
     OUT.write_text("\n".join(out), encoding="utf-8", newline="\n")
 
 
+LOCALE = re.compile(r"^[a-z]{2}[A-Z]{2}$")
+
+
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) < 4:
         sys.exit(__doc__)
-    maps, show, back, instances = build(sys.argv[1], sys.argv[2])
-    write(maps, show, back, instances, sys.argv[3])
-    print(f"{OUT}: {len(maps)} zone maps, {len(show)} German names, "
-          f"{len(back)} German names read back, {len(instances)} dungeons and raids")
+    locales = {}
+    for arg in sys.argv[3:]:
+        locale, _, folder = arg.partition("=")
+        if not LOCALE.match(locale) or not folder or locale == "enUS":
+            sys.exit(f"not a language and folder: {arg}\n\n{__doc__}")
+        locales[locale] = folder
+    maps, show, back, instances = build(sys.argv[1], locales)
+    write(maps, show, back, instances, sys.argv[2])
+    names = ", ".join(f"{locale} {len(show[locale])}" for locale in sorted(show))
+    print(f"{OUT}: {len(maps)} zone maps, names ({names}), "
+          f"{len(instances)} dungeons and raids")
 
 
 if __name__ == "__main__":
