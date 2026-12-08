@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.50.3
+
+Fixes and changes:
+- Data you take from a player whose game is in another language now lands in the right zone.
+- Data taken before this update stays in its own zone until you remove it and take it again.
+
 ## 1.50.2
 
 Fixes and changes:
