@@ -66,10 +66,28 @@ local english = ns.Search:Run("Duskwood")
 suite.check("German: the search finds a zone by its German name",
     germanCount > 0 and germanCount == #(english or {}), germanCount)
 
--- A Spanish client, whose names are not shipped: as an English one.
-_G.GetLocale = function() return "esES" end
-suite.check("Spanish: shown as it is", Spots.Show("Elwynn Forest") == "Elwynn Forest")
-suite.check("Spanish: a German name is left", Spots.English("Wald von Elwynn") == "Wald von Elwynn")
+-- Every language a client runs in is shipped, and each reads back.
+for _, locale in ipairs({ "deDE", "frFR", "esES", "esMX", "ruRU", "zhCN" }) do
+    local names, english = data.names[locale], data.english[locale]
+    suite.check(locale .. ": names shipped", type(names) == "table" and type(english) == "table")
+    local shipped = 0
+    for name, localName in pairs(names or {}) do
+        shipped = shipped + 1
+        suite.check(locale .. ": " .. localName .. " reads back", english[localName] ~= nil, name)
+    end
+    suite.check(locale .. ": most zones have a name", shipped >= 40, shipped)
+end
+
+-- A French client.
+_G.GetLocale = function() return "frFR" end
+suite.check("French: The Barrens shows in French", Spots.Show("The Barrens") == "Les Tarides")
+suite.check("French: the English name of a French one", Spots.English("Les Tarides") == "The Barrens")
+suite.check("French: a German name is left", Spots.English("Wald von Elwynn") == "Wald von Elwynn")
+
+-- A client whose names are not shipped: as an English one.
+_G.GetLocale = function() return "ptBR" end
+suite.check("Portuguese: shown as it is", Spots.Show("Elwynn Forest") == "Elwynn Forest")
+suite.check("Portuguese: a German name is left", Spots.English("Wald von Elwynn") == "Wald von Elwynn")
 
 _G.GetLocale = nil
 suite.check("no GetLocale: shown as it is", Spots.Show("Elwynn Forest") == "Elwynn Forest")

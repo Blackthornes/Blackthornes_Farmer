@@ -2864,8 +2864,10 @@ all. Tested in `tools/test_locale.lua`.
 The owner said "do it all" (2026-10-12) to using the Forever client's game
 tables in every addon. Farmer's part is `Data/Zones.lua`, written by
 `tools/make_zones.py` from the tables' AreaTable, Map and UiMap (English
-and deDE exports, build named in the file; never edit it by hand, and never
-commit the tables). It holds names and map IDs only, no drop rates or spawns.
+plus deDE, frFR, esES, esMX, ruRU and zhCN exports since 2026-12-08, build
+named in the file; never edit it by hand, and never commit the tables). It
+holds names and map IDs only, no drop rates or spawns. A rerun keeps any
+read-back name an older build gave, so records kept under it stay readable.
 
 - `ns.ZONE_DATA.maps`: each zone's map ID, Forever's own (they match
   Classic's, and Forever's new zones are there). `Spots.ZONE_MAPS` is
@@ -2884,6 +2886,15 @@ commit the tables). It holds names and map IDs only, no drop rates or spawns.
   compared stays English. A new place that shows a zone calls it too.
 
 Tested in `tools/test_zones.lua`.
+
+Every client language (2026-12-08): only German was shipped, so a French
+client's "Les Tarides" taken on an English client stayed its own zone
+beside The Barrens (English to French looked fine). `names` and `english`
+now hold all six client languages; the Lua was already written for any
+locale (`Spots.ZoneLocale`, `Share.EnglishZone`). Spanish ships both esES
+and esMX, since `Locale/esES.lua` loads on both and their zone names can
+differ. Imports taken before this stay split until removed and taken again.
+Tested in `tools/test_import_any_language.lua`.
 
 ## One look across the addons (the house kit)
 
