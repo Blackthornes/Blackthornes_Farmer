@@ -465,6 +465,7 @@ function ArrowUI:Draw(force)
         ns.Polestar:Clear()
         if ns.PolestarGoals then ns.PolestarGoals:Clear() end
         if ns.PolestarGrind then ns.PolestarGrind:Clear() end
+        if ns.PolestarRoute then ns.PolestarRoute:Clear() end
         if ns.TravelCard then ns.TravelCard:Hide() end
         frame:Hide()
         return
@@ -478,6 +479,7 @@ function ArrowUI:Draw(force)
         ns.Polestar:Clear()
         if ns.PolestarGoals then ns.PolestarGoals:Clear() end
         if ns.PolestarGrind then ns.PolestarGrind:Clear() end
+        if ns.PolestarRoute then ns.PolestarRoute:Clear() end
         if ns.TravelCard then ns.TravelCard:Hide() end
         frame:Hide()
         if self.shown then
@@ -503,6 +505,16 @@ function ArrowUI:Draw(force)
     -- count and the mobs after it (Logic/PolestarGrind.lua). Grind to 60
     -- moves it on, so our arrival hold is skipped.
     if ns.PolestarGrind and ns.PolestarGrind:Take(state) then
+        self.arrivedAt, self.arrivedKey = nil, nil
+        if ns.TravelCard then ns.TravelCard:Hide() end
+        frame:Hide()
+        return
+    end
+
+    -- Polestar picked and a Gather Route running: its own tab, the stop
+    -- the arrow points at and the ones after (Logic/PolestarRoute.lua),
+    -- opened again on each new stop so Polestar never ends it early.
+    if ns.PolestarRoute and ns.PolestarRoute:Take(state) then
         self.arrivedAt, self.arrivedKey = nil, nil
         if ns.TravelCard then ns.TravelCard:Hide() end
         frame:Hide()

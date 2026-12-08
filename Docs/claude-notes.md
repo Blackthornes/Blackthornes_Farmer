@@ -5736,3 +5736,26 @@ with no walk times `WALK_BLOCKED`. Prices are kept for the session, keyed by
 (`walks.version` in `Kept`'s key, `walks.settled` by layout). Without
 Polestar it is straight yards exactly as before. No settings, no player
 words, nothing saved. Tested in `tools/test_gatherwalks.lua`.
+
+## Gather Route in its own Polestar tab (2026-12-08)
+
+With Polestar picked under "Arrow:", reaching the first stop of a Gather
+Route left Polestar on "Guide complete" with no next stop. Cause: Polestar
+keys a step by its goals' kinds and maps (`goto:<map>`), so every stop on
+one map is the same step to it. The shared Blackthornes tab handed each new
+stop in with `API.ReplaceSteps`, which carried the done mark of the stop
+before over to it, and the guide stayed complete.
+
+`Logic/PolestarRoute.lua` (in the TOC after PolestarGrind) gives a running
+route its own "Gather Route" tab (`lookup/blackthornesroute/1`): the stop
+the arrow points at, then up to four stops still to do after it in loop
+order. Each time `GatherRoute.run.aimed` changes the tab is opened again
+with `Lookup.Guide`, which Polestar rebuilds in its own place with nothing
+done, never `ReplaceSteps`. The player closing the tab stops the route;
+Stop or another arrow closes it. `UI/Arrow.lua` asks it after
+PolestarGrind. Test: `tools/test_polestarroute.lua` (its fake Polestar
+carries done marks by `goto:<map>` as the real one does).
+
+The same `ReplaceSteps` trap can hit the shared tab (Logic/Polestar.lua,
+all five addons) whenever one addon's place moves to another spot on the
+same map after Polestar marked the first done. Not changed here.
