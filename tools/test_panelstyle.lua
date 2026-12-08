@@ -2,7 +2,7 @@
 -- Kills & Loot and Goals boxed (the default) or like the game's quest list.
 --
 -- What matters: boxed unless picked, so nothing changes for anyone who
--- never picks it; Like Quest List drops the glass, rim, rule and card
+-- never picks it; Borderless drops the glass, rim, rule and card
 -- edges, gives every word a shadow, turns the heading the game's yellow
 -- with a line under it and shows the buttons only under the mouse; a panel
 -- never dragged lines up under the quest list (the goals panel closing up

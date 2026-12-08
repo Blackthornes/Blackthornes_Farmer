@@ -107,7 +107,7 @@ Sections there:
 - The Zone Board
 - The swap gem (One Window toggle, 2026-11-19)
 - The tooltip block (shared item tooltip lines)
-- Panel Style (Like Quest List)
+- Panel Style (Borderless)
 - Grind to 60 (taken out)
 - The Farm HUD
 - Restore Defaults (Farmer Settings: Set Default)

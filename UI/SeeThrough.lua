@@ -166,7 +166,7 @@ function SeeThrough:SetGlass(id, shown)
     end
 end
 
---- True while Panel Style's Like Quest List leaves this panel bare.
+--- True while Panel Style's Borderless leaves this panel bare.
 function SeeThrough:Bare(id)
     return ns.PanelStyle ~= nil and ns.PanelStyle:Covers(id) or false
 end
@@ -209,7 +209,7 @@ function SeeThrough:Apply(id)
     local state = SeeThrough.states[id]
     if not state or not state.frame or not state.watch then return end
 
-    -- Panel Style's Like Quest List (UI/PanelStyle.lua): no glass at all,
+    -- Panel Style's Borderless (UI/PanelStyle.lua): no glass at all,
     -- the mouse brings none back, and every word keeps its shadow.
     if self:Bare(id) then
         state.watch:SetScript("OnUpdate", nil)

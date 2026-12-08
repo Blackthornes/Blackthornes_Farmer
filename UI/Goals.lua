@@ -289,7 +289,7 @@ function GoalsUI:Build()
     header:SetHeight(HEADER)
 
     Theme.HouseHeader(header)
-    -- The box, for Panel Style's Like Quest List (UI/PanelStyle.lua): the
+    -- The box, for Panel Style's Borderless (UI/PanelStyle.lua): the
     -- header's fill, stripe, glow and sheen, taken before its words go on.
     local chrome = ns.PanelStyle and ns.PanelStyle.Chrome(header) or {}
 
@@ -395,7 +395,7 @@ function GoalsUI:Build()
     SeeThrough:AddGlass("goals", footerBack)
     SeeThrough:Attach("goals", frame)
 
-    -- Panel Style (UI/PanelStyle.lua): Like Quest List drops the box and
+    -- Panel Style (UI/PanelStyle.lua): Borderless drops the box and
     -- shows the buttons only under the mouse.
     local PanelStyle = ns.PanelStyle
     if PanelStyle then
@@ -1495,7 +1495,7 @@ function GoalsUI:Place()
             frame:SetPoint("TOPLEFT", tracker, "BOTTOMLEFT", 0, -GAP)
         end
     elseif not (ns.PanelStyle and ns.PanelStyle:PlaceUnderQuestList(frame)) then
-        -- Like Quest List puts it under the game's quest list instead.
+        -- Borderless puts it under the game's quest list instead.
         frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 8, -190)
     end
 end

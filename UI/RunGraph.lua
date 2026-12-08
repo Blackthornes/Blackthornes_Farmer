@@ -8,7 +8,7 @@
 -- a dashed line for your usual and a green dot for each good drop.
 --
 -- "Run Graph:" on the Kills page, on unless unticked (`runGraph`, false
--- when off; never rename it). Hidden in Slim Bar, Like Quest List and while
+-- when off; never rename it). Hidden in Slim Bar, Borderless and while
 -- the panel is folded, and until the panel knows its gold an hour.
 --
 -- Built from what the panel already reads (its value and its clock, or the
