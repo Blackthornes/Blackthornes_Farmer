@@ -3,6 +3,12 @@
 Run from the repository root:
 
     python tools/make_known_drops.py <drop list> <Classic data> <Forever tables folder>
+    python tools/make_known_drops.py --prune
+
+  --prune                 takes out of the file we ship every item another
+                          data file now has, with nothing else changed. Run
+                          it after each fold-in of fresh data, since an item
+                          looted on Forever moves into Data/Data_Harvested.lua.
 
   drop list               a folder with item.json and npc.json: Forever's
                           items, each with the IDs of the mobs that drop it
@@ -192,7 +198,32 @@ class Places(set):
     inside = set()
 
 
+def prune():
+    """Drop every entry another data file now registers, by ID or by name."""
+    have_ids, have_names = registered()
+    text = OUT.read_text(encoding="utf-8")
+    start = text.index("DB:RegisterItem(")
+    head, body = text[:start], text[start:]
+    blocks = re.findall(r"DB:RegisterItem\(.*?\n\} \}\)\n", body, re.S)
+    if "".join(blocks) != body:
+        sys.exit("%s: unexpected layout, rerun the full build" % OUT)
+    kept, dropped = [], []
+    for block in blocks:
+        m = re.match(r'DB:RegisterItem\(\{ name = "((?:[^"\\]|\\.)*)", id = (\d+)', block)
+        if int(m.group(2)) in have_ids or unescape(m.group(1)).lower() in have_names:
+            dropped.append(unescape(m.group(1)))
+        else:
+            kept.append(block)
+    if dropped:
+        OUT.write_text(head + "".join(kept), encoding="utf-8", newline="\n")
+    print("%s: %d items kept, %d taken out%s" % (
+        OUT, len(kept), len(dropped), (": " + ", ".join(dropped)) if dropped else ""))
+
+
 def main():
+    if sys.argv[1:] == ["--prune"]:
+        prune()
+        return
     if len(sys.argv) != 4:
         sys.exit(__doc__)
     facts, classic, tables = Path(sys.argv[1]), Path(sys.argv[2]) / "db", Path(sys.argv[3])

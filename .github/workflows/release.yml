@@ -50,7 +50,9 @@ jobs:
         run: python tools/runtests.py
 
       - name: Harvest importer tests
-        run: python tools/test_harvest_import.py
+        run: |
+          python tools/test_harvest_import.py
+          python tools/test_make_known_drops.py
 
       - name: Package tests
         run: |
