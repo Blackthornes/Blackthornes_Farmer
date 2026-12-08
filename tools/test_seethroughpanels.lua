@@ -12,6 +12,9 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("seethroughpanels")
 
 local ns = env.Load({ ui = true })
+-- Boxed picked: these checks are of the boxed look (borderless is
+-- the Zone Board's and mini panel's own, tools/test_borderlesspanels.lua).
+ns.db.panelStyle = "boxed"
 local SeeThrough = ns.SeeThrough
 
 -- The loot feed starts at Some (it is new and off until ticked); the

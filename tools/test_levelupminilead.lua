@@ -15,6 +15,9 @@ local suite = env.NewSuite("levelupminilead")
 local check = suite.check
 
 local ns = env.Load({ ui = true })
+-- Boxed picked: these checks are of the boxed look (borderless is
+-- the Zone Board's and mini panel's own, tools/test_borderlesspanels.lua).
+ns.db.panelStyle = "boxed"
 local LevelUp, Mini, Target = ns.LevelUp, ns.LevelUpMini, ns.ZoneBoardTarget
 check("the mini panel and click to target load", LevelUp and Mini and Target)
 

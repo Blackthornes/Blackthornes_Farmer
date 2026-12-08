@@ -51,6 +51,7 @@ ZoneBoardUI.RIGHT_W = 64      -- the yards or worth column, narrower beside the 
 ZoneBoardUI.RIGHT_W_EYE = 54
 ZoneBoardUI.COMPACT_ROWS = 2   -- rows shown while compact
 ZoneBoardUI.STRIP_H = 18       -- the Show More / Show Less strip
+ZoneBoardUI.TRACK_ALPHA = 0.5  -- the dark disc behind a ring while borderless
 ZoneBoardUI.BUTTON_FLOOR = 0.4 -- the least of a button's gold Transparent leaves
 -- Where a board with no saved spot starts: under the top edge, left of the
 -- XP bar (UI/XPBar.lua, 520 wide at the top centre).
@@ -99,12 +100,25 @@ function ZoneBoardUI.RingColor(share)
         from[3] + (to[3] - from[3]) * t
 end
 
+--- A dark disc behind a ring, shown while the board is borderless so the
+--- ring reads on bright ground (ZoneBoardUI:PaintBare).
+function ZoneBoardUI.Track(ring, size)
+    local track = ring:CreateTexture(nil, "BACKGROUND")
+    track:SetSize(size, size)
+    track:SetPoint("CENTER")
+    track:SetTexture(([[Interface\AddOns\%s\Media\Frame\HudDisc]]):format(ADDON))
+    track:SetVertexColor(0, 0, 0, ZoneBoardUI.TRACK_ALPHA)
+    track:Hide()
+    return track
+end
+
 --- A row's ring: one dot for each kill toward 20, with "11/20" inside.
 function ZoneBoardUI.KillRing(parent)
     local size = ZoneBoardUI.KILL_RING
     local need = ns.Tracker.MIN_KILLS
     local ring = CreateFrame("Frame", nil, parent)
     ring:SetSize(size, size)
+    ring.track = ZoneBoardUI.Track(ring, size)
     ring.dots = {}
     local radius = size / 2 - 2.5
     for i = 1, need do
@@ -171,7 +185,17 @@ end
 
 --- Dark glass by place; glassActive and a gold left edge when picked,
 --- glassHover with a gold edge under the mouse.
+--- Borderless (UI/PanelStyle.lua), only the row under the mouse has glass.
 function ZoneBoardUI.Stripe(row)
+    if ZoneBoardUI.Bare() then
+        row.stripe:SetColorTexture(Theme.Unpack("glassHover"))
+        -- Asked as == true: a test frame answers any field it was never given.
+        local hover = rawget(row, "hover") == true
+        row.stripe:SetAlpha(hover and 1 or 0)
+        row.edge:SetShown(hover)
+        row.edge:SetAlpha(0.6)
+        return
+    end
     local key
     if row.picked then key = "glassActive"
     elseif row.hover then key = "glassHover"
@@ -179,6 +203,11 @@ function ZoneBoardUI.Stripe(row)
     row.stripe:SetColorTexture(Theme.Unpack(key))
     row.edge:SetShown((row.picked or row.hover) and true or false)
     row.edge:SetAlpha(row.picked and 1 or 0.6)
+end
+
+--- True while the board is borderless (Panel Style, nil or Like Quest List).
+function ZoneBoardUI.Bare()
+    return ns.PanelStyle ~= nil and ns.PanelStyle:IsBare("zoneboard")
 end
 
 function ZoneBoardUI:MakeRow(index)
@@ -262,6 +291,7 @@ end
 function ZoneBoardUI:MakeRing(parent)
     local ring = CreateFrame("Frame", nil, parent)
     ring:SetSize(48, 48)
+    ring.track = ZoneBoardUI.Track(ring, 48)
     ring.dots = {}
     local count, radius = self.DOTS, 21
     for i = 1, count do
@@ -315,6 +345,14 @@ function ZoneBoardUI:Build()
     else
         Theme.Border(frame, "borderLit")
     end
+    -- The box, for borderless (UI/PanelStyle.lua): the fill, the rim, the
+    -- light, the corners and the glint, taken before anything else goes on.
+    local chrome = ns.PanelStyle and ns.PanelStyle.Chrome(frame) or {}
+    if ns.PanelStyle and self.trim then
+        ns.PanelStyle.Chrome(self.trim, chrome)
+        local plate = rawget(self.trim, "plate")
+        if plate then chrome[#chrome + 1] = plate end
+    end
     frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     Widgets.ApplySize(frame, ns.db and ns.db.zoneBoardScale)
@@ -324,7 +362,7 @@ function ZoneBoardUI:Build()
         save = function(percent) if ns.db then ns.db.zoneBoardScale = percent end end,
     })
     if ns.FoldWindow and ns.FoldWindow.Add then
-        ns.FoldWindow:Add(frame, { key = "ZoneBoard", onToggle = function() ZoneBoardUI:Draw() end,
+        self.foldGem = ns.FoldWindow:Add(frame, { key = "ZoneBoard", onToggle = function() ZoneBoardUI:Draw() end,
             -- Folded, the button's tooltip names the mob hunted.
             line = function()
                 local board = Board()
@@ -407,7 +445,7 @@ function ZoneBoardUI:Build()
     -- Transparent thins the buttons with the glass; their gold stays a little.
     if ns.SeeThrough then
         for _, button in ipairs({ self.go, self.skip, self.save, self.nextMob, self.stop }) do
-            if button.background then ns.SeeThrough:AddGlass("zoneboard", button.background, self.BUTTON_FLOOR) end
+            if button.background then ns.SeeThrough:AddGlass("zoneboard", button.background, self.BUTTON_FLOOR, true) end
         end
     end
     self.foot = Theme.CreateLabel(frame, "tiny", "muted")
@@ -425,8 +463,121 @@ function ZoneBoardUI:Build()
     end)
 
     if ns.SeeThrough then ns.SeeThrough:Attach("zoneboard", frame) end
+    self:BuildPanelStyle(frame, chrome)
     if ns.SharedWindow and ns.SharedWindow.KeepSpot then ns.SharedWindow.KeepSpot(frame, self.SPOT_KEY) end
     return frame
+end
+
+--- Hand the board to Panel Style (UI/PanelStyle.lua), borderless unless the
+--- player picked Boxed (the owner, 2026-12-08): no box, the tabs as plain
+--- words over a thin yellow line, and the controls only under the mouse.
+function ZoneBoardUI:BuildPanelStyle(frame, chrome)
+    local PanelStyle = ns.PanelStyle
+    if not PanelStyle then return end
+    chrome[#chrome + 1] = self.strip.line
+    PanelStyle:Register("zoneboard", {
+        frame = frame,
+        chrome = chrome,
+        lineAnchor = self.tabs,
+        lineY = 0,
+        lineRight = self.PAD,
+        reach = true,
+        buttons = function() return ZoneBoardUI:HoverButtons() end,
+        refresh = function() ZoneBoardUI:PaintBare() end,
+    })
+end
+
+--- What shows only while the mouse is on the borderless board.
+function ZoneBoardUI:HoverButtons()
+    local trim = self.trim
+    local list = {}
+    -- Some may be missing (no trim, no fold gem): skipped, never a hole.
+    for _, piece in ipairs({ "closeButton", "sizeGrip", "go", "skip", "save", "nextMob", "stop",
+        "ticks", "showAgain", "strip", "foldGem" }) do
+        local found
+        if piece == "closeButton" then found = trim and rawget(trim, "closeButton")
+        elseif piece == "sizeGrip" then found = self.frame and rawget(self.frame, "sizeGrip")
+        else found = self[piece] end
+        if found then list[#list + 1] = found end
+    end
+    for _, row in ipairs(self.rows or {}) do
+        if row.eye then list[#list + 1] = row.eye end
+    end
+    return list
+end
+
+--- Put the board in step with Panel Style: its glass and words, the tabs,
+--- the ring tracks, the Show More words and the rows' glass.
+function ZoneBoardUI:PaintBare()
+    if ns.SeeThrough then ns.SeeThrough:Apply("zoneboard") end
+    local bare = ZoneBoardUI.Bare()
+    if self.ring and self.ring.track then self.ring.track:SetShown(bare) end
+    for _, row in ipairs(self.rows or {}) do
+        if row.ring and row.ring.track then row.ring.track:SetShown(bare) end
+        ZoneBoardUI.Stripe(row)
+    end
+    self:PaintTabs(true)
+    self:PaintStrip(false)
+    if self.frame and self.frame:IsShown() then self:Draw() end
+end
+
+--- The tabs while borderless: plain words, the one picked in the game's
+--- yellow and the other parchment, no boxes, no gold line. Boxed again,
+--- the strip lays itself out as it was made (`changed` true).
+function ZoneBoardUI:PaintTabs(changed)
+    local strip = self.tabs
+    if not strip then return end
+    local bare = ZoneBoardUI.Bare()
+    if not bare then
+        if changed and self.tabsBare then
+            self.tabsBare = nil
+            for _, button in ipairs(strip.tabs) do
+                button.background:Show()
+                button.hover:Show()
+                button.underline:Show()
+            end
+            strip:Relayout()
+        end
+        return
+    end
+    self.tabsBare = true
+    local x = 0
+    for _, button in ipairs(strip.tabs) do
+        button.background:Hide()
+        button.hover:Hide()
+        button.underline:Hide()
+        button.lit:Hide()
+        if button.standing then
+            local width = math.ceil(Theme.TextWidth(button.labelSize or "normal", button.label:GetText()) + 12)
+            button:ClearAllPoints()
+            button:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", x, 0)
+            button:SetWidth(width)
+            x = x + width + 6
+            if button.key == strip.selected then
+                local y = ns.PanelStyle.YELLOW
+                button.label:SetTextColor(y[1], y[2], y[3])
+            else
+                button.label:SetTextColor(Theme.Unpack("mutedSeeThrough"))
+            end
+        end
+    end
+    if strip.line then strip.line:Hide() end
+    if strip.lineGlow then strip.lineGlow:Hide() end
+end
+
+--- Show More's words: the game's yellow while borderless, the house gold
+--- boxed; brighter under the mouse.
+function ZoneBoardUI:PaintStrip(hover)
+    local strip = self.strip
+    if not strip then return end
+    if hover then
+        strip.label:SetTextColor(Theme.Unpack("accentHi"))
+    elseif ZoneBoardUI.Bare() then
+        local y = ns.PanelStyle.YELLOW
+        strip.label:SetTextColor(y[1], y[2], y[3])
+    else
+        strip.label:SetTextColor(Theme.Unpack("heading"))
+    end
 end
 
 --------------------------------------------------------------------------------
@@ -469,8 +620,8 @@ function ZoneBoardUI:MakeStrip(frame)
     strip.arrow:SetTexture(self.STRIP_ARROW)
     strip.arrow:SetSize(8, 8)
     strip.arrow:SetPoint("LEFT", strip.label, "RIGHT", 4, 0)
-    strip:SetScript("OnEnter", function(self) self.label:SetTextColor(Theme.Unpack("accentHi")) end)
-    strip:SetScript("OnLeave", function(self) self.label:SetTextColor(Theme.Unpack("heading")) end)
+    strip:SetScript("OnEnter", function() ZoneBoardUI:PaintStrip(true) end)
+    strip:SetScript("OnLeave", function() ZoneBoardUI:PaintStrip(false) end)
     strip:SetScript("OnClick", function() ZoneBoardUI:SetOpen(not ZoneBoardUI.IsOpen()) end)
     return strip
 end
@@ -841,6 +992,8 @@ function ZoneBoardUI:Draw()
     local board = Board()
     local tab = board.Tab()
     if self.tabs.selected ~= tab then self.tabs:Select(tab) end
+    -- Borderless: Select put the tab boxes and gold line back.
+    if self.tabsBare then self:PaintTabs() end
     local zone = board.Here()
     local list = zone and board:List(zone)
     local plate = self.trim and self.trim.plate

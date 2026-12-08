@@ -22,6 +22,9 @@ local suite = env.NewSuite("zoneboardcompact")
 local check = suite.check
 
 local ns = env.Load({ ui = true })
+-- Boxed picked: these checks are of the boxed look (borderless is
+-- the Zone Board's and mini panel's own, tools/test_borderlesspanels.lua).
+ns.db.panelStyle = "boxed"
 local L = ns.L
 local ZoneBoard, UI, Tracker = ns.ZoneBoard, ns.ZoneBoardUI, ns.Tracker
 
