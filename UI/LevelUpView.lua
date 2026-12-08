@@ -485,6 +485,18 @@ LevelUpView.host = {
     end,
 }
 
+--- Click to target lays its button over the row under the mouse, so the
+--- row loses the mouse to it: the row is lit by `hover` instead (true
+--- while the mouse is on the button). The lead line has no row light and
+--- is left as it is.
+function LevelUpView.host.Stripe(row)
+    if type(row) ~= "table" or type(row.highlight) ~= "table" then return end
+    local value = row.hover == true and 1 or 0
+    ns.Motion:Stop(row, "hover")
+    ns.Motion:SetValue(row, "hover", value)
+    Widgets.SetRowLight(row, value)
+end
+
 function LevelUpView:Pick(name)
     self.picked = name
     if self.list then self.list:Refresh() end
