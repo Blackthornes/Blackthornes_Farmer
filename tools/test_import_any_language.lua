@@ -25,10 +25,10 @@ local NAMES = {
     enUS = { node = "Copper Vein", ore = "Copper Ore", mob = "Plainstrider" },
     deDE = { zone = "Brachland", node = "Kupfervorkommen", ore = "Kupfererz", mob = "Ebenenschreiter" },
     frFR = { zone = "Les Tarides", node = "Filon de cuivre", ore = "Minerai de cuivre", mob = "Haut-trotteur des plaines" },
-    esES = { node = "Filón de cobre", ore = "Mineral de cobre", mob = "Zancudo de las llanuras" },
-    esMX = { node = "Filón de cobre", ore = "Mena de cobre", mob = "Zancudo de las llanuras" },
-    ruRU = { node = "Медная жила", ore = "Медная руда", mob = "Равнинный долгоног" },
-    zhCN = { node = "铜矿脉", ore = "铜矿石", mob = "平原陆行鸟" },
+    esES = { zone = "Los Baldíos", node = "Filón de cobre", ore = "Mineral de cobre", mob = "Zancudo de las llanuras" },
+    esMX = { zone = "Los Baldíos", node = "Filón de cobre", ore = "Mena de cobre", mob = "Zancudo de las llanuras" },
+    ruRU = { zone = "Степи", node = "Медная жила", ore = "Медная руда", mob = "Равнинный долгоног" },
+    zhCN = { zone = "贫瘠之地", node = "铜矿脉", ore = "铜矿石", mob = "平原陆行鸟" },
 }
 
 local function Barrens(locale)

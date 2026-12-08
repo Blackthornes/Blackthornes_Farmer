@@ -33,6 +33,9 @@ client keeps for tests and cut content are left out, and so is any name the
 clear-to-post scan (tools/check_package.py's PRIVATE list) would refuse.
 
 Never edit the output by hand; rerun this when the client's tables change.
+A name an older build gave, read back in the file already there, is kept in
+english[locale] when the new tables dropped it, so records kept under it
+stay readable.
 """
 
 import csv
@@ -210,6 +213,31 @@ def write(maps, show, back, instances, build_name):
 
 LOCALE = re.compile(r"^[a-z]{2}[A-Z]{2}$")
 
+LUA_PAIR = re.compile(r'^\s*\["((?:[^"\\]|\\.)*)"\] = "((?:[^"\\]|\\.)*)",$')
+
+
+def unescape(text):
+    return re.sub(r"\\(.)", r"\1", text)
+
+
+def kept_read_backs():
+    """{locale: {name: English}} from the english tables of the file there now."""
+    if not OUT.exists():
+        return {}
+    kept, section, locale = {}, None, None
+    for line in OUT.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if line.startswith("    ") and not line.startswith("     "):
+            section = stripped.split(" ")[0]
+            locale = None
+        elif section == "english" and LOCALE.match(stripped.split(" ")[0]) and stripped.endswith("{"):
+            locale = stripped.split(" ")[0]
+        elif section == "english" and locale:
+            match = LUA_PAIR.match(line)
+            if match:
+                kept.setdefault(locale, {})[unescape(match.group(1))] = unescape(match.group(2))
+    return kept
+
 
 def main():
     if len(sys.argv) < 4:
@@ -221,6 +249,10 @@ def main():
             sys.exit(f"not a language and folder: {arg}\n\n{__doc__}")
         locales[locale] = folder
     maps, show, back, instances = build(sys.argv[1], locales)
+    for locale, names in kept_read_backs().items():
+        if locale in back:
+            for local, english in names.items():
+                back[locale].setdefault(local, english)
     write(maps, show, back, instances, sys.argv[2])
     names = ", ".join(f"{locale} {len(show[locale])}" for locale in sorted(show))
     print(f"{OUT}: {len(maps)} zone maps, names ({names}), "
