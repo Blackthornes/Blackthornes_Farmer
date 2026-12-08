@@ -147,6 +147,7 @@ Sections there:
 - Screens with less clutter (2026-12-04)
 - The Polestar tab (2026-12-05)
 - Level Up tab (2026-12-05)
+- Lock Panels (2026-12-08)
 
 ## Checking a change
 
