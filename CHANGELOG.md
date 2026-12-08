@@ -4,6 +4,17 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.52.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **New.** The Gather Route window has no border now, like the Zone Board. Its buttons show when your mouse is over it. Pick Boxed under Panel Style to keep the old box.
+- **New.** The Gather Route window has a lock gem too. Lock Panels on the Settings Windows page now locks it with the other panels.
+- **New.** With Polestar picked under Arrow:, Gather Route picks the next stop and lays out its loop by walking distance, not a straight line.
+- **New.** With Polestar picked, a running Gather Route gets its own tab in Polestar with the next stops.
+- **Fix.** With Polestar picked, Polestar moves on to the next Gather Route stop instead of stopping after the first one.
+- **Fix.** With Polestar picked, our route lines stay off the minimap. The Gather Route keeps its stop rings there.
+
 ## 1.51.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
