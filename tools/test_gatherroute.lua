@@ -167,6 +167,53 @@ check("the maps get the plan", mapPlan ~= nil and mapPlan.map == 1)
 local legs = RouteMap.Legs(plan)
 check("the loop closes", #legs == #plan.stops and legs[#legs].stop == plan.stops[1])
 check("a leg into a growing spot is dashed", legs[5].up == false and legs[1].up == true)
+
+-- Polestar picked under "Arrow:": it draws its own minimap line to the next
+-- stop, so ours leaves its lines out and keeps the rings (the owner,
+-- 2026-12-08). Another arrow picked brings the lines back.
+do
+    local function Region()
+        local r = { shown = false }
+        function r:Show() self.shown = true end
+        function r:Hide() self.shown = false end
+        function r:SetThickness(width) self.width = width end
+        return setmetatable(r, { __index = function() return function() end end })
+    end
+    local frame = Region()
+    function frame:CreateLine() return Region() end
+    local savedMini, savedMarkers, savedPolestar = RouteMap.mini, ns.MapMarkers, rawget(ns, "Polestar")
+    RouteMap.mini, RouteMap.miniKey = { frame = frame, lines = {}, dots = {} }, nil
+    ns.MapMarkers = setmetatable({ MinimapRadius = function() return 200 end }, { __index = savedMarkers })
+    local by = "polestar"
+    ns.Polestar = { ArrowBy = function() return by end }
+    local stops = {
+        { n = 1, spot = { x = 0.15, y = 0.1 }, back = true, next = true },
+        { n = 2, spot = { x = 0.15, y = 0.15 }, back = true },
+        { n = 3, spot = { x = 0.1, y = 0.15 }, back = true },
+    }
+    local testPlan = { map = 1, stops = stops, nextStop = stops[1] }
+    local function Count()
+        local legs, rings = 0, 0
+        for _, pair in ipairs(RouteMap.mini.lines) do
+            if pair.line.shown then
+                if pair.line.width == 2 then legs = legs + 1
+                else rings = rings + 1 end
+            end
+        end
+        return legs, rings
+    end
+    RouteMap:DrawMinimap(testPlan)
+    local legs, rings = Count()
+    check("Polestar picked, no route line on the minimap", legs == 0, legs)
+    check("Polestar picked, the stop rings stay", rings == 3 * RouteMap.RING_PIECES, rings)
+    by = "ours"
+    RouteMap:DrawMinimap(testPlan)
+    legs, rings = Count()
+    check("another arrow picked, the line comes back", legs == 3 and rings == 3 * RouteMap.RING_PIECES,
+        tostring(legs) .. " " .. tostring(rings))
+    RouteMap:ClearMinimap()
+    RouteMap.mini, ns.MapMarkers, ns.Polestar = savedMini, savedMarkers, savedPolestar
+end
 GatherRoute:SetDraw(false)
 check("Draw on Maps off draws nothing", RouteMap.Plan() == nil)
 GatherRoute:SetDraw(true)

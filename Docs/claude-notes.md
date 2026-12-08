@@ -5409,6 +5409,8 @@ in all.
 - Read against Polestar 0.4.3.1. Tested with a fake Polestar in
   `tools/test_polestar.lua` (the same file in all five).
 
+No doubled minimap line (the owner, 2026-12-08): while `arrowBy` is "polestar", `UI/TravelTrail.lua` (shared) lays no trail dots (`TravelTrail.PolestarGuides`), since Polestar draws its own minimap line. Another pick brings them back. Tested in `tools/test_travelcorpse.lua`. Farmer's Gather Route minimap (`UI/RouteMap.lua`) also leaves its lines out then and keeps the stop rings; the world map keeps the whole loop (`tools/test_gatherroute.lua`).
+
 ## Level Up tab (2026-12-05)
 
 The owner said "build it" from mockups whose words he approved (handoff

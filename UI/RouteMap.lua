@@ -9,6 +9,9 @@
 -- its own herb and ore blips under every addon frame, so the ring keeps
 -- its middle clear and the line stops at its edge: the blip shows inside
 -- (the owner said build it, 2026-11-16, from the mockup).
+-- While Polestar is picked under "Arrow:" the minimap shows the rings only:
+-- Polestar draws its own line to the next stop, and ours beside it showed
+-- the way twice (the owner, 2026-12-08). The world map keeps the whole loop.
 -- The owner said build it (2026-11-15) from the mockup.
 --
 -- Our own frames only: a layer over the world map's canvas (just under the
@@ -413,6 +416,14 @@ function RouteMap.Ring(cx, cy, radius, count)
     return pieces
 end
 
+--- True when Polestar is the arrow picked: the minimap leaves out our lines.
+function RouteMap.PolestarGuides()
+    local link = rawget(ns, "Polestar")
+    if type(link) ~= "table" or type(link.ArrowBy) ~= "function" then return false end
+    local ok, by = pcall(link.ArrowBy)
+    return ok and by == "polestar"
+end
+
 function RouteMap:DrawMinimap(plan)
     local minimap = _G.Minimap
     local mapID, px, py = ns.Harvest:PlayerMapPosition()
@@ -430,7 +441,8 @@ function RouteMap:DrawMinimap(plan)
     end
     local facing, square = Facing(), IsSquare()
     local ahead = RouteMap.Ahead(plan)
-    local parts = { mapID, ("%.4f"):format(px), ("%.4f"):format(py),
+    local noLines = RouteMap.PolestarGuides()
+    local parts = { mapID, tostring(noLines), ("%.4f"):format(px), ("%.4f"):format(py),
         tostring(facing and ("%.2f"):format(facing)), tostring(square), tostring(radius), tostring(size),
         ns.GatherRoute.version }
     for _, stop in ipairs(ahead) do parts[#parts + 1] = stop.n .. (RouteMap.ShowsDot(stop) and "u" or "d") end
@@ -459,7 +471,9 @@ function RouteMap:DrawMinimap(plan)
                 and (stop.next and RouteMap.RING_NEXT or RouteMap.RING_AHEAD) or nil
             -- The line stops at the ring's edge, so the blip inside is clear.
             if ring then x2, y2 = RouteMap.ShortenTo(x1, y1, x2, y2, ring / scale) end
-            if stop.back then
+            if noLines then
+                -- Polestar draws the line: only the ring below.
+            elseif stop.back then
                 if Piece(layer, lines + 1, x1 * scale, y1 * scale, x2 * scale, y2 * scale, GOLD,
                     MINI_GOLD, MINI_DARK, minimap, "CENTER") then lines = lines + 1 end
             else
