@@ -148,6 +148,7 @@ Sections there:
 - The Polestar tab (2026-12-05)
 - Level Up tab (2026-12-05)
 - Lock Panels (2026-12-08)
+- Gather Route by the walk (2026-12-08)
 
 ## Checking a change
 

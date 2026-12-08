@@ -428,13 +428,16 @@ end
 
 --- Order `spots` into a short path from (x, y): nearest each time, then
 --- 2-opt. Up spots first, then the ones still growing back.
-function GatherRoute.Order(mapID, spots, x, y, now)
+--- `dist(a, b)`, when given, prices a leg (the walk Polestar found, see
+--- "Walks Polestar prices" below); else straight yards.
+function GatherRoute.Order(mapID, spots, x, y, now, dist)
     local up, waiting = {}, {}
     for _, spot in ipairs(spots) do
         if GatherRoute.IsBack(spot, now) then up[#up + 1] = spot else waiting[#waiting + 1] = spot end
     end
 
     local function Dist(a, b)
+        if dist then return dist(a, b) end
         return (GatherRoute.Yards(mapID, a.x, a.y, b.x, b.y))
     end
 
@@ -507,6 +510,311 @@ local function Nearest(mapID, spots, x, y)
 end
 
 --------------------------------------------------------------------------------
+-- Walks Polestar prices
+--------------------------------------------------------------------------------
+
+-- The nearest node by yards isn't always the shortest trip: a cliff, a river
+-- or a hill can stand between (the owner, 2026-12-08). With Polestar picked
+-- under "Arrow:" and its walking router loaded (the global
+-- Polestar_NavEngine from Polestar_Nav's API.lua: FindMany(map, from,
+-- targets, callback, opts) prices one place to many, in yards along the walk,
+-- sliced under the router's own frame budget), the loop and the next stop go
+-- by those walks. One batch at a time, never in a fight, WALK_GAP seconds
+-- apart, only while a route runs: the walk from you (again once you moved
+-- WALK_MOVED yards), then from each stop to its WALK_NEIGHBOURS nearest. A
+-- leg not priced yet counts its straight yards times WALK_ESTIMATE, a leg
+-- with no walk WALK_BLOCKED times. With Polestar not picked, or its router
+-- missing, switched off or unable to walk that map, it is straight yards as
+-- before. Prices are kept for the session (spots don't move), and the loop
+-- is laid out again once, when every stop in it has been priced.
+
+GatherRoute.WALK_NEIGHBOURS = 10  -- stops a stop's batch prices, nearest first
+GatherRoute.WALK_FROM_HERE = 6    -- stops the walk from you prices, nearest first
+GatherRoute.WALK_ESTIMATE = 1.25  -- a leg not priced yet: its straight yards times this
+GatherRoute.WALK_BLOCKED = 4      -- a leg Polestar found no walk for: straight yards times this
+GatherRoute.WALK_MOVED = 60       -- yards you move before the walk from you is priced again
+GatherRoute.WALK_GAP = 3          -- seconds between batches
+GatherRoute.WALK_WAIT = 20        -- seconds a batch may take before it is dropped
+GatherRoute.WALK_KEEP = 5000      -- prices kept before the store starts over
+
+-- costs[from][to] = yards or false (no walk); priced[key] = that stop's batch
+-- came back; from = the walk from you { map, x, y, costs = { [key] = yards } };
+-- settled[layout] = the loop was laid out again on full prices; job = the
+-- batch out now.
+GatherRoute.walks = { costs = {}, count = 0, priced = {}, settled = {}, worlds = {}, version = 0 }
+
+local spotKeys = setmetatable({}, { __mode = "k" })
+local function KeyOf(spot)
+    local key = spotKeys[spot]
+    if not key then
+        key = GatherRoute.SpotKey(spot)
+        spotKeys[spot] = key
+    end
+    return key
+end
+
+--- Polestar's walking router, when the player picked Polestar's arrow and
+--- the router is loaded and on; else nil.
+function GatherRoute.WalkEngine()
+    local link = ns.Polestar
+    if not (link and type(link.ArrowBy) == "function") then return nil end
+    local ok, by = pcall(link.ArrowBy)
+    if not ok or by ~= "polestar" then return nil end
+    local engine = _G.Polestar_NavEngine
+    if type(engine) ~= "table" or type(engine.FindMany) ~= "function"
+        or type(engine.Cancel) ~= "function" then
+        return nil
+    end
+    local star = _G.Polestar
+    if type(star) == "table" and type(star.Get) == "function" then
+        local read, on = pcall(star.Get, "nav.navRouting")
+        if read and on == false then return nil end
+    end
+    return engine
+end
+
+--- Where a map point (0 to 1) is in the world, as Polestar's router reads
+--- it: instance map ID, x, y; nil when the client won't say.
+function GatherRoute.WorldOf(map, x, y)
+    if type(C_Map) ~= "table" or type(C_Map.GetWorldPosFromMapPos) ~= "function"
+        or type(CreateVector2D) ~= "function" then
+        return nil
+    end
+    local ok, c, position = pcall(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(x, y))
+    if not ok or type(position) ~= "table" then return nil end
+    local wx, wy
+    if type(position.GetXY) == "function" then
+        local read, a, b = pcall(position.GetXY, position)
+        if read then wx, wy = a, b end
+    else
+        wx, wy = position.x, position.y
+    end
+    local Readable = ns.Harvest.ReadableNumber
+    c, wx, wy = Readable(c), Readable(wx), Readable(wy)
+    if not (c and wx and wy) then return nil end
+    return c, wx, wy
+end
+
+local function SpotWorld(spot)
+    local walks = GatherRoute.walks
+    local key = KeyOf(spot)
+    local known = walks.worlds[key]
+    if known == nil then
+        local c, wx, wy = GatherRoute.WorldOf(spot.map, spot.x, spot.y)
+        known = c and { c, wx, wy } or false
+        walks.worlds[key] = known
+    end
+    if not known then return nil end
+    return known[1], known[2], known[3]
+end
+
+--- The walk Polestar found between two stops: yards, false (no walk) or nil
+--- (not priced yet).
+function GatherRoute.WalkCost(a, b)
+    local costs = GatherRoute.walks.costs
+    local row = costs[KeyOf(a)]
+    local cost = row and row[KeyOf(b)]
+    if cost == nil then
+        row = costs[KeyOf(b)]
+        cost = row and row[KeyOf(a)]
+    end
+    return cost
+end
+
+local function Priced(straight, cost)
+    if cost == false then return straight * GatherRoute.WALK_BLOCKED end
+    if cost then return cost end
+    return straight * GatherRoute.WALK_ESTIMATE
+end
+
+--- A leg's price for laying out the loop on `mapID`: the walk when Polestar
+--- prices walks, else straight yards. Points without a node (where you
+--- stand) always take the estimate, so they weigh alike.
+function GatherRoute.WalkDist(mapID)
+    local on = GatherRoute.WalkEngine() ~= nil
+    return function(a, b)
+        local straight = (GatherRoute.Yards(mapID, a.x, a.y, b.x, b.y))
+        if not on then return straight end
+        local cost
+        if a.node and b.node then cost = GatherRoute.WalkCost(a, b) end
+        return Priced(straight, cost)
+    end
+end
+
+--- The walk from (x, y) on `map` to `spot`: the one Polestar priced from
+--- near here plus the yards since, else as WalkDist.
+function GatherRoute.WalkFrom(map, x, y, spot)
+    local straight = (GatherRoute.Yards(map, x, y, spot.x, spot.y))
+    if not GatherRoute.WalkEngine() then return straight end
+    local from = GatherRoute.walks.from
+    if from and from.map == map then
+        local drift = (GatherRoute.Yards(map, x, y, from.x, from.y))
+        if drift <= GatherRoute.WALK_MOVED then
+            local cost = from.costs[KeyOf(spot)]
+            if cost then return cost + drift end
+            if cost == false then return Priced(straight, false) end
+        end
+    end
+    return Priced(straight, nil)
+end
+
+-- The nearest `count` of `list` to (x, y), leaving out `skip` and done ones.
+local function NearestOf(map, list, x, y, count, skip, done)
+    local sorted = {}
+    for _, spot in ipairs(list) do
+        if spot ~= skip and not (done and done[spot]) then
+            sorted[#sorted + 1] = { spot = spot, yards = (GatherRoute.Yards(map, x, y, spot.x, spot.y)) }
+        end
+    end
+    table.sort(sorted, function(a, b) return a.yards < b.yards end)
+    local out = {}
+    for i = 1, math.min(count, #sorted) do out[i] = sorted[i].spot end
+    return out
+end
+
+local function Keep(walks, key, got)
+    if walks.count > GatherRoute.WALK_KEEP then
+        walks.costs, walks.count, walks.priced, walks.settled = {}, 0, {}, {}
+    end
+    local row = walks.costs[key] or {}
+    walks.costs[key] = row
+    for to, cost in pairs(got) do
+        if row[to] == nil then walks.count = walks.count + 1 end
+        row[to] = cost
+    end
+    walks.priced[key] = true
+end
+
+--- Send one batch: from `source` (a stop, or where you stand when `key` is
+--- nil) to `targets`. True when it went out.
+function GatherRoute:SendWalks(engine, map, source, targets, key, now)
+    local walks = GatherRoute.walks
+    local function Failed()
+        if key then
+            walks.priced[key] = true
+        else
+            walks.from = { map = map, x = source.x, y = source.y, costs = {} }
+        end
+        walks.lastAt = now
+        return false
+    end
+    local c, sx, sy
+    if key then c, sx, sy = SpotWorld(source) else c, sx, sy = GatherRoute.WorldOf(map, source.x, source.y) end
+    if not c then return Failed() end
+    if type(engine.Available) == "function" then
+        local ok, can = pcall(engine.Available, c)
+        if not ok or not can then return Failed() end
+    end
+    local kept, points = {}, {}
+    for _, spot in ipairs(targets) do
+        local tc, tx, ty = SpotWorld(spot)
+        if tc == c then
+            kept[#kept + 1] = spot
+            points[#points + 1] = { x = tx, y = ty }
+        end
+    end
+    if #points == 0 then return Failed() end
+
+    local job = { at = now, key = key }
+    walks.job, walks.lastAt, walks.lastHere = job, now, key == nil
+    local function Done(costs, _, handle)
+        if walks.job ~= job then return end
+        walks.job = nil
+        local yards = type(handle) == "table" and type(handle.yards) == "table" and handle.yards or nil
+        local got = {}
+        for i, spot in ipairs(kept) do
+            local cost = type(costs) == "table" and costs[i] or nil
+            local along = yards and ns.Harvest.ReadableNumber(yards[i])
+            if cost == false then
+                got[KeyOf(spot)] = false
+            elseif ns.Harvest.ReadableNumber(cost) then
+                got[KeyOf(spot)] = (along and along > 0) and along or cost
+            end
+        end
+        if key then
+            Keep(walks, key, got)
+        else
+            walks.from = { map = map, x = source.x, y = source.y, costs = got }
+        end
+        GatherRoute.cache = nil
+    end
+    local ok, handle = pcall(engine.FindMany, c, { x = sx, y = sy }, points,
+        function(...) pcall(Done, ...) end)
+    if not ok then
+        walks.job = nil
+        return Failed()
+    end
+    job.handle = handle
+    return true
+end
+
+--- While a route runs: send the next batch when it is time. True when one
+--- went out.
+function GatherRoute:AskWalks(map, x, y, now)
+    local walks = GatherRoute.walks
+    local engine = GatherRoute.WalkEngine()
+    if not (engine and map and x and y and now) then return false end
+    local job = walks.job
+    if job then
+        if now - (job.at or now) <= GatherRoute.WALK_WAIT then return false end
+        -- A batch that never came back: dropped, and not asked again.
+        pcall(engine.Cancel, job.handle)
+        walks.job = nil
+        if job.key then walks.priced[job.key] = true end
+        walks.lastAt = now
+        return false
+    end
+    if walks.lastAt and now - walks.lastAt < GatherRoute.WALK_GAP then return false end
+    local read, fight = pcall(InCombatLockdown)
+    if read and fight then return false end
+    local order = self.order and self.order.list
+    if not (order and order[1] and order[1].map == map) then return false end
+
+    local pending
+    for _, spot in ipairs(order) do
+        if not walks.priced[KeyOf(spot)] then pending = spot; break end
+    end
+    -- The walk from you first, then the stops; when you keep moving the two
+    -- take turns so the loop still gets priced.
+    local from = walks.from
+    local stale = not from or from.map ~= map
+        or GatherRoute.Yards(map, x, y, from.x, from.y) > GatherRoute.WALK_MOVED
+    if stale and not (pending and walks.lastHere) then
+        local done = self.run and self.run.visited
+        local targets = NearestOf(map, order, x, y, GatherRoute.WALK_FROM_HERE, nil, done)
+        if #targets > 0 then
+            return self:SendWalks(engine, map, { x = x, y = y }, targets, nil, now)
+        end
+    end
+    if pending then
+        local targets = NearestOf(map, order, pending.x, pending.y, GatherRoute.WALK_NEIGHBOURS, pending)
+        return self:SendWalks(engine, map, pending, targets, KeyOf(pending), now)
+    end
+    -- Every stop priced: lay the loop out again, once.
+    local layout = self.order.base
+    if layout and not walks.settled[layout] then
+        walks.settled[layout] = true
+        walks.version = walks.version + 1
+        self.cache = nil
+        self:Plan()
+        if self.run then self:Aim(self:Plan()) end
+        GatherRoute.Tell()
+    end
+    return false
+end
+
+--- Drop the batch out now (the route stopped).
+function GatherRoute:DropWalks()
+    local walks = GatherRoute.walks
+    local job = walks.job
+    walks.job = nil
+    local engine = _G.Polestar_NavEngine
+    if job and job.handle and type(engine) == "table" and type(engine.Cancel) == "function" then
+        pcall(engine.Cancel, job.handle)
+    end
+end
+
+--------------------------------------------------------------------------------
 -- The plan
 --------------------------------------------------------------------------------
 
@@ -549,15 +857,17 @@ end
 --- The stop to go to next: of those not done, the one you can be gathering
 --- soonest, the walk there from where you stand against when it should be
 --- back; ties keep the loop's order. Away from the route's zone, the first
---- one up in the loop, else the one back soonest.
-function GatherRoute.PickNext(stops, map, x, y, now)
+--- one up in the loop, else the one back soonest. `walkTo(spot)`, when
+--- given, prices the walk (GatherRoute.WalkFrom); else straight yards.
+function GatherRoute.PickNext(stops, map, x, y, now, walkTo)
     local best, bestScore
     local here = map and x and y and now
     for _, stop in ipairs(stops) do
         if not stop.done then
             local score
             if here then
-                local walk = GatherRoute.Yards(map, x, y, stop.spot.x, stop.spot.y) / GatherRoute.RUN_SPEED
+                local yards = walkTo and walkTo(stop.spot) or GatherRoute.Yards(map, x, y, stop.spot.x, stop.spot.y)
+                local walk = yards / GatherRoute.RUN_SPEED
                 score = math.max(stop.back and now or (stop.at or now), now + walk)
             elseif stop.back then
                 score = -math.huge
@@ -623,6 +933,7 @@ function GatherRoute:Plan()
     end
 
     local run = self.run
+    local dist = GatherRoute.WalkDist(routeMap)
     local walked, previous = 0, fromX and { x = fromX, y = fromY } or nil
     local worth = 0
     for n, spot in ipairs(order) do
@@ -639,7 +950,7 @@ function GatherRoute:Plan()
         stop.back = back
         stop.at = at
         if previous then
-            stop.leg = (GatherRoute.Yards(routeMap, previous.x, previous.y, spot.x, spot.y))
+            stop.leg = dist(previous, spot)
             walked = walked + stop.leg
         end
         if fromX then
@@ -656,13 +967,17 @@ function GatherRoute:Plan()
         previous = spot
         plan.stops[n] = stop
     end
-    local pick = GatherRoute.PickNext(GatherRoute.BestTier(plan.stops), routeMap, fromX, fromY, now)
+    local walkTo
+    if fromX and GatherRoute.WalkEngine() then
+        walkTo = function(spot) return GatherRoute.WalkFrom(routeMap, fromX, fromY, spot) end
+    end
+    local pick = GatherRoute.PickNext(GatherRoute.BestTier(plan.stops), routeMap, fromX, fromY, now, walkTo)
     if pick then pick.next, plan.nextStop = true, pick end
 
     -- Back to the start closes the loop.
     local first, last = order[1], order[#order]
     if first and last and first ~= last then
-        walked = walked + (GatherRoute.Yards(routeMap, last.x, last.y, first.x, first.y))
+        walked = walked + dist(last, first)
     end
     plan.loopSeconds = walked / GatherRoute.RUN_SPEED + #order * GatherRoute.GATHER_SECONDS
     plan.loopWorth = worth > 0 and math.floor(worth + 0.5) or nil
@@ -814,11 +1129,12 @@ end
 --- The order for a map, kept until Redo Route, the spots or the settings
 --- move, so the rows don't jump about as you walk.
 function GatherRoute:Kept(map, spots, x, y, now)
-    local key = table.concat({ tostring(map), Stamp() }, "|")
+    local base = table.concat({ tostring(map), Stamp() }, "|")
+    local key = base .. "|" .. tostring(GatherRoute.walks.version)
     local kept = self.order
     if kept and kept.key == key then return kept.list end
-    local list = GatherRoute.Order(map, Nearest(map, spots, x, y), x, y, now)
-    self.order = { key = key, list = list }
+    local list = GatherRoute.Order(map, Nearest(map, spots, x, y), x, y, now, GatherRoute.WalkDist(map))
+    self.order = { key = key, base = base, list = list }
     return list
 end
 
@@ -901,6 +1217,7 @@ function GatherRoute:Stop()
     local had = self.run ~= nil
     self.run = nil
     self:Watch(false)
+    self:DropWalks()
     if had and ns.Arrow.grind and ns.Arrow.grind == self.camp then ns.Arrow:StopGrind() end
     self.camp, self.cache = nil, nil
     GatherRoute.Tell()
@@ -1033,6 +1350,9 @@ function GatherRoute:Look()
         self:Aim(plan)
         GatherRoute.Tell()
     end
+    -- Polestar prices the walks, a batch at a time (see "Walks Polestar
+    -- prices").
+    self:AskWalks(map, x, y, now)
 end
 
 function GatherRoute:Watch(on)

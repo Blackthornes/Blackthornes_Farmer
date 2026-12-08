@@ -5693,3 +5693,28 @@ or frees all three and shows on only when all three are locked.
 - The size grips and Move Windows still place a locked panel. The folded
   round button keeps its own drag.
 - Tested in `tools/test_panellock.lua`.
+
+## Gather Route by the walk (2026-12-08)
+
+The owner asked: the nearest node by yards isn't always the shortest trip.
+With Polestar picked under "Arrow:" (`Polestar.ArrowBy()` is "polestar"),
+its walking router loaded (`_G.Polestar_NavEngine`, from Polestar_Nav's
+API.lua; not in Polestar's numbered API, so every call is type-checked and
+inside a pcall) and its walking routes not switched off
+(`Polestar.Get("nav.navRouting")`), Gather Route prices walks with
+`FindMany(instance, from, targets, callback)`, which answers yards along the
+walk (`job.yards`, else the cost) and does its work under the router's own
+frame budget. `GatherRoute.PickNext` takes the walk from you
+(`GatherRoute.WalkFrom`) and `Order`, the loop's legs and its minutes take
+the walks between stops (`GatherRoute.WalkDist`). Only while a route runs,
+from `Look`: one batch at a time (`GatherRoute.walks.job`), never in a
+fight, `WALK_GAP` seconds apart; the walk from you (the nearest
+`WALK_FROM_HERE` stops, again after `WALK_MOVED` yards), then each stop to
+its nearest `WALK_NEIGHBOURS`, the two taking turns while you move. A batch
+silent past `WALK_WAIT` is cancelled and not asked again; Stop cancels the
+batch out. Unpriced legs count straight yards times `WALK_ESTIMATE`, legs
+with no walk times `WALK_BLOCKED`. Prices are kept for the session, keyed by
+`SpotKey`; once every stop is priced the loop is laid out again, once
+(`walks.version` in `Kept`'s key, `walks.settled` by layout). Without
+Polestar it is straight yards exactly as before. No settings, no player
+words, nothing saved. Tested in `tools/test_gatherwalks.lua`.
