@@ -53,6 +53,7 @@ Contribute.RECIPIENTS = {
     "Blackthornes Farmera",
     "Blackthornes Grinder",
     "Blackthornes Fury",
+    "Blackthornes Farm",
 }
 
 -- Only players on this region send (the owner, 2026-10-17: North America),
