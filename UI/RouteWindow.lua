@@ -10,6 +10,9 @@ local L = ns.L
 -- Its spot is kept by SharedWindow.KeepSpot as "farmer.routewindow".
 -- The close gem hides it until the next route starts. It redraws only
 -- when what it shows changed, and never in a fight.
+-- Borderless unless the player picked Boxed (Panel Style, 2026-12-08): no
+-- box, row glass or lines, and its gems, switch and buttons show only
+-- under the mouse. Its lock gem is Lock Panels' "routewindow".
 
 local RouteWindow = ns.NewModule("RouteWindow")
 ns.RouteWindow = RouteWindow
@@ -118,7 +121,18 @@ local function Dress(frame, onClose)
     else
         Theme.Border(frame, "borderLit")
     end
-    frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
+    -- The box, for borderless (UI/PanelStyle.lua): the fill, the rim, the
+    -- light, the corners and the glint, taken before anything else goes on.
+    local chrome = ns.PanelStyle and ns.PanelStyle.Chrome(frame) or {}
+    if ns.PanelStyle and trim then
+        ns.PanelStyle.Chrome(trim, chrome)
+        local plate = rawget(trim, "plate")
+        if plate then chrome[#chrome + 1] = plate end
+    end
+    frame:SetScript("OnDragStart", function(self)
+        if ns.PanelLock and ns.PanelLock.IsLocked("routewindow") then return end
+        self:StartMoving()
+    end)
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     Widgets.ApplySize(frame, ns.db and ns.db.routeWindowScale)
     frame.sizeGrip = Widgets.CreateSizeGrip(frame, {
@@ -126,7 +140,7 @@ local function Dress(frame, onClose)
         get = function() return ns.db and ns.db.routeWindowScale end,
         save = function(percent) if ns.db then ns.db.routeWindowScale = percent end end,
     })
-    return back, trim
+    return back, trim, chrome
 end
 
 function RouteWindow:MakeRow(index)
@@ -186,11 +200,18 @@ function RouteWindow:Build()
     self.frame = frame
     self.rows = {}
 
-    local back, trim = Dress(frame, function() RouteWindow:Close() end)
+    local back, trim, chrome = Dress(frame, function() RouteWindow:Close() end)
     self.trim = trim
     if ns.SeeThrough then ns.SeeThrough:AddGlass("route", back) end
     if ns.FoldWindow and ns.FoldWindow.Add then
-        ns.FoldWindow:Add(frame, { key = "Route", onToggle = function() RouteWindow.key = nil; RouteWindow:Update() end })
+        self.foldGem = ns.FoldWindow:Add(frame, { key = "Route", onToggle = function() RouteWindow.key = nil; RouteWindow:Update() end })
+    end
+    -- The lock gem left of the fold gem (Lock Panels, 2026-12-08).
+    local beside = self.foldGem or (trim and rawget(trim, "closeButton"))
+    if ns.PanelLock and beside then
+        local size = tonumber(self.foldGem and self.foldGem:GetWidth()) or 22
+        self.lockGem = ns.PanelLock:Gem(beside:GetParent() or frame, "routewindow", size)
+        self.lockGem:SetPoint("RIGHT", beside, "LEFT", -2, 0)
     end
 
     for index = 1, self.ROWS do self:MakeRow(index) end
@@ -226,10 +247,44 @@ function RouteWindow:Build()
     frame:SetScript("OnHide", function() RouteWindow:Watch(false) end)
 
     if ns.SeeThrough then ns.SeeThrough:Attach("route", frame) end
+    self:BuildPanelStyle(frame, chrome)
     if ns.SharedWindow and ns.SharedWindow.KeepSpot then
         ns.SharedWindow.KeepSpot(frame, self.SPOT_KEY)
     end
     return frame
+end
+
+--- Hand the window to Panel Style (UI/PanelStyle.lua), borderless unless
+--- the player picked Boxed (the owner, 2026-12-08): no box, no row glass,
+--- and the controls only under the mouse. It has no heading, so no line.
+function RouteWindow:BuildPanelStyle(frame, chrome)
+    local PanelStyle = ns.PanelStyle
+    if not PanelStyle then return end
+    PanelStyle:Register("route", {
+        frame = frame,
+        chrome = chrome,
+        noLine = true,
+        reach = true,
+        buttons = function() return RouteWindow:HoverButtons() end,
+        refresh = function()
+            if ns.SeeThrough then ns.SeeThrough:Apply("route") end
+        end,
+    })
+end
+
+--- What shows only while the mouse is on the borderless window.
+function RouteWindow:HoverButtons()
+    local trim = self.trim
+    local list = {}
+    -- Some may be missing (no trim, no fold gem): skipped, never a hole.
+    for _, piece in ipairs({ "closeButton", "sizeGrip", "foldGem", "lockGem", "leveling", "skip", "stop" }) do
+        local found
+        if piece == "closeButton" then found = trim and rawget(trim, "closeButton")
+        elseif piece == "sizeGrip" then found = self.frame and rawget(self.frame, "sizeGrip")
+        else found = self[piece] end
+        if found then list[#list + 1] = found end
+    end
+    return list
 end
 
 --------------------------------------------------------------------------------

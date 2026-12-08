@@ -22,6 +22,7 @@
 -- panel are bare unless the player picked Boxed. For those two, nil or
 -- "quest" means bare and only a saved "boxed" keeps the box. Kills & Loot
 -- and the goals panel keep nil as boxed. Nothing here writes the setting.
+-- The Gather Route window joined them the same day.
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -44,9 +45,9 @@ PanelStyle.GAP = 10
 --- The game's quest list, newest first. Read only.
 PanelStyle.QUEST_LIST = { "ObjectiveTrackerFrame", "QuestWatchFrame", "WatchFrame" }
 --- The panels this style covers, by their see-through id.
-PanelStyle.COVERS = { goals = true, zoneboard = true, levelup = true }
+PanelStyle.COVERS = { goals = true, zoneboard = true, levelup = true, route = true }
 --- The panels bare unless the player picked Boxed (2026-12-08).
-PanelStyle.BARE_FIRST = { zoneboard = true, levelup = true }
+PanelStyle.BARE_FIRST = { zoneboard = true, levelup = true, route = true }
 
 -- Each panel handed over: { frame, chrome, title, line, buttons, refresh,
 -- hidden, watch, haloRest }.
@@ -142,7 +143,8 @@ end
 --- line goes), buttons (a function giving the frames shown on hover) and
 --- refresh(on) (the panel puts its glass, shadows and cards in step).
 --- Optional: lineAnchor (the line under it in place of the title), lineY,
---- and reach (true: the buttons count as the panel for the mouse).
+--- reach (true: the buttons count as the panel for the mouse) and noLine
+--- (true: a panel with no heading draws no line).
 function PanelStyle:Register(id, spec)
     spec.hidden = {}
     local parent = spec.lineParent or spec.frame
@@ -150,8 +152,10 @@ function PanelStyle:Register(id, spec)
     line:SetHeight(1)
     local y = PanelStyle.YELLOW
     line:SetColorTexture(y[1], y[2], y[3], PanelStyle.LINE_ALPHA)
-    line:SetPoint("TOPLEFT", spec.lineAnchor or spec.title, "BOTTOMLEFT", 0, spec.lineY or -3)
-    line:SetPoint("RIGHT", parent, "RIGHT", -(spec.lineRight or 8), 0)
+    if not spec.noLine then
+        line:SetPoint("TOPLEFT", spec.lineAnchor or spec.title, "BOTTOMLEFT", 0, spec.lineY or -3)
+        line:SetPoint("RIGHT", parent, "RIGHT", -(spec.lineRight or 8), 0)
+    end
     line:Hide()
     spec.line = line
     spec.watch = CreateFrame("Frame", nil, spec.frame)
@@ -205,7 +209,7 @@ function PanelStyle:Apply(id)
             panel.title:SetTextColor(Theme.Unpack(panel.titleColor or "accent"))
         end
     end
-    panel.line:SetShown(on)
+    panel.line:SetShown(on and not panel.noLine)
 
     -- The buttons show while the mouse is on the panel.
     if on then

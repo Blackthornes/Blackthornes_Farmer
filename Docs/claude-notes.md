@@ -3812,6 +3812,19 @@ while nothing is saved (it shows Kills & Loot's look).
 Tested in `tools/test_borderlesspanels.lua`; the older suites for the boxed
 look pick "boxed" first.
 
+### Borderless route window (2026-12-08)
+
+The owner asked the same day for the Gather Route window
+(`UI/RouteWindow.lua`, see-through id "route") to match. It is in
+`BARE_FIRST` and `COVERS` and registers as "route". Chrome is the frame's
+regions after the dress, the trim's and its plate, as on the Zone Board.
+It has no heading, so `Register` takes `noLine = true` and draws no
+yellow line. Row stripes, lines and the gold edge are see-through glass,
+so `SeeThrough:Bare` clears them and a redraw keeps them clear. Under the
+mouse: the close, fold and lock gems, the size grip, Leveling Mode, Skip
+Stop and Stop. No new words or saved keys. Tested in
+`tools/test_borderlessroute.lua`.
+
 ## The window key (2026-11-21)
 
 The owner said build it (UI pass, keys and Options line): every addon has
@@ -5692,4 +5705,7 @@ or frees all three and shows on only when all three are locked.
   default. In `SETTING_KEYS`, so Set Default frees all.
 - The size grips and Move Windows still place a locked panel. The folded
   round button keeps its own drag.
+- The route window joined on 2026-12-08 as "routewindow" (in
+  `PanelLock.IDS`, so the switch covers all four); its gem sits left of its
+  fold gem.
 - Tested in `tools/test_panellock.lua`.
