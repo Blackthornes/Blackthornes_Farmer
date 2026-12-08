@@ -12,11 +12,11 @@
 -- unless false) and `goalSpotsUnder`.
 --
 -- Lock Panels (the owner, 2026-12-08, from a player's ask): a round gold
--- lock gem on Kills & Loot, the Zone Board and the Grind to 60 mini panel,
+-- lock gem on Kills & Loot, the Zone Board, the Grind to 60 mini panel and the route window,
 -- and a "Lock Panels:" switch on the Settings Windows page. A locked panel
 -- won't drag; its size grip still works and Move Windows can still place
 -- it. Saved, account wide, never renamed: `lockedPanels` (a table of
--- tracker, zoneboard and levelupmini = true; nil means free).
+-- tracker, zoneboard, levelupmini and routewindow = true; nil means free).
 --------------------------------------------------------------------------------
 
 local ADDON, ns = ...
@@ -114,7 +114,7 @@ local PanelLock = {}
 ns.PanelLock = PanelLock
 
 --- The panels a lock holds, as kept in `lockedPanels`.
-PanelLock.IDS = { "tracker", "zoneboard", "levelupmini" }
+PanelLock.IDS = { "tracker", "zoneboard", "levelupmini", "routewindow" }
 --- Each panel's lock gems, so a click or the switch repaints them all.
 PanelLock.gems = {}
 
@@ -160,7 +160,7 @@ function PanelLock:Set(id, on)
     SettingsChanged()
 end
 
---- The Settings switch: on locks all three, off frees all three.
+--- The Settings switch: on locks every panel, off frees them all.
 function PanelLock:SetAll(on)
     if not ns.db then return end
     for _, id in ipairs(PanelLock.IDS) do Store(id, on) end
