@@ -939,7 +939,9 @@ takes its place (`DB:AddSource`). In the search, an item someone has
 looted comes before one known only from leads at the same score
 (`Search.LeadsOnly`). 185 items, 299 spots at first; the rest had no
 English name, mob name or place to stand. Never announced. Tested in
-`tools/test_knowndrops.lua`.
+`tools/test_knowndrops.lua`. `--prune` (2026-12-08) takes out items another
+data file has since gained, with no other input; each fold-in runs it after
+the harvest import (`tools/test_make_known_drops.py`).
 
 ## Random suffixes count as their item
 
@@ -3029,6 +3031,10 @@ first.
 Farmer goes first, before Equipment or Pets ship, since their boss drops
 and beasts read `Data/Data_Harvested.lua`:
 
+- `tools/make_known_drops.py --prune` right after the import (2026-12-08):
+  an item just looted moves into `Data/Data_Harvested.lua`, and this takes
+  it out of `Data/Data_KnownDrops.lua` so `tools/test_knowndrops.lua` passes.
+  It needs none of the full build's inputs.
 - `tools/harvest_import.py --shared --keep-published --sv <Blackthornes_Farmer.lua>`
   (`Data/Data_Harvested.lua`, with the drops players sent in). Read only the
   Forever release save, never the beta backup (the owner, 2026-11-07: the beta
