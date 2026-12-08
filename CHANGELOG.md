@@ -4,6 +4,16 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.51.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **New.** The Zone Board and the Grind to 60 mini panel have no border now. Their buttons show when your mouse is over the panel. Pick Boxed under Panel Style to keep the old box.
+- **New.** The Grind to 60 mini panel shows the mob to kill now, a bit bigger. Show More opens the rest.
+- **New.** A lock gem on Kills & Loot, the Zone Board and the Grind to 60 mini panel keeps that panel in place. Lock Panels on the Settings Windows page locks all three.
+- **Change.** The Panel Style choice Like Quest List is now called Borderless.
+- **Fix.** Grind to 60 rows stay lit under the mouse.
+
 ## 1.50.3
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

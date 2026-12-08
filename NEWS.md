@@ -23,6 +23,16 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.51.0
+
+- The Zone Board and the Grind to 60 mini panel have no border now. Their buttons show when your mouse is over them.
+- The Grind to 60 mini panel shows the mob to kill now. Show More opens the rest.
+- A new lock gem keeps Kills & Loot, the Zone Board or the Grind to 60 mini panel in place.
+
+Fixes and changes:
+- Like Quest List under Panel Style is now called Borderless.
+- Grind to 60 rows stay lit under the mouse.
+
 ## 1.50.3
 
 Fixes and changes:
