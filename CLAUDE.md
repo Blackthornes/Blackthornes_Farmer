@@ -149,6 +149,7 @@ Sections there:
 - Level Up tab (2026-12-05)
 - Lock Panels (2026-12-08)
 - Gather Route by the walk (2026-12-08)
+- Fishing options (2026-12-09)
 
 ## Checking a change
 

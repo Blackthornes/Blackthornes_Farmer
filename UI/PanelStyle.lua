@@ -49,6 +49,11 @@ PanelStyle.COVERS = { goals = true, zoneboard = true, levelup = true, route = tr
 --- The panels bare unless the player picked Boxed (2026-12-08).
 PanelStyle.BARE_FIRST = { zoneboard = true, levelup = true, route = true }
 
+--- Panels with a switch of their own, bare only while it is on, whatever
+--- the Panel Style: the Fishing window's "See-Through Window:"
+--- (`fishingBarBare`, off unless ticked; a player's ask, 2026-12-09).
+PanelStyle.OWN_SWITCH = { fishing = "fishingBarBare" }
+
 -- Each panel handed over: { frame, chrome, title, line, buttons, refresh,
 -- hidden, watch, haloRest }.
 PanelStyle.panels = PanelStyle.panels or {}
@@ -72,6 +77,8 @@ end
 --- Whether panel `id` is bare right now: for the BARE_FIRST panels, any
 --- style but a saved "boxed"; for the rest, Borderless.
 function PanelStyle:IsBare(id)
+    local own = PanelStyle.OWN_SWITCH[id]
+    if own then return ns.db ~= nil and ns.db[own] == true end
     if PanelStyle.BARE_FIRST[id] then
         return not (ns.db and ns.db.panelStyle == "boxed")
     end

@@ -5793,3 +5793,29 @@ never a new build; a board of `TYPING_ROWS` mobs or more waits
 board, so they don't move while typing. No saved key: the words clear when
 the main window hides. The box is as wide as the hint in the client's own
 language. Tested in `tools/test_rankingssearch.lua`.
+
+## Fishing options (2026-12-09)
+
+A player's ask; the owner said build it from the mockup
+`Docs/mockups/farmer-fishing-options/` in the project files, words and all.
+
+- The Cast plaque's second line shows what the game adds on top of the
+  Fishing skill: "Fishing 150 +100 / 300" (`FishingBar.SkillLine`, key
+  "Fishing %d +%d / %d"). `GatherToCap.ReadBonus` reads the skill line's
+  bonus (`GetSkillLineInfo`'s sixth value: lure, pole, gloves, food);
+  when the client won't say, `FishingBar.Bonus` counts the lure on the
+  pole only. No bonus, the line stays "Fishing 150 / 300". The bonus read
+  is not yet seen in game; if Forever gives nothing there, only the lure
+  shows.
+- "See-Through Window:" under Fishing on the Loot page
+  (`fishingBarBare`, off unless ticked, never rename): the Fishing window
+  is handed to Panel Style as "fishing", but follows its own switch
+  (`PanelStyle.OWN_SWITCH`), never `panelStyle`. No box, the name in the
+  game's yellow over a thin line, words outlined
+  (`Theme.WordsOverWorld`), the close and fold gems and size grip only
+  under the mouse. The plaques and the Fishing panel strip keep their look.
+- "Key Skips Lures:" under One Key Fishing (`oneKeyFishingNoLure`, off
+  unless ticked, never rename): the Fish key only casts and reels in.
+  Add Lure still works.
+
+Tested in `tools/test_fishingoptions.lua` and `tools/test_onekeyfishing.lua`.

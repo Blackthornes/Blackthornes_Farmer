@@ -228,7 +228,7 @@ end
 --- clicks every control and fails if one writes a key missing here.
 SettingsUI.SETTING_KEYS = {
     "arrowCorpse", "arrowDanger", "arrowRoute", "arrowShown", "arrowSize", "arrowTeleports", "arrowTrail", "arrowTurnedOff", "autoOpen",
-    "bagsFullNotice", "farmHud", "farmHudSize", "farmHudTurn", "fishingBar",
+    "bagsFullNotice", "farmHud", "farmHudSize", "farmHudTurn", "fishingBar", "fishingBarBare",
     "fishingPanel", "gatherRoute", "gatherRouteDraw", "gatherRouteZoneOnly",
     "goalSpotsDockMap", "goalSpotsSeeThrough", "goalsSeeThrough", "grindPins",
     "harvestPaused", "heatLevel", "heatMinimap", "heatWorld", "hideSkinning",
@@ -240,7 +240,7 @@ SettingsUI.SETTING_KEYS = {
     "markersMinimap", "markersMyProfessions", "markersWorld", "nodeSparkle",
     "nodeSparkleBobber", "nodeSparkleColors", "nodeSparkleCorpses",
     "nodeSparkleHideIcon", "nodeSparkleMine", "nodeSparkleStyle",
-    "nodeSparkleStylePicked", "nodeVoice", "oneKeyFishing", "openButton",
+    "nodeSparkleStylePicked", "nodeVoice", "oneKeyFishing", "oneKeyFishingNoLure", "openButton",
     "openNote", "otherPriceAddons", "panelStyle", "priceOrder",
     "questMobCount", "questMobCountMine", "questMobCountSide",
     "rankingsExclude", "rankingsMineOnly", "rankingsNearLevel", "rankingsOutside",
@@ -967,8 +967,12 @@ function OnePage.loot(kit)
     kit:Section(L["Fishing"])
     kit:Switch(L["Fishing Buttons:"], L["Cast and Add Lure, while you hold a pole."],
         function() return db().fishingBar == true end, function(on) ns.FishingBar:SetEnabled(on) end)
+    kit:Switch(L["See-Through Window:"], L["The Fishing window with no box behind it."],
+        function() return db().fishingBarBare == true end, function(on) ns.FishingBar:SetBare(on) end)
     kit:Switch(L["One Key Fishing:"], L["Your Fish key lures, casts and reels in. Set it in Key Bindings."],
         function() return db().oneKeyFishing == true end, function(on) ns.OneKeyFishing:SetEnabled(on) end)
+    kit:Switch(L["Key Skips Lures:"], L["Your Fish key casts without putting on a lure."],
+        function() return db().oneKeyFishingNoLure == true end, function(on) ns.OneKeyFishing:SetSkipsLures(on) end)
 
     kit:Section(L["Bags"])
     kit:Switch(L["Trash Can:"], L["When bags are full, a gold can marks your cheapest item."],

@@ -148,6 +148,29 @@ function GatherToCap.ReadSkill(english)
     return best, best and bestMost or nil
 end
 
+--- What the game adds on top of your skill in `english` right now (lure,
+--- pole, gloves, food and the like together), or nil when the client
+--- won't say. Read in a pcall, every call; the highest line named for the
+--- skill wins, as in ReadSkill.
+function GatherToCap.ReadBonus(english)
+    local function Match(name)
+        name = ns.Harvest.Readable(name)
+        return name and ns.Gathering.SkillOf(name, { english }) == english
+    end
+    local best
+    if type(GetNumSkillLines) == "function" and type(GetSkillLineInfo) == "function" then
+        local ok, lines = pcall(GetNumSkillLines)
+        for index = 1, ok and Number(lines) or 0 do
+            local got, name, header, _, rank, _, bonus = pcall(GetSkillLineInfo, index)
+            if got and not header and Match(name) then
+                rank, bonus = Number(rank), Number(bonus)
+                if rank and rank > 0 and bonus and (not best or bonus > best) then best = bonus end
+            end
+        end
+    end
+    return best
+end
+
 --- The rank you train next for a cap over `most`, or nil at the top.
 function GatherToCap.NextRank(most)
     if not most then return nil end
