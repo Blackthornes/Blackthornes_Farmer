@@ -1596,6 +1596,7 @@ ns.FOREVER_NPC_NAMES = {
     [3395] = "Verog the Dervish",
     [3396] = "Hezrul Bloodmark",
     [3397] = "Kolkar Bloodcharger",
+    [3398] = "Gesharahan",
     [3399] = "Zamja",
     [3400] = "Xen'to",
     [3401] = "Shenthul",
