@@ -23,6 +23,10 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.53.0
+
+- The Rankings tab has a search box. Type a mob, zone, drop or level to find it.
+
 ## 1.52.0
 
 - The Gather Route window has no border now. Its buttons show when your mouse is over it.
