@@ -4,6 +4,16 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.54.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **New.** The Cast plaque shows the bonus your lure, pole and gear add to Fishing, like "Fishing 150 +100 / 300".
+- **New.** See-Through Window under Fishing on the Loot page. The Fishing window drops its box, and its buttons show when your mouse is over it. Off at first.
+- **New.** Key Skips Lures under Fishing on the Loot page. The Fish key casts and reels in without putting on a lure. Off at first.
+- **New.** Middle-click the minimap button to bring back Kills & Loot. Closing Kills & Loot says so in chat, and the button's hover says it too.
+- **Fix.** On a Deutsch client, a mob with a male and a female name counts as one mob. Kills and loot already split in two are put back together.
+
 ## 1.53.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
