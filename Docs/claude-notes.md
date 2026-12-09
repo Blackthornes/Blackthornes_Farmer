@@ -5759,3 +5759,17 @@ carries done marks by `goto:<map>` as the real one does).
 The same `ReplaceSteps` trap can hit the shared tab (Logic/Polestar.lua,
 all five addons) whenever one addon's place moves to another spot on the
 same map after Polestar marked the first done. Not changed here.
+
+## Rankings search box (2026-12-09)
+
+A search box on the right of the Rankings chips' row (`RankingsUI.search`,
+`UI/Rankings.lua`). Words match a mob's name, where it is, or any drop in
+its worth details (`RankingsUI.Match`); a whole number keeps mobs whose
+level range holds it. A matched drop that is not the best shows in the Best
+Drop cell (`row.drop`). World Drops bands match by level or best item name
+(`RankingsUI.BandMatch`). Rows are filtered from the board already built,
+never a new build; a board of `TYPING_ROWS` mobs or more waits
+`TYPING_WAIT` seconds after the last key. Columns are fitted on the whole
+board, so they don't move while typing. No saved key: the words clear when
+the main window hides. The box is as wide as the hint in the client's own
+language. Tested in `tools/test_rankingssearch.lua`.
