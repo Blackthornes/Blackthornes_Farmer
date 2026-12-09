@@ -5,6 +5,12 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "1.54.0", lines = {
+        "The Cast plaque shows your fishing bonus from lures, poles and gear.",
+        "New fishing switches: See-Through Window and Key Skips Lures. Both start off.",
+        "Middle-click the minimap button to bring back Kills & Loot.",
+        "On a Deutsch client, a mob with a male and a female name counts as one mob.",
+    } },
     { version = "1.53.0", lines = {
         "The Rankings tab has a search box. Type a mob, zone, drop or level to find it.",
     } },
@@ -13,10 +19,5 @@ ns.WHATS_NEW = {
         "The Gather Route window has a lock gem to keep it in place.",
         "With Polestar as your arrow, Gather Route follows the walk between stops, not a straight line.",
         "With Polestar as your arrow, Gather Route gets its own tab in Polestar.",
-    } },
-    { version = "1.51.0", lines = {
-        "The Zone Board and the Grind to 60 mini panel have no border now. Their buttons show when your mouse is over them.",
-        "The Grind to 60 mini panel shows the mob to kill now. Show More opens the rest.",
-        "A new lock gem keeps Kills & Loot, the Zone Board or the Grind to 60 mini panel in place.",
     } },
 }

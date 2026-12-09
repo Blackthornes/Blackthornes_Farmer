@@ -23,6 +23,13 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.54.0
+
+- The Cast plaque shows your fishing bonus from lures, poles and gear.
+- New fishing switches: See-Through Window and Key Skips Lures. Both start off.
+- Middle-click the minimap button to bring back Kills & Loot.
+- On a Deutsch client, a mob with a male and a female name counts as one mob.
+
 ## 1.53.0
 
 - The Rankings tab has a search box. Type a mob, zone, drop or level to find it.
