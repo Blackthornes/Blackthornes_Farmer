@@ -95,9 +95,6 @@ DB:RegisterItem({ name = "Dark Runner Boots", id = 2232, sources = {
 DB:RegisterItem({ name = "Darkmoon Faire Fortune", id = 19422, category = "Quest item", sources = {
     { name = "Sayge", zone = "Elwynn Forest", coords = { 42.1, 69.0 }, minLevel = 55, maxLevel = 55, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Deadmines Cleaver", id = 1927, sources = {
-    { name = "Defias Henchman", zone = "The Deadmines", location = "The Deadmines", coords = { 41.1, 79.4 }, minLevel = 15, maxLevel = 16, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Deepwood Bracers", id = 3204, sources = {
     { name = "Mudsnout Gnoll", zone = "Hillsbrad Foothills", location = "Nethander Stead", coords = { 63.5, 62.6 }, minLevel = 26, maxLevel = 27, searchOnly = true },
 } })
@@ -494,9 +491,6 @@ DB:RegisterItem({ name = "Spirewind Fetter", id = 9406, sources = {
     { name = "Shadowforge Digger", zone = "Badlands", location = "Uldaman", coords = { 38.6, 15.5 }, minLevel = 35, maxLevel = 36, searchOnly = true },
     { name = "Shadowforge Surveyor", zone = "Badlands", location = "The Maker's Terrace", coords = { 47.5, 10.5 }, minLevel = 35, maxLevel = 36, searchOnly = true },
     { name = "Shadowforge Ruffian", zone = "Badlands", location = "Dig One", coords = { 35.3, 14.9 }, minLevel = 36, maxLevel = 37, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Staff of Conjuring", id = 1933, sources = {
-    { name = "Defias Conjurer", zone = "The Deadmines", location = "The Deadmines", coords = { 41.0, 79.5 }, minLevel = 15, maxLevel = 15, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Staff of Horrors", id = 880, sources = {
     { name = "Skeletal Horror", zone = "Duskwood", coords = { 79.8, 61.9 }, minLevel = 23, maxLevel = 24, searchOnly = true },
