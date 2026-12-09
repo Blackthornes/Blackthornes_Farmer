@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.53.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **New.** The Rankings tab has a search box. Type a mob, zone or drop name to keep only the mobs that match, or a number to keep mobs of that level. When the match is a drop other than the best one, the Best Drop column shows that drop.
+
 ## 1.52.0
 
 For WoW: Forever (interface 16001). A full restart is needed after updating.

@@ -5,6 +5,9 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "1.53.0", lines = {
+        "The Rankings tab has a search box. Type a mob, zone, drop or level to find it.",
+    } },
     { version = "1.52.0", lines = {
         "The Gather Route window has no border now. Its buttons show when your mouse is over it.",
         "The Gather Route window has a lock gem to keep it in place.",
@@ -15,9 +18,5 @@ ns.WHATS_NEW = {
         "The Zone Board and the Grind to 60 mini panel have no border now. Their buttons show when your mouse is over them.",
         "The Grind to 60 mini panel shows the mob to kill now. Show More opens the rest.",
         "A new lock gem keeps Kills & Loot, the Zone Board or the Grind to 60 mini panel in place.",
-    } },
-    { version = "1.50.0", lines = {
-        "Grind to 60 has an All Zones switch that adds mobs near your level from every zone.",
-        "Grind Style splits Most Gold into Gold Per Hour and Gold Per Kill.",
     } },
 }
