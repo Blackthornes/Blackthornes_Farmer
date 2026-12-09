@@ -2828,6 +2828,7 @@ ns.FOREVER_NPC_NAMES = {
     [7231] = "Kelgruk Bloodaxe",
     [7233] = "Taskmaster Fizzule",
     [7287] = "Foreman Silixiz",
+    [7288] = "Grand Foreman Puzik Gallywix",
     [7292] = "Dinita Stonemantle",
     [7294] = "Shim'la",
     [7297] = "Gothard Winslow",
