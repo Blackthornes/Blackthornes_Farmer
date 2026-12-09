@@ -89,6 +89,17 @@ function OneKeyFishing:Enabled()
     return ns.db ~= nil and ns.db.oneKeyFishing == true
 end
 
+--- "Key Skips Lures:" (`oneKeyFishingNoLure`, off unless ticked): the key
+--- only casts and reels in, and never puts on a lure.
+function OneKeyFishing:SkipsLures()
+    return ns.db ~= nil and ns.db.oneKeyFishingNoLure == true
+end
+
+function OneKeyFishing:SetSkipsLures(on)
+    ns.db.oneKeyFishingNoLure = on and true or false
+    self:Changed()
+end
+
 --- The keys bound to Fish, or none.
 function OneKeyFishing.Keys()
     local keys = { Call(rawget(_G, "GetBindingKey"), OneKeyFishing.BINDING) }
@@ -152,7 +163,7 @@ function OneKeyFishing:Action()
     local Bar = ns.FishingBar
     if not self:Enabled() or not Bar or not Bar.HoldsPole() then return nil end
     -- Only when the client says no lure is on; nil (it won't say) casts.
-    if Bar.LureOnPole() == false then
+    if not self:SkipsLures() and Bar.LureOnPole() == false then
         local best = BestLure(Bar)
         if best then return "lure", best end
     end

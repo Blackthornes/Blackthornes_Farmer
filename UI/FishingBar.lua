@@ -409,6 +409,10 @@ function FishingBar:Build()
     end
     Theme.Halo(frame, 8, 0.10)
     self.trim = trim
+    -- The box, for See-Through Window: the fill, the glow and the rim,
+    -- taken before the plaques and words go on.
+    local chrome = ns.PanelStyle and ns.PanelStyle.Chrome(frame) or {}
+    if ns.PanelStyle and trim then ns.PanelStyle.Chrome(trim, chrome) end
 
     frame:SetScript("OnDragStart", function(self)
         if InCombat() then return end
@@ -480,16 +484,64 @@ function FishingBar:Build()
     self.lureValue = lureValue
 
     if ns.FoldWindow then
-        ns.FoldWindow:Add(frame, {
+        self.foldGem = ns.FoldWindow:Add(frame, {
             key = "FishingBar",
             canFold = function() return not InCombat() end,
             onToggle = function(folded) if folded then FishingBar:HideList() end end,
         })
     end
 
+    self:BuildPanelStyle(frame, chrome)
     self:Place()
     self:FitButtons()
     return frame
+end
+
+--- "See-Through Window:" (`fishingBarBare`, off unless ticked): no box, the
+--- name in the game's yellow over a thin line, every word outlined, and the
+--- gems and size grip only under the mouse (UI/PanelStyle.lua). The plaques
+--- keep their own look.
+function FishingBar:BuildPanelStyle(frame, chrome)
+    local PanelStyle = ns.PanelStyle
+    if not PanelStyle then return end
+    local plate = self.trim and rawget(self.trim, "plate")
+    local title = plate and plate.label
+    PanelStyle:Register("fishing", {
+        frame = frame,
+        chrome = chrome,
+        title = title,
+        lineRight = self.PADDING,
+        noLine = title == nil,
+        reach = true,
+        buttons = function() return FishingBar:HoverButtons() end,
+        refresh = function(on) FishingBar:PaintBare(on) end,
+    })
+end
+
+--- What shows only while the mouse is on the see-through window.
+function FishingBar:HoverButtons()
+    local list = {}
+    local close = self.trim and rawget(self.trim, "closeButton")
+    if close then list[#list + 1] = close end
+    if self.foldGem then list[#list + 1] = self.foldGem end
+    if self.sizeGrip then list[#list + 1] = self.sizeGrip end
+    return list
+end
+
+function FishingBar.Bare()
+    return ns.PanelStyle ~= nil and ns.PanelStyle:IsBare("fishing")
+end
+
+function FishingBar:PaintBare(on)
+    if not self.frame then return end
+    -- Every word outlined, the greys in parchment, so they read over the world.
+    Theme.WordsOverWorld(self.frame, on and true or false)
+end
+
+function FishingBar:SetBare(on)
+    if not ns.db then return end
+    ns.db.fishingBarBare = on and true or false
+    if self.frame and ns.PanelStyle then ns.PanelStyle:Apply("fishing") end
 end
 
 --- A plaque whose second line wraps (a long lure name, or German) grows
@@ -751,6 +803,30 @@ function FishingBar.Skill()
     return skill, cap
 end
 
+--- What the game adds on top of the Fishing skill: lure, pole, gloves and
+--- food together, as the client says; when it won't say, the lure on the
+--- pole only. 0 when nothing is added.
+function FishingBar.Bonus()
+    local gather = ns.GatherToCap
+    if gather and type(gather.ReadBonus) == "function" then
+        local ok, bonus = pcall(gather.ReadBonus, "Fishing")
+        if ok and type(bonus) == "number" then return math.max(0, bonus) end
+    end
+    local ok, on, _, bonus = pcall(FishingBar.LureOnPole)
+    if ok and on and type(bonus) == "number" then return bonus end
+    return 0
+end
+
+--- The Cast plaque's second line: "Fishing 150 / 300", or with a bonus
+--- "Fishing 150 +100 / 300". Nil when the skill can't be read.
+function FishingBar.SkillLine(skill, cap, bonus)
+    if not skill then return nil end
+    if bonus and bonus > 0 then
+        return L.Format("Fishing %d +%d / %d", skill, bonus, cap or skill)
+    end
+    return L.Format("Fishing %d / %d", skill, cap or skill)
+end
+
 function FishingBar:DrawLines()
     if not (self.frame and self.frame:IsShown()) then return end
     local skill, cap = self.Skill()
@@ -773,7 +849,7 @@ function FishingBar:DrawLines()
     button:SetAlpha(best and 1 or 0.55)
 
     -- The skill sits on the Cast plaque.
-    self.cast:SetLines(L["Cast"], skill and L.Format("Fishing %d / %d", skill, cap or skill) or nil)
+    self.cast:SetLines(L["Cast"], self.SkillLine(skill, cap, skill and self.Bonus()))
 
     -- The time left moves once a second, only while a lure is on.
     if self.LureOnPole() then self:StartClock() else self:StopClock() end

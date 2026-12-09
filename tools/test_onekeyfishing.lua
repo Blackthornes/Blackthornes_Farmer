@@ -129,6 +129,14 @@ bags = { [6530] = 5, [291005] = 2 }
 Fire("BAG_UPDATE_DELAYED")
 suite.check("Camper's Lure before Nightcrawlers", button:GetAttribute("macrotext") == "/use item:291005\n/use 16",
     tostring(button:GetAttribute("macrotext")))
+-- "Key Skips Lures:" (a player's ask): off by default, the key still lures;
+-- on, it only casts, with no lure on and lures in the bags.
+suite.check("Key Skips Lures starts off", ns.db.oneKeyFishingNoLure == nil and not Key:SkipsLures())
+Key:SetSkipsLures(true)
+suite.check("Key Skips Lures on: casts, no lure", button:GetAttribute("type") == "spell"
+    and button:GetAttribute("macrotext") == nil, tostring(button:GetAttribute("type")))
+Key:SetSkipsLures(false)
+suite.check("Key Skips Lures off again: lures", button:GetAttribute("type") == "macro")
 bags = {}
 Fire("BAG_UPDATE_DELAYED")
 hand = SWORD
