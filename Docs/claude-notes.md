@@ -2801,6 +2801,18 @@ in the game's "|4one:few:many;" form; `tools/test_coinwords.lua`, with
 stand-in words, the real client's not yet seen). Loot records stay keyed
 by the client's mob name, and fishing schools are still told by English
 name endings. Tested in `tools/test_german.lua`.
+One mob ID, two names (2026-12-09): a German client names some mobs by
+gender ("Defias-Schurke", "Defias-Schurkin" share one ID), which split
+their kills and loot into two lines. On a client that is not English,
+`Harvest:Corpse` keeps each corpse whose ID it reads under the first
+name kept for that ID (`Harvest:OneName`, saved as
+`npcOneName[locale][npcID]`, never rename), and `Harvest:OneNamePerMob`
+at login moves a mob already split under its name with the most kills
+(records through `Harvest:MoveRecord`, tallies through
+`Harvest.MoveTally`, the same moves `NameUnnamed` makes). Left alone: a
+name two IDs share, and the shipped English name of an ID (kept from an
+English client, or standing in inside a dungeon). Tested in
+`tools/test_onename.lua`.
 Item names start coming in `DB.NAMES_START` seconds after login
 (`DB:OnEnable`), not at the first search; an item the client does not know
 is asked for (`DB.AskForItem`, `RequestLoadItemDataByID`) and asked again
