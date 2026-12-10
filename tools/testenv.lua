@@ -472,6 +472,7 @@ local UI_FILES = {
     "UI/Titanforged.lua",
     "UI/FoldWindow.lua",
     "UI/HouseKit.lua",
+    "UI/GlassLook.lua",
     "UI/RowMenu.lua",
     "UI/Notice.lua",
     "UI/SharedChoices.lua",
