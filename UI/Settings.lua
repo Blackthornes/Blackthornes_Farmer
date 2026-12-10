@@ -241,7 +241,7 @@ SettingsUI.SETTING_KEYS = {
     "nodeSparkleBobber", "nodeSparkleColors", "nodeSparkleCorpses",
     "nodeSparkleHideIcon", "nodeSparkleMine", "nodeSparkleStyle",
     "nodeSparkleStylePicked", "nodeVoice", "oneKeyFishing", "oneKeyFishingNoLure", "openButton",
-    "openNote", "otherPriceAddons", "panelStyle", "priceOrder",
+    "openNote", "otherPriceAddons", "panelBoxed", "panelStyle", "priceOrder",
     "questMobCount", "questMobCountMine", "questMobCountSide",
     "rankingsExclude", "rankingsMineOnly", "rankingsNearLevel", "rankingsOutside",
     "rankingsSkipUncommon", "rankingsVendorOnly", "rankUpPopup",

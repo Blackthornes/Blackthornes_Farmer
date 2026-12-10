@@ -255,6 +255,8 @@ function SeeThrough:Set(id, level)
     level = tonumber(level)
     if not panel or not level or (level ~= 0 and not SeeThrough.LEVELS[level]) then return false end
     ns.db[panel.key] = level
+    -- A panel bare by default gets its box back, so the pick shows.
+    if ns.PanelStyle then ns.PanelStyle:KeepBox(id) end
     self:Apply(id)
     return true
 end
