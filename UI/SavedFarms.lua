@@ -1245,7 +1245,7 @@ function SavedFarmsUI:DressRecap()
     if not rawget(frame, "saveFarm") then
         frame.saveFarm = Widgets.CreateButton(frame, L["Save This Farm"], function()
             SavedFarmsUI:SaveRun()
-        end, { primary = true, width = ButtonWidth(L["Save This Farm"]), height = 18 })
+        end, { primary = true, width = ButtonWidth(L["Save This Farm"]), height = 20 })
     end
     local show = Farms().On() and not Farms().justEnded
     frame.saveFarm:SetShown(show and true or false)

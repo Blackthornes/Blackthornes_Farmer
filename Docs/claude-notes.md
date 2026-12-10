@@ -5283,6 +5283,12 @@ every addon.
 - A button with `opts.baseColor` (over the game world) keeps its flat face.
 - The Blizzard window style still dresses buttons in the game's red with a
   gold label; nothing there changed.
+- A button's words keep their own look on a see-through panel
+  (`Theme.KeepOwnLook`, set in `Widgets.CreateButton`): the outline made
+  them look smudged until the mouse came on (2026-12-10). A face handed to
+  `SeeThrough:AddGlass` (the Zone Board's buttons) takes the outline again.
+- One bronze button a card: the Your Run card's Close is a plain plate
+  beside the bronze Save This Farm.
 - The old solid gold face with dark "ink" words, the bevel and the halo are
   gone from buttons. Switches and picked segments still use gold and ink:
   they are not buttons.
