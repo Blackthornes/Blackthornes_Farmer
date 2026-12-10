@@ -151,6 +151,7 @@ Sections there:
 - Gather Route by the walk (2026-12-08)
 - Fishing options (2026-12-09)
 - The glass look with Blackthornes UI (2026-12-10)
+- Lockboxes on the Grind tab (2026-12-10)
 
 ## Checking a change
 
