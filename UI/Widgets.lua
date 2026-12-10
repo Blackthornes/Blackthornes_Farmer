@@ -691,7 +691,21 @@ function Widgets.CreateDropdown(parent, options, onSelect, opts)
         return self.selected
     end
 
+    --- How wide the open list must be to show every option in full.
+    local function MenuWidth()
+        local widest = 0
+        for _, option in ipairs(dropdown.options) do
+            local ok, w = pcall(Theme.TextWidth, "small", option.text)
+            w = ok and tonumber(w) or 0
+            widest = math.max(widest, math.ceil(w) + 16 + ColumnsWidth(option))
+        end
+        if #dropdown.options > MENU_ROWS then widest = widest + 6 end
+        return widest + 2
+    end
+
     --- Down from the box, or up from it when the screen has no room below.
+    --- A list wider than its box keeps the box's left edge, or its right
+    --- edge when the screen has no room to the right.
     local function Place()
         local up = false
         pcall(function()
@@ -702,13 +716,24 @@ function Widgets.CreateDropdown(parent, options, onSelect, opts)
             up = below < need and above >= need
         end)
         menu:ClearAllPoints()
-        if up then
-            menu:SetPoint("BOTTOMLEFT", dropdown, "TOPLEFT", 0, 2)
-            menu:SetPoint("BOTTOMRIGHT", dropdown, "TOPRIGHT", 0, 2)
-        else
-            menu:SetPoint("TOPLEFT", dropdown, "BOTTOMLEFT", 0, -2)
-            menu:SetPoint("TOPRIGHT", dropdown, "BOTTOMRIGHT", 0, -2)
+        local box = tonumber(dropdown:GetWidth()) or 0
+        local need = MenuWidth()
+        local v, y = up and "BOTTOM" or "TOP", up and 2 or -2
+        local edge = up and "TOP" or "BOTTOM"
+        if need <= box then
+            menu:SetPoint(v .. "LEFT", dropdown, edge .. "LEFT", 0, y)
+            menu:SetPoint(v .. "RIGHT", dropdown, edge .. "RIGHT", 0, y)
+            return
         end
+        local left = true
+        pcall(function()
+            local scale = dropdown:GetEffectiveScale()
+            local right = dropdown:GetLeft() * scale + need * scale
+            left = right <= UIParent:GetRight() * UIParent:GetEffectiveScale()
+        end)
+        local side = left and "LEFT" or "RIGHT"
+        menu:SetWidth(need)
+        menu:SetPoint(v .. side, dropdown, edge .. side, 0, y)
     end
 
     -- The menu opens on UIParent at the box's own scale, so a window
