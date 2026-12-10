@@ -53,6 +53,8 @@ GrindingUI.LAYOUTS = {
     rares = { "mob" },
     treasures = { "mob" },
     levelup = { "mob" },
+    -- And Lockboxes (UI/LockboxView.lua).
+    lockbox = { "mob" },
 }
 -- Every column any view has.
 local ALL_KEYS = { "type", "mob", "level", "skill", "gives", "worth", "count", "kills", "spots", "respawn", "hour",
@@ -89,6 +91,7 @@ function GrindingUI.Layout()
     if ns.Grinding.IsFishView(gives) then return "fish" end
     if ns.Grinding.IsRareView(gives) then return gives end
     if ns.Grinding.IsLevelUpView(gives) then return "levelup" end
+    if ns.Grinding.IsLockboxView(gives) then return "lockbox" end
     if gives == "skinning" then return "leather" end
     return "mobs"
 end
@@ -327,6 +330,7 @@ function GrindingUI:Build(frame)
     -- So do Rares and Treasures, and Level Up.
     if ns.RaresView then ns.RaresView:Build(panel) end
     if ns.LevelUpView then ns.LevelUpView:Build(panel) end
+    if ns.LockboxView then ns.LockboxView:Build(panel) end
 
     -- Level Up's top row: "Zone: X  Levels: A to B", and the Mini Panel
     -- switch at its right end, in place of the level band.
@@ -490,6 +494,7 @@ function GrindingUI:LayoutChips()
     local gives = ns.Grinding:Gives()
     local nodes = ns.Grinding.IsNodeView(gives) or ns.Grinding.IsFishView(gives)
         or ns.Grinding.IsRareView(gives) or ns.Grinding.IsLevelUpView(gives) or GrindingUI.Layout() == "route"
+        or ns.Grinding.IsLockboxView(gives)
     for _, chip in ipairs(self.typeChips) do
         chip:Show()
         chip.resting = nodes
@@ -501,9 +506,12 @@ function GrindingUI:LayoutChips()
     -- and you do not know Skinning.
     local leather = ns.Grinding.OffersLeather()
     local levelUp = ns.LevelUp ~= nil and ns.LevelUp.IsOn()
+    -- Lockboxes shows only while you know Lockpicking.
+    local lockpicking = ns.Lockboxes ~= nil and ns.Lockboxes.Known()
     local first = true
     for _, chip in ipairs(self.givesChips) do
-        if (chip.givesKey == "skinning" and not leather) or (chip.givesKey == "levelup" and not levelUp) then
+        if (chip.givesKey == "skinning" and not leather) or (chip.givesKey == "levelup" and not levelUp)
+            or (chip.givesKey == "lockbox" and not lockpicking) then
             chip:Hide()
         else
             chip:Show()
@@ -533,9 +541,10 @@ function GrindingUI:LayoutChips()
     local sortWidth = ChipWidth(sort)
     sort:SetWidth(sortWidth)
     sort:ClearAllPoints()
-    -- Level Up has no Sort: its headings sort it.
-    sort:SetShown(not ns.Grinding.IsLevelUpView(gives))
-    if ns.Grinding.IsLevelUpView(gives) then
+    -- Level Up and Lockboxes have no Sort: their headings sort them.
+    local headed = ns.Grinding.IsLevelUpView(gives) or ns.Grinding.IsLockboxView(gives)
+    sort:SetShown(not headed)
+    if headed then
         sort:SetParent(self.band)
         sort:SetPoint("LEFT", self.mineButton, "RIGHT", 10, 0)
     elseif self:TopRowRoom() >= sortWidth + 10 then
@@ -711,6 +720,7 @@ GrindingUI.GIVES_TIPS = {
     fish = { L["Fish"], L["The spots you fished, and what your casts were worth. Click again for mobs."] },
     rares = { L["Rares"], L["Rare mobs, where they stand and what they can drop. Click again for mobs."] },
     treasures = { L["Treasures"], L["Treasure chests, where they sit and what they hold. Click again for mobs."] },
+    lockbox = { L["Lockboxes"], L["Mobs and chests that give lockboxes, with the Lockpicking each needs. Click again for mobs."] },
 }
 
 -- Route Mode's hover on each page.
@@ -1021,6 +1031,11 @@ function GrindingUI.FooterText(layout)
     if layout == "fish" then
         local skill = ns.Fishing and ns.Fishing:Skill()
         if skill then return L.Format("Your %s: %d.", L["Fishing"], skill) end
+        return ""
+    end
+    if layout == "lockbox" then
+        local skill = ns.Lockboxes and ns.Lockboxes.Skill()
+        if skill then return L.Format("Your %s: %d.", L["Lockpicking"], skill) end
         return ""
     end
     if layout ~= "nodes" and layout ~= "leather" then return "" end
@@ -1766,7 +1781,8 @@ function GrindingUI:Render(arrive)
         self.zones = zones
         camps = {}
         rows = self:NodeRows(zones, low, high)
-    elseif layout == "route" or layout == "rares" or layout == "treasures" or layout == "levelup" then
+    elseif layout == "route" or layout == "rares" or layout == "treasures" or layout == "levelup"
+        or layout == "lockbox" then
         -- The route draws itself over the list (UI/GatherRoute.lua), and so
         -- do Rares and Treasures (UI/RaresView.lua).
         self.zones = nil
@@ -1797,6 +1813,8 @@ function GrindingUI:Render(arrive)
     self:ShowRoute(layout == "route")
     self:ShowRares(layout)
     self:ShowLevelUp(layout == "levelup")
+    -- Last, so the list stays hidden under whichever view shows.
+    self:ShowLockboxes(layout == "lockbox")
 
     self.list:SetData(rows, not arrive)
     if arrive then self.list:Arrive() end
@@ -1838,6 +1856,22 @@ function GrindingUI:ShowRares(layout)
         local ok, words = pcall(view.Update, view)
         if ok and type(words) == "string" then self.footer:SetText(words) end
         if not ok and ns.Debug then ns.Debug("rares view: " .. tostring(words)) end
+    elseif was then
+        self:PlaceHeadings()
+    end
+end
+
+--- Show the Lockboxes view over the list, or put the list back.
+function GrindingUI:ShowLockboxes(on)
+    local view = ns.LockboxView
+    if not view or not view.frame then return end
+    local was = self.lockboxShown
+    self.lockboxShown = on
+    view:Toggle(self, on)
+    if on then
+        local ok, words = pcall(view.Update, view)
+        if ok and type(words) == "string" then self.footer:SetText(words) end
+        if not ok and ns.Debug then ns.Debug("lockbox view: " .. tostring(words)) end
     elseif was then
         self:PlaceHeadings()
     end
