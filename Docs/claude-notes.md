@@ -5844,3 +5844,43 @@ A player's ask; the owner said build it from the mockup
   Add Lure still works.
 
 Tested in `tools/test_fishingoptions.lua` and `tools/test_onekeyfishing.lua`.
+
+## Lockboxes on the Grind tab (2026-12-10)
+
+The owner asked for rogue lockbox tracking "like ore and herbs", then said
+"build it with chest pins" over the mockup (words approved). A
+**Lockboxes** chip on the Grind tab (`grindGives` "lockbox"), shown only
+while the character knows Lockpicking. `Logic/Lockboxes.lua` builds the
+rows, `UI/LockboxView.lua` draws them over the list (as RaresView does).
+
+- Skill: `Lockboxes.Skill()` reads the skill lines for Lockpicking (by
+  every name: English, `L["Lockpicking"]`, the client's name for skill line
+  633), then the profession list, then Pick Lock (1804) alone (known, no
+  number). Spots.ReadSkills skips the skill lines once professions answer,
+  so Lockpicking is read on its own. Not yet probed on Forever:
+  `/farm lockbox check` (hidden, through ns.KeepCheck) prints what the
+  client says.
+- Saved keys (never rename): `pocketLog[npcID] = { picks, items =
+  { [itemID] = n }, name, zone, location, coords, minLevel, maxLevel }`,
+  account wide, own play only, never shared or exported, written from
+  `Tracker:PickedPocket` only when `Harvest:PocketLoot`'s third answer
+  (the mob ID) is readable. `lockSkill[itemID or chest name] = N`, read
+  off "Requires Lockpicking (N)" in item and world object tooltips; 0 for a
+  chest you cast Pick Lock on before its number was read.
+  `lockboxColumns` keeps the MOB or LEVEL heading sort.
+- Rows: picked pockets ("%d in %d picks"), boxes in your drop records
+  ("%d in %d kills") and the data's sources of boxes ("--"), and chests in
+  the gathering record ("container" nodes) that need Lockpicking ("%d
+  opened"). One row per source and box, grouped by camp, nearest your skill
+  first (`Lockboxes.Nearness`). Chests have no level and show at any band.
+  `Lockboxes.BOXES` holds Classic's numbers for boxes not seen yet.
+- Colors: the gathering rule (orange to +25, yellow to +50, green to +100,
+  then grey), Theme keys `skillOrange`, `skillYellow`, `skillGreen`,
+  `skillGrey`. A box above you reads "125, you have 95", row greyed.
+- Chest pins: `Containers:OnLoot` hands an opened world chest to
+  `Lockboxes:ChestOpened`, which adds a `Gathering:AddSpot` of kind "chest"
+  while you know Lockpicking. MapMarkers shows kind "chest" with a box icon,
+  `KIND_SKILL.chest = "Lockpicking"` (My Professions Only), and a pin hover
+  "%d opened". Only chests opened from now on get pins.
+
+Tested in `tools/test_lockboxes.lua`.
