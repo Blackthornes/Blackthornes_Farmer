@@ -335,6 +335,11 @@ function Widgets.CreateButton(parent, text, onClick, opts)
     button.label:SetPoint("CENTER")
     button.label:SetText(text)
     Theme.PlateLabel(button.label)
+    -- Its words sit on its own face, so a see-through panel's outline
+    -- (Theme.WordsOverWorld) would only smudge them. A face that fades with
+    -- the panel's glass gives them the outline back (SeeThrough:AddGlass).
+    Theme.KeepOwnLook(button.label, true)
+    button.background.plateLabel = button.label
 
     -- Never narrower than its text: the game's font runs wider than a width
     -- picked by eye.

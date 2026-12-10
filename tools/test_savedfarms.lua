@@ -378,6 +378,14 @@ ns.SessionTimer:Start()
 clock = clock + 120
 ns.SessionTimer:Stop()
 suite.check("Your Run shows Save This Farm", rawget(ns.RecapUI.frame, "saveFarm") and ns.RecapUI.frame.saveFarm:IsShown())
+-- Bronze Plate: Save This Farm is the card's one main button; Close is a
+-- plain plate beside it (2026-12-10).
+do
+    local save, close = ns.RecapUI.frame.saveFarm, ns.RecapUI.closeButton
+    suite.check("only Save This Farm wears the bronze face",
+        rawget(save.background, "plateTop") ~= nil and rawget(close.background, "plateTop") ~= nil
+        and save.background.plateTop[1] ~= close.background.plateTop[1])
+end
 
 -- Settings.
 local savedSwitch = env.SettingsControl(ns, "farmer", "goals", "Saved Farms:")
