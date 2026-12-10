@@ -134,9 +134,9 @@ function SeeThrough.Round(parent, opts)
         self.half:SetVertexColor(Theme.Unpack(on and "accentHi" or "accent"))
         self.half:SetAlpha(on and 1 or 0.75)
     end
-    round:SetScript("OnClick", function(self)
+    round:SetScript("OnClick", function()
         if opts.flip then opts.flip() end
-        self:Paint()
+        round:Paint()
     end)
     round:SetScript("OnEnter", function(self)
         self.back:SetVertexColor(Theme.Unpack("accent"))
