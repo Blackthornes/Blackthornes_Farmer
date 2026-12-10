@@ -3,7 +3,7 @@
     Bring every Blackthornes repo on this PC up to date with GitHub, safely.
 
 .DESCRIPTION
-    For each of the five addon repos, fetches main and moves the checkout
+    For each of the six addon repos, fetches main and moves the checkout
     forward to it. Then prints one line per repo and a summary saying whether /reload
     is enough or the game needs a full restart.
 
@@ -46,6 +46,7 @@ $Repos = [ordered]@{
     'Blackthornes_Equipment'   = 'main'
     'Blackthornes_Pets'        = 'main'
     'Blackthornes_Butler'      = 'main'
+    'Blackthornes_UI'          = 'main'
 }
 
 # Runs git in a repo. Returns its exit code and stdout lines; stderr is
