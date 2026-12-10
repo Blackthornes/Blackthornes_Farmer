@@ -42,10 +42,6 @@ local Theme = ns.Theme
 --------------------------------------------------------------------------------
 
 local function RGB(r, g, b, a) return { r / 255, g / 255, b / 255, a or 1 } end
-local function Hex(hex, a)
-    hex = hex:gsub("#", "")
-    return RGB(tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16), a)
-end
 local function White(a) return { 1, 1, 1, a } end
 local function Black(a) return { 0, 0, 0, a } end
 local function Gold(a) return { 230 / 255, 188 / 255, 92 / 255, a } end
@@ -78,12 +74,12 @@ Glass.COLORS = {
     edgeDark = Black(0.35),
     sheen = White(0.055),
     shadow = Black(0.55),
-    accent = Hex("#E6BC5C"),
-    accentHi = Hex("#FFE2A0"),
-    ink = Hex("#1C1505"),
-    text = Hex("#EEF1F4"),
-    muted = Hex("#8E99A6"),
-    buttonText = Hex("#E8ECEF"),
+    accent = RGB(230, 188, 92),
+    accentHi = RGB(255, 226, 160),
+    ink = RGB(28, 21, 5),
+    text = RGB(238, 241, 244),
+    muted = RGB(142, 153, 166),
+    buttonText = RGB(232, 236, 239),
     buttonTop = White(0.09),
     buttonBottom = White(0.03),
     buttonEdge = White(0.16),
@@ -91,8 +87,8 @@ Glass.COLORS = {
     closeEdge = RGB(255, 120, 110, 0.6),
     foldFill = White(0.06),
     foldEdge = White(0.2),
-    gemMark = Hex("#FFFFFF"),
-    foldMark = Hex("#CFD6DC"),
+    gemMark = RGB(255, 255, 255),
+    foldMark = RGB(207, 214, 220),
 }
 local C = Glass.COLORS
 local WHITE, BLACK, GOLD = { 1, 1, 1 }, { 0, 0, 0 }, { 230 / 255, 188 / 255, 92 / 255 }
@@ -113,27 +109,27 @@ Glass.PALETTE = {
     glassActive = Tint(GOLD, 0.18),
     border = Tint(WHITE, 0.08),
     borderLit = Tint(WHITE, 0.16),
-    accent = Hex("#E6BC5C"),
-    accentHi = Hex("#FFE2A0"),
-    gilt = Hex("#FFE2A0"),
-    ink = Hex("#1C1505"),
+    accent = RGB(230, 188, 92),
+    accentHi = RGB(255, 226, 160),
+    gilt = RGB(255, 226, 160),
+    ink = RGB(28, 21, 5),
     well = Tint(BLACK, 0.38),
     metal = Tint(WHITE, 0.18),
     plateTop = Tint(WHITE, 0.09),
     plateBottom = Tint(WHITE, 0.03),
     plateShadow = Tint(BLACK, 0),
-    bronzeTop = Hex("#FFE2A0"),
-    bronzeBottom = Hex("#E6BC5C"),
-    bronzeLitTop = Hex("#FFEDC4"),
-    bronzeLitBottom = Hex("#F2C96A"),
-    heading = Hex("#E6BC5C"),
-    text = Hex("#EEF1F4"),
-    muted = Hex("#8E99A6"),
-    mutedSeeThrough = Hex("#A9B3BE"),
-    dim = Hex("#6B7581"),
-    good = Hex("#55E08F"),
-    profit = Hex("#55E08F"),
-    loss = Hex("#FF6B5E"),
+    bronzeTop = RGB(255, 226, 160),
+    bronzeBottom = RGB(230, 188, 92),
+    bronzeLitTop = RGB(255, 237, 196),
+    bronzeLitBottom = RGB(242, 201, 106),
+    heading = RGB(230, 188, 92),
+    text = RGB(238, 241, 244),
+    muted = RGB(142, 153, 166),
+    mutedSeeThrough = RGB(169, 179, 190),
+    dim = RGB(107, 117, 129),
+    good = RGB(85, 224, 143),
+    profit = RGB(85, 224, 143),
+    loss = RGB(255, 107, 94),
 }
 
 -- Sizes, in game units: Blackthornes UI's mockup pixels at 4K over its
