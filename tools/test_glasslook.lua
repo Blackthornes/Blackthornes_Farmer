@@ -26,6 +26,8 @@
 --  10. Glass.GemRoom says how far in from the right edge a button beside
 --      the gems starts, clear of all three: the gems sat over Butler's Bags
 --      button and Equipment's Settings tab (2026-12-10).
+--  11. A round See-Through button on a panel is a glass gem beside the
+--      others, its gold half kept (the owner, 2026-12-10).
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("glasslook")
@@ -405,6 +407,41 @@ do
     local plain = Window(house)
     house.Titanforged:Dress(plain, { title = "Window", close = function() end })
     check("without glass the gems sit on the rim: no room", house.GlassLook.GemRoom(plain) == 0)
+end
+
+-- 11. The round See-Through button.
+do
+    local ns = Load("loaded")
+    local Glass = ns.GlassLook
+    if ns.SeeThrough and ns.SeeThrough.Round then
+        check("glass for the round button", Glass.On() == true)
+        local hasArt = Glass.HasArt
+        Glass.HasArt = function() return true end
+        local on = true
+        local round = ns.SeeThrough.Round(Window(ns), { on = function() return on end, flip = function() end })
+        check("the round button is a glass gem", rawget(round, "glassGem") == true
+            and round.disc ~= nil and round.ring ~= nil)
+        check("the house disc goes out", round.back:GetAlpha() == 0 and round.face:GetAlpha() == 0)
+        check("a small ring round its middle", round.seeMark ~= nil)
+        check("its gold half stays, lit while on", round.half:GetAlpha() == 1)
+        on = false
+        round:Paint()
+        check("and dims while off", round.half:GetAlpha() < 1)
+        local painted
+        local paint = round.PaintGlass
+        round.PaintGlass = function(p) painted = p paint(p) end
+        round:GetScript("OnEnter")(round)
+        local lit = painted
+        round:GetScript("OnLeave")(round)
+        check("the disc lights under the mouse", lit == 1 and painted == 0,
+            tostring(lit) .. " " .. tostring(painted))
+        Glass.HasArt = hasArt
+
+        local house = Load("missing")
+        house.GlassLook.On()
+        local plain = house.SeeThrough.Round(Window(house), {})
+        check("without glass the house button stays", not rawget(plain, "glassGem") and plain.back:GetAlpha() ~= 0)
+    end
 end
 
 for _, name in ipairs(NAMES) do _G[name] = saved[name] end
