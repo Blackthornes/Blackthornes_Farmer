@@ -644,6 +644,13 @@ function LevelUpMini:Build()
     end)
     style:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     style:HookScript("OnMouseDown", function() if GameTooltip then GameTooltip:Hide() end end)
+    -- Borderless shows the menu by its alpha under the mouse; the title
+    -- follows it on a cramped header.
+    local setAlpha = style.SetAlpha
+    style.SetAlpha = function(menu, alpha)
+        setAlpha(menu, alpha)
+        LevelUpMini:PaintTitle()
+    end
     self.style = style
 
     local pad = self.PAD
@@ -858,16 +865,29 @@ function LevelUpMini.LeadHeight(lead)
     return math.max(LevelUpMini.LEAD_MIN, math.ceil(tall))
 end
 
---- The header's Grind Style menu: the saved style, as wide as the header
---- leaves room for between the title and the round button.
+--- The header's Grind Style menu: the saved style, wide enough for the
+--- longest style's name. On a panel too narrow for both, the menu takes
+--- the title's place while it shows ("New M..." was cut off, 2026-12-10).
 function LevelUpMini:PaintStyle()
     local menu, frame = self.style, self.frame
     if not (menu and frame) then return end
     if menu:GetValue() ~= LU().Style() then menu:SetValue(LU().Style()) end
     local width = tonumber(frame:GetWidth()) or self.Width()
     local title = LevelUpMini.TextWidth(self.title, 80)
-    local room = width - 10 - title - 12 - LevelUpMini.HEAD_RIGHT
-    menu:SetWidth(math.max(60, math.min(View().StyleMenuWidth(), math.floor(room))))
+    local need = View().StyleMenuWidth()
+    local full = width - 10 - LevelUpMini.HEAD_RIGHT
+    self.cramped = need > full - title - 12
+    menu:SetWidth(math.max(60, math.min(need, math.floor(full))))
+    self:PaintTitle()
+end
+
+--- The title shows unless a cramped header's menu shows over its spot.
+function LevelUpMini:PaintTitle()
+    local menu, title = self.style, self.title
+    if not (menu and title) then return end
+    local alpha = 1
+    pcall(function() alpha = tonumber(menu:GetAlpha()) or 1 end)
+    title:SetShown(not (self.cramped and menu:IsShown() and alpha > 0))
 end
 
 --- How wide a label's words are drawn, or `fallback`.
