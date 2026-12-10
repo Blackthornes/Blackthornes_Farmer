@@ -23,6 +23,12 @@
 -- "quest" means bare and only a saved "boxed" keeps the box. Kills & Loot
 -- and the goals panel keep nil as boxed. Nothing here writes the setting.
 -- The Gather Route window joined them the same day.
+--
+-- A pick on one of those panels' own See-Through row (Settings > Panels)
+-- gives that panel its box back at the level picked, so the row is never
+-- dead (a player's report, 2026-12-10). Saved account wide as
+-- `panelBoxed` (a table of panel ids, nil when empty), never rename it. A
+-- later Panel Style pick clears it, so the last thing picked wins.
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -80,6 +86,8 @@ function PanelStyle:IsBare(id)
     local own = PanelStyle.OWN_SWITCH[id]
     if own then return ns.db ~= nil and ns.db[own] == true end
     if PanelStyle.BARE_FIRST[id] then
+        local boxed = ns.db and ns.db.panelBoxed
+        if type(boxed) == "table" and boxed[id] then return false end
         return not (ns.db and ns.db.panelStyle == "boxed")
     end
     return self:IsQuest()
@@ -236,12 +244,26 @@ function PanelStyle:Apply(id)
     if panel.refresh then pcall(panel.refresh, on) end
 end
 
+--- The player picked a See-Through level on panel `id`'s own row: a
+--- panel bare by default gets its box back so the level shows.
+function PanelStyle:KeepBox(id)
+    if not PanelStyle.BARE_FIRST[id] or not ns.db then return false end
+    if not self:IsBare(id) then return false end
+    local boxed = type(ns.db.panelBoxed) == "table" and ns.db.panelBoxed or {}
+    boxed[id] = true
+    ns.db.panelBoxed = boxed
+    self:Apply(id)
+    return true
+end
+
 --- Pick a style: "boxed" or "quest", or an index into STYLES.
 function PanelStyle:Set(style)
     if type(style) == "number" then style = PanelStyle.STYLES[style] end
     if style ~= "boxed" and style ~= "quest" then return false end
     if not ns.db then return false end
     ns.db.panelStyle = style
+    -- The style picked last wins over a panel's own See-Through pick.
+    ns.db.panelBoxed = nil
     for id in pairs(self.panels) do self:Apply(id) end
     self:Follow()
     self:PlacePanels()
