@@ -1,6 +1,6 @@
 """Tests for tools/sync_all.ps1. Run: python tools/test_sync_all.py
 
-Builds five pretend repos (a bare "GitHub" and a clone of each) in a temporary
+Builds six pretend repos (a bare "GitHub" and a clone of each) in a temporary
 folder, moves the bare ones on, and runs the script with -Root pointed there.
 Needs PowerShell (pwsh, or powershell on Windows) and git; without PowerShell
 it says so and passes, since the script cannot be run.
@@ -20,6 +20,7 @@ REPOS = {
     "Blackthornes_Equipment": "main",
     "Blackthornes_Pets": "main",
     "Blackthornes_Butler": "main",
+    "Blackthornes_UI": "main",
 }
 
 checks = 0
@@ -108,7 +109,7 @@ def main():
         # Nothing new anywhere.
         code, out = run(shell, root)
         expect("all current exits 0", code == 0)
-        expect("all current summary", "0 updated, 5 already up to date, 0 skipped" in out)
+        expect("all current summary", "0 updated, 6 already up to date, 0 skipped" in out)
         expect("nothing new", "Nothing new to load" in out)
 
         # Farmer: a change to an existing file only, so /reload.
@@ -143,7 +144,7 @@ def main():
             expect("pets edit kept", f.read() == "local mine = 1\n")
         expect("butler skipped", "on my-test, not main" in line_for(out, "Blackthornes_Butler"))
         expect("butler not switched", git(butler, "rev-parse", "--abbrev-ref", "HEAD") == "my-test")
-        expect("summary", "3 updated, 0 already up to date, 2 skipped" in out)
+        expect("summary", "3 updated, 1 already up to date, 2 skipped" in out)
         expect("summary restart", "Restart the game fully" in out)
 
         # Farmer split from GitHub: a local commit and a new upstream one.
