@@ -1287,7 +1287,8 @@ function OnePage.panels(kit)
 
     kit:Section(L["Layout"])
     if ns.PanelStyle then
-        kit:Pick(L["Panel Style:"], nil, { { text = L["Blackthornes"], value = 1 }, { text = L["Quest List"], value = 2 } },
+        local names = ns.PanelStyle.Names()
+        kit:Pick(L["Panel Style:"], nil, { { text = names[1], value = 1 }, { text = names[2], value = 2 } },
             function() return ns.PanelStyle:Index() end, function(value) ns.PanelStyle:Set(value) end)
     end
     kit:Switch(L["Snap Panels:"], nil,
