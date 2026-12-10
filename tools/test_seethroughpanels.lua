@@ -255,4 +255,33 @@ do
     suite.check("/farm transparent levelup off", ns.db.levelUpMiniSeeThrough == 0)
 end
 
+-- The Zone Board's round See-Through button (the owner, 2026-12-10), as the
+-- mini panel has it: left of the lock gem, Off or back to the last level,
+-- and it follows the command.
+do
+    local board = ns.ZoneBoardUI
+    local round = board.seeRound
+    suite.check("the Zone Board has the round button", round ~= nil)
+    local point, rel = round:GetPoint(1)
+    suite.check("left of its lock gem", point == "RIGHT" and rel == (board.lockGem or board.foldGem))
+    local listed = false
+    for _, piece in ipairs(board:HoverButtons()) do if piece == round then listed = true end end
+    suite.check("it shows with the other hover buttons", listed)
+    ns.db.zoneBoardSeeThrough = 0
+    round:GetScript("OnClick")(round)
+    suite.check("a click turns it on at More", ns.db.zoneBoardSeeThrough == 2)
+    suite.check("its gold brightens", round.half:GetAlpha() == 1)
+    ns.HandleSlash("transparent zoneboard most")
+    round:GetScript("OnClick")(round)
+    suite.check("a click turns it off", ns.db.zoneBoardSeeThrough == 0 and round.half:GetAlpha() < 1)
+    round:GetScript("OnClick")(round)
+    suite.check("and back to the last level", ns.db.zoneBoardSeeThrough == 3)
+    ns.HandleSlash("transparent zoneboard off")
+    suite.check("the command dims it", round.half:GetAlpha() < 1)
+    ns.HandleSlash("transparent levelup some")
+    suite.check("the mini panel's button follows the command", ns.LevelUpMini.round.half:GetAlpha() == 1)
+    ns.HandleSlash("transparent levelup off")
+    suite.check("and goes dim when it is off", ns.LevelUpMini.round.half:GetAlpha() < 1)
+end
+
 suite.done()

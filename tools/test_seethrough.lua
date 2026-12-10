@@ -129,4 +129,30 @@ suite.check("alone it flips", ns.db.trackerSeeThrough == false)
 ns.HandleSlash("tracker clear")
 suite.check("tracker clear still clears the panel, not the look", ns.db.trackerSeeThrough == false)
 
+-- The round See-Through button on the panel (the owner, 2026-12-10), as
+-- Grind to 60's mini panel has it: left of the lock gem, Off or back to the
+-- level picked, and it follows a change made elsewhere.
+do
+    local see = TUI.gems.see
+    suite.check("the round button is on the panel's header", see ~= nil and see:GetParent() == TUI.header)
+    local point, rel = see:GetPoint(1)
+    suite.check("left of the lock gem", point == "RIGHT" and rel == (TUI.gems.lock or TUI.gems.fold))
+    suite.check("the Open button sits left of it", TUI.openAnchor == see)
+    ns.db.trackerSeeThroughLevel = 3
+    see:GetScript("OnClick")(see)
+    suite.check("a click turns it on at the level picked",
+        ns.db.trackerSeeThrough == true and ns.db.trackerSeeThroughLevel == 3)
+    suite.check("its gold brightens", see.half._alpha == 1 or see.half:GetAlpha() == 1)
+    see:GetScript("OnClick")(see)
+    suite.check("a second click turns it off", ns.db.trackerSeeThrough == false and ns.db.trackerSeeThroughLevel == 3)
+    suite.check("its gold dims", see.half:GetAlpha() < 1)
+    ns.HandleSlash("tracker seethrough on")
+    suite.check("the command lights it too", see.half:GetAlpha() == 1)
+    ns.HandleSlash("tracker seethrough off")
+    GameTooltip._lines = {}
+    see:GetScript("OnEnter")(see)
+    suite.check("its hover says See-Through", GameTooltip._lines[1] == "See-Through:", tostring(GameTooltip._lines[1]))
+    see:GetScript("OnLeave")(see)
+end
+
 suite.done()
