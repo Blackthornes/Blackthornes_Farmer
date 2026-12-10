@@ -64,10 +64,12 @@ PanelStyle.OWN_SWITCH = { fishing = "fishingBarBare" }
 -- hidden, watch, haloRest }.
 PanelStyle.panels = PanelStyle.panels or {}
 
---- The style's names as a player reads them, by index into STYLES.
+--- The style's names as a player reads them, by index into STYLES: the
+--- Settings menu's words (the owner, 2026-12-10: "Transparent", never
+--- "Quest List").
 function PanelStyle.Names()
     local L = ns.L
-    return { L["Boxed"], L["Borderless"] }
+    return { L["Blackthornes"], L["Transparent"] }
 end
 
 function PanelStyle:Style()
