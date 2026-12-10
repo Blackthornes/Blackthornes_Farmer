@@ -52,10 +52,6 @@ DB:RegisterItem({ name = "Blackrock Pauldrons", id = 1445, sources = {
     { name = "Blackrock Hunter", zone = "Redridge Mountains", coords = { 69.3, 56.0 }, minLevel = 23, maxLevel = 24, searchOnly = true },
     { name = "Blackrock Tracker", zone = "Redridge Mountains", location = "Render's Camp", coords = { 31.2, 12.6 }, minLevel = 23, maxLevel = 24, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Blackwater Cutlass", id = 1951, sources = {
-    { name = "Defias Pirate", zone = "The Deadmines", minLevel = 19, maxLevel = 20, searchOnly = true },
-    { name = "Defias Squallshaper", zone = "The Deadmines", minLevel = 19, maxLevel = 20, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Bluegill Breeches", id = 3022, sources = {
     { name = "Bluegill Muckdweller", zone = "Wetlands", location = "Bluegill Marsh", coords = { 17.1, 30.5 }, minLevel = 23, maxLevel = 24, searchOnly = true },
 } })

@@ -62,8 +62,6 @@ LevelUpMini.LOCK = 18
 -- The switch, fold gem, round button and lock gem, with gaps.
 LevelUpMini.HEAD_RIGHT = 8 + 40 + 6 + 18 + 6 + 16 + 6 + LevelUpMini.LOCK + 8
 
-local ROUND = [[Interface\CharacterFrame\TempPortraitAlphaMask]]
-
 local function LU() return ns.LevelUp end
 local function View() return ns.LevelUpView end
 
@@ -80,62 +78,21 @@ LevelUpMini.host = {
 
 --- The round button's level: the last one picked, More unless picked.
 function LevelUpMini.LastLevel()
-    local last = ns.db and tonumber(ns.db.levelUpMiniLast)
-    if last and ns.SeeThrough and ns.SeeThrough.LEVELS[last] then return last end
-    return 2
+    return ns.SeeThrough and ns.SeeThrough:LastLevel("levelup") or 2
 end
 
---- The round button: off, or back to the last level.
+--- The round button: off, or back to the last level (UI/SeeThrough.lua).
 function LevelUpMini:FlipSeeThrough()
-    local See = ns.SeeThrough
-    if not See then return end
-    if See:On("levelup") then
-        ns.db.levelUpMiniLast = See:Level("levelup")
-        See:Set("levelup", 0)
-    else
-        See:Set("levelup", LevelUpMini.LastLevel())
-    end
+    if ns.SeeThrough then ns.SeeThrough:Flip("levelup") end
     self:PaintRound()
 end
 
 function LevelUpMini:PaintRound()
-    local round = self.round
-    if not round then return end
-    local on = ns.SeeThrough and ns.SeeThrough:On("levelup")
-    round.half:SetVertexColor(Theme.Unpack(on and "accentHi" or "accent"))
-    round.half:SetAlpha(on and 1 or 0.75)
+    if self.round then self.round:Paint() end
 end
 
 local function MakeRound(parent)
-    local round = CreateFrame("Button", nil, parent)
-    round:SetSize(16, 16)
-    round.back = round:CreateTexture(nil, "ARTWORK")
-    round.back:SetAllPoints()
-    round.back:SetTexture(ROUND)
-    round.back:SetVertexColor(Theme.Unpack("border"))
-    round.face = round:CreateTexture(nil, "ARTWORK", nil, 1)
-    round.face:SetPoint("CENTER")
-    round.face:SetSize(13, 13)
-    round.face:SetTexture(ROUND)
-    round.face:SetVertexColor(Theme.Unpack("glass"))
-    round.half = round:CreateTexture(nil, "ARTWORK", nil, 2)
-    round.half:SetPoint("LEFT", round.face, "LEFT", 0, 0)
-    round.half:SetSize(6.5, 13)
-    round.half:SetTexture(ROUND)
-    round.half:SetTexCoord(0, 0.5, 0, 1)
-    round:SetScript("OnClick", function() LevelUpMini:FlipSeeThrough() end)
-    round:SetScript("OnEnter", function(self)
-        self.back:SetVertexColor(Theme.Unpack("accent"))
-        if not GameTooltip then return end
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine(L["See-Through:"], Theme.Unpack("heading"))
-        GameTooltip:Show()
-    end)
-    round:SetScript("OnLeave", function(self)
-        self.back:SetVertexColor(Theme.Unpack("border"))
-        if GameTooltip then GameTooltip:Hide() end
-    end)
-    return round
+    return ns.SeeThrough.Round(parent, { id = "levelup", flip = function() LevelUpMini:FlipSeeThrough() end })
 end
 
 --------------------------------------------------------------------------------
