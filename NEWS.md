@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.54.1
+
+Fixes and changes:
+- The Grind Style menu shows each name in full.
+- On a narrow Grind to 60 panel, the title steps aside while the Grind Style box shows.
+
 ## 1.54.0
 
 - The Cast plaque shows your fishing bonus from lures, poles and gear.

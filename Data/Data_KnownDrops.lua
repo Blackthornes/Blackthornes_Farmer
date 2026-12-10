@@ -161,10 +161,6 @@ DB:RegisterItem({ name = "Flawless Draenethyst Sphere", id = 8244, category = "Q
     { name = "Razelikh the Defiler", zone = "Blasted Lands", coords = { 47.8, 29.9 }, minLevel = 60, maxLevel = 60, searchOnly = true },
     { name = "Teremus the Devourer", zone = "Blasted Lands", coords = { 53.1, 39.6 }, minLevel = 60, maxLevel = 60, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Flesh Piercer", id = 3336, sources = {
-    { name = "Daggerspine Shorestalker", zone = "Hillsbrad Foothills", location = "Eastern Strand", coords = { 61.0, 77.6 }, minLevel = 28, maxLevel = 29, searchOnly = true },
-    { name = "Daggerspine Screamer", zone = "Hillsbrad Foothills", location = "Eastern Strand", coords = { 61.9, 76.1 }, minLevel = 30, maxLevel = 30, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Foamspittle Staff", id = 1405, sources = {
     { name = "Murloc Oracle", zone = "Westfall", location = "Longshore", coords = { 26.7, 55.5 }, minLevel = 17, maxLevel = 18, searchOnly = true },
 } })
