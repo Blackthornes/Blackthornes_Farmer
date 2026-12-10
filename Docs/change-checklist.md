@@ -273,3 +273,21 @@ Check: The click to target button lies over the row under the mouse, so
   `hover`, and a redraw must not take that light off.
 Why: Grind to 60 rows on the Grind tab went dark under the mouse; the
   view's host had no Stripe (2026-12-08, `tools/test_leveluphover.lua`).
+
+## Something in a window's top right corner
+Lines: "TOPRIGHT"|SetRoom\(
+Check: In the glass look the gems sit inside the window's top right
+  corner, not on its rim. A button or tab there starts
+  `Glass.GemRoom(frame)` in from the right edge (in line with the gems at
+  `Glass.GEM_Y` for a button), and goes back where it was when the gems
+  are put away inside the one window.
+Why: The glass gems sat over Butler's Bags button and Equipment's Settings
+  tab (2026-12-10).
+
+## A see-through color out over the world
+Lines: "header"|hanging
+Check: In the glass look `header`, rows and hovers are faint tints made to
+  lie on a window. A piece that hangs outside the window (a hanging tab)
+  needs a solid key such as `window` under any tint.
+Why: The picked hanging tab was painted `header`, and the world showed
+  through Butler's Your Bags tab (2026-12-10).
