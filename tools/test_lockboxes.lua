@@ -153,6 +153,12 @@ GameTooltip.GetName = function() return "GameTooltip" end
 Box:OnObjectTooltip(GameTooltip, false)
 suite.check("a chest's tooltip teaches its number", Box:Need("Footlocker") == 70, Box:Need("Footlocker"))
 
+-- Pick Lock cast on a chest marks it as one that needs Lockpicking.
+fire(ns.eventFrame, "UNIT_SPELLCAST_SENT", "player", "Battered Chest", "Cast-lock", 1804)
+suite.check("Pick Lock marks the chest", Box:IsChest("Battered Chest") and Box:Need("Battered Chest") == 0)
+suite.check("its skill reads --", Box.SkillText(Box:Need("Battered Chest"), 95) == "--")
+suite.check("another chest is not one", not Box:IsChest("Wooden Crate"))
+
 -- An item tooltip teaches a box's number too, over the shipped one.
 Box:OnItemTooltip(GameTooltip, { id = 16883, lines = { { leftText = "Worn Junkbox" },
     { leftText = "Requires Lockpicking (75)" } } })
