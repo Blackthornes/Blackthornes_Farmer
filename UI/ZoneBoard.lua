@@ -380,6 +380,13 @@ function ZoneBoardUI:Build()
         self.lockGem = ns.PanelLock:Gem(beside:GetParent() or frame, "zoneboard", size)
         self.lockGem:SetPoint("RIGHT", beside, "LEFT", -2, 0)
     end
+    -- The round See-Through button left of them (the owner, 2026-12-10),
+    -- as Grind to 60's mini panel has it: Off, or back to the last level.
+    if ns.SeeThrough and ns.SeeThrough.Round and beside then
+        local size = tonumber(self.foldGem and self.foldGem:GetWidth()) or 22
+        self.seeRound = ns.SeeThrough.Round(beside:GetParent() or frame, { id = "zoneboard", size = size })
+        self.seeRound:SetPoint("RIGHT", self.lockGem or beside, "LEFT", -2, 0)
+    end
 
     local pad = self.PAD
     self.tabs = Widgets.CreateTabStrip(frame, {
@@ -503,7 +510,7 @@ function ZoneBoardUI:HoverButtons()
     local list = {}
     -- Some may be missing (no trim, no fold gem): skipped, never a hole.
     for _, piece in ipairs({ "closeButton", "sizeGrip", "go", "skip", "save", "nextMob", "stop",
-        "ticks", "showAgain", "strip", "foldGem", "lockGem" }) do
+        "ticks", "showAgain", "strip", "foldGem", "lockGem", "seeRound" }) do
         local found
         if piece == "closeButton" then found = trim and rawget(trim, "closeButton")
         elseif piece == "sizeGrip" then found = self.frame and rawget(self.frame, "sizeGrip")
