@@ -5,6 +5,11 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "1.55.0", lines = {
+        "Rogues get a Lockboxes chip on the Grind tab. It shows where to find lockboxes and how much Lockpicking each needs.",
+        "Chests that need Lockpicking get a map pin once you open one.",
+        "Kills & Loot and the Zone Board have a round See-Through button to turn it off and on.",
+    } },
     { version = "1.54.0", lines = {
         "The Cast plaque shows your fishing bonus from lures, poles and gear.",
         "New fishing switches: See-Through Window and Key Skips Lures. Both start off.",
@@ -13,11 +18,5 @@ ns.WHATS_NEW = {
     } },
     { version = "1.53.0", lines = {
         "The Rankings tab has a search box. Type a mob, zone, drop or level to find it.",
-    } },
-    { version = "1.52.0", lines = {
-        "The Gather Route window has no border now. Its buttons show when your mouse is over it.",
-        "The Gather Route window has a lock gem to keep it in place.",
-        "With Polestar as your arrow, Gather Route follows the walk between stops, not a straight line.",
-        "With Polestar as your arrow, Gather Route gets its own tab in Polestar.",
     } },
 }
