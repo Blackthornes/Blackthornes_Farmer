@@ -166,7 +166,7 @@ function LockboxView:Build(panel)
             if button == "LeftButton" then LockboxView:ShowWay(data) end
         end,
         onEnter = function(row, data)
-            if not GameTooltip or data.type ~= "row" then return end
+            if not GameTooltip or data.type ~= "box" then return end
             pcall(GameTooltip.SetOwner, GameTooltip, row, "ANCHOR_RIGHT")
             LockboxView.FillTooltip(GameTooltip, data.row)
             GameTooltip:Show()
@@ -252,7 +252,7 @@ end
 
 --- Point the arrow at a row's spots.
 function LockboxView:ShowWay(data)
-    if type(data) ~= "table" or data.type ~= "row" or not ns.Arrow then return end
+    if type(data) ~= "table" or data.type ~= "box" or not ns.Arrow then return end
     local camp = Lockboxes().ArrowCamp(data.row)
     camp.lockbox = LockboxView.RowKey(data.row)
     ns.Arrow:Grind(camp)
@@ -307,7 +307,7 @@ function LockboxView.Lines(camps, key, ascending)
     for _, camp in ipairs(camps) do
         lines[#lines + 1] = { type = "camp", camp = camp }
         for _, row in ipairs(LockboxView.SortRows(camp.rows, key, ascending)) do
-            lines[#lines + 1] = { type = "row", row = row, camp = camp }
+            lines[#lines + 1] = { type = "box", row = row, camp = camp }
         end
     end
     return lines

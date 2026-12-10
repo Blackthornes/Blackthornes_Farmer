@@ -406,15 +406,6 @@ function Lockboxes.ItemName(id)
     return type(item) == "table" and item.name or nil
 end
 
-local function ItemID(name, entry)
-    local id = type(entry) == "table" and tonumber(entry.id)
-    if id then return id end
-    id = ns.Tracker and tonumber(ns.Tracker:LookOf(name).id)
-    if id then return id end
-    local item = ns.DB and ns.DB:GetItem(name)
-    return item and tonumber(item.id) or nil
-end
-
 --- Every lockbox row Farmer knows, before any filter: { how, mob, zone,
 --- location, coords, minLevel, maxLevel, box (item ID or chest name),
 --- got, of }. `got` is nil where only the data knows it.
@@ -444,11 +435,26 @@ function Lockboxes:AllRows()
     end
 
     -- 2. Boxes mobs dropped: your records first, then the data's sources.
+    -- Every box Farmer knows, by ID and by name, so a record is matched
+    -- without asking anything per item (this runs again after a kill).
+    local byID = ns.DB and ns.DB:ByID() or {}
+    local boxes, boxNames = {}, {}
+    for id in pairs(Lockboxes.BOXES) do boxes[id] = true end
+    for key, value in pairs(ns.db and type(ns.db.lockSkill) == "table" and ns.db.lockSkill or {}) do
+        if type(key) == "number" and tonumber(value) then boxes[key] = true end
+    end
+    for id in pairs(boxes) do
+        local item = byID[id]
+        if type(item) == "table" and type(item.name) == "string" then boxNames[item.name] = id end
+        local name = Lockboxes.ItemName(id)
+        if name then boxNames[name] = id end
+    end
     for _, record in pairs(ns.Harvest and ns.Harvest.records or {}) do
         if type(record) == "table" and type(record.mob) == "string" and type(record.items) == "table" then
             for name, entry in pairs(record.items) do
-                local id = ItemID(name, entry)
-                if id and self:IsBox(id) then
+                local id = type(entry) == "table" and tonumber(entry.id) or nil
+                if not (id and boxes[id]) then id = boxNames[name] end
+                if id then
                     Add({ how = "drop", mob = record.mob, zone = record.zone, location = record.location,
                         coords = record.coords, minLevel = tonumber(record.minLevel),
                         maxLevel = tonumber(record.maxLevel), box = id,
@@ -457,12 +463,6 @@ function Lockboxes:AllRows()
                 end
             end
         end
-    end
-    local byID = ns.DB and ns.DB:ByID() or {}
-    local boxes = {}
-    for id in pairs(Lockboxes.BOXES) do boxes[id] = true end
-    for key, value in pairs(ns.db and type(ns.db.lockSkill) == "table" and ns.db.lockSkill or {}) do
-        if type(key) == "number" and tonumber(value) then boxes[key] = true end
     end
     for id in pairs(boxes) do
         local item = byID[id]
