@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.54.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** The Grind Style menu on the Grind to 60 mini panel shows each name in full. Drop-down lists are as wide as their longest choice.
+- **Fix.** On a narrow mini panel, the "Grind to 60" title steps aside while the Grind Style box shows.
+
 ## 1.54.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
