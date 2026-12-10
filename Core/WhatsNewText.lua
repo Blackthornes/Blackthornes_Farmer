@@ -8,6 +8,7 @@ ns.WHATS_NEW = {
     { version = "1.55.0", lines = {
         "Rogues get a Lockboxes chip on the Grind tab. It shows where to find lockboxes and how much Lockpicking each needs.",
         "Chests that need Lockpicking get a map pin once you open one.",
+        "Kills & Loot and the Zone Board have a round See-Through button to turn it off and on.",
     } },
     { version = "1.54.0", lines = {
         "The Cast plaque shows your fishing bonus from lures, poles and gear.",
