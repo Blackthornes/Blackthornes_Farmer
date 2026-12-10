@@ -43,14 +43,17 @@ SeeThrough.PANELS = {
     xpbar = { key = "xpBarSeeThrough", name = L["XP bar"] },
     lootfeed = { key = "lootFeedSeeThrough", name = L["Loot Feed"] },
     route = { key = "routeWindowSeeThrough", name = L["Route Window"] },
-    zoneboard = { key = "zoneBoardSeeThrough", name = L["Zone Board"] },
+    -- `last`: the level its round button brings back (More until picked).
+    zoneboard = { key = "zoneBoardSeeThrough", name = L["Zone Board"], last = "zoneBoardSeeThroughLast" },
     -- The Level Up mini panel (UI/LevelUpMini.lua, 2026-12-05).
-    levelup = { key = "levelUpMiniSeeThrough", name = L["Grind to 60"] },
+    levelup = { key = "levelUpMiniSeeThrough", name = L["Grind to 60"], last = "levelUpMiniLast" },
 }
 SeeThrough.ORDER = { "goals", "places", "rankup", "recap", "xpbar", "lootfeed", "route", "zoneboard", "levelup" }
 
 -- Each panel's state: { frame, parts, watch, shown, solid }.
 SeeThrough.states = {}
+-- Each panel's round buttons (SeeThrough.Round), painted again on a change.
+SeeThrough.rounds = {}
 
 --- The panel's level, 0 (off) to #LEVELS.
 function SeeThrough:Level(id)
@@ -62,6 +65,97 @@ end
 
 function SeeThrough:On(id)
     return self:Level(id) > 0
+end
+
+--- The level the panel's round button brings back: the last one picked,
+--- More until one is.
+function SeeThrough:LastLevel(id)
+    local panel = SeeThrough.PANELS[id]
+    local last = panel and panel.last and ns.db and tonumber(ns.db[panel.last])
+    if last and SeeThrough.LEVELS[last] then return last end
+    return 2
+end
+
+--- The round button: Off, or back to the last level.
+function SeeThrough:Flip(id)
+    local panel = SeeThrough.PANELS[id]
+    if not panel or not ns.db then return end
+    if self:On(id) then
+        if panel.last then ns.db[panel.last] = self:Level(id) end
+        self:Set(id, 0)
+    else
+        self:Set(id, self:LastLevel(id))
+    end
+    if ns.SettingsUI and ns.SettingsUI.Refresh then pcall(ns.SettingsUI.Refresh, ns.SettingsUI) end
+end
+
+--------------------------------------------------------------------------------
+-- The round button
+--------------------------------------------------------------------------------
+
+local ROUND = [[Interface\CharacterFrame\TempPortraitAlphaMask]]
+
+--- The round See-Through button on a panel that stays up while you play
+--- (Grind to 60's mini panel, Kills & Loot and the Zone Board; the owner,
+--- 2026-12-10): a dark disc with its left half gold, brighter while the
+--- panel is see-through. A click calls opts.flip(); opts.on() says whether
+--- it is on; opts.size (16). button:Paint() puts it in step after a change
+--- made elsewhere. With opts.id (a panel in PANELS) it flips that panel and
+--- follows its level however it is changed.
+function SeeThrough.Round(parent, opts)
+    opts = opts or {}
+    local Theme = ns.Theme
+    local id = opts.id
+    if id then
+        opts.on = opts.on or function() return SeeThrough:On(id) end
+        opts.flip = opts.flip or function() SeeThrough:Flip(id) end
+    end
+    local size = tonumber(opts.size) or 16
+    local face = size * 13 / 16
+    local round = CreateFrame("Button", nil, parent)
+    round:SetSize(size, size)
+    round.back = round:CreateTexture(nil, "ARTWORK")
+    round.back:SetAllPoints()
+    round.back:SetTexture(ROUND)
+    round.back:SetVertexColor(Theme.Unpack("border"))
+    round.face = round:CreateTexture(nil, "ARTWORK", nil, 1)
+    round.face:SetPoint("CENTER")
+    round.face:SetSize(face, face)
+    round.face:SetTexture(ROUND)
+    round.face:SetVertexColor(Theme.Unpack("glass"))
+    round.half = round:CreateTexture(nil, "ARTWORK", nil, 2)
+    round.half:SetPoint("LEFT", round.face, "LEFT", 0, 0)
+    round.half:SetSize(face / 2, face)
+    round.half:SetTexture(ROUND)
+    round.half:SetTexCoord(0, 0.5, 0, 1)
+    function round:Paint()
+        local ok, on = pcall(opts.on or function() return false end)
+        on = ok and on == true
+        self.half:SetVertexColor(Theme.Unpack(on and "accentHi" or "accent"))
+        self.half:SetAlpha(on and 1 or 0.75)
+    end
+    round:SetScript("OnClick", function(self)
+        if opts.flip then opts.flip() end
+        self:Paint()
+    end)
+    round:SetScript("OnEnter", function(self)
+        self.back:SetVertexColor(Theme.Unpack("accent"))
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(L["See-Through:"], Theme.Unpack("heading"))
+        GameTooltip:Show()
+    end)
+    round:SetScript("OnLeave", function(self)
+        self.back:SetVertexColor(Theme.Unpack("border"))
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+    round:Paint()
+    if id then
+        local list = SeeThrough.rounds[id] or {}
+        SeeThrough.rounds[id] = list
+        list[#list + 1] = round
+    end
+    return round
 end
 
 local function State(id)
@@ -258,6 +352,7 @@ function SeeThrough:Set(id, level)
     -- A panel bare by default gets its box back, so the pick shows.
     if ns.PanelStyle then ns.PanelStyle:KeepBox(id) end
     self:Apply(id)
+    for _, round in ipairs(SeeThrough.rounds[id] or {}) do round:Paint() end
     return true
 end
 

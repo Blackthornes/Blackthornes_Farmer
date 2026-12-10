@@ -740,6 +740,16 @@ function TrackerUI:Build()
         gems.lock = ns.PanelLock:Gem(header, "tracker", gems.fold:GetWidth())
         gems.lock:SetPoint("RIGHT", gems.fold, "LEFT", -4, 0)
     end
+    -- The round See-Through button left of them (the owner, 2026-12-10),
+    -- as Grind to 60's mini panel has it: Off, or back to the level picked.
+    if ns.SeeThrough and ns.SeeThrough.Round then
+        gems.see = ns.SeeThrough.Round(header, {
+            size = gems.fold:GetWidth(),
+            on = function() return TrackerUI:SeeThroughOn() end,
+            flip = function() TrackerUI:FlipSeeThrough() end,
+        })
+        gems.see:SetPoint("RIGHT", gems.lock or gems.fold, "LEFT", -4, 0)
+    end
 
     -- The session's gathered value on the title bar's second line
     -- (2026-09-27). Built like a line row so the count-up, glow and "+38s" in
@@ -779,8 +789,8 @@ function TrackerUI:Build()
     self.titleRow = total
     self.header = header
     self.closeButton = close
-    -- The Open button (UI/OpenButton.lua) sits left of the lock gem.
-    self.openAnchor = gems.lock or gems.fold
+    -- The Open button (UI/OpenButton.lua) sits left of the gems.
+    self.openAnchor = gems.see or gems.lock or gems.fold
     self.lines = {}
     self.cards = {}
     self.scroll = self.scroll or 0
@@ -835,7 +845,7 @@ function TrackerUI:BuildPanelStyle(frame, chrome)
         buttons = function()
             local bar = TrackerUI.toolbar or {}
             local gems = TrackerUI.gems or {}
-            return { gems.fold, gems.close, bar.sort, bar.clear, bar.zone, gems.lock }
+            return { gems.fold, gems.close, bar.sort, bar.clear, bar.zone, gems.lock, gems.see }
         end,
         refresh = function()
             TrackerUI:ApplySeeThrough()
@@ -1020,6 +1030,15 @@ function TrackerUI:SetSeeThrough(on)
     ns.db.trackerSeeThrough = on == true
     self:ApplySeeThrough()
     if self.frame and self.frame:IsShown() then self:Refresh() end
+    local see = self.gems and self.gems.see
+    if see then see:Paint() end
+end
+
+--- The round button: see-through on at the level picked (More until one
+--- is), or off. An open Settings page follows.
+function TrackerUI:FlipSeeThrough()
+    self:SetSeeThrough(not self:SeeThroughOn())
+    if ns.SettingsUI and ns.SettingsUI.Refresh then pcall(ns.SettingsUI.Refresh, ns.SettingsUI) end
 end
 
 --- Pick how much glass stays, 1 to #SEE_THROUGH_LEVELS.

@@ -5903,3 +5903,29 @@ rows, `UI/LockboxView.lua` draws them over the list (as RaresView does).
   "%d opened". Only chests opened from now on get pins.
 
 Tested in `tools/test_lockboxes.lua`.
+
+## Round See-Through buttons on the panels (2026-12-10)
+
+The owner asked for the round See-Through button that Grind to 60's mini
+panel has on the other panels used out in the world: Kills & Loot and the
+Zone Board (and Tradeskills' Goblin Gold). Not on Blackthornes UI's bar or
+auction house.
+
+- `SeeThrough.Round(parent, opts)` in `UI/SeeThrough.lua` draws it: a dark
+  disc with its left half gold, brighter while see-through, hover
+  "See-Through:". `opts.id` (a panel in `SeeThrough.PANELS`) flips that
+  panel with `SeeThrough:Flip(id)` and repaints whenever `SeeThrough:Set`
+  changes its level (the command, the Settings page). Otherwise `opts.on`
+  and `opts.flip`.
+- A click is Off, or back to the last level picked: the panel's `last` key
+  (`levelUpMiniLast`, `zoneBoardSeeThroughLast`; never rename), More until
+  one is picked.
+- Kills & Loot keeps its own switch (`trackerSeeThrough`) and level
+  (`trackerSeeThroughLevel`), so its button flips the switch
+  (`TrackerUI:FlipSeeThrough`) and the level stays. It sits left of the
+  lock gem, at the gems' size; the Open button anchors left of it
+  (`openAnchor`).
+- The Zone Board's sits left of its lock gem (`ZoneBoardUI.seeRound`) and is
+  one of its borderless hover buttons.
+
+Tested in `tools/test_seethrough.lua` and `tools/test_seethroughpanels.lua`.
