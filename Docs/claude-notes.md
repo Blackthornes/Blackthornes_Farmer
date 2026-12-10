@@ -2821,6 +2821,22 @@ at login moves a mob already split under its name with the most kills
 name two IDs share, and the shipped English name of an ID (kept from an
 English client, or standing in inside a dungeon). Tested in
 `tools/test_onename.lua`.
+A live mob's other name (bug pass 2026-12-10): the tooltip and nameplate
+said "Kills: 0/20" over the second name, a kill goal New Goal started on
+it never counted, Kill Time and the XP line kept it apart and the Zone
+Board's click to target never found it. Every place the client names a
+live mob reads it through `Harvest:KeptName(npcID, name)` (read only):
+`KillTooltip:MobName` (and so KillPlates), KillGoal's `TargetMob`,
+`KillTime:Target` and `Harvest:PocketLoot`. Where no ID comes with the
+name, `Harvest:KeptNameOf(name)` maps it: `KillGoal.Counts` (a goal
+already set on the other name) and `XP:Killed` (the chat line). The other
+names each ID was seen under are kept as
+`npcOtherNames[locale][npcID][name] = true` (never rename, at most
+`Harvest.OTHER_NAMES`), noted by `OneName` and `OneNamePerMob`;
+`ZoneTarget.Macro` adds `/targetexact [noexists] <other name>` for each
+(`Harvest:OtherNamesOf`). A name another ID keeps as its own, or that two
+IDs share as another name, is never mapped. Tested in
+`tools/test_onenamelive.lua`.
 Item names start coming in `DB.NAMES_START` seconds after login
 (`DB:OnEnable`), not at the first search; an item the client does not know
 is asked for (`DB.AskForItem`, `RequestLoadItemDataByID`) and asked again
@@ -4959,6 +4975,15 @@ file in all five, with `Data/Travel.lua`, `UI/TravelCard.lua` and
   near some.
 
 Tested in `tools/test_travelways.lua`, the same file in all five.
+
+Where a Hearthstone or teleport lands (bug pass, 2026-12-10,
+`Logic/Travel.lua` FILE_VERSION 9): the next zone change within
+`LAND_WAIT` (15 s) of the cast, or of the end of the loading screen it
+brought (`Travel:LoadingDone` on PLAYER_ENTERING_WORLD, for a screen up to
+`LOAD_LONGEST`, 60 s, after the cast). A Hearthstone into the zone it was
+cast in brings no zone change; before, the next one (a ride into the next
+zone up to a minute later) was kept as where it lands. Tested in
+`tools/test_travelhearth.lua`, the same file in all five.
 
 ## Walking around danger (2026-12-01)
 
