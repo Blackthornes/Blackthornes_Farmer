@@ -3848,6 +3848,19 @@ while nothing is saved (it shows Kills & Loot's look).
 Tested in `tools/test_borderlesspanels.lua`; the older suites for the boxed
 look pick "boxed" first.
 
+A pick on the See-Through row (Settings > Panels) of a panel bare by
+default gives that panel its box back at the level picked (a player's
+report, 2026-12-10: the Zone Board's row did nothing).
+`SeeThrough:Set` calls `PanelStyle:KeepBox(id)`, saved account wide as
+`panelBoxed` (a table of ids, nil when empty; never rename it). A later
+Panel Style pick clears it, so the last pick wins. Set Default clears it
+too. Tested in `tools/test_zoneboardseethroughrow.lua`.
+
+The Panel Style menu reads Blackthornes or Transparent (the owner,
+2026-12-10: "Quest List" was confusing). Settings takes the words from
+`PanelStyle.Names()`, so they live in one place; guarded by
+`tools/test_panelstylewords.lua`.
+
 ### Borderless route window (2026-12-08)
 
 The owner asked the same day for the Gather Route window
