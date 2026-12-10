@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.54.2
+
+Fixes and changes:
+- On a Deutsch client, a mob's second name shows its kills on the tooltip and nameplate.
+- On a Deutsch client, kill goals, Kill Time and kill XP count a mob's second name as the same mob.
+- On a Deutsch client, click to target on the Zone Board finds the mob by either name.
+- Trips keep the right spot for where your Hearthstone lands.
+
 ## 1.54.1
 
 Fixes and changes:

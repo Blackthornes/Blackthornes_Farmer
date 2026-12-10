@@ -4,6 +4,16 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.54.2
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** On a Deutsch client, a mob's second name shows its kills on the tooltip and over its nameplate.
+- **Fix.** On a Deutsch client, a kill goal set on a mob's second name counts its kills.
+- **Fix.** On a Deutsch client, Kill Time and kill XP for a mob's second name go to that mob's row.
+- **Fix.** On a Deutsch client, click to target on the Zone Board finds the mob by either of its names.
+- **Fix.** Trips keep the right spot for where your Hearthstone lands, even after a Hearthstone into the zone you were already in.
+
 ## 1.54.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
