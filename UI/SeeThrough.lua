@@ -132,6 +132,9 @@ end
 --- (a button's face, shown only under the mouse then).
 function SeeThrough:AddGlass(id, texture, floor, keepBare)
     if not texture then return texture end
+    -- A button's face that fades: its words go over the world with it.
+    local label = rawget(texture, "plateLabel")
+    if label then ns.Theme.KeepOwnLook(label, false) end
     local state = State(id)
     local part = { texture = texture, floor = floor or 0, keepBare = keepBare and true or nil }
     state.parts[#state.parts + 1] = part

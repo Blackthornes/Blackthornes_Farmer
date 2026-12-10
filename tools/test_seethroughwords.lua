@@ -169,4 +169,47 @@ suite.check("Loot tab: off the medals the number takes the see-through look",
 Theme.WordsOverWorld(lootBox, false)
 SeeThrough.ShadeAll(lootBox, false)
 
+-- Button words (2026-12-10): the Your Run card's Save This Farm and Close
+-- words took the see-through outline with the mouse off, so they looked
+-- smudged until the mouse came on. A button's words sit on its own face:
+-- they keep their own look. A face that fades with the panel's glass (the
+-- Zone Board's buttons) gives its words the see-through look again.
+local Widgets = ns.Widgets
+local function ButtonWithWord(text, opts)
+    local createLabel = Theme.CreateLabel
+    local word
+    Theme.CreateLabel = function(parent, size, key, justify)
+        word = Word(key)
+        function word:SetText(value) self.text = value end
+        function word:SetPoint() end
+        function word:ClearAllPoints() end
+        function word:SetJustifyH() end
+        function word:SetShadowColor(r, g, b, a) self.shadowColor = { r, g, b, a } end
+        return word
+    end
+    local ok, button = pcall(Widgets.CreateButton, UIParent, text, function() end, opts)
+    Theme.CreateLabel = createLabel
+    if not ok then error(button) end
+    button.GetRegions = function() return word end
+    return button, word
+end
+
+local save, saveWord = ButtonWithWord("Save This Farm", { primary = true })
+local close, closeWord = ButtonWithWord("Close")
+local card = { GetChildren = function() return save, close end }
+Theme.WordsOverWorld(card, true)
+SeeThrough.ShadeAll(card, true)
+suite.check("a main button's words have no outline while see-through", saveWord.flags == "", saveWord.flags)
+suite.check("a plain button's words have no outline while see-through", closeWord.flags == "", closeWord.flags)
+suite.check("a button's words keep their gold while see-through", Same(closeWord.color, "accent"))
+Theme.WordsOverWorld(card, false)
+SeeThrough.ShadeAll(card, false)
+
+local faded, fadedWord = ButtonWithWord("Zone Board")
+SeeThrough:AddGlass("zoneboard", faded.background, 0.4, true)
+Theme.WordsOverWorld(faded, true)
+suite.check("a button whose face fades with the glass gets the outline", fadedWord.flags == "OUTLINE", fadedWord.flags)
+Theme.WordsOverWorld(faded, false)
+suite.check("and loses it with the glass back", fadedWord.flags == "", fadedWord.flags)
+
 suite.done()

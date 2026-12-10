@@ -215,11 +215,12 @@ function RecapUI:Build()
     foot:SetJustifyH("LEFT")
     self.foot = foot
 
-    -- Close, at the foot. Save This Farm sits left of it while Saved
-    -- Farms is on (UI/SavedFarms.lua).
+    -- Close, at the foot, a plain plate. Save This Farm sits left of it
+    -- while Saved Farms is on (UI/SavedFarms.lua), the card's one main
+    -- button (Bronze Plate: only the main button is bronze).
     local closeWidth = math.max(64, math.ceil(Theme.TextWidth("small", L["Close"]) or 0) + 24)
     self.closeButton = Widgets.CreateButton(frame, L["Close"], function() RecapUI:Hide() end,
-        { primary = true, width = closeWidth, height = 20 })
+        { width = closeWidth, height = 20 })
     self.closeButton:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING, 7)
 
     -- A thin gold line along the bottom that runs down while it holds.
