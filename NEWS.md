@@ -23,6 +23,16 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.55.0
+
+- Rogues get a Lockboxes chip on the Grind tab. It shows where to find lockboxes and how much Lockpicking each needs.
+- Chests that need Lockpicking get a map pin once you open one.
+
+Fixes and changes:
+- Buttons on see-through panels keep their words sharp.
+- The See-Through row for the Zone Board works again.
+- The Panel Style menu says "Transparent" in place of "Quest List".
+
 ## 1.54.2
 
 Fixes and changes:

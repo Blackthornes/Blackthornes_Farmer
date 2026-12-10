@@ -4,6 +4,17 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.55.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **New.** A Lockboxes chip on the Grind tab, for characters who know Lockpicking. It lists mobs whose pockets and drops hold lockboxes, and chests that need Lockpicking, sorted by camp with the box's Lockpicking skill beside yours. Click a row to point the arrow there.
+- **New.** Chests that need Lockpicking get a minimap and world map pin once you open one, grey until it should be back.
+- **Fix.** Buttons on see-through panels keep their words sharp.
+- **Fix.** The Your Run card has one bronze button. Close is a plain button beside Save This Farm.
+- **Fix.** The See-Through row for the Zone Board, Grind to 60 panel and Route window works again. A pick there gives that panel its box back at the level picked.
+- **Fix.** The Panel Style menu reads "Transparent" in place of "Quest List".
+
 ## 1.54.2
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
