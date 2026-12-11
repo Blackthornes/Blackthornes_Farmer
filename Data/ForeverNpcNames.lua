@@ -5009,6 +5009,7 @@ ns.FOREVER_NPC_NAMES = {
     [273458] = "Wisp",
     [273459] = "Haal",
     [273460] = "Meeri",
+    [273554] = "Shen'dorei Wisp",
     [273567] = "Glowing Pearl",
     [273576] = "Glowing Pearl",
     [273956] = "Condor Hatchling",
