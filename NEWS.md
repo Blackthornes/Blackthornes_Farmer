@@ -23,6 +23,10 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.56.0
+
+- The Fishing window has a Use Lure: row. Turn it Off and the Fish key casts without a lure.
+
 ## 1.55.2
 
 Fixes and changes:

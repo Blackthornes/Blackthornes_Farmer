@@ -5,6 +5,9 @@
 local _, ns = ...
 
 ns.WHATS_NEW = {
+    { version = "1.56.0", lines = {
+        "The Fishing window has a Use Lure: row. Turn it Off and the Fish key casts without a lure.",
+    } },
     { version = "1.55.0", lines = {
         "Rogues get a Lockboxes chip on the Grind tab. It shows where to find lockboxes and how much Lockpicking each needs.",
         "Chests that need Lockpicking get a map pin once you open one.",
@@ -15,8 +18,5 @@ ns.WHATS_NEW = {
         "New fishing switches: See-Through Window and Key Skips Lures. Both start off.",
         "Middle-click the minimap button to bring back Kills & Loot.",
         "On a Deutsch client, a mob with a male and a female name counts as one mob.",
-    } },
-    { version = "1.53.0", lines = {
-        "The Rankings tab has a search box. Type a mob, zone, drop or level to find it.",
     } },
 }
