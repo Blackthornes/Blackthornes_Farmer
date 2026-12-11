@@ -6027,3 +6027,23 @@ auction house.
   one of its borderless hover buttons.
 
 Tested in `tools/test_seethrough.lua` and `tools/test_seethroughpanels.lua`.
+
+## A running route stays light (2026-12-11)
+
+A player on Farmer 1.55.0 saw high CPU with a gather route on. Timed in the
+fake game with 711 spots over 12 zones (180 where you stand): every look,
+once a second, `GatherRoute:Plan()` laid everything out again, and
+`Zones()` priced every zone's gathers (`ZoneHour`, then `WorthEach` for each
+stop): about 880 item prices, 100 ms and 29 MB of garbage a second.
+
+Now `GatherRoute:Layout()` keeps the zones, the route's zone, the loop's
+colours (Leveling Mode) and its worth, inside one `Value` pass. It is worked
+out again only when `Stamp()` (spots, gathers, settings, hide list), the map
+you stand on, the kinds, the page, Current Zone Only or Leveling Mode move,
+when `Kept` hands back a new loop, or after `LAYOUT_KEEP` (300 s, so moved
+prices still show). `Plan()` each second only works out done, back,
+resting, yards, the loop's length and the next stop: about 0.3 ms. Stop
+keys (`KeyOf`) are kept by spot table, so the look builds no strings.
+Test: `tools/test_routework.lua` counts prices, zone layouts and sorts
+over ten still looks (1,600 prices before), and checks the map lines are
+not drawn again while you stand still.
