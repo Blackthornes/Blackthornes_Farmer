@@ -5864,6 +5864,17 @@ A player's ask; the owner said build it from the mockup
 
 Tested in `tools/test_fishingoptions.lua` and `tools/test_onekeyfishing.lua`.
 
+### Use Lure: on the Fishing window (2026-12-11)
+
+The owner asked for a "Use Lure:" On and Off switch on the Fishing window.
+It is a pick bar on its own row under the Lure: line, and it is the same
+saved choice as Settings' "Key Skips Lures:" (`oneKeyFishingNoLure`),
+turned around: no new key. Off: the Fish key casts without a lure and Add
+Lure stops glowing; a click on Add Lure still works. `OneKeyFishing:
+SetSkipsLures` calls `FishingBar:ShowUseLure()`, so either place shows the
+other's change. The window grew 24 (HEIGHT 148) and the fishing panel's
+strip moved down with it. Tested in `tools/test_fishingbar.lua`.
+
 ## The glass look with Blackthornes UI (2026-12-10)
 
 Blackthornes UI is the sixth addon (its own repo): a glass bar along the

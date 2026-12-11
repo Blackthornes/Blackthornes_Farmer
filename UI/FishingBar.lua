@@ -40,7 +40,7 @@ local Theme = ns.Theme
 local Widgets = ns.Widgets
 
 FishingBar.WIDTH = 300
-FishingBar.HEIGHT = 124
+FishingBar.HEIGHT = 148
 FishingBar.BUTTON_HEIGHT = 46
 FishingBar.PADDING = 14
 FishingBar.ROW = 26
@@ -483,6 +483,22 @@ function FishingBar:Build()
     lureValue:SetWordWrap(true)
     self.lureValue = lureValue
 
+    -- "Use Lure:" On or Off (the owner asked, 2026-12-11): the same choice
+    -- as Settings' "Key Skips Lures:" (`oneKeyFishingNoLure`), turned
+    -- around, so the two never disagree. Off: the Fish key casts without a
+    -- lure and Add Lure stops glowing. A click on Add Lure still works.
+    local useLabel = Theme.CreateLabel(frame, "small", "muted")
+    useLabel:SetPoint("TOPLEFT", PAD, -114)
+    useLabel:SetText(L["Use Lure:"])
+    self.useLureLabel = useLabel
+    local useLure = Widgets.CreatePickDropdown(frame, {
+        { text = L["On"], value = true },
+        { text = L["Off"], value = false },
+    }, function(value) FishingBar:SetUseLure(value) end)
+    useLure:SetPoint("RIGHT", frame, "TOPRIGHT", -PAD, -120)
+    useLure:SetValue(self:UsesLure())
+    self.useLure = useLure
+
     if ns.FoldWindow then
         self.foldGem = ns.FoldWindow:Add(frame, {
             key = "FishingBar",
@@ -575,10 +591,16 @@ function FishingBar:FitButtons()
         value:SetPoint("TOPRIGHT", -PAD, -94 - grow)
         value:SetPoint("LEFT", label, "RIGHT", 6, 0)
     end
+    if self.useLureLabel then
+        self.useLureLabel:ClearAllPoints()
+        self.useLureLabel:SetPoint("TOPLEFT", PAD, -114 - grow)
+        self.useLure:ClearAllPoints()
+        self.useLure:SetPoint("RIGHT", frame, "TOPRIGHT", -PAD, -120 - grow)
+    end
     -- The fishing panel's strip sits under the Lure: line while it is on.
     local strip = ns.FishingPanel and ns.FishingPanel:StripHeight() or 0
     local folded = ns.FoldWindow and ns.FoldWindow:IsFolded(frame)
-    if ns.FishingPanel and not folded then ns.FishingPanel:PlaceStrip(frame, -114 - grow) end
+    if ns.FishingPanel and not folded then ns.FishingPanel:PlaceStrip(frame, -138 - grow) end
     if not folded then frame:SetHeight(self.HEIGHT + grow + strip) end
 end
 
@@ -870,9 +892,33 @@ function FishingBar:StartClock()
     end)
 end
 
---- Add Lure's glow breathes while no lure is on and one is in the bags.
+--- "Use Lure:" is on unless Key Skips Lures is.
+function FishingBar:UsesLure()
+    return not (ns.db and ns.db.oneKeyFishingNoLure == true)
+end
+
+function FishingBar:SetUseLure(on)
+    if not ns.db then return end
+    if ns.OneKeyFishing then
+        ns.OneKeyFishing:SetSkipsLures(not on)
+    else
+        ns.db.oneKeyFishingNoLure = not on
+        self:ShowUseLure()
+    end
+end
+
+--- Show the choice as saved, from either place it is changed.
+function FishingBar:ShowUseLure()
+    local useLure = rawget(self, "useLure")
+    if not useLure then return end
+    useLure:SetValue(self:UsesLure())
+    if self.frame and self.frame:IsShown() then self:DrawLines() end
+end
+
+--- Add Lure's glow breathes while no lure is on and one is in the bags,
+--- and only while Use Lure is on.
 function FishingBar:Glow(on)
-    on = on and true or false
+    on = (on and self:UsesLure()) and true or false
     if on == self.lureGlowing then return end
     self.lureGlowing = on
     self.lureButton:SetGlowing(on)

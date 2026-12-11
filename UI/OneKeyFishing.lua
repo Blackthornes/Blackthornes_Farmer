@@ -98,6 +98,8 @@ end
 function OneKeyFishing:SetSkipsLures(on)
     ns.db.oneKeyFishingNoLure = on and true or false
     self:Changed()
+    -- The Fishing window's "Use Lure:" is the same choice.
+    if ns.FishingBar and ns.FishingBar.ShowUseLure then ns.FishingBar:ShowUseLure() end
 end
 
 --- The keys bound to Fish, or none.
