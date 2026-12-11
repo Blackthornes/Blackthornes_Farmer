@@ -112,6 +112,25 @@ suite.check("Cast shows the Fishing skill", Bar.cast.first:GetText() == "Cast"
     and Bar.cast.second:GetText() == "Fishing 120 / 150", tostring(Bar.cast.second:GetText()))
 suite.check("Add Lure glows while none is on", Bar.lureGlowing == true)
 suite.check("a catch flashes the Cast plaque without an error", pcall(Bar.Caught, Bar))
+
+-- "Use Lure:" On or Off on the window: the same saved choice as Settings'
+-- "Key Skips Lures:", turned around.
+local Key = ns.OneKeyFishing
+suite.check("Use Lure: is on the window", Bar.useLureLabel and Bar.useLureLabel:GetText() == "Use Lure:"
+    and Bar.useLure ~= nil and Bar.useLure.isPickBar == true)
+suite.check("Use Lure starts on", Bar.useLure:GetValue() == true and Bar:UsesLure()
+    and ns.db.oneKeyFishingNoLure ~= true)
+Bar.useLure.segments[2]:GetScript("OnClick")(Bar.useLure.segments[2])
+suite.check("Off: the key skips lures", ns.db.oneKeyFishingNoLure == true and Key:SkipsLures()
+    and Bar.useLure:GetValue() == false)
+suite.check("Off: Add Lure stops glowing", Bar.lureGlowing == false)
+Key:SetSkipsLures(false)
+suite.check("Settings turns it back on here too", Bar.useLure:GetValue() == true and Bar:UsesLure())
+suite.check("On: Add Lure glows again", Bar.lureGlowing == true)
+Key:SetSkipsLures(true)
+suite.check("Settings turns it off here too", Bar.useLure:GetValue() == false)
+Bar.useLure.segments[1]:GetScript("OnClick")(Bar.useLure.segments[1])
+suite.check("On again: the key lures", ns.db.oneKeyFishingNoLure == false and not Key:SkipsLures())
 local gemShown = false
 for _, button in ipairs({ Bar.cast, Bar.lureButton }) do
     for _, gem in ipairs(button.gems or {}) do if gem:IsShown() then gemShown = true end end
