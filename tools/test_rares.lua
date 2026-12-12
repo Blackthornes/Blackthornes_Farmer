@@ -227,6 +227,26 @@ view:ShowWay(boahn)
 check("Show Way points the arrow at it", ns.Arrow.grind and ns.Arrow.grind.rare == boahn)
 check("at its spot", ns.Arrow.grind.mobs[1].coords[1] == 49.1)
 
+-- Its row keeps the gold edge only while the arrow follows it (2026-12-12).
+do
+    local function Lit()
+        local count = 0
+        for _, each in ipairs(view.list.rows) do
+            if each:IsShown() and each.active:IsShown() then count = count + 1 end
+        end
+        return count
+    end
+    -- A rare on a row in view.
+    local first = view.list.rows[1].data
+    view:ShowWay(first)
+    check("the followed rare's row gets the gold edge", Lit() == 1 and view.list.rows[1].active:IsShown(), Lit())
+    ns.Arrow:SetOn(false)
+    check("the arrow put away takes the edge off at once", Lit() == 0, Lit())
+    ns.db.arrowTurnedOff = nil
+    view:ShowWay(first)
+    check("Show Way again lights it again", Lit() == 1, Lit())
+end
+
 Grinding:SetGives("treasures")
 GrindingUI:Render()
 check("Treasures is its own view", view.kind == "treasure" and view.nameHeading:GetText() == "TREASURE")

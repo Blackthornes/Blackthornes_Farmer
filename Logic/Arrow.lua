@@ -412,12 +412,27 @@ function Arrow:Arrived(target)
     return true
 end
 
+-- Lists that light the row the arrow follows (the Lockboxes and Rares
+-- views) are told when the camp it follows changes, so the light goes the
+-- moment the arrow is put away.
+Arrow.campWatchers = Arrow.campWatchers or {}
+
+--- Call `fn(camp)` whenever the camp the arrow follows changes (nil when
+--- it follows none).
+function Arrow:WatchCamp(fn)
+    if type(fn) == "function" then self.campWatchers[#self.campWatchers + 1] = fn end
+end
+
 --- Something the arrow shows changed: work it out again on the next draw.
 function Arrow:Changed(reset)
     self.listedAt = nil
     self.sources = nil
     if reset then self.stamp, self.choice = nil, nil end
     if ns.ArrowUI and ns.ArrowUI.Refresh then ns.ArrowUI:Refresh() end
+    if self.grind ~= self.toldCamp then
+        self.toldCamp = self.grind
+        for _, fn in ipairs(self.campWatchers) do pcall(fn, self.grind) end
+    end
 end
 
 --------------------------------------------------------------------------------

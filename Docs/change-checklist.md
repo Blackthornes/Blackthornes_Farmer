@@ -302,6 +302,16 @@ Why: The glass look added the bar's room to every clamp inset set, but
   the insets and sets them back, so each visit to Butler moved the one
   window's highest spot one bar further down (2026-12-10).
 
+## A hook on a game call
+Lines: hooksecurefunc
+Check: Never hook a call the game makes for a protected action: using or
+  picking up a bag item (`C_Container.UseContainerItem` and the like),
+  casting or targeting. Learn what happened from an event instead
+  (`ITEM_LOCK_CHANGED`, the loot window's source).
+Why: A hook on the bag-use call gets the addon named when the game blocks
+  an item used from the bags. It watched every bag click to learn which
+  clam was opened (2026-12-12, `tools/test_baguse_notaint.lua`).
+
 ## Something of Blackthornes UI's read as a frame shows
 Lines: rawget\(_G, Glass\.BAR\)|BlackthornesUIBar
 Check: Blackthornes UI loads after the five, so its bar is not built when
