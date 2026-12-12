@@ -6017,6 +6017,15 @@ rows, `UI/LockboxView.lua` draws them over the list (as RaresView does).
   `KIND_SKILL.chest = "Lockpicking"` (My Professions Only), and a pin hover
   "%d opened". Only chests opened from now on get pins.
 
+- The row the arrow follows has a gold edge (`LockboxView.Followed`). The
+  Lockboxes and Rares views ask `Arrow:WatchCamp(fn)` to be told when the
+  camp the arrow follows changes (`Arrow:Changed`), so the edge goes the
+  moment the arrow is put away (2026-12-12; before, it stayed until the
+  list was drawn again).
+- On the Farm HUD a chest's dot is the Theme's pale gold
+  (`FarmHUD.COLORS.chest`, 2026-12-12; it had no color and took the herbs'
+  green). Tested in `tools/test_farmhudchest.lua`.
+
 Tested in `tools/test_lockboxes.lua`.
 
 ## Round See-Through buttons on the panels (2026-12-10)
