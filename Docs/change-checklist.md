@@ -311,3 +311,11 @@ Check: Never hook a call the game makes for a protected action: using or
 Why: A hook on the bag-use call gets the addon named when the game blocks
   an item used from the bags. It watched every bag click to learn which
   clam was opened (2026-12-12, `tools/test_baguse_notaint.lua`).
+
+## Something of Blackthornes UI's read as a frame shows
+Lines: rawget\(_G, Glass\.BAR\)|BlackthornesUIBar
+Check: Blackthornes UI loads after the five, so its bar is not built when
+  a panel open at login is. What is read from the bar is read again once
+  the world comes in, and when the bar shows, hides or changes size.
+Why: Panels open at login were built before the bar, so nothing held them
+  below it until they were closed and opened again (2026-12-12).
