@@ -336,6 +336,15 @@ function LockboxView:Update()
     return footer
 end
 
+-- The arrow took another camp or was put away: the row it followed loses
+-- its gold edge, and the one it follows now gets it.
+if ns.Arrow and ns.Arrow.WatchCamp then
+    ns.Arrow:WatchCamp(function()
+        local list = LockboxView.list
+        if LockboxView.frame and LockboxView.frame:IsShown() and list then list:Refresh() end
+    end)
+end
+
 -- A box's name came in late: the rows on screen take it.
 ns.Util.OnRarity("lockboxes", function()
     local list = LockboxView.list

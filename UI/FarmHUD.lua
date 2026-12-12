@@ -57,6 +57,9 @@ FarmHUD.COLORS = {
     herb = { 0.224, 0.827, 0.290 },
     ore = { 0.878, 0.627, 0.188 },
     fish = { 0.290, 0.659, 1.000 },
+    -- A chest that needs Lockpicking (2026-12-12): the Theme's pale gold,
+    -- so it never reads as a herb.
+    chest = Theme.colors.gilt,
 }
 
 --------------------------------------------------------------------------------

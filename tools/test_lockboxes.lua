@@ -286,6 +286,30 @@ ns.Arrow.Grind = oldGrind
 suite.check("a chest's click aims at its pin", aimed and aimed.mobs[1].coords
     and math.abs(aimed.mobs[1].coords[1] - 40) < 0.01, aimed and aimed.label)
 
+-- The row the arrow follows keeps its gold edge only while it follows it:
+-- the arrow put away (its close gem) takes the edge off at once, with no
+-- other redraw (2026-12-12).
+do
+    local function Lit()
+        local count = 0
+        for _, row in ipairs(view.list.rows) do
+            if row:IsShown() and row.active:IsShown() then count = count + 1 end
+        end
+        return count
+    end
+    local chestLine
+    for _, line in ipairs(view.list.data) do
+        if line.type == "box" and line.row.how == "chest" then chestLine = line end
+    end
+    view:ShowWay(chestLine)
+    suite.check("the arrow follows the chest", ns.Arrow.grind ~= nil and ns.Arrow.grind.lockbox ~= nil)
+    suite.check("its row gets the gold edge", Lit() == 1, Lit())
+    ns.Arrow:SetOn(false)
+    suite.check("the arrow put away follows nothing", ns.Arrow.grind == nil)
+    suite.check("and the gold edge goes at once", Lit() == 0, Lit())
+    ns.db.arrowTurnedOff = nil
+end
+
 -- Empty band.
 ns.Grinding:SetRange(55, 60)
 Box.version = (Box.version or 0) + 1

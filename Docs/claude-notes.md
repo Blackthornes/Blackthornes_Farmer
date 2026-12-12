@@ -1844,10 +1844,15 @@ loot table's item tooltip lists what it opens to
 owner, 2026-10-15: `Value:Session`, the Loot tab, a mob's loot worth and
 the panel's slot tooltip use `WorthOf`); opened loot never joins
 `Tracker.sessionLoot`, so nothing counts twice. Stats still prices the
-clam when looted. An opening is caught by the bag click (`UseContainerItem`),
-else by the loot window's `Item-` source guid matched to a bag slot
-(`Containers:FromSource`, `C_Item.GetItemGUID`), since none had been
-recorded in game. A disenchant opens a window that names the broken item
+clam when looted. An opening is caught by the item the game locks while
+its window is open (`Containers:OnItemLock`, `ITEM_LOCK_CHANGED`, with
+nothing on the cursor; a slot freed before any window opened was only
+moved), else by the loot window's `Item-` source guid matched to a bag slot
+(`Containers:FromSource`, `C_Item.GetItemGUID`). The game's bag-use call
+(`C_Container.UseContainerItem`) is never hooked: every bag click runs
+through it, and a hook there gets the addon named when the game blocks an
+item used from the bags (taken out 2026-12-12; `tools/test_baguse_notaint.lua`
+fails if any file hooks or writes it). A disenchant opens a window that names the broken item
 too, so it is told apart (2026-10-17, the owner saw greens counted as
 opened): gear (`Containers.IsGear`, `WorldDrops.IsGear`) is never a
 container, and a window just after the player's own Disenchant
@@ -6012,6 +6017,15 @@ rows, `UI/LockboxView.lua` draws them over the list (as RaresView does).
   `KIND_SKILL.chest = "Lockpicking"` (My Professions Only), and a pin hover
   "%d opened". Only chests opened from now on get pins.
 
+- The row the arrow follows has a gold edge (`LockboxView.Followed`). The
+  Lockboxes and Rares views ask `Arrow:WatchCamp(fn)` to be told when the
+  camp the arrow follows changes (`Arrow:Changed`), so the edge goes the
+  moment the arrow is put away (2026-12-12; before, it stayed until the
+  list was drawn again).
+- On the Farm HUD a chest's dot is the Theme's pale gold
+  (`FarmHUD.COLORS.chest`, 2026-12-12; it had no color and took the herbs'
+  green). Tested in `tools/test_farmhudchest.lua`.
+
 Tested in `tools/test_lockboxes.lua`.
 
 ## Round See-Through buttons on the panels (2026-12-10)
@@ -6037,8 +6051,18 @@ auction house.
   (`openAnchor`).
 - The Zone Board's sits left of its lock gem (`ZoneBoardUI.seeRound`) and is
   one of its borderless hover buttons.
+- On a panel with no box by default (the Zone Board, the mini panel), the
+  button's first click brings the box back so the level shows, and its
+  Off takes that box away again (2026-12-12; before, Off left a solid box
+  and no click on the button brought the bare look back). The box the
+  button brought is kept as `panelBoxed[id] = "round"`
+  (`PanelStyle:KeepBox(id, "round")`, `PanelStyle:FreeBox(id)`,
+  `SeeThrough:Set(id, level, "round")`). A level picked on the panel's own
+  Settings row or by the command writes `true` there, and that box stays:
+  the row's Off is still a solid box (the owner's pick, 2026-12-10).
 
-Tested in `tools/test_seethrough.lua` and `tools/test_seethroughpanels.lua`.
+Tested in `tools/test_seethrough.lua`, `tools/test_seethroughpanels.lua` and
+`tools/test_roundseethroughbare.lua`.
 
 ## A running route stays light (2026-12-11)
 

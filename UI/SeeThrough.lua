@@ -82,9 +82,9 @@ function SeeThrough:Flip(id)
     if not panel or not ns.db then return end
     if self:On(id) then
         if panel.last then ns.db[panel.last] = self:Level(id) end
-        self:Set(id, 0)
+        self:Set(id, 0, "round")
     else
-        self:Set(id, self:LastLevel(id))
+        self:Set(id, self:LastLevel(id), "round")
     end
     if ns.SettingsUI and ns.SettingsUI.Refresh then pcall(ns.SettingsUI.Refresh, ns.SettingsUI) end
 end
@@ -343,14 +343,22 @@ function SeeThrough:Apply(id)
     end
 end
 
---- Set the panel's level, 0 (off) to #LEVELS.
-function SeeThrough:Set(id, level)
+--- Set the panel's level, 0 (off) to #LEVELS. `by` is "round" when the
+--- panel's round button asked.
+function SeeThrough:Set(id, level, by)
     local panel = SeeThrough.PANELS[id]
     level = tonumber(level)
     if not panel or not level or (level ~= 0 and not SeeThrough.LEVELS[level]) then return false end
     ns.db[panel.key] = level
-    -- A panel bare by default gets its box back, so the pick shows.
-    if ns.PanelStyle then ns.PanelStyle:KeepBox(id) end
+    if ns.PanelStyle then
+        if by == "round" and level == 0 then
+            -- The round button's Off takes away the box it brought.
+            ns.PanelStyle:FreeBox(id)
+        else
+            -- A panel bare by default gets its box back, so the pick shows.
+            ns.PanelStyle:KeepBox(id, by)
+        end
+    end
     self:Apply(id)
     for _, round in ipairs(SeeThrough.rounds[id] or {}) do round:Paint() end
     return true
