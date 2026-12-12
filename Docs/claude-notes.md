@@ -1844,10 +1844,15 @@ loot table's item tooltip lists what it opens to
 owner, 2026-10-15: `Value:Session`, the Loot tab, a mob's loot worth and
 the panel's slot tooltip use `WorthOf`); opened loot never joins
 `Tracker.sessionLoot`, so nothing counts twice. Stats still prices the
-clam when looted. An opening is caught by the bag click (`UseContainerItem`),
-else by the loot window's `Item-` source guid matched to a bag slot
-(`Containers:FromSource`, `C_Item.GetItemGUID`), since none had been
-recorded in game. A disenchant opens a window that names the broken item
+clam when looted. An opening is caught by the item the game locks while
+its window is open (`Containers:OnItemLock`, `ITEM_LOCK_CHANGED`, with
+nothing on the cursor; a slot freed before any window opened was only
+moved), else by the loot window's `Item-` source guid matched to a bag slot
+(`Containers:FromSource`, `C_Item.GetItemGUID`). The game's bag-use call
+(`C_Container.UseContainerItem`) is never hooked: every bag click runs
+through it, and a hook there gets the addon named when the game blocks an
+item used from the bags (taken out 2026-12-12; `tools/test_baguse_notaint.lua`
+fails if any file hooks or writes it). A disenchant opens a window that names the broken item
 too, so it is told apart (2026-10-17, the owner saw greens counted as
 opened): gear (`Containers.IsGear`, `WorldDrops.IsGear`) is never a
 container, and a window just after the player's own Disenchant
