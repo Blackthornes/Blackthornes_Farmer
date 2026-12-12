@@ -6042,8 +6042,18 @@ auction house.
   (`openAnchor`).
 - The Zone Board's sits left of its lock gem (`ZoneBoardUI.seeRound`) and is
   one of its borderless hover buttons.
+- On a panel with no box by default (the Zone Board, the mini panel), the
+  button's first click brings the box back so the level shows, and its
+  Off takes that box away again (2026-12-12; before, Off left a solid box
+  and no click on the button brought the bare look back). The box the
+  button brought is kept as `panelBoxed[id] = "round"`
+  (`PanelStyle:KeepBox(id, "round")`, `PanelStyle:FreeBox(id)`,
+  `SeeThrough:Set(id, level, "round")`). A level picked on the panel's own
+  Settings row or by the command writes `true` there, and that box stays:
+  the row's Off is still a solid box (the owner's pick, 2026-12-10).
 
-Tested in `tools/test_seethrough.lua` and `tools/test_seethroughpanels.lua`.
+Tested in `tools/test_seethrough.lua`, `tools/test_seethroughpanels.lua` and
+`tools/test_roundseethroughbare.lua`.
 
 ## A running route stays light (2026-12-11)
 

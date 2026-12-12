@@ -28,7 +28,10 @@
 -- gives that panel its box back at the level picked, so the row is never
 -- dead (a player's report, 2026-12-10). Saved account wide as
 -- `panelBoxed` (a table of panel ids, nil when empty), never rename it. A
--- later Panel Style pick clears it, so the last thing picked wins.
+-- later Panel Style pick clears it, so the last thing picked wins. A box
+-- the panel's round See-Through button brought is kept there as "round"
+-- and goes again at that button's Off (2026-12-12), so the button gives
+-- back the look it took.
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -246,14 +249,33 @@ function PanelStyle:Apply(id)
     if panel.refresh then pcall(panel.refresh, on) end
 end
 
---- The player picked a See-Through level on panel `id`'s own row: a
---- panel bare by default gets its box back so the level shows.
-function PanelStyle:KeepBox(id)
+--- The player picked a See-Through level on panel `id`: a panel bare by
+--- default gets its box back so the level shows. `by` is "round" when the
+--- panel's round button asked; the box it brings is marked "round", so
+--- its Off can take that box away again (FreeBox). A pick on the panel's
+--- own row or by the command marks it true, and that box stays.
+function PanelStyle:KeepBox(id, by)
     if not PanelStyle.BARE_FIRST[id] or not ns.db then return false end
-    if not self:IsBare(id) then return false end
-    local boxed = type(ns.db.panelBoxed) == "table" and ns.db.panelBoxed or {}
-    boxed[id] = true
+    local boxed = type(ns.db.panelBoxed) == "table" and ns.db.panelBoxed or nil
+    if not self:IsBare(id) then
+        if by ~= "round" and boxed and boxed[id] == "round" then boxed[id] = true end
+        return false
+    end
+    boxed = boxed or {}
+    boxed[id] = by == "round" and "round" or true
     ns.db.panelBoxed = boxed
+    self:Apply(id)
+    return true
+end
+
+--- The round button turned See-Through off on panel `id`: a box that
+--- button brought goes again, so the panel is bare as it was. A box the
+--- row, the command or the Panel Style gave stays.
+function PanelStyle:FreeBox(id)
+    local boxed = ns.db and ns.db.panelBoxed
+    if type(boxed) ~= "table" or boxed[id] ~= "round" then return false end
+    boxed[id] = nil
+    if next(boxed) == nil then ns.db.panelBoxed = nil end
     self:Apply(id)
     return true
 end
