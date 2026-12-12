@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.56.1
+
+Fixes and changes:
+- Farmer is no longer named when the game blocks an item used from your bags.
+- The round See-Through button on the Zone Board and the Grind to 60 small panel takes the box away again.
+- Chests show in pale gold on the Farm HUD, not green.
+- On the Lockboxes and Rares lists, the gold edge leaves a row when you put its arrow away.
+
 ## 1.56.0
 
 - The Fishing window has a Use Lure: row. Turn it Off and the Fish key casts without a lure.

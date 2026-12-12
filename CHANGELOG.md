@@ -4,6 +4,15 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.56.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Farmer is no longer named when the game blocks an item used from your bags.
+- **Fix.** The round See-Through button on the Zone Board and the Grind to 60 small panel takes the box away again.
+- **Fix.** Chests show in pale gold on the Farm HUD, not green.
+- **Fix.** On the Lockboxes and Rares lists, the gold edge leaves a row when you put its arrow away.
+
 ## 1.56.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
