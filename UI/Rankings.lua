@@ -91,6 +91,30 @@ local COUNT_HEADING = { [2] = L["UNCOMMON"], [3] = (L["RARE (drops)"]:gsub(" %(d
     [4] = L["EPIC"], [5] = L["LEGENDARY"] }
 local CHANCE_HEADING = { [2] = L["UNCOMMON CHANCE"], [3] = L["RARE CHANCE"], [4] = L["EPIC CHANCE"],
     [5] = L["LEGENDARY CHANCE"] }
+-- The hovers over those headings and 1 IN, by the colour picked.
+local SORT_TIPS = {
+    [2] = { greens = L["Sort by uncommon drops, most first."],
+        chance = L["Sort by the chance of an uncommon, best first."],
+        onein = L["Sort by how many kills an uncommon takes, fewest first."] },
+    [3] = { greens = L["Sort by rare drops, most first."],
+        chance = L["Sort by the chance of a rare, best first."],
+        onein = L["Sort by how many kills a rare takes, fewest first."] },
+    [4] = { greens = L["Sort by epic drops, most first."],
+        chance = L["Sort by the chance of an epic, best first."],
+        onein = L["Sort by how many kills an epic takes, fewest first."] },
+    [5] = { greens = L["Sort by legendary drops, most first."],
+        chance = L["Sort by the chance of a legendary, best first."],
+        onein = L["Sort by how many kills a legendary takes, fewest first."] },
+}
+
+--- Point the World Drops heading hovers at the picked colour. The sorter
+--- reads the table on each hover, so changing it in place is enough.
+local function FillWorldTips(tips, quality)
+    local words = SORT_TIPS[quality] or SORT_TIPS[2]
+    tips.greens, tips.chance, tips.pct, tips.onein = words.greens, words.chance, words.chance, words.onein
+    return tips
+end
+
 local WORTH_LINE = {
     [2] = L["Uncommon drops add about %1$s a kill at %2$s."],
     [3] = L["Rare drops add about %1$s a kill at %2$s."],
@@ -367,15 +391,11 @@ function RankingsUI:Build(frame)
     self:PlaceWorldHeadings()
 
     local worldKey, worldAscending = self:WorldSortChoice()
-    local chanceTip = L["Sort by the chance of an uncommon, best first."]
-    self.worldSorter = Widgets.SortableHeadings(self.worldHeadings, {
+    self.worldTips = FillWorldTips({
         level = L["Sort by mob level, lowest first."],
         kills = L["Sort by kills, most first."],
-        greens = L["Sort by uncommon drops, most first."],
-        chance = chanceTip,
-        pct = chanceTip,
-        onein = L["Sort by how many kills an uncommon takes, fewest first."],
-    }, function(newKey, newAscending)
+    }, picked)
+    self.worldSorter = Widgets.SortableHeadings(self.worldHeadings, self.worldTips, function(newKey, newAscending)
         if ns.db then
             ns.db.rankingsWorldSort = newKey and { key = newKey, ascending = newAscending } or nil
         end
@@ -644,6 +664,7 @@ function RankingsUI:SetWorldQuality(quality)
     if self.worldHeadings then
         self.worldHeadings.greens:SetText(COUNT_HEADING[quality])
         self.worldHeadings.chance:SetText(CHANCE_HEADING[quality])
+        if self.worldTips then FillWorldTips(self.worldTips, quality) end
         if self.worldSorter then self.worldSorter:Paint() end
     end
     for _, tile in ipairs(self.tileFrames or {}) do self:PaintTile(tile) end
