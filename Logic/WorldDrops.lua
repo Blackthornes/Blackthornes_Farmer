@@ -150,9 +150,29 @@ function WorldDrops.BandLabel(band)
     return L.Format("Levels %d-%d", band, band + WorldDrops.BAND - 1)
 end
 
+-- `value` and `priced` are the greens' (what GreenWorth has always read);
+-- `values` and `pricedBy` keep every colour's. `items[quality][id]` is how
+-- many corpses held each item of that colour (the World Drops strip).
 local function NewBand(band)
     return { band = band, kills = 0, drops = { [2] = 0, [3] = 0, [4] = 0, [5] = 0 },
-        value = 0, priced = 0, best = nil }
+        value = 0, priced = 0, best = nil,
+        values = { [2] = 0, [3] = 0, [4] = 0, [5] = 0 }, pricedBy = { [2] = 0, [3] = 0, [4] = 0, [5] = 0 },
+        items = { [2] = {}, [3] = {}, [4] = {}, [5] = {} } }
+end
+
+--- One item of `quality` that `n` corpses in this band held, priced if it can be.
+local function AddItem(band, id, quality, n)
+    local items = band.items[quality]
+    items[id] = (items[id] or 0) + n
+    local price = ns.Value and ns.Value:UnitPrice(id)
+    if price and price > 0 then
+        band.values[quality] = band.values[quality] + price * n
+        band.pricedBy[quality] = band.pricedBy[quality] + n
+        if quality == 2 then
+            band.value = band.value + price * n
+            band.priced = band.priced + n
+        end
+    end
 end
 
 -- [record] = what it adds, kept while its corpse count stands.
@@ -201,9 +221,15 @@ function WorldDrops:Own()
                 band.drops[quality] = band.drops[quality] + n
             end
             for _, item in ipairs(sum.items) do
-                if item.quality == 2 then
-                    local price = ns.Value and ns.Value:UnitPrice(item.id)
-                    if price and price > 0 then
+                -- Priced by the count (two in one corpse are worth two); the
+                -- strip counts corpses, as the chance does.
+                local items = band.items[item.quality]
+                items[item.id] = (items[item.id] or 0) + item.corpses
+                local price = ns.Value and ns.Value:UnitPrice(item.id)
+                if price and price > 0 then
+                    band.values[item.quality] = band.values[item.quality] + price * item.count
+                    band.pricedBy[item.quality] = band.pricedBy[item.quality] + item.count
+                    if item.quality == 2 then
                         band.value = band.value + price * item.count
                         band.priced = band.priced + item.count
                     end
@@ -250,13 +276,7 @@ function WorldDrops:Shipped()
         if isGear == true then
             quality = math.min(quality, 5)
             entry.drops[quality] = entry.drops[quality] + n
-            if quality == 2 then
-                local price = ns.Value and ns.Value:UnitPrice(id)
-                if price and price > 0 then
-                    entry.value = entry.value + price * n
-                    entry.priced = entry.priced + n
-                end
-            end
+            AddItem(entry, id, quality, n)
             if not entry.best or quality > entry.best.quality then
                 entry.best = { id = id, quality = quality }
             end
@@ -330,12 +350,42 @@ function WorldDrops:GreenText(level)
     return L.Format("1 in %d kills", one), entry
 end
 
+--- What gear of `quality` (green when nil) adds to a kill in this band, in
+--- copper, or nil.
+function WorldDrops.Worth(entry, quality)
+    quality = quality or 2
+    if not WorldDrops.Measured(entry) or (entry.drops[quality] or 0) == 0 then return nil end
+    local value = quality == 2 and entry.value or entry.values and entry.values[quality] or 0
+    local priced = quality == 2 and entry.priced or entry.pricedBy and entry.pricedBy[quality] or 0
+    if priced == 0 then return nil end
+    -- The ones priced stand for all of them.
+    local each = value / priced
+    return math.floor(each * entry.drops[quality] / entry.kills + 0.5)
+end
+
 --- What green gear adds to a kill in this band, in copper, or nil.
 function WorldDrops.GreenWorth(entry)
-    if not WorldDrops.Measured(entry) or entry.drops[2] == 0 or entry.priced == 0 then return nil end
-    -- The greens priced stand for all of them.
-    local each = entry.value / entry.priced
-    return math.floor(each * entry.drops[2] / entry.kills + 0.5)
+    return WorldDrops.Worth(entry, 2)
+end
+
+--- The items of `quality` that dropped in this band, most first:
+--- { { id, count }, ... }. Built once per band and kept with it, so a redraw
+--- never sorts them again (the band is summed afresh after a kill).
+function WorldDrops.Items(entry, quality)
+    if type(entry) ~= "table" or type(entry.items) ~= "table" then return {} end
+    entry.itemLists = entry.itemLists or {}
+    local list = entry.itemLists[quality]
+    if list then return list end
+    list = {}
+    for id, count in pairs(entry.items[quality] or {}) do
+        list[#list + 1] = { id = id, count = count }
+    end
+    table.sort(list, function(a, b)
+        if a.count ~= b.count then return a.count > b.count end
+        return a.id < b.id
+    end)
+    entry.itemLists[quality] = list
+    return list
 end
 
 --------------------------------------------------------------------------------

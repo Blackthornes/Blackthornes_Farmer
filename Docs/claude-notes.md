@@ -6152,3 +6152,36 @@ keys (`KeyOf`) are kept by spot table, so the look builds no strings.
 Test: `tools/test_routework.lua` counts prices, zone layouts and sorts
 over ten still looks (1,600 prices before), and checks the map lines are
 not drawn again while you stand still.
+
+## World Drops colour pick and open bands (2026-12-14)
+
+The owner asked for a World Drops view (Rankings) where something can be
+clicked and the rarer colours show. Built from the approved mockup:
+
+- The four tiles pick the colour the list counts. Saved per account as
+  `rankingsWorldQuality` (2 to 5, green when unset; never rename). The
+  count and chance headings, bars, percent, 1 in, BEST and the worth line
+  follow it. The picked tile grows down to meet the list and drops its
+  bottom line (`RankingsUI:PaintTile`). Under ALL the rows stay about
+  greens (`WorldData(2)`).
+- The sorted heading shows in `heading` yellow with its arrow, the rest
+  `dim`. With no sort saved, the chance heading shows the arrow (the list's
+  own order is best chance first): `Widgets.SortableHeadings` opts
+  `usual`, `activeColor`, `idleColor`.
+- A band row opens in place (one at a time, `RankingsUI.openBand`, not
+  saved) to `witems` rows: the item icons of the picked colour that
+  dropped there, most first, wrapped to the list's width. Hover shows the
+  game's tooltip, Shift-click links it. No mobs, no Take Me There (the
+  owner's word).
+- `WorldDrops` bands now keep `items[quality][id]` (corpses) and
+  `values`/`pricedBy` per colour beside the old green `value`/`priced`.
+  `WorldDrops.Items(entry, quality)` sorts once and keeps the list on the
+  band, which is summed again after a kill. `WorldDrops.Worth(entry, q)`;
+  `GreenWorth` is `Worth(entry, 2)`.
+- "RARE" was already the Rares tab's word for a rare mob (German keeps
+  "RARE"), so the drops heading's key is `L["RARE (drops)"]`, cut back to
+  "RARE" in English.
+- The heading hovers still say "uncommon" when another colour is picked:
+  new words for them wait on the owner.
+- Tests: `tools/test_worlddrops.lua` (items, worth, the pick, open bands,
+  wrapping, and the tab on screen).

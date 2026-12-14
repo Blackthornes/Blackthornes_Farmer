@@ -72,6 +72,31 @@ local WORLD_RIGHT = { kills = true, greens = true, pct = true, onein = true }
 local WORLD_BAR_HEIGHT = 8
 local TILE_GAP = 8
 local TILE_QUALITIES = { 2, 3, 4, 5 }
+-- An opened band's strip: item icons this big, this far apart, set in from
+-- the row's left edge past the fold arrow.
+local QUALITY_RGB_KNOWN = { [2] = true, [3] = true, [4] = true, [5] = true }
+local STRIP_ICON = 18
+local STRIP_GAP = 4
+local STRIP_INDENT = 16
+-- The fold arrow before each band's name, and the room it takes.
+local FOLD_SIZE = 9
+local FOLD_ROOM = 14
+
+-- The headings over the count and chance columns, by the colour picked on
+-- the tiles (the owner, 2026-12-14).
+-- "RARE" is already the Rares tab's word for a rare mob, which German keeps
+-- as "RARE"; the drops' colour has a key of its own and reads "RARE" in
+-- English all the same.
+local COUNT_HEADING = { [2] = L["UNCOMMON"], [3] = (L["RARE (drops)"]:gsub(" %(drops%)$", "")),
+    [4] = L["EPIC"], [5] = L["LEGENDARY"] }
+local CHANCE_HEADING = { [2] = L["UNCOMMON CHANCE"], [3] = L["RARE CHANCE"], [4] = L["EPIC CHANCE"],
+    [5] = L["LEGENDARY CHANCE"] }
+local WORTH_LINE = {
+    [2] = L["Uncommon drops add about %1$s a kill at %2$s."],
+    [3] = L["Rare drops add about %1$s a kill at %2$s."],
+    [4] = L["Epic drops add about %1$s a kill at %2$s."],
+    [5] = L["Legendary drops add about %1$s a kill at %2$s."],
+}
 
 --- Column left edges and widths for the given widths.
 local function Columns(widths, order, base)
@@ -330,8 +355,9 @@ function RankingsUI:Build(frame)
     -- The World Drops chip's own headings, sorted on their own and kept in
     -- `rankingsWorldSort`. The best chance comes first until one is clicked.
     self.worldHeadings = {}
-    for wkey, text in pairs({ level = L["MOB LEVELS"], kills = L["KILLS"], greens = L["UNCOMMON"],
-        chance = L["UNCOMMON CHANCE"], pct = "%", onein = L["1 IN"] }) do
+    local picked = self:WorldQuality()
+    for wkey, text in pairs({ level = L["MOB LEVELS"], kills = L["KILLS"], greens = COUNT_HEADING[picked],
+        chance = CHANCE_HEADING[picked], pct = "%", onein = L["1 IN"] }) do
         local label = Theme.CreateLabel(panel, "tiny", "dim", WORLD_RIGHT[wkey] and "RIGHT" or nil)
         label:SetText(text)
         label:Hide()
@@ -354,7 +380,9 @@ function RankingsUI:Build(frame)
             ns.db.rankingsWorldSort = newKey and { key = newKey, ascending = newAscending } or nil
         end
         RankingsUI:Resort()
-    end, { startsLow = RankingsUI.WORLD_STARTS_LOW, key = worldKey, ascending = worldAscending })
+    end, { startsLow = RankingsUI.WORLD_STARTS_LOW, key = worldKey, ascending = worldAscending,
+        -- Its own order is the best chance first: that heading shows it.
+        usual = "chance", activeColor = "heading", idleColor = "dim" })
     self:ShowHeadings(false)
 
     local rule = Theme.CreateDivider(panel, "border")
@@ -373,6 +401,10 @@ function RankingsUI:Build(frame)
                 for _, line in ipairs(RankingsUI.HeadingTip(data)) do
                     GameTooltip:AddLine(line, 1, 1, 1, true)
                 end
+                GameTooltip:Show()
+            elseif data.type == "wband" and GameTooltip then
+                GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(L["Click to see what dropped."], 1, 1, 1, true)
                 GameTooltip:Show()
             elseif data.entry then
                 ns.UI:ShowMobTooltip(row, data.entry.mob, true, data.entry)
@@ -514,7 +546,39 @@ function RankingsUI:CreateTile(parent, quality)
     tile.note:SetPoint("RIGHT", -8, 0)
 
     tile.quality = quality
+
+    -- A click picks the colour the list counts (the owner, 2026-12-14).
+    tile:EnableMouse(true)
+    tile:SetScript("OnMouseUp", function(self, button)
+        if button == "LeftButton" or button == nil then RankingsUI:SetWorldQuality(self.quality) end
+    end)
+    tile:SetScript("OnEnter", function(self)
+        self.hover = true
+        RankingsUI:PaintTile(self)
+        if GameTooltip then
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(L["Click to show these drops."], 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    tile:SetScript("OnLeave", function(self)
+        self.hover = nil
+        RankingsUI:PaintTile(self)
+        if GameTooltip then GameTooltip:Hide() end
+    end)
     return tile
+end
+
+--- A tile as it stands: the picked one joins the list below like a tab, lit
+--- in its colour, with no line under it; the others sit quiet, lifting a
+--- little under the mouse.
+function RankingsUI:PaintTile(tile)
+    local picked = tile.quality == self:WorldQuality()
+    tile:SetHeight(TileHeight() + (picked and TILE_GAP + 1 or 0))
+    tile.background:SetColorTexture(Theme.Unpack((picked or tile.hover) and "glassHover" or "glass"))
+    if picked then tile.glow:Show() else tile.glow:Hide() end
+    if picked then tile.line:Hide() else tile.line:Show() end
+    tile.edge:SetAlpha((picked or tile.lit) and 1 or 0.4)
 end
 
 --- The four tiles side by side, sharing the width.
@@ -555,9 +619,42 @@ function RankingsUI:FillTiles(data)
         tile.count:SetText(text.count)
         tile.count:SetTextColor(Theme.Unpack(text.lit and "text" or "dim"))
         tile.note:SetText(text.note)
-        if text.lit then tile.glow:Show() else tile.glow:Hide() end
-        tile.edge:SetAlpha(text.lit and 1 or 0.4)
+        tile.lit = text.lit
+        self:PaintTile(tile)
     end
+end
+
+--------------------------------------------------------------------------------
+-- The colour picked on the tiles
+--------------------------------------------------------------------------------
+
+--- The colour the World Drops list counts: 2 (green) to 5 (orange). Kept
+--- for the account in `rankingsWorldQuality`, green until a tile is picked.
+function RankingsUI:WorldQuality()
+    local saved = ns.db and tonumber(ns.db.rankingsWorldQuality)
+    if saved and QUALITY_RGB_KNOWN[saved] then return saved end
+    return 2
+end
+
+--- Pick a colour: the headings, bars and numbers follow it.
+function RankingsUI:SetWorldQuality(quality)
+    if not QUALITY_RGB_KNOWN[quality] or not ns.db then return end
+    if quality == self:WorldQuality() then return end
+    ns.db.rankingsWorldQuality = quality
+    if self.worldHeadings then
+        self.worldHeadings.greens:SetText(COUNT_HEADING[quality])
+        self.worldHeadings.chance:SetText(CHANCE_HEADING[quality])
+        if self.worldSorter then self.worldSorter:Paint() end
+    end
+    for _, tile in ipairs(self.tileFrames or {}) do self:PaintTile(tile) end
+    self:Resort()
+end
+
+--- Open a band's strip of items, or close it if it is the one open. One
+--- band is open at a time.
+function RankingsUI:ToggleBand(band)
+    self.openBand = self.openBand ~= band and band or nil
+    self:Resort(true)
 end
 
 --------------------------------------------------------------------------------
@@ -710,6 +807,23 @@ function RankingsUI:CreateRow(row)
     row.wFill = row:CreateTexture(nil, "OVERLAY")
     row.wFill:SetHeight(WORLD_BAR_HEIGHT)
 
+    -- The open band and its strip: lit as a picked row is, with a gold
+    -- left edge (dark glass).
+    row.wOpen = row:CreateTexture(nil, "BACKGROUND", nil, 2)
+    row.wOpen:SetAllPoints(row)
+    row.wOpen:SetColorTexture(Theme.Unpack("glassActive"))
+    row.wOpen:Hide()
+
+    -- The fold arrow before a band's name: right while shut, down when open.
+    row.wFold = row:CreateTexture(nil, "OVERLAY")
+    row.wFold:SetSize(FOLD_SIZE, FOLD_SIZE)
+    pcall(row.wFold.SetTexture, row.wFold, Widgets.SORT_ARROW)
+    row.wFold:SetPoint("LEFT", 2, 0)
+    row.wFold:Hide()
+
+    -- The strip's item icons, made as a strip first needs them.
+    row.wIcons = {}
+
     -- BEST and YOUR LEVEL, after the band's name.
     row.wTags = {}
     for index = 1, 2 do
@@ -745,7 +859,11 @@ function RankingsUI:PlaceWorldRow(row)
         region:SetWidth(width or columns[key].w)
     end
 
-    Place(row.wLevel, "level")
+    row.wLevel:ClearAllPoints()
+    row.wLevel:SetPoint("LEFT", columns.level.x + FOLD_ROOM, 0)
+    row.wLevel:SetWidth(math.max(1, columns.level.w - FOLD_ROOM))
+    row.wFold:ClearAllPoints()
+    row.wFold:SetPoint("LEFT", columns.level.x + 2, 0)
     Place(row.wKills, "kills")
     Place(row.wGreens, "greens")
     Place(row.wPct, "pct")
@@ -759,7 +877,7 @@ function RankingsUI:PlaceWorldRow(row)
     row.barMost = bar
 end
 
-local WORLD_CELLS = { "wLevel", "wKills", "wGreens", "wPct", "wOneIn", "wTrack", "wGlow", "wFill" }
+local WORLD_CELLS = { "wLevel", "wKills", "wGreens", "wPct", "wOneIn", "wTrack", "wGlow", "wFill", "wOpen", "wFold" }
 
 --- Row `row`'s columns where the current layout puts them.
 function RankingsUI:PlaceRow(row)
@@ -833,6 +951,12 @@ function RankingsUI:UpdateRow(row, data, index)
     for _, key in ipairs(CELLS) do row[key]:Hide() end
     for _, key in ipairs(WORLD_CELLS) do row[key]:Hide() end
     for _, tag in ipairs(row.wTags) do tag.back:Hide(); tag.text:Hide() end
+    for _, icon in ipairs(row.wIcons) do icon:Hide() end
+
+    if data.type == "witems" then
+        self:UpdateWorldItems(row, data)
+        return
+    end
 
     if data.type == "wband" then
         self:UpdateWorldBand(row, data, index)
@@ -1014,7 +1138,7 @@ function RankingsUI:UpdateWorldBand(row, data, index)
     row.wGreens:SetText(data.greensText)
     row.wGreens:SetTextColor(Theme.Unpack(measured and (data.greens or 0) > 0 and "text" or "dim"))
     row.wPct:SetText(data.pct or "")
-    local green = QUALITY_RGB[2]
+    local green = QUALITY_RGB[data.quality or 2]
     if data.rate and data.rate > 0 then
         row.wPct:SetTextColor(green[1], green[2], green[3])
     else
@@ -1024,8 +1148,18 @@ function RankingsUI:UpdateWorldBand(row, data, index)
     row.wOneIn:SetTextColor(Theme.Unpack(data.oneIn and "text" or "dim"))
     for _, key in ipairs({ "wLevel", "wKills", "wGreens", "wPct", "wOneIn", "wTrack" }) do row[key]:Show() end
 
+    -- The fold arrow, and the open band lit with its gold edge.
+    local fold = row.wFold
+    pcall(fold.SetRotation, fold, data.open and 0 or math.pi / 2)
+    fold:SetVertexColor(Theme.Unpack(data.open and "accent" or "muted"))
+    fold:Show()
+    if data.open then
+        row.wOpen:Show()
+        row.bandStripe:Show()
+    end
+
     -- BEST and YOUR LEVEL just after the band's name.
-    local x = self.worldColumns.level.x + Theme.TextWidth("small", data.label) + 8
+    local x = self.worldColumns.level.x + FOLD_ROOM + Theme.TextWidth("small", data.label) + 8
     local slot = 0
     for _, kind in ipairs({ "best", "yours" }) do
         if data[kind] then
@@ -1091,13 +1225,15 @@ function RankingsUI.Percent(drops, kills)
 end
 
 --- The bands and what they add up to, or nil while World Drops is off:
---- { bands, total, measured, drops = { [quality] = n }, best, bestRate }.
+--- { bands, total, measured, quality, drops = { [quality] = n }, best,
+--- bestRate }, best for `quality` (the colour picked on the tiles if nil).
 --- Only bands with enough kills count toward the drops.
-function RankingsUI:WorldData()
+function RankingsUI:WorldData(quality)
     local WorldDrops = ns.WorldDrops
     if not (WorldDrops and WorldDrops:IsEnabled()) then return nil end
 
-    local data = { bands = WorldDrops:Bands(), total = 0, measured = 0,
+    quality = quality or self:WorldQuality()
+    local data = { bands = WorldDrops:Bands(), total = 0, measured = 0, quality = quality,
         drops = { [2] = 0, [3] = 0, [4] = 0, [5] = 0 } }
     for _, entry in ipairs(data.bands) do
         data.total = data.total + entry.kills
@@ -1106,7 +1242,7 @@ function RankingsUI:WorldData()
             for quality in pairs(data.drops) do
                 data.drops[quality] = data.drops[quality] + (entry.drops[quality] or 0)
             end
-            local rate = entry.drops[2] / entry.kills
+            local rate = (entry.drops[quality] or 0) / entry.kills
             if rate > 0 and (not data.bestRate or rate > data.bestRate) then
                 data.best, data.bestRate = entry, rate
             end
@@ -1115,12 +1251,13 @@ function RankingsUI:WorldData()
     return data
 end
 
---- What greens add to a kill where they drop most, as a line, or nil.
+--- What the picked colour adds to a kill where it drops most, as a line,
+--- or nil.
 local function WorthLine(data)
-    local worth = data.best and ns.WorldDrops.GreenWorth(data.best)
+    local quality = data.quality or 2
+    local worth = data.best and ns.WorldDrops.Worth(data.best, quality)
     if not (worth and worth > 0) then return nil end
-    return L.Format("Uncommon drops add about %1$s a kill at %2$s.", ns.Value.Coins(worth),
-        ns.WorldDrops.BandLabel(data.best.band))
+    return L.Format(WORTH_LINE[quality], ns.Value.Coins(worth), ns.WorldDrops.BandLabel(data.best.band))
 end
 
 --- The band of the character's own level, or nil.
@@ -1128,6 +1265,89 @@ local function PlayerBand()
     local ok, level = pcall(UnitLevel, "player")
     if not ok then return nil end
     return ns.WorldDrops.Band(level)
+end
+
+--- How many icons fit on one line of a strip.
+function RankingsUI:StripFits()
+    local width = self.list and self.list.GetWidth and self.list:GetWidth()
+    if type(width) ~= "number" or width <= 0 then width = self.worldColumns and self.worldColumns.total or 0 end
+    return math.max(1, math.floor((width - STRIP_INDENT - 8 + STRIP_GAP) / (STRIP_ICON + STRIP_GAP)))
+end
+
+--- An open band's strip as list rows: its items of `quality`, most first,
+--- as many to a line as fit. One line saying none yet when there are none.
+function RankingsUI:StripRows(entry, quality)
+    local items = ns.WorldDrops.Items(entry, quality)
+    if #items == 0 then return { { type = "witems", items = {}, quality = quality, band = entry.band } } end
+    local per, rows = self:StripFits(), {}
+    for first = 1, #items, per do
+        local line = {}
+        for index = first, math.min(#items, first + per - 1) do line[#line + 1] = items[index] end
+        rows[#rows + 1] = { type = "witems", items = line, quality = quality, band = entry.band }
+    end
+    return rows
+end
+
+--- The item icon for an ID, or a question mark while the client has none.
+local function ItemIcon(id)
+    local icon
+    if type(C_Item) == "table" and type(C_Item.GetItemIconByID) == "function" then
+        local ok, texture = pcall(C_Item.GetItemIconByID, id)
+        if ok then icon = texture end
+    end
+    if not icon and type(GetItemIcon) == "function" then
+        local ok, texture = pcall(GetItemIcon, id)
+        if ok then icon = texture end
+    end
+    return icon or 134400
+end
+
+--- One icon in a strip: the item's picture in a 1 px edge of its colour.
+--- Hover shows the game's tooltip; Shift-click links it in chat.
+local function NewStripIcon(row)
+    local icon = CreateFrame("Button", nil, row)
+    icon:SetSize(STRIP_ICON, STRIP_ICON)
+    icon.edge = icon:CreateTexture(nil, "BACKGROUND")
+    icon.edge:SetAllPoints(icon)
+    icon.picture = icon:CreateTexture(nil, "ARTWORK")
+    icon.picture:SetPoint("TOPLEFT", 1, -1)
+    icon.picture:SetPoint("BOTTOMRIGHT", -1, 1)
+    pcall(icon.picture.SetTexCoord, icon.picture, 0.07, 0.93, 0.07, 0.93)
+    icon:SetScript("OnEnter", function(self)
+        if self.itemID and Widgets.ItemTooltip(self, self.itemID) and GameTooltip then GameTooltip:Show() end
+    end)
+    icon:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    icon:SetScript("OnClick", function(self)
+        if self.itemID then Widgets.ItemClick(self.itemID) end
+    end)
+    return icon
+end
+
+--- A line of an open band's strip.
+function RankingsUI:UpdateWorldItems(row, data)
+    row.wOpen:Show()
+    row.bandStripe:Show()
+    if #data.items == 0 then
+        row.heading:SetTextColor(Theme.Unpack("dim"))
+        -- Set in past the fold arrow, as the icons are.
+        row.heading:SetText("  " .. L["None yet"])
+        row.heading:Show()
+        return
+    end
+    local rgb = QUALITY_RGB[data.quality] or QUALITY_RGB[2]
+    for index, item in ipairs(data.items) do
+        local icon = row.wIcons[index]
+        if not icon then
+            icon = NewStripIcon(row)
+            row.wIcons[index] = icon
+        end
+        icon.itemID = item.id
+        icon.picture:SetTexture(ItemIcon(item.id))
+        icon.edge:SetColorTexture(rgb[1], rgb[2], rgb[3], 1)
+        icon:ClearAllPoints()
+        icon:SetPoint("LEFT", row, "LEFT", STRIP_INDENT + (index - 1) * (STRIP_ICON + STRIP_GAP), 0)
+        icon:Show()
+    end
 end
 
 --- The World Drops chip's rows: a row per band in the headings' order and
@@ -1139,15 +1359,17 @@ function RankingsUI:WorldViewRows(data)
     end
 
     local yours = PlayerBand()
+    local quality = data.quality or 2
     local bands = {}
     local query = self.query
     for _, entry in ipairs(data.bands) do
         if not query or RankingsUI.BandMatch(entry, query) then
             local row = { type = "wband", band = entry, label = WorldDrops.BandLabel(entry.band),
-                kills = entry.kills, measured = WorldDrops.Measured(entry),
-                best = entry == data.best or nil, yours = entry.band == yours or nil }
+                kills = entry.kills, measured = WorldDrops.Measured(entry), quality = quality,
+                best = entry == data.best or nil, yours = entry.band == yours or nil,
+                open = entry.band == self.openBand or nil }
             if row.measured then
-                local greens = entry.drops[2] or 0
+                local greens = entry.drops[quality] or 0
                 row.greens = greens
                 row.rate = greens / entry.kills
                 row.pct = RankingsUI.Percent(greens, entry.kills)
@@ -1167,7 +1389,16 @@ function RankingsUI:WorldViewRows(data)
     end
     if #bands == 0 then return { { type = "note", text = L["No mobs match."] } } end
 
-    local rows = self:SortWorld(bands)
+    local sorted = self:SortWorld(bands)
+    -- The open band's strip right under it, wrapped to as many lines as it
+    -- needs.
+    local rows = {}
+    for _, row in ipairs(sorted) do
+        rows[#rows + 1] = row
+        if row.open then
+            for _, strip in ipairs(self:StripRows(row.band, quality)) do rows[#rows + 1] = strip end
+        end
+    end
     local worth = not query and WorthLine(data)
     if worth then rows[#rows + 1] = { type = "wnote", text = worth } end
     return rows
@@ -1177,7 +1408,8 @@ end
 --- per level band, the rarer colours and what greens add to a kill where
 --- they drop most. Nil while it is turned off.
 function RankingsUI:WorldRows(onlyWithKills)
-    local data = self:WorldData()
+    -- Under ALL it stays about greens, whatever colour the tiles picked.
+    local data = self:WorldData(2)
     if not data then return nil end
     local WorldDrops = ns.WorldDrops
     local bands = data.bands
@@ -1227,6 +1459,10 @@ end
 
 --- A mob you have killed opens its loot table; one you have not says so.
 function RankingsUI:OnRowClick(data, button)
+    if data.type == "wband" then
+        if button ~= "RightButton" then self:ToggleBand(data.band.band) end
+        return
+    end
     if not data.entry then return end
 
     -- Right-click: Open Loot Table, Take Me There, then hide the mob (HideMenu).
@@ -1584,7 +1820,7 @@ function RankingsUI:FitWorldColumns(rows)
 
     for _, row in ipairs(rows) do
         if row.type == "wband" then
-            local level = Theme.TextWidth("small", row.label) + 8
+            local level = FOLD_ROOM + Theme.TextWidth("small", row.label) + 8
             for _, kind in ipairs({ "best", "yours" }) do
                 if row[kind] then level = level + TagWidth(kind) + 4 end
             end
@@ -1648,12 +1884,13 @@ end
 
 --- A click on a heading: the board already built, in the new order, from
 --- the top. Nothing is priced or counted again.
-function RankingsUI:Resort()
+function RankingsUI:Resort(keepPlace)
     if not (self.view and self.view:IsShown() and self.board) then return end
     self:ShowWorld()
     local rows = self:Rows(self.board)
     local width = math.max(self:FitColumns(rows), self:HeadWidth())
-    self.list:SetData(rows)
+    -- A band opened or shut keeps the list where it is.
+    self.list:SetData(rows, keepPlace)
     if ns.UI and ns.UI.frame and ns.UI.tab == "rankings" then ns.UI:ApplySize() end
 end
 
