@@ -4,6 +4,20 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.56.2
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Nodes you hide stay off the Gather Route and Gather to Cap.
+- **Fix.** A mob you hide no longer leads a goal's Where list or its arrow.
+- **Fix.** Looting a goal item with the Search tab open no longer stutters.
+- **Fix.** Gather to Cap's gold an hour follows new auction prices.
+- **Fix.** With the session timer on, Slim Bar's run, gold an hour and kills all follow the timer.
+- **Fix.** "Last Time:" shows each character's own last run.
+- **Fix.** Your Run and Last Time count the coin from your first kill.
+- **Fix.** Set Default puts the "Arrow:" pick back.
+- **Fix.** The game's XP bar, when faded, takes no clicks.
+
 ## 1.56.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

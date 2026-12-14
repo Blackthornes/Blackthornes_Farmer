@@ -23,6 +23,19 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.56.2
+
+Fixes and changes:
+- Nodes you hide stay off the Gather Route and Gather to Cap.
+- A mob you hide no longer leads a goal's Where list or its arrow.
+- Looting a goal item with the Search tab open no longer stutters.
+- Gather to Cap's gold an hour follows new auction prices.
+- With the session timer on, Slim Bar's run, gold an hour and kills all follow the timer.
+- "Last Time:" shows each character's own last run.
+- Your Run and Last Time count the coin from your first kill.
+- Set Default puts the "Arrow:" pick back.
+- The game's XP bar, when faded, takes no clicks.
+
 ## 1.56.1
 
 Fixes and changes:
