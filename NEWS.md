@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.57.1
+
+Fixes and changes:
+- On World Drops, the hovers on the column headings name the color you picked.
+
 ## 1.57.0
 
 - World Drops on Rankings: click Uncommon, Rare, Epic or Legendary at the top, and open a level band to see those items.
