@@ -67,9 +67,7 @@ local places = {}
 --- inputs change.
 function PolestarGoals.PickFor(item)
     local player = ns.Spots:Player()
-    local Gathering, Harvest = ns.Gathering, ns.Harvest
-    local key = table.concat({ tostring(player.zone), tostring(player.level),
-        tostring(Gathering and Gathering.spotsVersion or 0), tostring(Harvest and Harvest.changes or 0) }, "|")
+    local key = ns.Spots.Stamp(player)
     local kept = places[item]
     if kept and kept.key == key then return kept.pick end
     local ok, _, _, pick = pcall(ns.Spots.For, ns.Spots, item, player)

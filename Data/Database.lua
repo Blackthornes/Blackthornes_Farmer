@@ -1011,8 +1011,10 @@ function DB:HidesItem(name)
     return self:IsHiddenItem(name)
 end
 
---- Is `source` of `item` left out right now?
+--- Is `source` of `item` left out right now? A source's name alone answers
+--- for the hide list only.
 function DB:HidesSource(source, item)
+    if type(source) == "string" then return self:IsHiddenSource(source) end
     if type(source) ~= "table" then return false end
     if not self:ShowsSkinning() and (source.kind == "skinning"
         or (item ~= nil and self:FromSkinning(item))) then

@@ -271,7 +271,7 @@ end
 --- follows those choices, so Per Kill asks again when one moves.
 function LevelUp.Prices()
     local Rankings = ns.Rankings
-    return tostring(Board().worthVersion or 0) .. ":" .. tostring(Rankings and Rankings.outsideVersion or 0)
+    return ns.Value.Stamp() .. ":" .. tostring(Rankings and Rankings.outsideVersion or 0)
 end
 
 -- Per Kill kept by key and kills, so a kill asks Rankings again only for

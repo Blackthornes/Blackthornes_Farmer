@@ -227,7 +227,7 @@ end
 --- five addons share are left out on purpose. tools/test_restoredefaults.lua
 --- clicks every control and fails if one writes a key missing here.
 SettingsUI.SETTING_KEYS = {
-    "arrowCorpse", "arrowDanger", "arrowRoute", "arrowShown", "arrowSize", "arrowTeleports", "arrowTrail", "arrowTurnedOff", "autoOpen",
+    "arrowBy", "arrowCorpse", "arrowDanger", "arrowRoute", "arrowShown", "arrowSize", "arrowTeleports", "arrowTrail", "arrowTurnedOff", "autoOpen",
     "bagsFullNotice", "farmHud", "farmHudSize", "farmHudTurn", "fishingBar", "fishingBarBare",
     "fishingPanel", "gatherRoute", "gatherRouteDraw", "gatherRouteZoneOnly",
     "goalSpotsDockMap", "goalSpotsSeeThrough", "goalsSeeThrough", "grindPins",

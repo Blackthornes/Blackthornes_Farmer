@@ -609,6 +609,9 @@ function Tracker:Record(mobName, guid, items, quantities, copper, place, haul, s
         -- still counts toward the average: that is what "per kill" means.
         mob.copper = mob.copper + (tonumber(copper) or 0)
         mob.coinKills = mob.coinKills + 1
+        -- The recap's run (Logic/Moments.lua) starts before this coin is
+        -- counted, so a run's first corpse brings its coin into the run.
+        if ns.Moments and not skinning then pcall(ns.Moments.Run, ns.Moments) end
         self:CoinYours(copper)
 
         -- A rare you looted (Logic/Rares.lua): its Killed line.
