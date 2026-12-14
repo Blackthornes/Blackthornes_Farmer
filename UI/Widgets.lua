@@ -2907,31 +2907,36 @@ Widgets.SORT_ARROW = SORT_ARROW
 --   entry here is not made clickable
 -- @param onChange  function(key, ascending) after a click; key nil = own order
 -- @param opts      { startsLow = { [key] = true }, key, ascending } (the last
---   two: the sort to start with)
+--   two: the sort to start with); usual, activeColor, idleColor (see Paint)
 -- @return sorter with :Set(key, ascending) and :Paint()
 function Widgets.SortableHeadings(labels, tips, onChange, opts)
     opts = opts or {}
     local startsLow = opts.startsLow or {}
     local sorter = { key = opts.key, ascending = opts.ascending and true or false, buttons = {} }
 
+    -- A list may show which heading its own order follows (`opts.usual`,
+    -- highest first) and colour the sorting heading (`opts.activeColor`)
+    -- and the rest (`opts.idleColor`) its own way.
     local function Paint()
         for key, button in pairs(sorter.buttons) do
-            local active = sorter.key == key
+            local usual = sorter.key == nil and opts.usual == key
+            local active = sorter.key == key or usual
+            local ascending = not usual and sorter.ascending
             local label = button.label
 
             if active then
-                label:SetTextColor(Theme.Unpack("text"))
+                label:SetTextColor(Theme.Unpack(opts.activeColor or "text"))
             elseif button.hover then
                 label:SetTextColor(Theme.Unpack("text"))
             else
-                label:SetTextColor(Theme.Unpack("heading"))
+                label:SetTextColor(Theme.Unpack(opts.idleColor or "heading"))
             end
             button.glow:SetAlpha(button.hover and 1 or (active and 0.55 or 0))
 
             local arrow = button.arrow
             arrow:SetShown(active)
             if active then
-                if sorter.ascending then
+                if ascending then
                     arrow:SetTexCoord(0, 1, 1, 0)
                 else
                     arrow:SetTexCoord(0, 1, 0, 1)

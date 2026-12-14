@@ -227,6 +227,136 @@ suite.check("sorted by level, lowest first", byLevel[1] == "Levels 15-19" and by
     table.concat(byLevel, ", "))
 ns.db.rankingsWorldSort = nil
 
+--------------------------------------------------------------------------------
+-- The colour picked on the tiles, and a band opened to its items
+-- (the owner, 2026-12-14)
+--------------------------------------------------------------------------------
+
+local _, picked = WorldDrops:Bands()
+local greens15 = WorldDrops.Items(picked[15], 2)
+suite.check("a band keeps the green items that dropped", #greens15 == 1 and greens15[1].id == 100
+    and greens15[1].count == 13, greens15[1] and greens15[1].count)
+suite.check("the green gem is no gear, so not in the strip", #greens15 == 1)
+local blues15 = WorldDrops.Items(picked[15], 3)
+suite.check("and the blue ones", #blues15 == 1 and blues15[1].id == 101)
+suite.check("the item list is built once and kept", WorldDrops.Items(picked[15], 2) == greens15)
+local shipped20 = WorldDrops.Items(picked[20], 2)
+suite.check("a shipped band lists its shipped items", #shipped20 == 1 and shipped20[1].id == 300
+    and shipped20[1].count == 8, #shipped20)
+suite.check("no purple, an empty list", #WorldDrops.Items(picked[15], 4) == 0)
+
+ns.Value.UnitPrice = function(_, id) return ({ [100] = 1000, [101] = 30000, [300] = 500 })[id] end
+WorldDrops.Forget()
+ns.Harvest.changes = ns.Harvest.changes + 1
+local _, priced = WorldDrops:Bands()
+suite.check("blue worth reads for its own colour", WorldDrops.Worth(priced[15], 3) == 25,
+    WorldDrops.Worth(priced[15], 3))
+suite.check("green worth is as it was", WorldDrops.GreenWorth(priced[15]) == WorldDrops.Worth(priced[15], 2)
+    and WorldDrops.GreenWorth(priced[15]) == 11, WorldDrops.GreenWorth(priced[15]))
+
+suite.check("green is picked until a tile is clicked", RUI:WorldQuality() == 2)
+ns.db.rankingsWorldQuality = 9
+suite.check("a colour that is no colour reads green", RUI:WorldQuality() == 2)
+ns.db.rankingsWorldQuality = 3
+local blueRows = RUI:WorldViewRows(RUI:WorldData())
+local top, blueBand20, note = blueRows[1], nil, nil
+for _, row in ipairs(blueRows) do
+    if row.type == "wband" and row.label == "Levels 20-24" then blueBand20 = row end
+    if row.type == "wnote" then note = row end
+end
+suite.check("with blue picked, the list counts blues", top.label == "Levels 15-19" and top.greens == 1
+    and top.best and top.quality == 3, top.label)
+suite.check("a band with no blues reads none yet", blueBand20 and blueBand20.greens == 0
+    and blueBand20.oneInText == "None yet", blueBand20 and blueBand20.oneInText)
+suite.check("the worth line speaks of blues", note and note.text:find("^Rare drops add about"), note and note.text)
+local all = RUI:WorldRows()
+local allBest
+for _, row in ipairs(all) do if row.best then allBest = row end end
+suite.check("under ALL it stays about greens", allBest and allBest.label == "Levels 20-24",
+    allBest and allBest.label)
+
+RUI.openBand = 15
+local opened = RUI:WorldViewRows(RUI:WorldData())
+local strip
+for index, row in ipairs(opened) do
+    if row.type == "witems" then strip = { index = index, row = row } end
+end
+suite.check("an open band has its strip right under it", strip and opened[strip.index - 1].open
+    and opened[strip.index - 1].label == "Levels 15-19", strip and strip.index)
+suite.check("the strip holds the picked colour's items", strip and #strip.row.items == 1
+    and strip.row.items[1].id == 101 and strip.row.quality == 3)
+RUI:ToggleBand(15)
+suite.check("clicking it again shuts it", RUI.openBand == nil)
+RUI:ToggleBand(20)
+RUI:ToggleBand(15)
+suite.check("one band is open at a time", RUI.openBand == 15)
+RUI.openBand = 20
+local empty
+for _, row in ipairs(RUI:WorldViewRows(RUI:WorldData())) do
+    if row.type == "witems" then empty = row end
+end
+suite.check("a band with none of the colour opens to an empty strip", empty and #empty.items == 0)
+
+-- Many items wrap to a second line.
+local many = { band = 40, items = { [3] = {} } }
+for id = 1, 50 do many.items[3][1000 + id] = id end
+local saved = RUI.StripFits
+RUI.StripFits = function() return 20 end
+local lines = RUI:StripRows(many, 3)
+RUI.StripFits = saved
+suite.check("many items wrap to more lines", #lines == 3 and #lines[1].items == 20 and #lines[3].items == 10,
+    #lines)
+suite.check("most first", lines[1].items[1].id == 1050 and lines[1].items[1].count == 50)
+RUI.openBand = nil
+ns.db.rankingsWorldQuality = nil
+
+-- On screen: a tile click picks the colour, the headings follow, the
+-- sorted heading shows yellow with its arrow, and a band row opens.
+ns.UI:Show()
+ns.UI:ShowTab("rankings")
+for _, chip in ipairs(RUI.chips) do
+    if chip:GetFilterKind() == "worlddrops" then
+        RUI.group = "worlddrops"
+        RUI:Render(true)
+    end
+end
+suite.check("the World Drops tiles show", RUI.tiles:IsShown())
+local chanceButton = RUI.worldSorter.buttons.chance
+suite.check("its own order shows on the chance heading's arrow", chanceButton.arrow:IsShown()
+    and not RUI.worldSorter.buttons.level.arrow:IsShown())
+local color = chanceButton.label._color or {}
+local hr, hg, hb = ns.Theme.Unpack("heading")
+suite.check("in the game's yellow", color[1] == hr and color[2] == hg and color[3] == hb, tostring(color[1]))
+local rareTile
+for _, tile in ipairs(RUI.tileFrames) do if tile.quality == 3 then rareTile = tile end end
+rareTile:GetScript("OnMouseUp")(rareTile, "LeftButton")
+suite.check("a tile click picks its colour for the account", ns.db.rankingsWorldQuality == 3)
+suite.check("the headings follow the colour", RUI.worldHeadings.greens:GetText() == "RARE"
+    and RUI.worldHeadings.chance:GetText() == "RARE CHANCE", RUI.worldHeadings.greens:GetText())
+suite.check("the picked tile joins the list", rareTile:GetHeight() > RUI.tileFrames[1]:GetHeight())
+local firstBand
+for _, row in ipairs(RUI.list.data) do
+    if row.type == "wband" then firstBand = firstBand or row end
+end
+suite.check("the list counts the picked colour", firstBand and firstBand.quality == 3)
+RUI:OnRowClick(firstBand, "LeftButton")
+local shownStrip
+for _, row in ipairs(RUI.list.data) do if row.type == "witems" then shownStrip = row end end
+suite.check("a click on a band opens its strip", shownStrip ~= nil)
+RUI.list:Refresh()
+local icon
+for _, row in ipairs(RUI.list.rows) do
+    local data = rawget(row, "data")
+    if type(data) == "table" and data.type == "witems" and row.wIcons[1] and row.wIcons[1]:IsShown() then icon = row.wIcons[1] end
+end
+suite.check("the strip draws the item's icon", icon and icon.itemID == shownStrip.items[1].id)
+RUI:OnRowClick(firstBand, "LeftButton")
+shownStrip = nil
+for _, row in ipairs(RUI.list.data) do if row.type == "witems" then shownStrip = row end end
+suite.check("a second click shuts it", shownStrip == nil)
+ns.db.rankingsWorldQuality = nil
+ns.UI:Hide()
+
 suite.check("'greens' is a world drops search", WorldDrops.IsQuery(" Greens "))
 suite.check("'world drops' too", WorldDrops.IsQuery("world drops"))
 suite.check("'green' alone is a name search", not WorldDrops.IsQuery("green"))
