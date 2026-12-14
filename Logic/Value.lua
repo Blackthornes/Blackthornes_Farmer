@@ -84,6 +84,18 @@ Value.OTHER_MAX_PRICE = 1e11   -- above this is not a price (10 million gold)
 Value.TSM_DEFAULT_SOURCE = "DBRecent"
 Value.TSM_FALLBACK_SOURCE = "DBMarket"   -- when DBRecent has no price for an item
 local otherCache = {}          -- [itemID] = { copper or false, at }
+
+--- Moves each time a price source is picked or turned on or off, so a
+--- number worked out from prices and kept is worked out again.
+Value.version = 0
+
+--- What a kept number made from prices hangs on: the price sources picked
+--- (Value.version) and the auction scans finished (Tradeskills tells the
+--- Zone Board, Logic/ZoneBoard.lua). Keep it beside such a number.
+function Value.Stamp()
+    local board = ns.ZoneBoard
+    return tostring(Value.version) .. ":" .. tostring(board and board.worthVersion or 0)
+end
 local sourceValid = {}         -- [source text] = true or false
 
 local function Clock()
@@ -102,6 +114,7 @@ function Value:SetPriceOrder(order)
     if not ns.db then return end
     ns.db.priceOrder = order == "auctionator" and "auctionator" or "tsm"
     otherCache = {}
+    Value.version = Value.version + 1
 end
 
 function Value:UsesOtherAddons()
@@ -167,6 +180,7 @@ function Value:SetTSMSource(text)
     if text == "" then text = nil end
     ns.db.tsmPriceSource = text
     otherCache = {}
+    Value.version = Value.version + 1
     sourceValid = {}
 end
 
@@ -192,6 +206,7 @@ function Value:SetTSMGearSource(text)
     if text == "" then text = nil end
     ns.db.tsmGearPriceSource = text
     otherCache = {}
+    Value.version = Value.version + 1
     sourceValid = {}
 end
 
@@ -291,6 +306,7 @@ function Value:SetUsesOtherAddons(on)
     if not ns.db then return end
     ns.db.otherPriceAddons = on and true or false
     otherCache = {}
+    Value.version = Value.version + 1
     sourceValid = {}
 end
 

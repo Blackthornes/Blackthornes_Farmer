@@ -351,7 +351,7 @@ local function NodeStops(spec, level, here)
     local stops = {}
     for _, step in ipairs(GatherToCap.LADDERS[spec.skill]) do
         local node = step.node
-        if not ns.DB:HidesSource(node) and not ns.DB:IsHiddenItem(step.item) then
+        if not ns.DB:IsHiddenSource(node) and not ns.DB:IsHiddenItem(step.item) then
             -- Where you mapped the most.
             local mine, mineCount
             for key, entry in pairs(own) do
@@ -397,7 +397,7 @@ local function SkinStops()
         local bestCamp, bestMob, bestSkins = nil, nil, -1
         for _, camp in ipairs(ok and camps or {}) do
             for _, mob in ipairs(camp.mobs) do
-                if not ns.DB:HidesSource(mob.name) then
+                if not ns.DB:IsHiddenSource(mob.name) then
                     local entry = ns.GrindGather:Skins(mob.name)
                     local skins = entry and entry.skins or 0
                     if skins > bestSkins then bestCamp, bestMob, bestSkins = camp, mob, skins end
@@ -423,12 +423,14 @@ local function SkinStops()
 end
 
 --- What moves the path: your skill and cap, your level, the zone you are
---- in, your spots and gathers, the hide list and the data.
+--- in, your spots and gathers, the hide list, the data and the prices (each
+--- stop's gold an hour).
 function GatherToCap:Key(view, skill, most, level, here)
     local gathering = ns.db and type(ns.db.gathering) == "table" and ns.db.gathering or {}
     local spots = type(gathering.spots) == "table" and #gathering.spots or 0
     return table.concat({ view, skill or "", most or "", level or "", here or "", spots,
-        ns.GrindGather.paceVersion or 0, ns.DB.hiddenVersion or 0, ns.DB:CountSources() }, ":")
+        ns.GrindGather.paceVersion or 0, ns.DB.hiddenVersion or 0, ns.DB:CountSources(),
+        ns.Value.Stamp() }, ":")
 end
 
 --- The path for the Grind tab's view `view` ("ore", "herbs", "skinning"):

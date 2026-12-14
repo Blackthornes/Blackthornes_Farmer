@@ -47,13 +47,17 @@ Check: Never rename or drop a saved key. Old saves must still load: read the
 Why: Renamed keys lost players' data; old records are kept on purpose.
 
 ## Who is playing
-Lines: UnitName\(\s*"player"|GetUnitName|GetRealmName|UnitGUID
+Lines: UnitName\(\s*"player"|GetUnitName|GetRealmName|UnitGUID|"PLAYER_LOGOUT"|:Logout\(
 Check: A character is its GUID, never a name. A GUID that will not read
   means write nothing and offer nothing for an alt. Use the one test for
   "same character" in this addon, and refuse an errand aimed at the one
-  playing.
+  playing. Something kept at logout for the next login is kept under the
+  GUID and shown only to that character.
 Why: Errands were sent to the character playing, and a reload wiped alts'
-  saved gear (2026-10-11).
+  saved gear (2026-10-11). "Last Time:" was one slot for the account, so
+  the next character in was shown another's run (2026-12-14,
+  `tools/test_runnumbers.lua`, which logs one character out and another
+  in).
 
 ## A sound
 Lines: PlaySound
@@ -123,10 +127,14 @@ Check: Data files are written by their tools/ script, never by hand.
 Why: Hand edits were lost at the next fold-in.
 
 ## Defaults and settings
-Lines: [Dd]efaults?\s*=|DEFAULTS
+Lines: [Dd]efaults?\s*=|DEFAULTS|SETTING_KEYS|WriteAll\(
 Check: Big new features start off. Never change a setting the player
-  already chose.
-Why: Standing rule from the owner.
+  already chose. A key a Settings row writes is on SETTING_KEYS, rows that
+  show only with TomTom or Polestar installed too.
+Why: Standing rule from the owner. Set Default put useTomTom back but left
+  the "Arrow:" pick (`arrowBy`), which shows only with TomTom or Polestar
+  (2026-12-14). `tools/test_restoredefaults.lua` fakes both and clicks the
+  All Addons rows as well.
 
 ## Sharing code (Farmer)
 Files: ^Core/(Comm|Serialize)\.lua$|^Logic/Contribute\.lua$
@@ -203,23 +211,32 @@ Why: The Fishing window's Caught and Gold an Hour strip went blank under the
   mouse (2026-12-03). Guarded by `tools/test_fishinghover.lua`.
 
 ## Work that runs on every kill or loot
-Lines: TrackerUI:Refresh|ui\.Refresh, ui\)|:Needs\(|TextWidth\(|OnLootWindow\(|"CHAT_MSG_LOOT"|"LOOT_CLOSED"
+Lines: TrackerUI:Refresh|ui\.Refresh, ui\)|:Needs\(|TextWidth\(|OnLootWindow\(|"CHAT_MSG_LOOT"|"LOOT_CLOSED"|RedrawSearch|UI\.Render|Goals:Update
 Check: A redraw after a kill works out only what the kill changed. Nothing
   measures, prices or looks up every line of the session again, and the
   panel is not drawn a second time for the same kill. Count it in a test
   (`TrackerUI.linesMeasured`, `Theme.measuredTexts`, `DB.hiddenLooks`).
 Why: Each kill drew the Kills & Loot panel twice and measured every line
   of the session, about 9,200 calls to the game a kill late in a session
-  (2026-12-05). Guarded by `tools/test_loothitches.lua`.
+  (2026-12-05). Guarded by `tools/test_loothitches.lua`. With the Search
+  tab up, each loot of a goal item ran the whole search again for its
+  Goal button, over 100 ms with a big save (2026-12-14,
+  `tools/test_goalsearchredraw.lua`).
 
 ## A kept number and what it hangs on
-Lines: Rankings:Entry|Rankings\.Entry|outsideVersion|worthVersion|CachedPerKill
+Lines: Rankings:Entry|Rankings\.Entry|outsideVersion|worthVersion|CachedPerKill|UnitPrice|Worth\(|:Key\(|Value\.Stamp
 Check: A number kept from Rankings:Entry is asked again when a Rankings
   choice moves (`Rankings.outsideVersion`), not only on a kill or an
-  auction scan. A window's stamp carries the same parts.
+  auction scan. A window's stamp carries the same parts. Any number made
+  from prices and kept on a key has `Value.Stamp()` in the key (price
+  sources picked, auction scans finished); never read the scan count
+  itself.
 Why: Grind to 60 kept the old Per Kill and order after Vendor Prices,
   Exclude Rarity or My Data Only was ticked (2026-12-06). Guarded by
-  `tools/test_levelupsync.lua`.
+  `tools/test_levelupsync.lua`. Gather to cap kept each stop's gold an
+  hour past an auction scan (2026-12-14). `tools/test_pricestamp.lua`
+  fails when a file other than Value and the Zone Board reads the scan
+  count.
 
 ## Two windows asking one once-a-second look
 Lines: :Tick\(\)|:Look\(\)
@@ -319,3 +336,15 @@ Check: Blackthornes UI loads after the five, so its bar is not built when
   the world comes in, and when the bar shows, hides or changes size.
 Why: Panels open at login were built before the bar, so nothing held them
   below it until they were closed and opened again (2026-12-12).
+
+## The hide list
+Lines: HidesSource|IsHiddenSource|hiddenVersion|Spots:Candidates|SpotsByMap
+Check: A list that names mobs or nodes (a route, a path, a goal's places,
+  its arrow) leaves the ones on the hide list out, and an answer kept on a
+  key has `DB.hiddenVersion` in it (`Spots.Stamp` for goal places).
+  `DB:HidesSource` is for a source table; ask `DB:IsHiddenSource(name)`
+  for a name.
+Why: A hidden node stayed on the Gather Route and Gather to cap (they
+  passed a name to HidesSource, which then said no), and a hidden mob still
+  led a goal and its arrow (2026-12-14). `tools/test_hidelistreach.lua`
+  hides a node and a mob and asks each list again.

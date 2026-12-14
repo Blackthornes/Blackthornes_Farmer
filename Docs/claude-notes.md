@@ -719,6 +719,14 @@ level, spots, `GrindGather.paceVersion` (moved by `NoteGather` and
 out, and guild data never reaches it. Tested in
 `tools/test_gathertocap.lua`.
 
+Each stop's gold an hour follows the prices (bug pass, 2026-12-14): the
+kept path's key holds `Value.Stamp()`, which moves when a price source is
+picked (`Value.version`) or an auction scan ends (the Zone Board hears
+Tradeskills' `WatchScans`, `ZoneBoard.worthVersion`). Grind to 60's
+`LevelUp.Prices` uses the same stamp. Any number made from prices and
+kept on a key takes it; `tools/test_pricestamp.lua` fails when another
+file reads the scan count itself.
+
 ## Gather Route
 
 The owner said build it (2026-11-15, from a mockup whose words he
@@ -1023,6 +1031,17 @@ hidden`, Settings > Loot, `hiddenScale`) lists them with Show again;
 mobs (`Tracker:SessionMobs`) and the Loot tab (`TrackerUI:SessionItems`)
 leave hidden ones out; recorded data is never changed. Tested in
 `tools/test_hidelist.lua`.
+
+The hide list reaches the Gather Route, Gather to cap and a goal's places
+too (bug pass, 2026-12-14). The route and the path passed a name to
+`DB:HidesSource`, which answered only for a source table; they ask
+`DB:IsHiddenSource` now, and `HidesSource` answers for a name as well.
+`Spots:Candidates` leaves hidden mobs, nodes and clams out, so a goal's
+Where list, its arrow, its card's line and Polestar's goal step never lead
+with one; the three kept rankings hang on `Spots.Stamp(player)`, which
+holds `DB.hiddenVersion`. Tested in `tools/test_hidelistreach.lua`.
+Our own gathered spots on the maps still show a hidden node's pins (left
+as is).
 
 ## The one window
 
@@ -4026,6 +4045,14 @@ since those are shared by all five. `tools/test_restoredefaults.lua` clicks
 every Settings control twice and fails if one writes a key that is neither
 in `SETTING_KEYS` nor in its kept list: a new setting must join the list.
 
+The "Arrow:" pick (`arrowBy`) is on the list (bug pass, 2026-12-14): it
+shows only with TomTom or Polestar installed, so the sweep never clicked
+it, and Set Default put `useTomTom` back while the pick kept Blackthornes'
+arrow. The test fakes TomTom and Polestar and clicks the ALL ADDONS rows
+too; a row there that Farmer keeps in its own save is a Farmer setting
+unless it is one of the shared choices (What's New's two switches join
+the kept list).
+
 ## The step box (Your Way There, 2026-11-24)
 
 The owner said build it, from the mockup `Docs/mockups/way-there-step-box.html`
@@ -4178,6 +4205,9 @@ never rename it; it is in `SettingsUI.SETTING_KEYS`. `UI/SlimBar.lua`
   tooltip is the shared file's and was left alone.
 - The fake game's frames have `HookScript` now, as the game's do.
 - Tested in `tools/test_slimbar.lua`. Not yet seen in game.
+- With the session timer started, "this run" and the kills are the timer's
+  (`SessionTimer:Gained`), as the clock and the gold an hour already were
+  (bug pass, 2026-12-14; `tools/test_runnumbers.lua`).
 
 ## The run graph and a Run Recap that stays (2026-11-26)
 
@@ -4810,6 +4840,14 @@ it does on most kills; `RankUp:Compare` still looks at every tally a
 second after a kill (about 1 ms with 1,100 mobs). Keeping a mob's worth
 between redraws needs a way to know a price moved, which nothing gives yet.
 
+The Search tab's Goal buttons (bug pass, 2026-12-14): a goal's count that
+moves calls `GoalsUI:RedrawSearch(true)`, which draws the rows on screen
+again from the results they hold (`UI.list:Refresh`). Before, it ran the
+whole search again, and every corpse moves what the search is kept on, so
+each loot of a goal item with the Search tab up cost 130 ms on a big save.
+A list made stale by anything else is still drawn in full. Tested in
+`tools/test_goalsearchredraw.lua`.
+
 ## Grind to 60 on the Zone Board (taken out 2026-12-01)
 
 Taken out the same day, before any release (the owner, 2026-12-01: FINISH
@@ -5212,6 +5250,17 @@ drop as an item link once the game told us its ID. Run Recap Stays greys
 out unless Card is picked. Tested in `tools/test_recapchoice.lua`.
 
 Stop on the session timer passes `asked` to `RecapUI:Deliver` (2026-12-04): with no pick made (`recapShow` unset) it shows the card even with Milestone Fanfare off, as it did before the choice. A run that ends by itself still follows the fanfare then. Tested in `tools/test_recapchoice.lua`.
+
+"Last Time:" is kept by character (bug pass, 2026-12-14): `Moments:Logout`
+keeps the run in `lastRecaps[guid]` (never rename it), writes nothing when
+the GUID can't be read, and lets go of runs older than `RECAP_KEEP`.
+`Moments:ShowLast` shows only the playing character's; an old save's single
+`lastRecap` is still shown once to whoever logs in first. Before, the next
+character in was shown another's run. A run also starts before its first
+corpse's coin is counted (`Tracker:Record` calls `Moments:Run` before
+`CoinYours`), so the recap's gold no longer leaves that coin out. Tested in
+`tools/test_runnumbers.lua`, which logs one character out and another in
+on the same save.
 
 ## My data only on Rankings (2026-12-03)
 

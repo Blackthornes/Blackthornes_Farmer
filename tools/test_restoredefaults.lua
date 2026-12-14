@@ -14,17 +14,32 @@ for _, module in ipairs(ns.moduleOrder) do
     if module.OnEnable then module:OnEnable() end
 end
 
+-- TomTom and Polestar are installed, so every row that waits for them
+-- shows. The "Arrow:" pick shows only then, and Set Default once missed it
+-- (its key, arrowBy, stayed while useTomTom went back).
+_G.TomTom = { AddWaypoint = function() return {} end, RemoveWaypoint = function() end }
+_G.Polestar = {
+    Lookup = { RegisterPlanner = function() end, Guide = function() return nil end },
+    API = { version = 1, ReplaceSteps = function() return true end },
+}
+
 -- Every control on Farmer's pages of the one Settings window, the ones
--- inside a row's holder too.
+-- inside a row's holder too. The All Addons pages as well: a row there
+-- that Farmer keeps in its own save (the Every Arrow rows) is a Farmer
+-- setting too, unless it is one of the shared choices kept below.
 local controls = {}
-for _, page in ipairs(ns.OneSettings.hub.entries["farmer"].pages) do
-    local _, rows = env.SettingsRows(ns, "farmer", page.key)
+local function Collect(addonKey, pageKey)
+    local _, rows = env.SettingsRows(ns, addonKey, pageKey)
     for index, row in ipairs(rows) do
         for depth, frame in ipairs(env.Descendants(row.frame)) do
-            controls[("%s %02d %s %02d"):format(page.key, index, tostring(row.label), depth)] = frame
+            controls[("%s %s %02d %s %02d"):format(addonKey, pageKey, index, tostring(row.label), depth)] = frame
         end
     end
 end
+for _, page in ipairs(ns.OneSettings.hub.entries["farmer"].pages) do Collect("farmer", page.key) end
+for _, page in ipairs(ns.OneSettings.ALL_PAGES) do Collect("all", page.key) end
+local arrowPick = env.SettingsControl(ns, "all", "arrows", "Arrow:")
+suite.check("the Arrow pick shows with TomTom and Polestar", arrowPick ~= nil)
 
 --------------------------------------------------------------------------------
 -- Poke every control and see which saved keys it writes.
@@ -117,6 +132,8 @@ local KEPT = {
     muteSounds = true, muteSoundsAt = true, minimapButton = true,
     minimapButtonAt = true, oneWindow = true, oneWindowAt = true,
     oneWindowPick = true, lookChoices = true, sisterNote = true,
+    -- What's New's two switches: off in every addon when off in any.
+    whatsNewPopup = true, whatsNewMotion = true,
     point = true, relativePoint = true, x = true, y = true,
     trackerX = true, trackerY = true, trackerPoint = true,
     trackerRelativePoint = true, trackerBottom = true,
@@ -153,6 +170,10 @@ ns.db.markersWorld = false
 ns.db.lootFeed = true
 ns.db.tooltipShift = { itemTooltip = true }
 ns.db.someKillData = { [123] = 4 }
+-- The Arrow pick: Blackthornes picked over TomTom. Set Default once put
+-- useTomTom back but left this, so the arrow stayed ours.
+ns.Polestar:SetBy("ours")
+suite.check("the Blackthornes arrow is picked", ns.db.arrowBy == "ours" and ns.Polestar.ArrowBy() == "ours")
 
 local reloads = 0
 _G.ReloadUI = function() reloads = reloads + 1 end
@@ -181,6 +202,9 @@ for _, key in ipairs(SettingsUI.SETTING_KEYS) do
         suite.check("back to how it started: " .. key, false, tostring(ns.db[key]))
     end
 end
+suite.check("the Arrow pick is back to how it started: TomTom's arrow", ns.db.arrowBy == nil
+    and ns.Polestar.ArrowBy() == "tomtom" and ns.TomTom.IsOn() == true,
+    tostring(ns.db.arrowBy) .. " " .. tostring(ns.Polestar.ArrowBy()))
 suite.check("the game reloads once", reloads == 1, reloads)
 suite.check("the button is back to Set Default", button.label:GetText() == "Set Default")
 
@@ -214,5 +238,8 @@ suite.check("and forgets it said so", ns.db.settingsRestored == nil)
 ns.db.lootFeed = true
 button:GetScript("OnClick")(button)
 suite.check("armed again", button.label:GetText() == "Confirm")
+
+-- Suites share one Lua state: TomTom and Polestar go again.
+_G.TomTom, _G.Polestar = nil, nil
 
 suite.done()

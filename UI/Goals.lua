@@ -647,7 +647,6 @@ local spotTexts = {}
 
 local function SpotText(goal)
     local item = goal.item
-    local Gathering, Harvest = ns.Gathering, ns.Harvest
     local player = ns.Spots:Player()
     -- The arrow kept to one mob or zone (a saved farm's Zone and Mob): the
     -- line names that place, the same one the arrow and the way there use.
@@ -659,8 +658,7 @@ local function SpotText(goal)
             pinned, pinnedZone = Arrow.pinned, Arrow.pinnedZone
         end
     end
-    local key = table.concat({ tostring(player.zone), tostring(player.level),
-        tostring(Gathering and Gathering.spotsVersion or 0), tostring(Harvest and Harvest.changes or 0),
+    local key = table.concat({ ns.Spots.Stamp(player),
         tostring(pinned and pinned.name), tostring(pinned and pinned.zone), tostring(pinnedZone) }, "|")
     local kept = spotTexts[item]
     if kept and kept.key == key then return kept.text end
@@ -1341,10 +1339,18 @@ end
 --- the Search tab shows. Behind Rankings or Grind, or with the window shut,
 --- it is only marked stale and redrawn when the tab shows again: each
 --- gather of a goal item ran the whole search for a list nobody saw.
-function GoalsUI:RedrawSearch()
+--- `countsOnly`: only a goal's count moved, so the rows on screen are drawn
+--- again from the results they hold. The search is not run again: every
+--- corpse moves what it is made from, and running it on each loot of a
+--- goal item cost over 100 ms with a big save.
+function GoalsUI:RedrawSearch(countsOnly)
     local UI = ns.UI
     if not (UI and UI.list and UI.frame) then return end
     if UI.frame:IsShown() and UI.tab == "search" then
+        if countsOnly and not UI.searchStale and UI.list.data then
+            pcall(UI.list.Refresh, UI.list)
+            return
+        end
         UI.searchStale = nil
         pcall(UI.Render, UI)
     else
@@ -1356,7 +1362,7 @@ end
 --- from where it was.
 function GoalsUI:Changed(changes)
     -- The search list's buttons follow the count with this panel closed too.
-    self:RedrawSearch()
+    self:RedrawSearch(true)
 
     if not (self.frame and self.frame:IsShown()) then
         -- Closed: a finished goal still opens it, for the moment.

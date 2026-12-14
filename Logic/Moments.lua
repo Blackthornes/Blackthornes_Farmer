@@ -22,7 +22,9 @@
 --   dropWaits[mob] = { n = your own kills of it since this was kept,
 --                      items = { [item] = n when it last dropped } }
 --   bestCorpses[mob] = { worth = copper, n = corpses priced }
---   lastRecap = the run a logout ended, shown once at the next login
+--   lastRecaps[guid] = the run a logout ended, shown once at that
+--                      character's next login (one key per character)
+--   lastRecap = the same, from before it was kept by character; read once
 --
 -- Only your own kills count: a partner's or guild's counts never reach
 -- `dropWaits`, so a merge never makes a drop look lucky or late. Nothing
@@ -616,19 +618,46 @@ function Moments:CheckRecapNow()
     end
 end
 
---- At logout, a run long enough to sum up is kept for the next login.
-function Moments:Logout()
-    local summary = self:Summary()
-    if summary and ns.db then
-        summary.at = Clock()
-        ns.db.lastRecap = summary
-    end
+--- The character playing, by GUID, or nil while the client will not say.
+local function Owner()
+    return ns.Goals and ns.Goals:Owner() or nil
 end
 
---- At login, the run the last logout ended, once.
+--- At logout, a run long enough to sum up is kept for this character's
+--- next login, under its GUID. A GUID the client will not read keeps
+--- nothing, so one character's run never lands on another. Runs too old
+--- to show are let go.
+function Moments:Logout()
+    local summary = self:Summary()
+    local guid = Owner()
+    if not (summary and guid and ns.db) then return end
+    local now = Clock()
+    summary.at = now
+    local kept = type(ns.db.lastRecaps) == "table" and ns.db.lastRecaps or {}
+    ns.db.lastRecaps = kept
+    for key, old in pairs(kept) do
+        local at = type(old) == "table" and Number(old.at)
+        if not (now and at and now - at <= Moments.RECAP_KEEP) then kept[key] = nil end
+    end
+    kept[guid] = summary
+end
+
+--- The run to show at this login: this character's own, else one an older
+--- save kept for the whole account (`lastRecap`). Nil when there is none.
+function Moments:LastRun()
+    local db = ns.db
+    if type(db) ~= "table" then return nil end
+    local guid = Owner()
+    local mine = guid and type(db.lastRecaps) == "table" and db.lastRecaps[guid]
+    if type(mine) == "table" then return mine, guid end
+    if type(db.lastRecap) == "table" then return db.lastRecap end
+    return nil
+end
+
+--- At login, the run this character's last logout ended, once.
 function Moments:ShowLast()
-    local saved = ns.db and ns.db.lastRecap
-    if type(saved) ~= "table" then return end
+    local saved, guid = self:LastRun()
+    if not saved then return end
     if InCombat() then
         self.lastTries = (self.lastTries or 0) + 1
         if self.lastTries <= 30 and C_Timer and type(C_Timer.After) == "function" then
@@ -636,7 +665,7 @@ function Moments:ShowLast()
         end
         return
     end
-    ns.db.lastRecap = nil
+    if guid then ns.db.lastRecaps[guid] = nil else ns.db.lastRecap = nil end
     local now, at = Clock(), Number(saved.at)
     if now and at and now - at > Moments.RECAP_KEEP then return end
     if not ns.RecapUI then return end
@@ -646,7 +675,7 @@ end
 
 function Moments:OnEnable()
     ns.RegisterEvent(self, "PLAYER_LOGOUT", function() Moments:Logout() end)
-    if ns.db and type(ns.db.lastRecap) == "table"
+    if ns.db and (type(ns.db.lastRecap) == "table" or type(ns.db.lastRecaps) == "table")
         and C_Timer and type(C_Timer.After) == "function" then
         pcall(C_Timer.After, Moments.LOGIN_DELAY, function() Moments:ShowLast() end)
     end

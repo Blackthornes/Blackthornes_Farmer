@@ -140,8 +140,15 @@ function SlimBar:ReadNumbers()
         parts[#parts + 1] = L.Format("%s an hour", Coins(perHour))
     end
     local run = Value and Value.Session and Value:Session() or 0
-    parts[#parts + 1] = L.Format("%s this run", Coins(tonumber(run) or 0))
     local kills = ns.Tracker and ns.Tracker.SessionKills and ns.Tracker:SessionKills() or 0
+    -- With the session timer started, this run is the timer's, as the
+    -- clock and the gold an hour beside it are (SlimBar.Seconds, PerHour).
+    local timer = ns.SessionTimer
+    if timer and timer.On and timer.On() and timer.state ~= "ready" then
+        local ok, copper, timed = pcall(timer.Gained, timer)
+        if ok and type(copper) == "number" and type(timed) == "number" then run, kills = copper, timed end
+    end
+    parts[#parts + 1] = L.Format("%s this run", Coins(tonumber(run) or 0))
     parts[#parts + 1] = ns.Util.Plural(kills, L["kill"], L["kills"])
     self.numbers = parts
     return parts

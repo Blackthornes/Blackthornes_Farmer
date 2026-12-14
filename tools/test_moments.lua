@@ -279,11 +279,13 @@ RunTimers()
 suite.check("not while still farming", not ns.RecapUI:IsShown())
 
 Moments:Logout()
-suite.check("a logout keeps the run", type(ns.db.lastRecap) == "table" and ns.db.lastRecap.kills == 30)
+local me = UnitGUID("player")
+suite.check("a logout keeps the run, by character", type(ns.db.lastRecaps) == "table"
+    and type(ns.db.lastRecaps[me]) == "table" and ns.db.lastRecaps[me].kills == 30)
 Moments:ShowLast()
 suite.check("shown at the next login", ns.RecapUI:IsShown()
     and ns.Util.StripColor(ns.RecapUI.frame.title:GetText()):find("^Last Time: ") ~= nil)
-suite.check("once", ns.db.lastRecap == nil)
+suite.check("once", ns.db.lastRecaps[me] == nil and ns.db.lastRecap == nil)
 
 suite.check("the recap has its own size grip", ns.RecapUI.sizeGrip ~= nil)
 
