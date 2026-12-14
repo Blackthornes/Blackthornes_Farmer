@@ -100,14 +100,17 @@ function Veil:Cover(frame)
     local waiting = false
     local fighting = InCombat()
     Each(frame, function(piece)
-        if state.mouse[piece] then return end
+        -- Asked every time: the game or an addon may turn a piece's mouse
+        -- on again. The first answer is what goes back.
         local click, motion = Mouse(piece)
         if not (click or motion) then return end
         if fighting and Ask(piece, "IsProtected") then
             waiting = true
             return
         end
-        if SetMouse(piece, false, false) then state.mouse[piece] = { click, motion } end
+        if SetMouse(piece, false, false) and not state.mouse[piece] then
+            state.mouse[piece] = { click, motion }
+        end
     end)
     return not waiting
 end
