@@ -333,6 +333,21 @@ rareTile:GetScript("OnMouseUp")(rareTile, "LeftButton")
 suite.check("a tile click picks its colour for the account", ns.db.rankingsWorldQuality == 3)
 suite.check("the headings follow the colour", RUI.worldHeadings.greens:GetText() == "RARE"
     and RUI.worldHeadings.chance:GetText() == "RARE CHANCE", RUI.worldHeadings.greens:GetText())
+-- The headings' hovers name the picked colour too, not "uncommon".
+local function HoverTip(key)
+    local button = RUI.worldSorter.buttons[key]
+    GameTooltip._lines = {}
+    button:GetScript("OnEnter")(button)
+    local line = GameTooltip._lines[1]
+    button:GetScript("OnLeave")(button)
+    return line
+end
+suite.check("the count hover names the colour", HoverTip("greens") == "Sort by rare drops, most first.",
+    tostring(HoverTip("greens")))
+suite.check("the chance hover names the colour", HoverTip("chance") == "Sort by the chance of a rare, best first."
+    and HoverTip("pct") == HoverTip("chance"), tostring(HoverTip("chance")))
+suite.check("the 1 IN hover names the colour",
+    HoverTip("onein") == "Sort by how many kills a rare takes, fewest first.", tostring(HoverTip("onein")))
 suite.check("the picked tile joins the list", rareTile:GetHeight() > RUI.tileFrames[1]:GetHeight())
 local firstBand
 for _, row in ipairs(RUI.list.data) do
