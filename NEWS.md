@@ -23,6 +23,13 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.57.0
+
+- World Drops on Rankings: click Uncommon, Rare, Epic or Legendary at the top, and open a level band to see those items.
+
+Fixes and changes:
+- With Blackthornes UI, windows stay below its bar only while the bar is along the top of the screen.
+
 ## 1.56.2
 
 Fixes and changes:
