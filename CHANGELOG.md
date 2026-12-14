@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.57.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **World Drops:** on Rankings, click a tile at the top (Uncommon, Rare, Epic or Legendary) and the list counts those drops. Click a level band to see those items that dropped there. Hover an icon to see the item, and Shift-click to link it.
+- **Fix.** With Blackthornes UI, windows stay below its bar only while the bar is along the top of the screen.
+
 ## 1.56.2
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
