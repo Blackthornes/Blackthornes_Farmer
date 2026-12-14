@@ -260,9 +260,6 @@ DB:RegisterItem({ name = "Humbert's Pants", id = 4723, sources = {
 DB:RegisterItem({ name = "Ironwood Treebranch", id = 911, sources = {
     { name = "Splinter Fist Ogre", zone = "Duskwood", coords = { 38.5, 72.6 }, minLevel = 25, maxLevel = 26, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Korg Bat", id = 1679, sources = {
-    { name = "Mosh'Ogg Brute", zone = "Stranglethorn Vale", location = "Mizjah Ruins", coords = { 37.0, 31.9 }, minLevel = 36, maxLevel = 37, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Large Ogre Chain Armor", id = 914, sources = {
     { name = "Splinter Fist Enslaver", zone = "Duskwood", coords = { 38.1, 80.8 }, minLevel = 30, maxLevel = 31, searchOnly = true },
 } })
