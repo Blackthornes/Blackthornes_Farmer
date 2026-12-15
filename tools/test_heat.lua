@@ -217,9 +217,9 @@ local function Fills(shape, step, kind)
     return n
 end
 local function Area(shape, step)
-    local r, area = shape.r, 0
+    local area = 0
     for _, fill in ipairs(shape.fills) do
-        if fill.step == step then
+        if fill.step == step and fill.kind ~= "fade" and fill.kind ~= "soft" then
             local box = (fill.x2 - fill.x1) * (fill.y2 - fill.y1)
             if fill.kind == "rect" then area = area + box
             elseif fill.kind == "corner" then area = area + box * math.pi / 4
@@ -241,8 +241,8 @@ local function Closes(shape, busy)
                 Mark(stroke.x1, stroke.y1)
                 Mark(stroke.x2, stroke.y2)
             else
-                Mark(stroke.cx + math.cos(stroke.a1) * stroke.r, stroke.cy + math.sin(stroke.a1) * stroke.r)
-                Mark(stroke.cx + math.cos(stroke.a2) * stroke.r, stroke.cy + math.sin(stroke.a2) * stroke.r)
+                Mark(stroke.cx + math.cos(stroke.a1) * stroke.rx, stroke.cy + math.sin(stroke.a1) * stroke.ry)
+                Mark(stroke.cx + math.cos(stroke.a2) * stroke.rx, stroke.cy + math.sin(stroke.a2) * stroke.ry)
             end
         end
     end
@@ -265,24 +265,32 @@ local one = HeatUI.Shape({ { cell = C(50, 50), count = 5 } }, 5, CW, CH)
 suite.check("one cell: a round-cornered box, four corners", Fills(one, 1, "corner") == 4
     and Fills(one, 1, "fillet") == 0)
 suite.check("a lone cell takes the middle step", Fills(one, 2) == Fills(one, 1) and Fills(one, 3) == 0)
+local RX, RY = HeatUI.SHORT * CW, HeatUI.ROUND * CH
 suite.check("its pieces cover the cell less the corners, never twice",
-    math.abs(Area(one, 1) - (CW * CH - 4 * one.r * one.r * (1 - math.pi / 4))) < 0.01, Area(one, 1))
-suite.check("the corners round off at 0.42 of a cell's height", math.abs(one.r - 0.42 * CH) < 1e-6)
-suite.check("one cell's edge: four sides and four corners", Count(one, "seg") == 4 and Count(one, "arc") == 4)
+    math.abs(Area(one, 1) - (CW * CH - 4 * RX * RY * (1 - math.pi / 4))) < 0.01, Area(one, 1))
+suite.check("a lone cell rounds to nearly an oval", (function()
+    for _, stroke in ipairs(one.strokes) do
+        if stroke.kind == "arc" and (math.abs(stroke.rx - RX) > 1e-6 or math.abs(stroke.ry - RY) > 1e-6) then
+            return false
+        end
+    end
+    return true
+end)())
+suite.check("one cell's edge: four round corners joined by a short top and bottom", Count(one, "seg") == 2 and Count(one, "arc") == 4)
 suite.check("the edge closes round it", Closes(one))
 suite.check("a lone cell has no pale edge", Count(one, "seg", true) + Count(one, "arc", true) == 0)
 local inside = true
 for _, stroke in ipairs(one.strokes) do
-    local xs = stroke.kind == "seg" and { stroke.x1, stroke.x2 } or { stroke.cx - stroke.r, stroke.cx + stroke.r }
-    local ys = stroke.kind == "seg" and { stroke.y1, stroke.y2 } or { stroke.cy - stroke.r, stroke.cy + stroke.r }
+    local xs = stroke.kind == "seg" and { stroke.x1, stroke.x2 } or { stroke.cx - stroke.rx, stroke.cx + stroke.rx }
+    local ys = stroke.kind == "seg" and { stroke.y1, stroke.y2 } or { stroke.cy - stroke.ry, stroke.cy + stroke.ry }
     for _, x in ipairs(xs) do if x < 50 * CW - 1e-6 or x > 51 * CW + 1e-6 then inside = false end end
     for _, y in ipairs(ys) do if y < 50 * CH - 1e-6 or y > 51 * CH + 1e-6 then inside = false end end
 end
 suite.check("the edge is never grown past the cell", inside)
 
 local pair = HeatUI.Shape({ { cell = C(10, 10), count = 2 }, { cell = C(11, 10), count = 2 } }, 2, CW, CH)
-suite.check("two cells side by side: one straight line along each long side",
-    Count(pair, "seg") == 4 and Count(pair, "arc") == 4 and Closes(pair))
+suite.check("two cells side by side: one straight line along top and bottom, round ends",
+    Count(pair, "seg") == 2 and Count(pair, "arc") == 4 and Closes(pair))
 suite.check("and joined, with no corner between them", Fills(pair, 1, "corner") == 4)
 
 local ell = HeatUI.Shape({ { cell = C(20, 20), count = 1 }, { cell = C(21, 20), count = 1 },
@@ -305,9 +313,18 @@ local camp = HeatUI.Shape({
     { cell = C(49, 50), count = 2 }, { cell = C(51, 51), count = 3 }, { cell = C(52, 51), count = 1 },
     { cell = C(49, 51), count = 1 }, { cell = C(51, 49), count = 1 },
 }, 17, CW, CH)
-suite.check("a camp: the busiest cell gets its own pale edge", Count(camp, "arc", true) == 4
-    and Closes(camp, true))
-suite.check("and the deepest step", Fills(camp, 3) == 7)
+suite.check("a camp: the busiest cell gets its own pale edge", Count(camp, "arc", true) == 4)
+local doubled = false
+for _, stroke in ipairs(camp.strokes) do
+    -- The busiest cell's top lies on the camp's own top edge.
+    if stroke.busy and stroke.kind == "seg" and stroke.ny == -1 and math.abs(stroke.y1 - 50 * CH) < 1e-6 then
+        doubled = true
+    end
+end
+suite.check("but not along the camp's own edge, where it would double it", not doubled)
+local fades = Fills(camp, 2, "fade")
+suite.check("the middle step fades out where it meets the faint one", fades > 0)
+suite.check("and the deepest step", Fills(camp, 3) == 6)
 suite.check("cells at 30% or more take the middle step", Fills(camp, 2) > Fills(camp, 3))
 suite.check("the camp's edge closes", Closes(camp))
 
@@ -342,7 +359,7 @@ local lines = HeatUI.Lines(camp, 4000)
 local styles = {}
 for _, spec in ipairs(lines) do styles[spec.style] = (styles[spec.style] or 0) + 1 end
 suite.check("the camp draws its rim, its pooled gold, its edge and the pale edge",
-    styles.halo and styles.band and styles.edge and styles.busy)
+    styles.halo1 and styles.halo2 and styles.band1 and styles.band3 and styles.edge and styles.busy)
 local tight = HeatUI.Lines(camp, 60)
 suite.check("a map with too many edges draws fewer, never past the cap", #tight <= 60 and #tight > 0)
 
@@ -377,7 +394,7 @@ do
     world.frame.GetEffectiveScale = function() return 2 end
     ns.HeatUI:DrawWorld()
     for _ = 1, 40 do ns.HeatUI:Slice() end
-    local dark = HeatUI.STROKES.halo.width * 768 / (2160 * 2)
+    local dark = HeatUI.STROKES.halo1.width * 768 / (2160 * 2)
     suite.check("a zoom places the lines again at the new width", widths[1]
         and math.abs(widths[1] - dark) < 1e-6, widths[1])
     suite.check("and leaves the wash where it was", placedPieces == 0)

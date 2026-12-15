@@ -46,6 +46,7 @@ local Heat = ns.Heat
 local MEDIA = [[Interface\AddOns\Blackthornes_Farmer\Media\Frame\]]
 local CORNER = MEDIA .. "HeatCorner.tga"
 local FILLET = MEDIA .. "HeatFillet.tga"
+local SOFT = MEDIA .. "HeatSoft.tga"
 local ROUND = [[Interface\CharacterFrame\TempPortraitAlphaMask]]
 
 -- Pieces placed a frame while a long list is laid out.
@@ -70,8 +71,17 @@ local MINIMAP_LINE_SHARE = 0.7
 -- again, so they stay the same width.
 local RESCALE = 0.03
 
--- Round corners: the radius as a share of a cell's height.
-HeatUI.ROUNDING = 0.42
+-- Round corners, as shares of a cell. An outer corner rounds by half a
+-- cell's height; where a side is only one cell long it rounds by SHORT of
+-- the cell's width, so a lone cell is nearly an oval. Where the shape turns
+-- in, it sweeps round by half a cell each way.
+HeatUI.ROUND = 0.5
+HeatUI.SHORT = 0.45
+HeatUI.SWEEP = 0.5
+
+-- Where the middle step meets the faint one, it fades out over this share
+-- of a cell's height (the deepest step has its own pale edge instead).
+HeatUI.SOFT = 0.35
 
 -- The wash's three steps, as the gold's alpha at the usual strength:
 -- under MORE_FROM of the busiest, from it, and the busiest. A lone cell
@@ -83,14 +93,23 @@ HeatUI.DARK_SHARE = 0.35
 -- The lines, in 4K screen pixels: how far out from the edge the middle of
 -- the line sits (less than 0 is inside), how wide, the colour, its alpha
 -- and the order they are drawn in. The edge is never under one real pixel.
+-- The dark rim fades out over two pixels, the pooled gold in over three.
 HeatUI.STROKES = {
-    halo = { out = 1, width = 2, colour = "panel", alpha = 0.40, order = 1 },
-    band = { out = -1, width = 2, colour = "accent", alpha = 0.35, order = 2 },
+    halo1 = { out = 0.5, width = 1, colour = "panel", alpha = 0.50, order = 1 },
+    halo2 = { out = 1.5, width = 1, colour = "panel", alpha = 0.18, order = 1 },
+    band1 = { out = -0.5, width = 1, colour = "accent", alpha = 0.42, order = 2 },
+    band2 = { out = -1.5, width = 1, colour = "accent", alpha = 0.20, order = 2 },
+    band3 = { out = -2.5, width = 1, colour = "accent", alpha = 0.07, order = 2 },
     edge = { out = 0, width = 1, colour = "accent", alpha = 0.85, order = 3 },
     busy = { out = 0, width = 1, colour = "accentHi", alpha = 0.80, order = 4 },
 }
-local OUTER = { "halo", "band", "edge" }
-local BUSY = { "busy" }
+-- What to drop first when a map has more edges than it can draw.
+local OUTER_PLANS = {
+    { "halo1", "halo2", "band1", "band2", "band3", "edge" },
+    { "halo1", "band1", "band2", "edge" },
+    { "halo1", "band1", "edge" },
+    { "edge" },
+}
 
 -- Line pieces in a quarter circle, the most first; fewer when a map has
 -- more edges than it can draw.
@@ -130,21 +149,43 @@ function HeatUI.StepOf(count, highest, lone)
     return 1
 end
 
+local function Tester(set)
+    local grid = Heat.GRID
+    return function(x, y)
+        return x >= 0 and x < grid and y >= 0 and y < grid and set[y * grid + x] == true
+    end
+end
+
+--- How far an outer corner rounds, across and down: rx, ry.
+local function Rounding(In, cx, cy, sx, sy, cw, ch)
+    local ry = math.min(HeatUI.ROUND * ch, ch / 2)
+    local rx = math.min(HeatUI.ROUND * ch, cw / 2)
+    -- The other corner along the same top or bottom side is round too:
+    -- the side is one cell long.
+    if not In(cx - sx, cy) and not In(cx, cy + sy) then
+        rx = math.max(rx, math.min(HeatUI.SHORT * cw, cw / 2))
+    end
+    return rx, ry
+end
+
 --- The shape a list of cells makes, in units where a cell is `cw` across and
 --- `ch` down, y down from the map's top left. `fills` are pieces
---- { kind = "rect"|"corner"|"fillet", step, x1, y1, x2, y2, quad }: a
---- corner or fillet's quad names the corner of the piece the cell corner is
---- at. `strokes` are the edges: { kind = "seg", x1, y1, x2, y2, nx, ny,
---- busy } with nx, ny pointing out of the shape, and { kind = "arc", cx, cy,
---- r, a1, a2, convex, busy }. Busy strokes go round the busiest cells.
+--- { kind = "rect"|"corner"|"fillet"|"soft"|"fade", step, x1, y1, x2, y2,
+--- quad, fade }: a corner, fillet or soft piece's quad names the corner of
+--- the piece the cell corner is at, and a fade runs from full at its `fade`
+--- side ("L", "R", "T", "B") to nothing. `strokes` are the edges:
+--- { kind = "seg", x1, y1, x2, y2, nx, ny, busy } with nx, ny pointing out
+--- of the shape, and { kind = "arc", cx, cy, rx, ry, a1, a2, convex, busy }.
+--- Busy strokes go round the busiest cells.
 function HeatUI.Shape(list, highest, cw, ch)
     local shape = { fills = {}, strokes = {}, arcs = 0, segs = 0, busySegs = 0, busyArcs = 0 }
     highest = tonumber(highest) or 0
     if type(list) ~= "table" or #list == 0 or highest <= 0 then return shape end
     cw, ch = cw or 1, ch or 1
     local grid = Heat.GRID
-    local r = math.min(HeatUI.ROUNDING * ch, cw / 2, ch / 2)
-    shape.r = r
+    local sweepX, sweepY = math.min(HeatUI.SWEEP * cw, cw / 2), math.min(HeatUI.SWEEP * ch, ch / 2)
+    local soft = HeatUI.SOFT * ch
+    shape.sweepX, shape.sweepY = sweepX, sweepY
 
     local lone = #list == 1
     local sets = { {}, {}, {} }
@@ -157,58 +198,107 @@ function HeatUI.Shape(list, highest, cw, ch)
             for s = 1, step do sets[s][cell] = true end
         end
     end
+    local Outer = Tester(sets[1])
 
     local fills = shape.fills
-
-    local function Add(kind, step, x1, y1, x2, y2, quad)
-        if x2 - x1 <= 0 or y2 - y1 <= 0 then return end
-        fills[#fills + 1] = { kind = kind, step = step, x1 = x1, y1 = y1, x2 = x2, y2 = y2, quad = quad }
+    local function Add(kind, step, x1, y1, x2, y2, quad, fade)
+        if x2 - x1 <= 1e-9 or y2 - y1 <= 1e-9 then return end
+        fills[#fills + 1] = { kind = kind, step = step, x1 = x1, y1 = y1, x2 = x2, y2 = y2,
+            quad = quad, fade = fade }
     end
 
     for step = 1, 3 do
         local set = sets[step]
-        local function In(x, y)
-            return x >= 0 and x < grid and y >= 0 and y < grid and set[y * grid + x] == true
-        end
+        local In = Tester(set)
+        -- The middle step meets the faint one softly: its corners round only
+        -- where the whole shape's do, and it fades out over the faint cells.
+        local fading = step == 2 and not lone
         local plain = {}
         for _, cell in ipairs(order) do
             if set[cell] then
                 local cx = cell % grid
                 local cy = (cell - cx) / grid
                 local x0, x1, y0, y1 = cx * cw, (cx + 1) * cw, cy * ch, (cy + 1) * ch
-                local left, right, up, down = In(cx - 1, cy), In(cx + 1, cy), In(cx, cy - 1), In(cx, cy + 1)
-                local tl, tr = not left and not up, not right and not up
-                local bl, br = not left and not down, not right and not down
-
-                if not (tl or tr or bl or br) then
-                    plain[#plain + 1] = cell
-                else
-                    local top = (tl or tr) and r or 0
-                    local bottom = (bl or br) and r or 0
-                    Add("rect", step, x0, y0 + top, x1, y1 - bottom)
-                    if top > 0 then
-                        if tl then Add("corner", step, x0, y0, x0 + r, y0 + r, "TL") end
-                        if tr then Add("corner", step, x1 - r, y0, x1, y0 + r, "TR") end
-                        Add("rect", step, tl and x0 + r or x0, y0, tr and x1 - r or x1, y0 + top)
-                    end
-                    if bottom > 0 then
-                        if bl then Add("corner", step, x0, y1 - r, x0 + r, y1, "BL") end
-                        if br then Add("corner", step, x1 - r, y1 - r, x1, y1, "BR") end
-                        Add("rect", step, bl and x0 + r or x0, y1 - bottom, br and x1 - r or x1, y1)
+                local Round = fading and Outer or In
+                local round, rx, ry = {}, {}, 0
+                for _, corner in ipairs(CORNERS) do
+                    local sx, sy, name = corner[1], corner[2], corner[3]
+                    if not Round(cx + sx, cy) and not Round(cx, cy + sy) then
+                        round[name] = true
+                        rx[name], ry = Rounding(Round, cx, cy, sx, sy, cw, ch)
                     end
                 end
 
-                -- Where the shape turns in: the fill reaches round into the
-                -- empty cell between two of this cell's neighbours.
+                if not next(round) then
+                    plain[#plain + 1] = cell
+                else
+                    local top = (round.TL or round.TR) and ry or 0
+                    local bottom = (round.BL or round.BR) and ry or 0
+                    Add("rect", step, x0, y0 + top, x1, y1 - bottom)
+                    if top > 0 then
+                        if round.TL then Add("corner", step, x0, y0, x0 + rx.TL, y0 + ry, "TL") end
+                        if round.TR then Add("corner", step, x1 - rx.TR, y0, x1, y0 + ry, "TR") end
+                        Add("rect", step, round.TL and x0 + rx.TL or x0, y0, round.TR and x1 - rx.TR or x1, y0 + top)
+                    end
+                    if bottom > 0 then
+                        if round.BL then Add("corner", step, x0, y1 - ry, x0 + rx.BL, y1, "BL") end
+                        if round.BR then Add("corner", step, x1 - rx.BR, y1 - ry, x1, y1, "BR") end
+                        Add("rect", step, round.BL and x0 + rx.BL or x0, y1 - bottom, round.BR and x1 - rx.BR or x1, y1)
+                    end
+                end
+
                 for _, corner in ipairs(CORNERS) do
                     local sx, sy = corner[1], corner[2]
-                    if In(cx + sx, cy) and In(cx, cy + sy) and not In(cx + sx, cy + sy) then
-                        local vx, vy = sx < 0 and x0 or x1, sy < 0 and y0 or y1
-                        local ax, bx = math.min(vx, vx + sx * r), math.max(vx, vx + sx * r)
-                        local ay, by = math.min(vy, vy + sy * r), math.max(vy, vy + sy * r)
-                        local quad = (sy > 0 and "T" or "B") .. (sx > 0 and "L" or "R")
-                        Add("fillet", step, ax, ay, bx, by, quad)
+                    local vx, vy = sx < 0 and x0 or x1, sy < 0 and y0 or y1
+                    -- Where the shape turns in, the fill sweeps round into the
+                    -- empty cell between two of this cell's neighbours.
+                    if Round(cx + sx, cy) and Round(cx, cy + sy) and not Round(cx + sx, cy + sy)
+                        and (not fading or (In(cx + sx, cy) and In(cx, cy + sy))) then
+                        local ax, bx = math.min(vx, vx + sx * sweepX), math.max(vx, vx + sx * sweepX)
+                        local ay, by = math.min(vy, vy + sy * sweepY), math.max(vy, vy + sy * sweepY)
+                        Add("fillet", step, ax, ay, bx, by, (sy > 0 and "T" or "B") .. (sx > 0 and "L" or "R"))
                     end
+                    -- Two soft sides meet: a soft round corner between their fades.
+                    if fading and Outer(cx + sx, cy) and not In(cx + sx, cy)
+                        and Outer(cx, cy + sy) and not In(cx, cy + sy) then
+                        local ax, bx = math.min(vx, vx + sx * soft), math.max(vx, vx + sx * soft)
+                        local ay, by = math.min(vy, vy + sy * soft), math.max(vy, vy + sy * soft)
+                        Add("soft", step, ax, ay, bx, by, (sy > 0 and "T" or "B") .. (sx > 0 and "L" or "R"))
+                    end
+                end
+
+                -- A side on the shape's edge where the shape sweeps round into
+                -- the empty cell beside it, but the sweep belongs to the faint
+                -- step: fade over the half of the sweep nearest the corner.
+                if fading then
+                    for _, side in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+                        local dx, dy = side[1], side[2]
+                        if not Outer(cx + dx, cy + dy) then
+                            for _, e in ipairs({ -1, 1 }) do
+                                local px, py = dy ~= 0 and e or 0, dx ~= 0 and e or 0
+                                if Outer(cx + px, cy + py) and Outer(cx + dx + px, cy + dy + py)
+                                    and not (In(cx + px, cy + py) and In(cx + dx + px, cy + dy + py)) then
+                                    if dx ~= 0 then
+                                        local ax = dx > 0 and x1 or x0 - soft
+                                        local ay = e > 0 and y1 - sweepY / 2 or y0
+                                        Add("fade", step, ax, ay, ax + soft, ay + sweepY / 2, nil, dx > 0 and "L" or "R")
+                                    else
+                                        local ay = dy > 0 and y1 or y0 - soft
+                                        local ax = e > 0 and x1 - sweepX / 2 or x0
+                                        Add("fade", step, ax, ay, ax + sweepX / 2, ay + soft, nil, dy > 0 and "T" or "B")
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+
+                -- A side that meets a faint cell fades out across it.
+                if fading then
+                    if Outer(cx - 1, cy) and not In(cx - 1, cy) then Add("fade", step, x0 - soft, y0, x0, y1, nil, "R") end
+                    if Outer(cx + 1, cy) and not In(cx + 1, cy) then Add("fade", step, x1, y0, x1 + soft, y1, nil, "L") end
+                    if Outer(cx, cy - 1) and not In(cx, cy - 1) then Add("fade", step, x0, y0 - soft, x1, y0, nil, "B") end
+                    if Outer(cx, cy + 1) and not In(cx, cy + 1) then Add("fade", step, x0, y1, x1, y1 + soft, nil, "T") end
                 end
             end
         end
@@ -231,17 +321,19 @@ function HeatUI.Shape(list, highest, cw, ch)
         end
 
         if step == 1 or (step == 3 and not lone) then
-            HeatUI.Edges(shape, set, order, In, cw, ch, r, step == 3)
+            HeatUI.Edges(shape, set, order, In, Outer, cw, ch, step == 3)
         end
     end
     return shape
 end
 
---- The edge strokes of one set of cells, added to `shape.strokes`.
-function HeatUI.Edges(shape, set, order, In, cw, ch, r, busy)
+--- The edge strokes of one set of cells, added to `shape.strokes`. The
+--- busiest cells' edge leaves out what lies on the whole shape's own edge.
+function HeatUI.Edges(shape, set, order, In, Outer, cw, ch, busy)
     local grid = Heat.GRID
-    -- Sides of a cell that face out, by the line they lie on, in cell
-    -- corners: joined where they meet, so a straight run is one line.
+    local sweepX, sweepY = shape.sweepX, shape.sweepY
+    -- Sides of a cell that face out, by the line they lie on: joined where
+    -- they meet, so a straight run is one line.
     local runs, keys = {}, {}
     local function Side(key, from, to, trimFrom, trimTo, fixed, nx, ny)
         local list = runs[key]
@@ -253,29 +345,39 @@ function HeatUI.Edges(shape, set, order, In, cw, ch, r, busy)
         list[#list + 1] = { from, to, trimFrom, trimTo }
     end
 
+    -- How much of a side is taken at its end by the corner there: nothing
+    -- where the side runs straight on, else the round corner or the sweep.
+    -- `ax`, `ay` step along the side to the next cell; `ox`, `oy` step out.
+    local function Trim(cx, cy, ax, ay, ox, oy, horizontal)
+        local along = In(cx + ax, cy + ay)
+        if along and not In(cx + ax + ox, cy + ay + oy) then return 0 end
+        if along then return horizontal and sweepX or sweepY end
+        local sx, sy = horizontal and ax or ox, horizontal and oy or ay
+        local rx, ry = Rounding(In, cx, cy, sx, sy, cw, ch)
+        return horizontal and rx or ry
+    end
+
     local arcs = {}
     for _, cell in ipairs(order) do
         if set[cell] then
             local cx = cell % grid
             local cy = (cell - cx) / grid
-            local left, right, up, down = In(cx - 1, cy), In(cx + 1, cy), In(cx, cy - 1), In(cx, cy + 1)
-            -- A side runs straight on past a corner only where the next
-            -- cell along has the same side facing out.
-            if not up then
-                Side("h" .. cy .. "-", cx, cx + 1,
-                    not (left and not In(cx - 1, cy - 1)), not (right and not In(cx + 1, cy - 1)), cy, 0, -1)
+            -- The busiest cells' edge only where it meets the rest of the wash.
+            local function Faces(dx, dy)
+                if In(cx + dx, cy + dy) then return false end
+                return not busy or Outer(cx + dx, cy + dy)
             end
-            if not down then
-                Side("h" .. (cy + 1) .. "+", cx, cx + 1,
-                    not (left and not In(cx - 1, cy + 1)), not (right and not In(cx + 1, cy + 1)), cy + 1, 0, 1)
+            if Faces(0, -1) then
+                Side("h" .. cy .. "-", cx, cx + 1, Trim(cx, cy, -1, 0, 0, -1, true), Trim(cx, cy, 1, 0, 0, -1, true), cy, 0, -1)
             end
-            if not left then
-                Side("v" .. cx .. "-", cy, cy + 1,
-                    not (up and not In(cx - 1, cy - 1)), not (down and not In(cx - 1, cy + 1)), cx, -1, 0)
+            if Faces(0, 1) then
+                Side("h" .. (cy + 1) .. "+", cx, cx + 1, Trim(cx, cy, -1, 0, 0, 1, true), Trim(cx, cy, 1, 0, 0, 1, true), cy + 1, 0, 1)
             end
-            if not right then
-                Side("v" .. (cx + 1) .. "+", cy, cy + 1,
-                    not (up and not In(cx + 1, cy - 1)), not (down and not In(cx + 1, cy + 1)), cx + 1, 1, 0)
+            if Faces(-1, 0) then
+                Side("v" .. cx .. "-", cy, cy + 1, Trim(cx, cy, 0, -1, -1, 0, false), Trim(cx, cy, 0, 1, -1, 0, false), cx, -1, 0)
+            end
+            if Faces(1, 0) then
+                Side("v" .. (cx + 1) .. "+", cy, cy + 1, Trim(cx, cy, 0, -1, 1, 0, false), Trim(cx, cy, 0, 1, 1, 0, false), cx + 1, 1, 0)
             end
 
             local x0, x1, y0, y1 = cx * cw, (cx + 1) * cw, cy * ch, (cy + 1) * ch
@@ -285,14 +387,19 @@ function HeatUI.Edges(shape, set, order, In, cw, ch, r, busy)
                 local vx, vy = sx < 0 and x0 or x1, sy < 0 and y0 or y1
                 if not across and not along then
                     -- An outer corner, round about a point inside the cell.
-                    local a1, a2 = Quarter(sx, sy)
-                    arcs[#arcs + 1] = { kind = "arc", cx = vx - sx * r, cy = vy - sy * r, r = r,
-                        a1 = a1, a2 = a2, convex = true, busy = busy }
-                elseif across and along and not In(cx + sx, cy + sy) then
+                    -- The busiest cells' is left out on the shape's own edge.
+                    if not (busy and not Outer(cx + sx, cy) and not Outer(cx, cy + sy)) then
+                        local rx, ry = Rounding(In, cx, cy, sx, sy, cw, ch)
+                        local a1, a2 = Quarter(sx, sy)
+                        arcs[#arcs + 1] = { kind = "arc", cx = vx - sx * rx, cy = vy - sy * ry, rx = rx, ry = ry,
+                            a1 = a1, a2 = a2, convex = true, busy = busy }
+                    end
+                elseif across and along and not In(cx + sx, cy + sy)
+                    and (not busy or Outer(cx + sx, cy + sy)) then
                     -- The shape turns in: round about a point in the empty cell.
                     local a1, a2 = Quarter(-sx, -sy)
-                    arcs[#arcs + 1] = { kind = "arc", cx = vx + sx * r, cy = vy + sy * r, r = r,
-                        a1 = a1, a2 = a2, convex = false, busy = busy }
+                    arcs[#arcs + 1] = { kind = "arc", cx = vx + sx * sweepX, cy = vy + sy * sweepY,
+                        rx = sweepX, ry = sweepY, a1 = a1, a2 = a2, convex = false, busy = busy }
                 end
             end
         end
@@ -312,9 +419,9 @@ function HeatUI.Edges(shape, set, order, In, cw, ch, r, busy)
                 index = index + 1
                 to, trimTo = list[index][2], list[index][4]
             end
-            local a = from * size + (trimFrom and r or 0)
-            local b = to * size - (trimTo and r or 0)
-            if b > a then
+            local a = from * size + trimFrom
+            local b = to * size - trimTo
+            if b > a + 1e-9 then
                 local fixed = list.fixed * (horizontal and ch or cw)
                 local piece = { kind = "seg", nx = list.nx, ny = list.ny, busy = busy }
                 if horizontal then
@@ -336,12 +443,11 @@ end
 
 --- The lines to draw for a shape, in order, fitted under `most`: { stroke,
 --- style name, part } where part is which piece of an arc. Fewer pieces to
---- a corner first, then no dark rim, then no gold pooled inside.
+--- a corner first, then fewer lines in the rim and the pooled gold.
 function HeatUI.Lines(shape, most)
     local plans = {}
-    for _, steps in ipairs(ARC_STEPS) do plans[#plans + 1] = { steps = steps, outer = OUTER } end
-    plans[#plans + 1] = { steps = 1, outer = { "band", "edge" } }
-    plans[#plans + 1] = { steps = 1, outer = { "edge" } }
+    for _, steps in ipairs(ARC_STEPS) do plans[#plans + 1] = { steps = steps, outer = OUTER_PLANS[1] } end
+    for index = 2, #OUTER_PLANS do plans[#plans + 1] = { steps = 1, outer = OUTER_PLANS[index] } end
     local plan = plans[#plans]
     for _, try in ipairs(plans) do
         local count = (shape.segs + shape.arcs * try.steps) * #try.outer
@@ -384,13 +490,14 @@ function HeatUI.LineEnds(line, out)
         return stroke.x1 + stroke.nx * out, stroke.y1 + stroke.ny * out,
             stroke.x2 + stroke.nx * out, stroke.y2 + stroke.ny * out
     end
-    local radius = stroke.convex and stroke.r + out or stroke.r - out
-    if radius <= 0 then return nil end
+    local grow = stroke.convex and out or -out
+    local rx, ry = stroke.rx + grow, stroke.ry + grow
+    if rx <= 0 or ry <= 0 then return nil end
     local span = (stroke.a2 - stroke.a1) / line.parts
     local a = stroke.a1 + span * (line.part - 1)
     local b = a + span
-    return stroke.cx + math.cos(a) * radius, stroke.cy + math.sin(a) * radius,
-        stroke.cx + math.cos(b) * radius, stroke.cy + math.sin(b) * radius
+    return stroke.cx + math.cos(a) * rx, stroke.cy + math.sin(a) * ry,
+        stroke.cx + math.cos(b) * rx, stroke.cy + math.sin(b) * ry
 end
 
 --------------------------------------------------------------------------------
@@ -481,13 +588,21 @@ local FLIPS = {
     TL = { 0, 1, 0, 1 }, TR = { 1, 0, 0, 1 }, BL = { 0, 1, 1, 0 }, BR = { 1, 0, 1, 0 },
 }
 
+-- Which way a fade runs, by its full side: the gradient's way, and whether
+-- the full colour is at its first end (left or bottom).
+local FADES = {
+    L = { "HORIZONTAL", true }, R = { "HORIZONTAL", false },
+    B = { "VERTICAL", true }, T = { "VERTICAL", false },
+}
+
 --- Dress a piece: its texture, which way it faces, and its colour.
-local function Dress(piece, kind, quad, colour, crop)
-    if kind == "rect" then
+local function Dress(piece, kind, quad, colour, crop, fade)
+    if kind == "rect" or kind == "fade" then
         piece:SetColorTexture(1, 1, 1, 1)
         piece:SetTexCoord(0, 1, 0, 1)
     else
-        piece:SetTexture(kind == "corner" and CORNER or FILLET, "CLAMP", "CLAMP")
+        local file = kind == "corner" and CORNER or kind == "fillet" and FILLET or SOFT
+        piece:SetTexture(file, "CLAMP", "CLAMP")
         local flip = FLIPS[quad] or FLIPS.TL
         local l, r, t, b = flip[1], flip[2], flip[3], flip[4]
         if crop then
@@ -500,8 +615,16 @@ local function Dress(piece, kind, quad, colour, crop)
         end
         piece:SetTexCoord(l, r, t, b)
     end
-    piece:SetVertexColor(colour[1], colour[2], colour[3], colour[4])
-    piece:SetDrawLayer("ARTWORK", -4 + (colour.step or 1))
+    pcall(piece.SetDrawLayer, piece, "ARTWORK", -4 + (colour.step or 1))
+    local way = kind == "fade" and FADES[fade]
+    if way and type(CreateColor) == "function" then
+        local full = CreateColor(colour[1], colour[2], colour[3], colour[4])
+        local none = CreateColor(colour[1], colour[2], colour[3], 0)
+        local ok = pcall(piece.SetGradient, piece, way[1], way[2] and full or none, way[2] and none or full)
+        if ok then return end
+    end
+    -- A client with no gradients gets the fade at half its colour.
+    piece:SetVertexColor(colour[1], colour[2], colour[3], colour[4] * (way and 0.5 or 1))
 end
 
 --- Hide every piece past `used`.
@@ -661,7 +784,7 @@ function HeatUI:Slice()
             local piece = Piece(job.layer, index)
             local colour = job.colours[fill.step]
             colour.step = fill.step
-            Dress(piece, fill.kind, fill.quad, colour)
+            Dress(piece, fill.kind, fill.quad, colour, nil, fill.fade)
             piece:ClearAllPoints()
             piece:SetPoint("TOPLEFT", frame, "TOPLEFT", fill.x1, -fill.y1)
             piece:SetPoint("BOTTOMRIGHT", frame, "TOPLEFT", fill.x2, -fill.y2)
@@ -934,7 +1057,8 @@ function HeatUI:DrawMinimap()
                         pcall(piece.RemoveMaskTexture, piece, layer.roundMask)
                         piece.masked = nil
                     end
-                    Dress(piece, fill.kind, fill.quad, colour, fill.kind ~= "rect" and crop or nil)
+                    local textured = fill.kind ~= "rect" and fill.kind ~= "fade"
+                    Dress(piece, fill.kind, fill.quad, colour, textured and crop or nil, fill.fade)
                     piece:ClearAllPoints()
                     piece:SetPoint("TOPLEFT", Minimap, "CENTER", left, top)
                     piece:SetPoint("BOTTOMRIGHT", Minimap, "CENTER", right, bottom)
@@ -997,10 +1121,10 @@ end
 -- Mobs listed under an item, the likeliest first.
 HeatUI.KEY_MOST = 5
 
--- The colour key's height, and how much deeper than on the map its steps
--- are drawn, since the card behind them is near black.
+-- The colour key's height, and its three steps' gold, deeper than on the
+-- map and further apart, since the card behind them is near black.
 HeatUI.KEY_HEIGHT = 8
-HeatUI.KEY_DEPTH = 1.6
+HeatUI.KEY_ALPHAS = { 0.28, 0.52, 0.85 }
 
 local PANEL_WIDTH = 262
 local INSET = 12       -- the card's contents, clear of the rim
@@ -1116,7 +1240,7 @@ local function Card(map)
         else
             part.fill:SetAllPoints(part)
         end
-        part.fill:SetColorTexture(Theme.Unpack("accent", math.min(1, step * HeatUI.KEY_DEPTH)))
+        part.fill:SetColorTexture(Theme.Unpack("accent", HeatUI.KEY_ALPHAS[index] or step))
         if index == #HeatUI.STEPS then
             Theme.Border(part, "accentHi", HeatUI.STROKES.busy.alpha)
         end
