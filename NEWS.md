@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.57.2
+
+Fixes and changes:
+- Shared drops take in new players again once the list is full.
+- A mob that comes back where its old corpse lay can be skinned again.
+- Farmer no longer saves creature types for town folk and other friendly NPCs, which keeps your save smaller.
+- Windows with buttons the game guards in a fight wait for the fight to end before they move below Blackthornes UI's bar.
+
 ## 1.57.1
 
 Fixes and changes:
