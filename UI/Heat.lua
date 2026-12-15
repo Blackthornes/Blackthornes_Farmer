@@ -71,17 +71,17 @@ local MINIMAP_LINE_SHARE = 0.7
 -- again, so they stay the same width.
 local RESCALE = 0.03
 
--- Round corners, as shares of a cell. An outer corner rounds by half a
--- cell's height; where a side is only one cell long it rounds by SHORT of
--- the cell's width, so a lone cell is nearly an oval. Where the shape turns
--- in, it sweeps round by half a cell each way.
-HeatUI.ROUND = 0.5
-HeatUI.SHORT = 0.45
+-- Round corners, as shares of a cell. An outer corner rounds by ROUND of a
+-- cell's height where its sides are long enough; where a side is only one
+-- cell long it rounds by SHORT of the cell's width, so a lone cell is an
+-- oval. Where the shape turns in, it sweeps round by half a cell each way.
+HeatUI.ROUND = 0.8
+HeatUI.SHORT = 0.5
 HeatUI.SWEEP = 0.5
 
 -- Where the middle step meets the faint one, it fades out over this share
 -- of a cell's height (the deepest step has its own pale edge instead).
-HeatUI.SOFT = 0.35
+HeatUI.SOFT = 0.45
 
 -- The wash's three steps, as the gold's alpha at the usual strength:
 -- under MORE_FROM of the busiest, from it, and the busiest. A lone cell
@@ -97,9 +97,9 @@ HeatUI.DARK_SHARE = 0.35
 HeatUI.STROKES = {
     halo1 = { out = 0.5, width = 1, colour = "panel", alpha = 0.50, order = 1 },
     halo2 = { out = 1.5, width = 1, colour = "panel", alpha = 0.18, order = 1 },
-    band1 = { out = -0.5, width = 1, colour = "accent", alpha = 0.42, order = 2 },
-    band2 = { out = -1.5, width = 1, colour = "accent", alpha = 0.20, order = 2 },
-    band3 = { out = -2.5, width = 1, colour = "accent", alpha = 0.07, order = 2 },
+    band1 = { out = -0.5, width = 1, colour = "accent", alpha = 0.50, order = 2 },
+    band2 = { out = -1.5, width = 1, colour = "accent", alpha = 0.26, order = 2 },
+    band3 = { out = -2.5, width = 1, colour = "accent", alpha = 0.10, order = 2 },
     edge = { out = 0, width = 1, colour = "accent", alpha = 0.85, order = 3 },
     busy = { out = 0, width = 1, colour = "accentHi", alpha = 0.80, order = 4 },
 }
@@ -113,7 +113,7 @@ local OUTER_PLANS = {
 
 -- Line pieces in a quarter circle, the most first; fewer when a map has
 -- more edges than it can draw.
-local ARC_STEPS = { 6, 3, 2, 1 }
+local ARC_STEPS = { 8, 4, 2, 1 }
 
 -- How many frame levels over the world map's canvas and over the minimap
 -- it sits. The map's art is one over the canvas, so this must be higher;
@@ -156,16 +156,74 @@ local function Tester(set)
     end
 end
 
---- How far an outer corner rounds, across and down: rx, ry.
+--- How far a turn-in sweeps round, across and down.
+local function Sweep(cw, ch)
+    return math.min(HeatUI.SWEEP * cw, cw / 2), math.min(HeatUI.SWEEP * ch, ch / 2)
+end
+
+--- How far an outer corner rounds, across and down: rx, ry. ROUND of a
+--- cell's height, less where the side it rounds into is short: a side one
+--- cell long that is round at both ends is shared half and half (a lone
+--- cell is an oval), and one that turns in at its other end leaves room for
+--- the sweep there.
 local function Rounding(In, cx, cy, sx, sy, cw, ch)
-    local ry = math.min(HeatUI.ROUND * ch, ch / 2)
-    local rx = math.min(HeatUI.ROUND * ch, cw / 2)
-    -- The other corner along the same top or bottom side is round too:
-    -- the side is one cell long.
-    if not In(cx - sx, cy) and not In(cx, cy + sy) then
-        rx = math.max(rx, math.min(HeatUI.SHORT * cw, cw / 2))
+    local round = HeatUI.ROUND * ch
+    local sweepX, sweepY = Sweep(cw, ch)
+    local rx, ry
+    -- Along the top or bottom side, to its other end.
+    if not In(cx - sx, cy) then
+        rx = math.min(cw / 2, math.max(round, HeatUI.SHORT * cw))
+    elseif In(cx - sx, cy + sy) then
+        rx = math.min(round, cw - sweepX)
+    else
+        rx = math.min(round, cw)
+    end
+    -- Down or up the side, to its other end.
+    if not In(cx, cy - sy) then
+        ry = math.min(round, ch / 2)
+    elseif In(cx + sx, cy - sy) then
+        ry = math.min(round, ch - sweepY)
+    else
+        ry = math.min(round, ch)
     end
     return rx, ry
+end
+
+--- A cell's fill less its round corners, as flat pieces and corner pieces.
+--- `boxes` holds each round corner's { rx, ry } by name.
+local function CellPieces(Add, step, x0, y0, x1, y1, boxes)
+    local cuts = { x0, x1 }
+    for name, box in pairs(boxes) do
+        Add("corner", step, name:sub(2) == "L" and x0 or x1 - box[1], name:sub(1, 1) == "T" and y0 or y1 - box[2],
+            name:sub(2) == "L" and x0 + box[1] or x1, name:sub(1, 1) == "T" and y0 + box[2] or y1, name)
+        cuts[#cuts + 1] = name:sub(2) == "L" and x0 + box[1] or x1 - box[1]
+    end
+    table.sort(cuts)
+    -- Upright slabs between the corners' sides, each as tall as the corners
+    -- above and below it leave; slabs of the same height are joined.
+    local slabs = {}
+    for index = 1, #cuts - 1 do
+        local a, b = cuts[index], cuts[index + 1]
+        if b - a > 1e-9 then
+            local mid = (a + b) / 2
+            local top, bottom = y0, y1
+            for name, box in pairs(boxes) do
+                local left = name:sub(2) == "L"
+                local inside = left and mid < x0 + box[1] or (not left and mid > x1 - box[1])
+                if inside then
+                    if name:sub(1, 1) == "T" then top = math.max(top, y0 + box[2])
+                    else bottom = math.min(bottom, y1 - box[2]) end
+                end
+            end
+            local last = slabs[#slabs]
+            if last and last.top == top and last.bottom == bottom and math.abs(last.b - a) < 1e-9 then
+                last.b = b
+            else
+                slabs[#slabs + 1] = { a = a, b = b, top = top, bottom = bottom }
+            end
+        end
+    end
+    for _, slab in ipairs(slabs) do Add("rect", step, slab.a, slab.top, slab.b, slab.bottom) end
 end
 
 --- The shape a list of cells makes, in units where a cell is `cw` across and
@@ -183,7 +241,7 @@ function HeatUI.Shape(list, highest, cw, ch)
     if type(list) ~= "table" or #list == 0 or highest <= 0 then return shape end
     cw, ch = cw or 1, ch or 1
     local grid = Heat.GRID
-    local sweepX, sweepY = math.min(HeatUI.SWEEP * cw, cw / 2), math.min(HeatUI.SWEEP * ch, ch / 2)
+    local sweepX, sweepY = Sweep(cw, ch)
     local soft = HeatUI.SOFT * ch
     shape.sweepX, shape.sweepY = sweepX, sweepY
 
@@ -220,31 +278,19 @@ function HeatUI.Shape(list, highest, cw, ch)
                 local cy = (cell - cx) / grid
                 local x0, x1, y0, y1 = cx * cw, (cx + 1) * cw, cy * ch, (cy + 1) * ch
                 local Round = fading and Outer or In
-                local round, rx, ry = {}, {}, 0
+                local boxes = {}
                 for _, corner in ipairs(CORNERS) do
                     local sx, sy, name = corner[1], corner[2], corner[3]
                     if not Round(cx + sx, cy) and not Round(cx, cy + sy) then
-                        round[name] = true
-                        rx[name], ry = Rounding(Round, cx, cy, sx, sy, cw, ch)
+                        local rx, ry = Rounding(Round, cx, cy, sx, sy, cw, ch)
+                        boxes[name] = { rx, ry }
                     end
                 end
 
-                if not next(round) then
+                if not next(boxes) then
                     plain[#plain + 1] = cell
                 else
-                    local top = (round.TL or round.TR) and ry or 0
-                    local bottom = (round.BL or round.BR) and ry or 0
-                    Add("rect", step, x0, y0 + top, x1, y1 - bottom)
-                    if top > 0 then
-                        if round.TL then Add("corner", step, x0, y0, x0 + rx.TL, y0 + ry, "TL") end
-                        if round.TR then Add("corner", step, x1 - rx.TR, y0, x1, y0 + ry, "TR") end
-                        Add("rect", step, round.TL and x0 + rx.TL or x0, y0, round.TR and x1 - rx.TR or x1, y0 + top)
-                    end
-                    if bottom > 0 then
-                        if round.BL then Add("corner", step, x0, y1 - ry, x0 + rx.BL, y1, "BL") end
-                        if round.BR then Add("corner", step, x1 - rx.BR, y1 - ry, x1, y1, "BR") end
-                        Add("rect", step, round.BL and x0 + rx.BL or x0, y1 - bottom, round.BR and x1 - rx.BR or x1, y1)
-                    end
+                    CellPieces(Add, step, x0, y0, x1, y1, boxes)
                 end
 
                 for _, corner in ipairs(CORNERS) do

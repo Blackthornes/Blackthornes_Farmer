@@ -265,10 +265,10 @@ local one = HeatUI.Shape({ { cell = C(50, 50), count = 5 } }, 5, CW, CH)
 suite.check("one cell: a round-cornered box, four corners", Fills(one, 1, "corner") == 4
     and Fills(one, 1, "fillet") == 0)
 suite.check("a lone cell takes the middle step", Fills(one, 2) == Fills(one, 1) and Fills(one, 3) == 0)
-local RX, RY = HeatUI.SHORT * CW, HeatUI.ROUND * CH
+local RX, RY = math.min(CW / 2, HeatUI.SHORT * CW), math.min(CH / 2, HeatUI.ROUND * CH)
 suite.check("its pieces cover the cell less the corners, never twice",
     math.abs(Area(one, 1) - (CW * CH - 4 * RX * RY * (1 - math.pi / 4))) < 0.01, Area(one, 1))
-suite.check("a lone cell rounds to nearly an oval", (function()
+suite.check("a lone cell rounds to an oval", (function()
     for _, stroke in ipairs(one.strokes) do
         if stroke.kind == "arc" and (math.abs(stroke.rx - RX) > 1e-6 or math.abs(stroke.ry - RY) > 1e-6) then
             return false
@@ -276,7 +276,7 @@ suite.check("a lone cell rounds to nearly an oval", (function()
     end
     return true
 end)())
-suite.check("one cell's edge: four round corners joined by a short top and bottom", Count(one, "seg") == 2 and Count(one, "arc") == 4)
+suite.check("one cell's edge: four round corners and no straight piece", Count(one, "seg") == 0 and Count(one, "arc") == 4)
 suite.check("the edge closes round it", Closes(one))
 suite.check("a lone cell has no pale edge", Count(one, "seg", true) + Count(one, "arc", true) == 0)
 local inside = true
@@ -324,7 +324,8 @@ end
 suite.check("but not along the camp's own edge, where it would double it", not doubled)
 local fades = Fills(camp, 2, "fade")
 suite.check("the middle step fades out where it meets the faint one", fades > 0)
-suite.check("and the deepest step", Fills(camp, 3) == 6)
+suite.check("and the deepest step is one round shape", Fills(camp, 3, "corner") == 4
+    and Fills(camp, 3) >= 4 and Fills(camp, 3) <= 7, Fills(camp, 3))
 suite.check("cells at 30% or more take the middle step", Fills(camp, 2) > Fills(camp, 3))
 suite.check("the camp's edge closes", Closes(camp))
 
