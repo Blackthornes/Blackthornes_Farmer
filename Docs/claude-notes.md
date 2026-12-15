@@ -6185,3 +6185,21 @@ clicked and the rarer colours show. Built from the approved mockup:
   new words for them wait on the owner.
 - Tests: `tools/test_worlddrops.lua` (items, worth, the pick, open bands,
   wrapping, and the tab on screen).
+
+## Shared drops, skins and creature types kept small (2026-12-15)
+
+From the speed and save check.
+- Shared drops (`sharedIn`, MAX_SENDERS 200) and guild sharing (`guildIn`,
+  MAX_GUILDMATES 20): when full, `Share.MakeRoom` drops the ledger heard
+  from longest ago (its `at`), as Tradeskills and Equipment do. Its drops
+  stay in `sharedDrops`/`guildDrops`. Anyone heard this session is kept;
+  if all are, the new one waits as before. A dropped sender who comes back
+  has their counts taken again from zero. Tests in `test_contribute.lua`
+  and `test_guildshare.lua`.
+- `GrindGather.skinned[guid]` is cleared in `Harvest:Reborn` and ages out
+  after `Harvest.OPENED_KEEP` like opened corpses (`test_grindgather.lua`).
+- `Grinding:Learn` saves a new creature type only for a mob Farmer knows
+  (`Grinding.KnownMob`: saved before, shipped types, killed, or on the kept
+  Grind list) or one the player can attack. Types saved before stay.
+  `zoneBoardLeftOut` "faction" guards are still saved for any name
+  (`test_grinding.lua`). The Zone Board needs those.
