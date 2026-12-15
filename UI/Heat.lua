@@ -1,29 +1,41 @@
 -- Blackthornes Farmer -- UI/Heat.lua
--- Draws Logic/Heat.lua's kill cells as a glow on the world map and the
--- minimap. A test feature, off unless ticked.
+-- Draws Logic/Heat.lua's kill cells on the world map and the minimap. A test
+-- feature, off unless ticked.
 --
--- Each cell is one soft dot (Media/Frame/HeatDot.tga) coloured by how busy
--- it is next to your busiest cell, added together where they overlap, so
--- a crowd of kills glows hotter than a few. The world map's dots sit on a
--- frame of their own two levels over the canvas (HeatUI.WORLD_ABOVE): the
--- map's own art is a frame one level over it, and a glow at the canvas's
--- level was drawn under the art, so nothing showed (2026-10-18). On a zone
--- map the parts you have explored are pins over the art, so the levels
--- count up from those (MapMarkers.BaseLevel; Ashenvale, 2026-10-18). The
--- gathered-node markers and the game's pins sit higher still, so a live
--- node and the game's icons always show over the glow. The minimap's are fainter still, since its blips are
--- part of the minimap and every addon frame draws over them. Nothing here
--- touches a Blizzard frame, and the world map is left alone in a fight.
+-- The look (the owner picked "Painted Wash", 2026-12-15): the cells you
+-- killed in, joined into one shape with round corners and never grown past
+-- them, washed in gold. The wash has three steps: faint where you killed a
+-- little, deeper where you killed more, deepest at your busiest cells, and
+-- a dark layer sits under the gold so it reads on snow and sand too. The
+-- shape has a thin gold edge with a little gold pooled just inside it and a
+-- dark rim just outside, and the busiest cells get a pale gold edge of
+-- their own. The lines stay the same width at any zoom.
+--
+-- How it is drawn (HeatUI.Shape): each step is the shape of its own cells,
+-- laid in flat pieces that meet edge to edge with no seam: plain rects, a
+-- quarter disc (Media/Frame/HeatCorner.tga) at an outer corner and its
+-- opposite (HeatFillet.tga) where the shape turns in. The edges are lines
+-- along the cell sides and round each corner. Each step is drawn over the
+-- last in the colour that brings the total to the step's own.
+--
+-- The world map's pieces sit on a frame of their own two levels over the
+-- canvas (HeatUI.WORLD_ABOVE): the map's own art is a frame one level over
+-- it, and anything at the canvas's level was drawn under the art (2026-10-18).
+-- On a zone map the parts you have explored are pins over the art, so the
+-- levels count up from those (MapMarkers.BaseLevel; Ashenvale, 2026-10-18).
+-- The gathered-node markers and the game's pins sit higher still, so a live
+-- node and the game's icons always show over the wash. The minimap's is
+-- fainter, since its blips are part of the minimap and every addon frame
+-- draws over them. Nothing here touches a Blizzard frame, and the world map
+-- is left alone in a fight.
 --
 -- Smooth play: a map is drawn again only when what it depends on changes,
--- and a long list of cells is placed a few a frame (SLICE). The minimap
--- is placed again only when you have moved a little, turned, or its zoom
--- changed.
+-- and a long list of pieces is placed a few a frame (SLICE). A zoom places
+-- only the lines again, once it has settled. The minimap is placed again
+-- only when you have moved a little, turned, or its zoom changed.
 --
 -- Only while something is tracked (a mob or an item from the Map button, or
--- /farm heat mob): with nothing picked, neither map glows. The glow's outer
--- edge gets a gold line over a dark one (HeatUI.Outline), so where you have
--- killed and where you haven't reads at a glance on any map.
+-- /farm heat mob): with nothing picked, neither map shows it.
 
 local _, ns = ...
 
@@ -31,47 +43,418 @@ local HeatUI = ns.NewModule("HeatUI")
 
 local Heat = ns.Heat
 
-local DOT = [[Interface\AddOns\Blackthornes_Farmer\Media\Frame\HeatDot.tga]]
+local MEDIA = [[Interface\AddOns\Blackthornes_Farmer\Media\Frame\]]
+local CORNER = MEDIA .. "HeatCorner.tga"
+local FILLET = MEDIA .. "HeatFillet.tga"
+local ROUND = [[Interface\CharacterFrame\TempPortraitAlphaMask]]
 
--- Dots placed a frame while a long list is laid out.
+-- Pieces placed a frame while a long list is laid out.
 local SLICE = 150
 
--- Most dots on the world map (the busiest cells win), and on the minimap.
+-- Most cells drawn on the world map (the busiest win), and at most this
+-- many pieces and lines on each map.
 local MAX_WORLD = 2500
-local MAX_MINIMAP = 200
-
--- A dot is this many cells across, so neighbours run together into a glow.
-local SPREAD = 2.6
-
--- The least a dot is drawn, in pixels, on the minimap.
-local MINIMAP_LEAST = 6
+local MAX_WORLD_PIECES = 6000
+local MAX_WORLD_EDGES = 4000
+local MAX_MINIMAP_PIECES = 400
+local MAX_MINIMAP_EDGES = 400
 
 -- How often the minimap looks again while you move, in seconds.
 local MINIMAP_STEP = 0.2
 
--- A cell's strongest and faintest alpha before the strength setting, and
--- the minimap's share of it.
-local ALPHA_LOW, ALPHA_HIGH = 0.18, 0.7
+-- The minimap's share of the wash and of the lines.
 local MINIMAP_SHARE = 0.5
+local MINIMAP_LINE_SHARE = 0.7
 
--- The outline: a gold line over a dark one, as wide as a share of the map
--- on the world map and in pixels on the minimap, and at most this many
--- pieces.
-local EDGE_GOLD = { 1, 0.82, 0.3, 0.95 }
-local EDGE_DARK = { 0, 0, 0, 0.7 }
-local WORLD_GOLD, WORLD_DARK = 0.003, 0.0065
-local MINIMAP_GOLD, MINIMAP_DARK = 1.5, 3.5
-local MAX_WORLD_EDGES = 4000
-local MAX_MINIMAP_EDGES = 400
+-- A zoom that changes the map's scale by more than this places the lines
+-- again, so they stay the same width.
+local RESCALE = 0.03
+
+-- Round corners: the radius as a share of a cell's height.
+HeatUI.ROUNDING = 0.42
+
+-- The wash's three steps, as the gold's alpha at the usual strength:
+-- under MORE_FROM of the busiest, from it, and the busiest. A lone cell
+-- takes the middle step. The dark layer under the gold is DARK_SHARE of it.
+HeatUI.STEPS = { 0.20, 0.28, 0.48 }
+HeatUI.MORE_FROM = 0.3
+HeatUI.DARK_SHARE = 0.35
+
+-- The lines, in 4K screen pixels: how far out from the edge the middle of
+-- the line sits (less than 0 is inside), how wide, the colour, its alpha
+-- and the order they are drawn in. The edge is never under one real pixel.
+HeatUI.STROKES = {
+    halo = { out = 1, width = 2, colour = "panel", alpha = 0.40, order = 1 },
+    band = { out = -1, width = 2, colour = "accent", alpha = 0.35, order = 2 },
+    edge = { out = 0, width = 1, colour = "accent", alpha = 0.85, order = 3 },
+    busy = { out = 0, width = 1, colour = "accentHi", alpha = 0.80, order = 4 },
+}
+local OUTER = { "halo", "band", "edge" }
+local BUSY = { "busy" }
+
+-- Line pieces in a quarter circle, the most first; fewer when a map has
+-- more edges than it can draw.
+local ARC_STEPS = { 6, 3, 2, 1 }
 
 -- How many frame levels over the world map's canvas and over the minimap
--- the glow sits. The map's art is one over the canvas, so the glow must be
--- higher; MapMarkers keeps the node markers higher again.
+-- it sits. The map's art is one over the canvas, so this must be higher;
+-- MapMarkers keeps the node markers higher again.
 HeatUI.WORLD_ABOVE = 2
 HeatUI.MINIMAP_ABOVE = 1
 
 --------------------------------------------------------------------------------
--- Dots
+-- The shape
+--------------------------------------------------------------------------------
+
+local HALF_PI = math.pi / 2
+
+-- Where a quarter circle runs, by which way its corner points from the
+-- middle: { start, finish } in radians, y down the screen.
+local function Quarter(sx, sy)
+    if sx < 0 and sy < 0 then return math.pi, math.pi + HALF_PI end
+    if sx > 0 and sy < 0 then return math.pi + HALF_PI, 2 * math.pi end
+    if sx > 0 and sy > 0 then return 0, HALF_PI end
+    return HALF_PI, math.pi
+end
+
+-- The corners of a cell: which way each points, and its name.
+local CORNERS = {
+    { -1, -1, "TL" }, { 1, -1, "TR" }, { -1, 1, "BL" }, { 1, 1, "BR" },
+}
+
+--- The step a cell's count is in: 1, 2 or 3.
+function HeatUI.StepOf(count, highest, lone)
+    if lone then return 2 end
+    if count >= highest then return 3 end
+    if count >= HeatUI.MORE_FROM * highest then return 2 end
+    return 1
+end
+
+--- The shape a list of cells makes, in units where a cell is `cw` across and
+--- `ch` down, y down from the map's top left. `fills` are pieces
+--- { kind = "rect"|"corner"|"fillet", step, x1, y1, x2, y2, quad }: a
+--- corner or fillet's quad names the corner of the piece the cell corner is
+--- at. `strokes` are the edges: { kind = "seg", x1, y1, x2, y2, nx, ny,
+--- busy } with nx, ny pointing out of the shape, and { kind = "arc", cx, cy,
+--- r, a1, a2, convex, busy }. Busy strokes go round the busiest cells.
+function HeatUI.Shape(list, highest, cw, ch)
+    local shape = { fills = {}, strokes = {}, arcs = 0, segs = 0, busySegs = 0, busyArcs = 0 }
+    highest = tonumber(highest) or 0
+    if type(list) ~= "table" or #list == 0 or highest <= 0 then return shape end
+    cw, ch = cw or 1, ch or 1
+    local grid = Heat.GRID
+    local r = math.min(HeatUI.ROUNDING * ch, cw / 2, ch / 2)
+    shape.r = r
+
+    local lone = #list == 1
+    local sets = { {}, {}, {} }
+    local order = {}
+    for _, entry in ipairs(list) do
+        local cell = entry.cell
+        if not sets[1][cell] then
+            order[#order + 1] = cell
+            local step = HeatUI.StepOf(entry.count or 0, highest, lone)
+            for s = 1, step do sets[s][cell] = true end
+        end
+    end
+
+    local fills = shape.fills
+
+    local function Add(kind, step, x1, y1, x2, y2, quad)
+        if x2 - x1 <= 0 or y2 - y1 <= 0 then return end
+        fills[#fills + 1] = { kind = kind, step = step, x1 = x1, y1 = y1, x2 = x2, y2 = y2, quad = quad }
+    end
+
+    for step = 1, 3 do
+        local set = sets[step]
+        local function In(x, y)
+            return x >= 0 and x < grid and y >= 0 and y < grid and set[y * grid + x] == true
+        end
+        local plain = {}
+        for _, cell in ipairs(order) do
+            if set[cell] then
+                local cx = cell % grid
+                local cy = (cell - cx) / grid
+                local x0, x1, y0, y1 = cx * cw, (cx + 1) * cw, cy * ch, (cy + 1) * ch
+                local left, right, up, down = In(cx - 1, cy), In(cx + 1, cy), In(cx, cy - 1), In(cx, cy + 1)
+                local tl, tr = not left and not up, not right and not up
+                local bl, br = not left and not down, not right and not down
+
+                if not (tl or tr or bl or br) then
+                    plain[#plain + 1] = cell
+                else
+                    local top = (tl or tr) and r or 0
+                    local bottom = (bl or br) and r or 0
+                    Add("rect", step, x0, y0 + top, x1, y1 - bottom)
+                    if top > 0 then
+                        if tl then Add("corner", step, x0, y0, x0 + r, y0 + r, "TL") end
+                        if tr then Add("corner", step, x1 - r, y0, x1, y0 + r, "TR") end
+                        Add("rect", step, tl and x0 + r or x0, y0, tr and x1 - r or x1, y0 + top)
+                    end
+                    if bottom > 0 then
+                        if bl then Add("corner", step, x0, y1 - r, x0 + r, y1, "BL") end
+                        if br then Add("corner", step, x1 - r, y1 - r, x1, y1, "BR") end
+                        Add("rect", step, bl and x0 + r or x0, y1 - bottom, br and x1 - r or x1, y1)
+                    end
+                end
+
+                -- Where the shape turns in: the fill reaches round into the
+                -- empty cell between two of this cell's neighbours.
+                for _, corner in ipairs(CORNERS) do
+                    local sx, sy = corner[1], corner[2]
+                    if In(cx + sx, cy) and In(cx, cy + sy) and not In(cx + sx, cy + sy) then
+                        local vx, vy = sx < 0 and x0 or x1, sy < 0 and y0 or y1
+                        local ax, bx = math.min(vx, vx + sx * r), math.max(vx, vx + sx * r)
+                        local ay, by = math.min(vy, vy + sy * r), math.max(vy, vy + sy * r)
+                        local quad = (sy > 0 and "T" or "B") .. (sx > 0 and "L" or "R")
+                        Add("fillet", step, ax, ay, bx, by, quad)
+                    end
+                end
+            end
+        end
+
+        -- Cells with no round corner, joined along each row.
+        table.sort(plain)
+        local index = 1
+        while index <= #plain do
+            local first = plain[index]
+            local last = first
+            while plain[index + 1] == last + 1 and (last + 1) % grid ~= 0 do
+                index = index + 1
+                last = plain[index]
+            end
+            local cx = first % grid
+            local cy = (first - cx) / grid
+            local lx = last % grid
+            Add("rect", step, cx * cw, cy * ch, (lx + 1) * cw, (cy + 1) * ch)
+            index = index + 1
+        end
+
+        if step == 1 or (step == 3 and not lone) then
+            HeatUI.Edges(shape, set, order, In, cw, ch, r, step == 3)
+        end
+    end
+    return shape
+end
+
+--- The edge strokes of one set of cells, added to `shape.strokes`.
+function HeatUI.Edges(shape, set, order, In, cw, ch, r, busy)
+    local grid = Heat.GRID
+    -- Sides of a cell that face out, by the line they lie on, in cell
+    -- corners: joined where they meet, so a straight run is one line.
+    local runs, keys = {}, {}
+    local function Side(key, from, to, trimFrom, trimTo, fixed, nx, ny)
+        local list = runs[key]
+        if not list then
+            list = { fixed = fixed, nx = nx, ny = ny }
+            runs[key] = list
+            keys[#keys + 1] = key
+        end
+        list[#list + 1] = { from, to, trimFrom, trimTo }
+    end
+
+    local arcs = {}
+    for _, cell in ipairs(order) do
+        if set[cell] then
+            local cx = cell % grid
+            local cy = (cell - cx) / grid
+            local left, right, up, down = In(cx - 1, cy), In(cx + 1, cy), In(cx, cy - 1), In(cx, cy + 1)
+            -- A side runs straight on past a corner only where the next
+            -- cell along has the same side facing out.
+            if not up then
+                Side("h" .. cy .. "-", cx, cx + 1,
+                    not (left and not In(cx - 1, cy - 1)), not (right and not In(cx + 1, cy - 1)), cy, 0, -1)
+            end
+            if not down then
+                Side("h" .. (cy + 1) .. "+", cx, cx + 1,
+                    not (left and not In(cx - 1, cy + 1)), not (right and not In(cx + 1, cy + 1)), cy + 1, 0, 1)
+            end
+            if not left then
+                Side("v" .. cx .. "-", cy, cy + 1,
+                    not (up and not In(cx - 1, cy - 1)), not (down and not In(cx - 1, cy + 1)), cx, -1, 0)
+            end
+            if not right then
+                Side("v" .. (cx + 1) .. "+", cy, cy + 1,
+                    not (up and not In(cx + 1, cy - 1)), not (down and not In(cx + 1, cy + 1)), cx + 1, 1, 0)
+            end
+
+            local x0, x1, y0, y1 = cx * cw, (cx + 1) * cw, cy * ch, (cy + 1) * ch
+            for _, corner in ipairs(CORNERS) do
+                local sx, sy = corner[1], corner[2]
+                local across, along = In(cx + sx, cy), In(cx, cy + sy)
+                local vx, vy = sx < 0 and x0 or x1, sy < 0 and y0 or y1
+                if not across and not along then
+                    -- An outer corner, round about a point inside the cell.
+                    local a1, a2 = Quarter(sx, sy)
+                    arcs[#arcs + 1] = { kind = "arc", cx = vx - sx * r, cy = vy - sy * r, r = r,
+                        a1 = a1, a2 = a2, convex = true, busy = busy }
+                elseif across and along and not In(cx + sx, cy + sy) then
+                    -- The shape turns in: round about a point in the empty cell.
+                    local a1, a2 = Quarter(-sx, -sy)
+                    arcs[#arcs + 1] = { kind = "arc", cx = vx + sx * r, cy = vy + sy * r, r = r,
+                        a1 = a1, a2 = a2, convex = false, busy = busy }
+                end
+            end
+        end
+    end
+
+    table.sort(keys)
+    local strokes = shape.strokes
+    for _, key in ipairs(keys) do
+        local list = runs[key]
+        table.sort(list, function(a, b) return a[1] < b[1] end)
+        local horizontal = list.ny ~= 0
+        local size = horizontal and cw or ch
+        local index = 1
+        while index <= #list do
+            local from, to, trimFrom, trimTo = list[index][1], list[index][2], list[index][3], list[index][4]
+            while list[index + 1] and list[index + 1][1] == to do
+                index = index + 1
+                to, trimTo = list[index][2], list[index][4]
+            end
+            local a = from * size + (trimFrom and r or 0)
+            local b = to * size - (trimTo and r or 0)
+            if b > a then
+                local fixed = list.fixed * (horizontal and ch or cw)
+                local piece = { kind = "seg", nx = list.nx, ny = list.ny, busy = busy }
+                if horizontal then
+                    piece.x1, piece.y1, piece.x2, piece.y2 = a, fixed, b, fixed
+                else
+                    piece.x1, piece.y1, piece.x2, piece.y2 = fixed, a, fixed, b
+                end
+                strokes[#strokes + 1] = piece
+                if busy then shape.busySegs = shape.busySegs + 1 else shape.segs = shape.segs + 1 end
+            end
+            index = index + 1
+        end
+    end
+    for _, arc in ipairs(arcs) do
+        strokes[#strokes + 1] = arc
+        if busy then shape.busyArcs = shape.busyArcs + 1 else shape.arcs = shape.arcs + 1 end
+    end
+end
+
+--- The lines to draw for a shape, in order, fitted under `most`: { stroke,
+--- style name, part } where part is which piece of an arc. Fewer pieces to
+--- a corner first, then no dark rim, then no gold pooled inside.
+function HeatUI.Lines(shape, most)
+    local plans = {}
+    for _, steps in ipairs(ARC_STEPS) do plans[#plans + 1] = { steps = steps, outer = OUTER } end
+    plans[#plans + 1] = { steps = 1, outer = { "band", "edge" } }
+    plans[#plans + 1] = { steps = 1, outer = { "edge" } }
+    local plan = plans[#plans]
+    for _, try in ipairs(plans) do
+        local count = (shape.segs + shape.arcs * try.steps) * #try.outer
+            + shape.busySegs + shape.busyArcs * try.steps
+        if count <= most then
+            plan = try
+            break
+        end
+    end
+
+    local lines = {}
+    local styles = {}
+    for _, name in ipairs(plan.outer) do styles[#styles + 1] = name end
+    styles[#styles + 1] = "busy"
+    for _, name in ipairs(styles) do
+        local wantBusy = name == "busy"
+        for _, stroke in ipairs(shape.strokes) do
+            if (stroke.busy == true) == wantBusy then
+                if stroke.kind == "arc" then
+                    for part = 1, plan.steps do
+                        if #lines >= most then return lines, plan.steps end
+                        lines[#lines + 1] = { stroke = stroke, style = name, part = part, parts = plan.steps }
+                    end
+                else
+                    if #lines >= most then return lines, plan.steps end
+                    lines[#lines + 1] = { stroke = stroke, style = name }
+                end
+            end
+        end
+    end
+    return lines, plan.steps
+end
+
+--- Where a line runs, moved `out` units away from the shape (less than 0
+--- is inside): x1, y1, x2, y2, or nil when a corner's line shrinks to
+--- nothing.
+function HeatUI.LineEnds(line, out)
+    local stroke = line.stroke
+    if stroke.kind == "seg" then
+        return stroke.x1 + stroke.nx * out, stroke.y1 + stroke.ny * out,
+            stroke.x2 + stroke.nx * out, stroke.y2 + stroke.ny * out
+    end
+    local radius = stroke.convex and stroke.r + out or stroke.r - out
+    if radius <= 0 then return nil end
+    local span = (stroke.a2 - stroke.a1) / line.parts
+    local a = stroke.a1 + span * (line.part - 1)
+    local b = a + span
+    return stroke.cx + math.cos(a) * radius, stroke.cy + math.sin(a) * radius,
+        stroke.cx + math.cos(b) * radius, stroke.cy + math.sin(b) * radius
+end
+
+--------------------------------------------------------------------------------
+-- Colours and sizes
+--------------------------------------------------------------------------------
+
+--- One step as a single colour over the map: the dark layer, then the gold.
+local function Mix(step)
+    local Theme = ns.Theme
+    local dark = HeatUI.DARK_SHARE * step
+    local alpha = 1 - (1 - dark) * (1 - step)
+    if alpha <= 0 then return 0, 0, 0, 0 end
+    local pr, pg, pb = Theme.Unpack("panel")
+    local gr, gg, gb = Theme.Unpack("accent")
+    local wd, wg = dark * (1 - step) / alpha, step / alpha
+    return pr * wd + gr * wg, pg * wd + gg * wg, pb * wd + gb * wg, alpha
+end
+
+--- The colour each step's pieces are drawn in, over the steps under it, so
+--- the total is the step's own: { r, g, b, a } for steps 1 to 3.
+function HeatUI.StepColours(level, share)
+    local strength = (Heat.LEVELS[level] or Heat.LEVELS[2]) / Heat.LEVELS[2]
+    share = share or 1
+    local out, before = {}, nil
+    for index, step in ipairs(HeatUI.STEPS) do
+        local r, g, b, a = Mix(math.min(0.9, step * strength * share))
+        if not before then
+            out[index] = { r, g, b, a }
+        else
+            local over = 1 - (1 - a) / (1 - before[4])
+            if over <= 0 then
+                out[index] = { r, g, b, 0 }
+            else
+                local function Part(c, was)
+                    return math.min(1, math.max(0, (c * a - was * before[4] * (1 - over)) / over))
+                end
+                out[index] = { Part(r, before[1]), Part(g, before[2]), Part(b, before[3]), over }
+            end
+        end
+        before = { r, g, b, a }
+    end
+    return out
+end
+
+--- How many of a region's own units make one 4K screen pixel, and one real
+--- pixel.
+function HeatUI.PixelUnits(region)
+    local scale = 1
+    if region and region.GetEffectiveScale then
+        local ok, value = pcall(region.GetEffectiveScale, region)
+        value = ok and tonumber(value) or nil
+        if value and value > 0 then scale = value end
+    end
+    local height = 2160
+    if type(GetPhysicalScreenSize) == "function" then
+        local ok, _, h = pcall(GetPhysicalScreenSize)
+        h = ok and tonumber(h) or nil
+        if h and h > 0 then height = h end
+    end
+    return 768 / (2160 * scale), 768 / (height * scale), scale
+end
+
+--------------------------------------------------------------------------------
+-- Pieces
 --------------------------------------------------------------------------------
 
 local function NewLayer(parent, level)
@@ -80,151 +463,80 @@ local function NewLayer(parent, level)
     frame:SetAllPoints(parent)
     frame:EnableMouse(false)
     if level then frame:SetFrameLevel(level) end
-    return { frame = frame, dots = {}, used = 0 }
+    return { frame = frame, pieces = {}, used = 0, edges = {}, edgesUsed = 0 }
 end
 
-local function Dot(layer, index)
-    local dot = layer.dots[index]
-    if not dot then
-        dot = layer.frame:CreateTexture(nil, "ARTWORK")
-        dot:SetTexture(DOT)
-        dot:SetBlendMode("ADD")
-        layer.dots[index] = dot
+local function Piece(layer, index)
+    local piece = layer.pieces[index]
+    if not piece then
+        piece = layer.frame:CreateTexture(nil, "ARTWORK")
+        pcall(piece.SetBlendMode, piece, "BLEND")
+        layer.pieces[index] = piece
     end
-    return dot
+    return piece
 end
 
---- Hide every dot past `used`.
+-- Texture corners for each quad: left, right, top, bottom.
+local FLIPS = {
+    TL = { 0, 1, 0, 1 }, TR = { 1, 0, 0, 1 }, BL = { 0, 1, 1, 0 }, BR = { 1, 0, 1, 0 },
+}
+
+--- Dress a piece: its texture, which way it faces, and its colour.
+local function Dress(piece, kind, quad, colour, crop)
+    if kind == "rect" then
+        piece:SetColorTexture(1, 1, 1, 1)
+        piece:SetTexCoord(0, 1, 0, 1)
+    else
+        piece:SetTexture(kind == "corner" and CORNER or FILLET, "CLAMP", "CLAMP")
+        local flip = FLIPS[quad] or FLIPS.TL
+        local l, r, t, b = flip[1], flip[2], flip[3], flip[4]
+        if crop then
+            -- Part of the piece is cut off: show only the part left.
+            local u1 = l + (r - l) * crop[1]
+            local u2 = l + (r - l) * crop[2]
+            local v1 = t + (b - t) * crop[3]
+            local v2 = t + (b - t) * crop[4]
+            l, r, t, b = u1, u2, v1, v2
+        end
+        piece:SetTexCoord(l, r, t, b)
+    end
+    piece:SetVertexColor(colour[1], colour[2], colour[3], colour[4])
+    piece:SetDrawLayer("ARTWORK", -4 + (colour.step or 1))
+end
+
+--- Hide every piece past `used`.
 local function Trim(layer, used)
-    for index = used + 1, #layer.dots do layer.dots[index]:Hide() end
+    for index = used + 1, #layer.pieces do layer.pieces[index]:Hide() end
     layer.used = used
 end
 
---- The outline's two lines for piece `index`, dark under gold; nil on a
---- client with no lines.
+--- One line; nil on a client with no lines.
 local function Edge(layer, index)
-    layer.edges = layer.edges or {}
     local edge = layer.edges[index]
     if edge then return edge end
     if type(layer.frame.CreateLine) ~= "function" then return nil end
-    local okDark, dark = pcall(layer.frame.CreateLine, layer.frame, nil, "OVERLAY", nil, 1)
-    local okGold, gold = pcall(layer.frame.CreateLine, layer.frame, nil, "OVERLAY", nil, 2)
-    if not (okDark and dark and okGold and gold) then return nil end
-    dark:SetColorTexture(EDGE_DARK[1], EDGE_DARK[2], EDGE_DARK[3], EDGE_DARK[4])
-    gold:SetColorTexture(EDGE_GOLD[1], EDGE_GOLD[2], EDGE_GOLD[3], EDGE_GOLD[4])
-    edge = { dark = dark, gold = gold }
-    layer.edges[index] = edge
-    return edge
+    local ok, line = pcall(layer.frame.CreateLine, layer.frame, nil, "OVERLAY")
+    if not (ok and line) then return nil end
+    layer.edges[index] = line
+    return line
 end
 
-local function PlaceEdge(edge, frame, point, x1, y1, x2, y2, darkWidth, goldWidth)
-    for _, line in ipairs({ edge.dark, edge.gold }) do
-        line:SetStartPoint(point, frame, x1, y1)
-        line:SetEndPoint(point, frame, x2, y2)
-        line:SetThickness(line == edge.dark and darkWidth or goldWidth)
-        line:Show()
-    end
+local function DressEdge(line, style, share)
+    local Theme = ns.Theme
+    local r, g, b = Theme.Unpack(style.colour)
+    line:SetColorTexture(r, g, b, style.alpha * (share or 1))
+    pcall(line.SetDrawLayer, line, "OVERLAY", style.order)
 end
 
---- Hide every outline piece past `used`.
+--- Hide every line past `used`.
 local function TrimEdges(layer, used)
-    for index = used + 1, #(layer.edges or {}) do
-        layer.edges[index].dark:Hide()
-        layer.edges[index].gold:Hide()
-    end
+    for index = used + 1, #layer.edges do layer.edges[index]:Hide() end
     layer.edgesUsed = used
 end
 
--- Marching squares: for each of a square's 16 ways of having its corners
--- inside, the edges whose middles a piece of outline joins. Corners are
--- top left 8, top right 4, bottom right 2, bottom left 1; edges T, R, B, L.
-local CASES = {
-    [1] = { { "L", "B" } }, [2] = { { "B", "R" } }, [3] = { { "L", "R" } },
-    [4] = { { "T", "R" } }, [5] = { { "T", "R" }, { "L", "B" } }, [6] = { { "T", "B" } },
-    [7] = { { "T", "L" } }, [8] = { { "T", "L" } }, [9] = { { "T", "B" } },
-    [10] = { { "T", "L" }, { "B", "R" } }, [11] = { { "T", "R" } }, [12] = { { "L", "R" } },
-    [13] = { { "R", "B" } }, [14] = { { "L", "B" } },
-}
-
---- The outer edge of a list of cells, as pieces { x1, y1, x2, y2 } in map
---- fractions (0 to 1, y down). The cells are grown by one all round first,
---- so the line sits just outside the glow the dots make, and small gaps
---- inside it close up.
-function HeatUI.Outline(list)
-    local grid = Heat.GRID
-    local inside = {}
-    for _, entry in ipairs(list or {}) do
-        local cx = entry.cell % grid
-        local cy = (entry.cell - cx) / grid
-        for dy = -1, 1 do
-            for dx = -1, 1 do
-                local x, y = cx + dx, cy + dy
-                if x >= 0 and x < grid and y >= 0 and y < grid then inside[y * grid + x] = true end
-            end
-        end
-    end
-
-    local function In(x, y)
-        return x >= 0 and x < grid and y >= 0 and y < grid and inside[y * grid + x] or false
-    end
-
-    -- Squares are named by their top left corner, from -1 so the map's own
-    -- edge closes the line.
-    local squares, order = {}, {}
-    for cell in pairs(inside) do
-        local cx = cell % grid
-        local cy = (cell - cx) / grid
-        for dy = -1, 0 do
-            for dx = -1, 0 do
-                local key = (cy + dy + 1) * (grid + 1) + (cx + dx + 1)
-                if not squares[key] then
-                    squares[key] = true
-                    order[#order + 1] = key
-                end
-            end
-        end
-    end
-    table.sort(order)
-
-    local pieces = {}
-    for _, key in ipairs(order) do
-        local x = key % (grid + 1) - 1
-        local y = (key - (x + 1)) / (grid + 1) - 1
-        local case = (In(x, y) and 8 or 0) + (In(x + 1, y) and 4 or 0)
-            + (In(x + 1, y + 1) and 2 or 0) + (In(x, y + 1) and 1 or 0)
-        local joins = CASES[case]
-        if joins then
-            local left, right = (x + 0.5) / grid, (x + 1.5) / grid
-            local top, bottom = (y + 0.5) / grid, (y + 1.5) / grid
-            local midX, midY = (x + 1) / grid, (y + 1) / grid
-            local at = {
-                T = { midX, top }, B = { midX, bottom },
-                L = { left, midY }, R = { right, midY },
-            }
-            for _, join in ipairs(joins) do
-                local a, b = at[join[1]], at[join[2]]
-                pieces[#pieces + 1] = { a[1], a[2], b[1], b[2] }
-            end
-        end
-    end
-    return pieces
-end
-
---- The share of the busiest cell a count is, eased so a few kills still show.
-local function Share(count, highest)
-    if highest <= 0 then return 0 end
-    return (math.min(count, highest) / highest) ^ 0.6
-end
-
---- How strong a dot of this share is drawn: 0 to 1.
-function HeatUI.AlphaFor(share, level)
-    local strength = Heat.LEVELS[level] or Heat.LEVELS[2]
-    return (ALPHA_LOW + (ALPHA_HIGH - ALPHA_LOW) * share) * strength
-end
-
-local function Colour(dot, share, alpha)
-    local r, g, b = Heat.Colour(share)
-    dot:SetVertexColor(r, g, b, alpha)
+--- A style's width and how far out it sits, in a region's units.
+local function Measure(style, per4k, perPixel)
+    return math.max(style.width * per4k, perPixel), style.out * per4k
 end
 
 --- The list, busiest first and no longer than `most`.
@@ -255,19 +567,30 @@ local function InFight()
     return false
 end
 
---- Put the world map's glow away, once.
+--- Put the world map's wash away, once.
 function HeatUI:ClearWorld()
     self.job = nil
     self.worldKey = nil
+    self.worldShape = nil
     if self.world then
         if self.world.used > 0 then Trim(self.world, 0) end
         if (self.world.edgesUsed or 0) > 0 then TrimEdges(self.world, 0) end
     end
 end
 
---- True while a mob or an item is picked, the only time the maps glow.
+--- True while a mob or an item is picked, the only time the maps show it.
 function HeatUI.Tracking()
     return Heat:TargetKey() ~= "all"
+end
+
+--- Place the world map's lines again (after a zoom), a few a frame.
+local function LinesJob(self)
+    local shape = self.worldShape
+    if not shape then return end
+    self.job = {
+        layer = self.world, fills = shape.fills, index = #shape.fills, trimmed = true,
+        lines = shape.lines, edgeIndex = 0, colours = shape.colours,
+    }
 end
 
 function HeatUI:DrawWorld()
@@ -285,7 +608,18 @@ function HeatUI:DrawWorld()
     -- The canvas keeps its own units at any zoom, so zoom is not in the key.
     local key = ("%d:%s:%s:%d:%d:%s"):format(view.mapID, view.width, view.height,
         Heat.version, Heat:Level(), Heat:TargetKey())
-    if key == self.worldKey then return end
+    if key == self.worldKey then
+        -- Only the lines change with the zoom, once it has settled.
+        if not self.job and self.worldShape and self.world then
+            local _, _, scale = HeatUI.PixelUnits(self.world.frame)
+            local was = self.worldScale or scale
+            if math.abs(scale / was - 1) > RESCALE then
+                self.worldScale = scale
+                LinesJob(self)
+            end
+        end
+        return
+    end
 
     if not self.world or self.world.parent ~= view.canvas then
         if self.world then
@@ -301,63 +635,76 @@ function HeatUI:DrawWorld()
 
     local list, highest = Heat:Cells(view.mapID)
     local kept = Busiest(list, MAX_WORLD)
+    local shape = HeatUI.Shape(kept, highest, view.width / Heat.GRID, view.height / Heat.GRID)
+    shape.lines = HeatUI.Lines(shape, MAX_WORLD_EDGES)
+    shape.colours = HeatUI.StepColours(Heat:Level())
     self.worldKey = key
+    self.worldShape = shape
+    self.worldScale = select(3, HeatUI.PixelUnits(self.world.frame))
     self.job = {
-        layer = self.world, list = kept, highest = highest,
-        index = 0, level = Heat:Level(),
-        width = view.width, height = view.height,
-        edges = HeatUI.Outline(kept), edgeIndex = 0,
+        layer = self.world, fills = shape.fills, index = 0,
+        lines = shape.lines, edgeIndex = 0, colours = shape.colours,
     }
 end
 
---- Place the next few dots of a long list.
+--- Place the next few pieces of a long list, then its lines.
 function HeatUI:Slice()
     local job = self.job
     if not job then return end
+    local frame = job.layer.frame
 
-    local across = job.width * SPREAD / Heat.GRID
-    local down = job.height * SPREAD / Heat.GRID
-    local last = math.min(#job.list, job.index + SLICE)
-
-    for index = job.index + 1, last do
-        local entry = job.list[index]
-        local x, y = Heat.CellCentre(entry.cell)
-        local share = Share(entry.count, job.highest)
-        local dot = Dot(job.layer, index)
-        dot:SetSize(across, down)
-        dot:ClearAllPoints()
-        dot:SetPoint("CENTER", job.layer.frame, "TOPLEFT", x * job.width, -y * job.height)
-        Colour(dot, share, HeatUI.AlphaFor(share, job.level))
-        dot:Show()
+    local most = math.min(#job.fills, MAX_WORLD_PIECES)
+    if job.index < most then
+        local last = math.min(most, job.index + SLICE)
+        for index = job.index + 1, last do
+            local fill = job.fills[index]
+            local piece = Piece(job.layer, index)
+            local colour = job.colours[fill.step]
+            colour.step = fill.step
+            Dress(piece, fill.kind, fill.quad, colour)
+            piece:ClearAllPoints()
+            piece:SetPoint("TOPLEFT", frame, "TOPLEFT", fill.x1, -fill.y1)
+            piece:SetPoint("BOTTOMRIGHT", frame, "TOPLEFT", fill.x2, -fill.y2)
+            piece:Show()
+        end
+        job.index = last
+        return
     end
-
-    job.index = last
-    if last < #job.list then return end
     if not job.trimmed then
-        Trim(job.layer, #job.list)
+        Trim(job.layer, most)
         job.trimmed = true
         return
     end
 
-    -- Then the outline, a few pieces a frame.
-    local most = math.min(#job.edges, MAX_WORLD_EDGES)
-    local gold, dark = job.width * WORLD_GOLD, job.width * WORLD_DARK
-    local done = math.min(most, job.edgeIndex + SLICE)
+    -- Then the lines, a few a frame, at the width the zoom wants.
+    local per4k, perPixel = HeatUI.PixelUnits(frame)
+    local total = #job.lines
+    local done = math.min(total, job.edgeIndex + SLICE)
     local placed = job.edgeIndex
     for index = job.edgeIndex + 1, done do
-        local edge = Edge(job.layer, index)
-        if not edge then
-            done = most
+        local spec = job.lines[index]
+        local style = HeatUI.STROKES[spec.style]
+        local width, out = Measure(style, per4k, perPixel)
+        local x1, y1, x2, y2 = HeatUI.LineEnds(spec, out)
+        local line = Edge(job.layer, index)
+        if not line then
+            done = total
             break
         end
-        local piece = job.edges[index]
-        PlaceEdge(edge, job.layer.frame, "TOPLEFT", piece[1] * job.width, -piece[2] * job.height,
-            piece[3] * job.width, -piece[4] * job.height, dark, gold)
+        if x1 then
+            DressEdge(line, style)
+            line:SetStartPoint("TOPLEFT", frame, x1, -y1)
+            line:SetEndPoint("TOPLEFT", frame, x2, -y2)
+            line:SetThickness(width)
+            line:Show()
+        else
+            line:Hide()
+        end
         placed = index
     end
     job.edgeIndex = done
 
-    if done >= most then
+    if done >= total then
         TrimEdges(job.layer, placed)
         self.job = nil
     end
@@ -388,7 +735,63 @@ function HeatUI:ClearMinimap()
     if self.minimap then
         if self.minimap.used > 0 then Trim(self.minimap, 0) end
         if (self.minimap.edgesUsed or 0) > 0 then TrimEdges(self.minimap, 0) end
+        if self.minimap.bars then
+            for _, bar in ipairs(self.minimap.bars) do bar:Hide() end
+        end
     end
+end
+
+--- Cut a segment to the part inside the minimap: a circle of radius `reach`
+--- or a square of half width `reach` round its middle. Nil when none is.
+function HeatUI.ClipToMinimap(x1, y1, x2, y2, reach, square)
+    if square then
+        -- Liang and Barsky's cut against the four sides.
+        local t0, t1 = 0, 1
+        local dx, dy = x2 - x1, y2 - y1
+        for _, side in ipairs({ { -dx, x1 + reach }, { dx, reach - x1 }, { -dy, y1 + reach }, { dy, reach - y1 } }) do
+            local p, q = side[1], side[2]
+            if p == 0 then
+                if q < 0 then return nil end
+            else
+                local t = q / p
+                if p < 0 then
+                    if t > t1 then return nil end
+                    if t > t0 then t0 = t end
+                else
+                    if t < t0 then return nil end
+                    if t < t1 then t1 = t end
+                end
+            end
+        end
+        return x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1
+    end
+    local dx, dy = x2 - x1, y2 - y1
+    local a = dx * dx + dy * dy
+    local b = 2 * (x1 * dx + y1 * dy)
+    local c = x1 * x1 + y1 * y1 - reach * reach
+    if a == 0 then
+        if c <= 0 then return x1, y1, x2, y2 end
+        return nil
+    end
+    local disc = b * b - 4 * a * c
+    if disc <= 0 then return nil end
+    local root = math.sqrt(disc)
+    local t0 = math.max(0, (-b - root) / (2 * a))
+    local t1 = math.min(1, (-b + root) / (2 * a))
+    if t1 <= t0 then return nil end
+    return x1 + dx * t0, y1 + dy * t0, x1 + dx * t1, y1 + dy * t1
+end
+
+--- A bar (a thick line) for a turning minimap's wash; nil with no lines.
+local function Bar(layer, index)
+    layer.bars = layer.bars or {}
+    local bar = layer.bars[index]
+    if bar then return bar end
+    if type(layer.frame.CreateLine) ~= "function" then return nil end
+    local ok, line = pcall(layer.frame.CreateLine, layer.frame, nil, "ARTWORK")
+    if not (ok and line) then return nil end
+    layer.bars[index] = line
+    return line
 end
 
 function HeatUI:DrawMinimap()
@@ -424,67 +827,155 @@ function HeatUI:DrawMinimap()
         local okLevel, level = pcall(Minimap.GetFrameLevel, Minimap)
         level = (okLevel and tonumber(level) or 1) + HeatUI.MINIMAP_ABOVE
         self.minimap = NewLayer(Minimap, level)
-    end
-
-    local layer = self.minimap
-    local list, highest = Heat:Cells(mapID)
-    local player = { x = px, y = py }
-    local half = size / 2
-    local dotSize = math.max(MINIMAP_LEAST, width * SPREAD / Heat.GRID / radius * half)
-    local strength = Heat.LEVELS[Heat:Level()] or Heat.LEVELS[2]
-
-    local near = {}
-    for _, entry in ipairs(list) do
-        local x, y = Heat.CellCentre(entry.cell)
-        local ox, oy = ns.MapMarkers.MinimapOffset({ x = x, y = y }, player, width, height,
-            radius, facing, square, half)
-        if ox then near[#near + 1] = { entry = entry, x = ox, y = oy } end
-    end
-
-    if #near > MAX_MINIMAP then
-        table.sort(near, function(a, b) return a.entry.count > b.entry.count end)
-    end
-
-    local used = math.min(#near, MAX_MINIMAP)
-    for index = 1, used do
-        local item = near[index]
-        local share = Share(item.entry.count, highest)
-        local dot = Dot(layer, index)
-        dot:SetSize(dotSize, dotSize)
-        dot:ClearAllPoints()
-        dot:SetPoint("CENTER", Minimap, "CENTER", item.x, item.y)
-        Colour(dot, share, (ALPHA_LOW + (ALPHA_HIGH - ALPHA_LOW) * share) * strength * MINIMAP_SHARE)
-        dot:Show()
-    end
-    Trim(layer, used)
-
-    -- The outline, laid out once a map and target, then only placed.
-    local outlineKey = mapID .. "|" .. Heat:TargetKey() .. "|" .. Heat.version
-    if self.outlineKey ~= outlineKey then
-        self.outlineKey = outlineKey
-        self.outline = HeatUI.Outline(list)
-    end
-    local placed = 0
-    for _, piece in ipairs(self.outline) do
-        if placed >= MAX_MINIMAP_EDGES then break end
-        local x1, y1 = ns.MapMarkers.MinimapOffset({ x = piece[1], y = piece[2] }, player,
-            width, height, radius, facing, square, half)
-        local x2, y2
-        if x1 then
-            x2, y2 = ns.MapMarkers.MinimapOffset({ x = piece[3], y = piece[4] }, player,
-                width, height, radius, facing, square, half)
+        -- The round minimap cuts the wash to its own shape.
+        local frame = self.minimap.frame
+        if type(frame.CreateMaskTexture) == "function" then
+            local ok, mask = pcall(frame.CreateMaskTexture, frame, nil, "ARTWORK")
+            if ok and mask then
+                pcall(mask.SetTexture, mask, ROUND, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                mask:SetAllPoints(Minimap)
+                self.minimap.roundMask = mask
+            end
         end
-        if x2 then
-            local edge = Edge(layer, placed + 1)
-            if not edge then break end
-            placed = placed + 1
-            PlaceEdge(edge, Minimap, "CENTER", x1, y1, x2, y2, MINIMAP_DARK, MINIMAP_GOLD)
+    end
+    local layer = self.minimap
+
+    -- The shape, laid out once a map, target and strength, in yards.
+    local shapeKey = mapID .. "|" .. Heat:TargetKey() .. "|" .. Heat.version .. "|" .. Heat:Level()
+    if self.minimapShapeKey ~= shapeKey then
+        self.minimapShapeKey = shapeKey
+        local list, highest = Heat:Cells(mapID)
+        local shape = HeatUI.Shape(list, highest, width / Heat.GRID, height / Heat.GRID)
+        shape.lines = HeatUI.Lines(shape, MAX_MINIMAP_EDGES * 4)
+        shape.colours = HeatUI.StepColours(Heat:Level(), MINIMAP_SHARE)
+        self.minimapShape = shape
+    end
+    local shape = self.minimapShape
+
+    local half = size / 2
+    local scale = half / radius
+    local mx, my = px * width, py * height
+    local cos, sin = 1, 0
+    if facing then cos, sin = math.cos(facing), math.sin(facing) end
+    -- Yards on the map to the minimap, from its middle, y up.
+    local function To(x, y)
+        local east, north = x - mx, my - y
+        if facing then east, north = east * cos + north * sin, north * cos - east * sin end
+        return east * scale, north * scale
+    end
+    local reach = half
+    local function Near(fill)
+        local ax, ay = To(fill.x1, fill.y1)
+        local bx, by = To(fill.x2, fill.y2)
+        local nearX = math.max(math.min(ax, bx), math.min(0, math.max(ax, bx)))
+        local nearY = math.max(math.min(ay, by), math.min(0, math.max(ay, by)))
+        if square or facing then
+            return math.abs(nearX) < reach and math.abs(nearY) < reach
+        end
+        return nearX * nearX + nearY * nearY < reach * reach
+    end
+
+    -- The wash.
+    local used, bars = 0, 0
+    for _, fill in ipairs(shape.fills) do
+        if used >= MAX_MINIMAP_PIECES then break end
+        if Near(fill) then
+            local colour = shape.colours[fill.step]
+            colour.step = fill.step
+            if facing then
+                -- A turning minimap: plain parts only, as bars that turn,
+                -- and only those wholly inside it.
+                if fill.kind == "rect" then
+                    local inside = true
+                    for _, at in ipairs({ { fill.x1, fill.y1 }, { fill.x2, fill.y1 }, { fill.x1, fill.y2 }, { fill.x2, fill.y2 } }) do
+                        local x, y = To(at[1], at[2])
+                        if x * x + y * y > (reach * 0.94) ^ 2 then inside = false end
+                    end
+                    if inside then
+                        local bar = Bar(layer, bars + 1)
+                        if bar then
+                            bars = bars + 1
+                            local midY = (fill.y1 + fill.y2) / 2
+                            local x1, y1 = To(fill.x1, midY)
+                            local x2, y2 = To(fill.x2, midY)
+                            bar:SetColorTexture(colour[1], colour[2], colour[3], colour[4])
+                            pcall(bar.SetDrawLayer, bar, "ARTWORK", -4 + fill.step)
+                            bar:SetStartPoint("CENTER", Minimap, x1, y1)
+                            bar:SetEndPoint("CENTER", Minimap, x2, y2)
+                            bar:SetThickness((fill.y2 - fill.y1) * scale)
+                            bar:Show()
+                            used = used + 1
+                        end
+                    end
+                end
+            else
+                local left, top = To(fill.x1, fill.y1)
+                local right, bottom = To(fill.x2, fill.y2)
+                local crop
+                if square then
+                    -- Cut to the square, the texture with it.
+                    local cl, cr = math.max(left, -reach), math.min(right, reach)
+                    local ct, cb = math.min(top, reach), math.max(bottom, -reach)
+                    if cr > cl and ct > cb then
+                        crop = { (cl - left) / (right - left), (cr - left) / (right - left),
+                            (top - ct) / (top - bottom), (top - cb) / (top - bottom) }
+                        left, right, top, bottom = cl, cr, ct, cb
+                    else
+                        crop = false
+                    end
+                end
+                if crop ~= false then
+                    used = used + 1
+                    local piece = Piece(layer, used)
+                    -- Only the round minimap cuts by the mask.
+                    if not square and layer.roundMask and not piece.masked then
+                        piece.masked = pcall(piece.AddMaskTexture, piece, layer.roundMask)
+                    elseif square and piece.masked and layer.roundMask then
+                        pcall(piece.RemoveMaskTexture, piece, layer.roundMask)
+                        piece.masked = nil
+                    end
+                    Dress(piece, fill.kind, fill.quad, colour, fill.kind ~= "rect" and crop or nil)
+                    piece:ClearAllPoints()
+                    piece:SetPoint("TOPLEFT", Minimap, "CENTER", left, top)
+                    piece:SetPoint("BOTTOMRIGHT", Minimap, "CENTER", right, bottom)
+                    piece:Show()
+                end
+            end
+        end
+    end
+    if facing then Trim(layer, 0) else Trim(layer, used) end
+    for index = (facing and bars or 0) + 1, #(layer.bars or {}) do layer.bars[index]:Hide() end
+
+    -- The lines, cut at the minimap's rim.
+    local per4k, perPixel = HeatUI.PixelUnits(Minimap)
+    local placed = 0
+    for _, spec in ipairs(shape.lines) do
+        if placed >= MAX_MINIMAP_EDGES then break end
+        local style = HeatUI.STROKES[spec.style]
+        local lineWidth, out = Measure(style, per4k, perPixel)
+        -- The offset is in screen units; in yards it is that over the scale.
+        local x1, y1, x2, y2 = HeatUI.LineEnds(spec, out / scale)
+        if x1 then
+            local ax, ay = To(x1, y1)
+            local bx, by = To(x2, y2)
+            ax, ay, bx, by = HeatUI.ClipToMinimap(ax, ay, bx, by, reach * 0.98, square)
+            if ax then
+                local line = Edge(layer, placed + 1)
+                if not line then break end
+                placed = placed + 1
+                DressEdge(line, style, MINIMAP_LINE_SHARE)
+                line:SetStartPoint("CENTER", Minimap, ax, ay)
+                line:SetEndPoint("CENTER", Minimap, bx, by)
+                line:SetThickness(lineWidth)
+                line:Show()
+            end
         end
     end
     TrimEdges(layer, placed)
 
     self.minimapKey = key
 end
+
 
 --------------------------------------------------------------------------------
 -- What the world map shows (Show on Map)
@@ -505,6 +996,11 @@ end
 
 -- Mobs listed under an item, the likeliest first.
 HeatUI.KEY_MOST = 5
+
+-- The colour key's height, and how much deeper than on the map its steps
+-- are drawn, since the card behind them is near black.
+HeatUI.KEY_HEIGHT = 8
+HeatUI.KEY_DEPTH = 1.6
 
 local PANEL_WIDTH = 262
 local INSET = 12       -- the card's contents, clear of the rim
@@ -605,27 +1101,34 @@ local function Card(map)
     card.empty:SetWordWrap(true)
     card.empty:SetText(L["Kill a few first and it will show here."])
 
+    -- The colour key: the wash's three steps in gold, deeper to the right,
+    -- inside the shape's gold edge, the busiest with its pale edge.
     card.bar = CreateFrame("Frame", nil, card)
-    card.bar:SetHeight(7)
-    Theme.Border(card.bar, "border", 0.8)
+    card.bar:SetHeight(HeatUI.KEY_HEIGHT)
+    Theme.Border(card.bar, "accent", HeatUI.STROKES.edge.alpha)
     card.bar.parts = {}
-    local stops = { 0, 0.25, 0.5, 0.75, 1 }
-    for index = 1, #stops - 1 do
-        local part = card.bar:CreateTexture(nil, "ARTWORK")
-        part:SetColorTexture(1, 1, 1, 1)
-        local r1, g1, b1 = Heat.Colour(stops[index])
-        local r2, g2, b2 = Heat.Colour(stops[index + 1])
-        local ok = type(CreateColor) == "function" and pcall(part.SetGradient, part, "HORIZONTAL",
-            CreateColor(r1, g1, b1, 1), CreateColor(r2, g2, b2, 1))
-        if not ok then part:SetColorTexture(r1, g1, b1, 1) end
+    for index, step in ipairs(HeatUI.STEPS) do
+        local part = CreateFrame("Frame", nil, card.bar)
+        part.fill = part:CreateTexture(nil, "ARTWORK")
+        if index == #HeatUI.STEPS then
+            part.fill:SetPoint("TOPLEFT", 1, -1)
+            part.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+        else
+            part.fill:SetAllPoints(part)
+        end
+        part.fill:SetColorTexture(Theme.Unpack("accent", math.min(1, step * HeatUI.KEY_DEPTH)))
+        if index == #HeatUI.STEPS then
+            Theme.Border(part, "accentHi", HeatUI.STROKES.busy.alpha)
+        end
         card.bar.parts[index] = part
     end
     card.bar:SetScript("OnSizeChanged", function(bar, width)
-        local each = (tonumber(width) or 0) / #bar.parts
+        -- Inside the bar's own edge.
+        local each = ((tonumber(width) or 0) - 2) / #bar.parts
         for index, part in ipairs(bar.parts) do
             part:ClearAllPoints()
-            part:SetPoint("TOPLEFT", (index - 1) * each, 0)
-            part:SetSize(each, 7)
+            part:SetPoint("TOPLEFT", 1 + (index - 1) * each, -1)
+            part:SetSize(each, HeatUI.KEY_HEIGHT - 2)
         end
     end)
 
@@ -894,7 +1397,7 @@ function HeatUI:UpdateCard()
     card.bar:ClearAllPoints()
     card.bar:SetPoint("TOPLEFT", INSET, y)
     card.bar:SetPoint("TOPRIGHT", -INSET, y)
-    y = y - 7 - 5
+    y = y - HeatUI.KEY_HEIGHT - 5
     card.little:ClearAllPoints()
     card.little:SetPoint("TOPLEFT", INSET, y)
     card.best:ClearAllPoints()

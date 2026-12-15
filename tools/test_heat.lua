@@ -204,35 +204,147 @@ ns.Harvest.records = keptRecords
 local ok = pcall(function() ns.HeatUI:Refresh() end)
 suite.check("drawing does not raise", ok)
 
--- 8.
-local outline = ns.HeatUI.Outline({ { cell = Heat.CellOf(0.505, 0.505), count = 1 } })
--- One cell grown to three by three: a square with its corners cut: four corners and two pieces a side.
-suite.check("one cell's outline has twelve pieces", #outline == 12)
-local ends = {}
-for _, piece in ipairs(outline) do
-    for _, at in ipairs({ { piece[1], piece[2] }, { piece[3], piece[4] } }) do
-        local k = ("%.4f,%.4f"):format(at[1], at[2])
+-- 8. The shape (Painted Wash, 2026-12-15): the cells joined, corners round,
+-- never grown past the cells, in three steps, its edge one closed line.
+local HeatUI = ns.HeatUI
+local CW, CH = 45, 28
+local function C(x, y) return y * Heat.GRID + x end
+local function Fills(shape, step, kind)
+    local n = 0
+    for _, fill in ipairs(shape.fills) do
+        if fill.step == step and (not kind or fill.kind == kind) then n = n + 1 end
+    end
+    return n
+end
+local function Area(shape, step)
+    local r, area = shape.r, 0
+    for _, fill in ipairs(shape.fills) do
+        if fill.step == step then
+            local box = (fill.x2 - fill.x1) * (fill.y2 - fill.y1)
+            if fill.kind == "rect" then area = area + box
+            elseif fill.kind == "corner" then area = area + box * math.pi / 4
+            else area = area + box * (1 - math.pi / 4) end
+        end
+    end
+    return area
+end
+-- Every end of the edge meets exactly one other: the line closes.
+local function Closes(shape, busy)
+    local ends = {}
+    local function Mark(x, y)
+        local k = ("%.3f,%.3f"):format(x, y)
         ends[k] = (ends[k] or 0) + 1
     end
-end
-local closed = true
-for _, n in pairs(ends) do if n ~= 2 then closed = false end end
-suite.check("the outline closes round the glow", closed)
-local outside = true
-for _, piece in ipairs(outline) do
-    for _, at in ipairs({ { piece[1], piece[2] }, { piece[3], piece[4] } }) do
-        local far = math.max(math.abs(at[1] - 0.505), math.abs(at[2] - 0.505))
-        if far < 0.0099 then outside = false end
+    for _, stroke in ipairs(shape.strokes) do
+        if (stroke.busy == true) == (busy == true) then
+            if stroke.kind == "seg" then
+                Mark(stroke.x1, stroke.y1)
+                Mark(stroke.x2, stroke.y2)
+            else
+                Mark(stroke.cx + math.cos(stroke.a1) * stroke.r, stroke.cy + math.sin(stroke.a1) * stroke.r)
+                Mark(stroke.cx + math.cos(stroke.a2) * stroke.r, stroke.cy + math.sin(stroke.a2) * stroke.r)
+            end
+        end
     end
+    local any = false
+    for _, n in pairs(ends) do
+        any = true
+        if n ~= 2 then return false end
+    end
+    return any
 end
-suite.check("the outline sits outside the cell", outside)
-suite.check("a corner cell's outline stays on the map", (function()
-    for _, piece in ipairs(ns.HeatUI.Outline({ { cell = 0, count = 1 } })) do
-        for _, v in ipairs(piece) do if v < 0 or v > 1 then return false end end
+local function Count(shape, kind, busy)
+    local n = 0
+    for _, stroke in ipairs(shape.strokes) do
+        if stroke.kind == kind and (stroke.busy == true) == (busy == true) then n = n + 1 end
+    end
+    return n
+end
+
+local one = HeatUI.Shape({ { cell = C(50, 50), count = 5 } }, 5, CW, CH)
+suite.check("one cell: a round-cornered box, four corners", Fills(one, 1, "corner") == 4
+    and Fills(one, 1, "fillet") == 0)
+suite.check("a lone cell takes the middle step", Fills(one, 2) == Fills(one, 1) and Fills(one, 3) == 0)
+suite.check("its pieces cover the cell less the corners, never twice",
+    math.abs(Area(one, 1) - (CW * CH - 4 * one.r * one.r * (1 - math.pi / 4))) < 0.01, Area(one, 1))
+suite.check("the corners round off at 0.42 of a cell's height", math.abs(one.r - 0.42 * CH) < 1e-6)
+suite.check("one cell's edge: four sides and four corners", Count(one, "seg") == 4 and Count(one, "arc") == 4)
+suite.check("the edge closes round it", Closes(one))
+suite.check("a lone cell has no pale edge", Count(one, "seg", true) + Count(one, "arc", true) == 0)
+local inside = true
+for _, stroke in ipairs(one.strokes) do
+    local xs = stroke.kind == "seg" and { stroke.x1, stroke.x2 } or { stroke.cx - stroke.r, stroke.cx + stroke.r }
+    local ys = stroke.kind == "seg" and { stroke.y1, stroke.y2 } or { stroke.cy - stroke.r, stroke.cy + stroke.r }
+    for _, x in ipairs(xs) do if x < 50 * CW - 1e-6 or x > 51 * CW + 1e-6 then inside = false end end
+    for _, y in ipairs(ys) do if y < 50 * CH - 1e-6 or y > 51 * CH + 1e-6 then inside = false end end
+end
+suite.check("the edge is never grown past the cell", inside)
+
+local pair = HeatUI.Shape({ { cell = C(10, 10), count = 2 }, { cell = C(11, 10), count = 2 } }, 2, CW, CH)
+suite.check("two cells side by side: one straight line along each long side",
+    Count(pair, "seg") == 4 and Count(pair, "arc") == 4 and Closes(pair))
+suite.check("and joined, with no corner between them", Fills(pair, 1, "corner") == 4)
+
+local ell = HeatUI.Shape({ { cell = C(20, 20), count = 1 }, { cell = C(21, 20), count = 1 },
+    { cell = C(20, 21), count = 1 } }, 9, CW, CH)
+suite.check("an L shape turns in once, round", Fills(ell, 1, "fillet") == 1
+    and Count(ell, "arc") == 6 and Closes(ell))
+local concave = 0
+for _, stroke in ipairs(ell.strokes) do
+    if stroke.kind == "arc" and not stroke.convex then concave = concave + 1 end
+end
+suite.check("its inner corner curves the other way", concave == 1)
+suite.check("few kills are the faint step only", Fills(ell, 2) == 0 and Fills(ell, 3) == 0)
+
+local kiss = HeatUI.Shape({ { cell = C(30, 30), count = 1 }, { cell = C(31, 31), count = 1 } }, 1, CW, CH)
+suite.check("cells touching at a corner stay two round boxes", Fills(kiss, 1, "fillet") == 0
+    and Fills(kiss, 1, "corner") == 8 and Closes(kiss))
+
+local camp = HeatUI.Shape({
+    { cell = C(50, 50), count = 17 }, { cell = C(51, 50), count = 6 }, { cell = C(50, 51), count = 4 },
+    { cell = C(49, 50), count = 2 }, { cell = C(51, 51), count = 3 }, { cell = C(52, 51), count = 1 },
+    { cell = C(49, 51), count = 1 }, { cell = C(51, 49), count = 1 },
+}, 17, CW, CH)
+suite.check("a camp: the busiest cell gets its own pale edge", Count(camp, "arc", true) == 4
+    and Closes(camp, true))
+suite.check("and the deepest step", Fills(camp, 3) == 7)
+suite.check("cells at 30% or more take the middle step", Fills(camp, 2) > Fills(camp, 3))
+suite.check("the camp's edge closes", Closes(camp))
+
+local edge = HeatUI.Shape({ { cell = 0, count = 1 } }, 1, CW, CH)
+suite.check("a corner cell stays on the map", (function()
+    for _, fill in ipairs(edge.fills) do
+        if fill.x1 < 0 or fill.y1 < 0 then return false end
     end
     return true
 end)())
-suite.check("no cells, no outline", #ns.HeatUI.Outline({}) == 0)
+suite.check("no cells, no shape", #HeatUI.Shape({}, 0, CW, CH).fills == 0
+    and #HeatUI.Shape({}, 0, CW, CH).strokes == 0)
+
+-- The steps, drawn one over another, add up to each step's own colour.
+local colours = HeatUI.StepColours(2)
+local function Over(base, c) return base * (1 - c[4]) + c[1] * c[4] end
+local function Alone(step)
+    local Theme = ns.Theme
+    local dark = HeatUI.DARK_SHARE * step
+    local pr = Theme.Unpack("panel")
+    local gr = Theme.Unpack("accent")
+    return (0.5 * (1 - dark) + pr * dark) * (1 - step) + gr * step
+end
+local laid = Over(Over(Over(0.5, colours[1]), colours[2]), colours[3])
+suite.check("the busiest step over the others is the 0.48 wash", math.abs(laid - Alone(0.48)) < 0.002, laid)
+suite.check("the middle step is the 0.28 wash", math.abs(Over(Over(0.5, colours[1]), colours[2]) - Alone(0.28)) < 0.002)
+suite.check("a stronger setting washes deeper", HeatUI.StepColours(3)[1][4] > colours[1][4]
+    and HeatUI.StepColours(1)[1][4] < colours[1][4])
+
+-- Lines fit under the cap, fewer pieces to a corner first.
+local lines = HeatUI.Lines(camp, 4000)
+local styles = {}
+for _, spec in ipairs(lines) do styles[spec.style] = (styles[spec.style] or 0) + 1 end
+suite.check("the camp draws its rim, its pooled gold, its edge and the pale edge",
+    styles.halo and styles.band and styles.edge and styles.busy)
+local tight = HeatUI.Lines(camp, 60)
+suite.check("a map with too many edges draws fewer, never past the cap", #tight <= 60 and #tight > 0)
 
 local keptView = ns.MapMarkers.WorldView
 local worldCanvas = CreateFrame("Frame")
@@ -250,6 +362,29 @@ ns.HeatUI:Refresh()
 for _ = 1, 20 do ns.HeatUI:Slice() end
 suite.check("tracking a mob, the map glows", ns.HeatUI.world and ns.HeatUI.world.used > 0)
 suite.check("and its edge is outlined", (ns.HeatUI.world.edgesUsed or 0) > 0)
+-- The lines keep their width at any zoom: a zoom places them again at the
+-- new scale, and nothing else.
+do
+    local world = ns.HeatUI.world
+    local widths = {}
+    for _, line in ipairs(world.edges) do
+        line.SetThickness = function(_, w) widths[#widths + 1] = w end
+    end
+    local placedPieces = 0
+    for _, piece in ipairs(world.pieces) do
+        piece.SetPoint = function() placedPieces = placedPieces + 1 end
+    end
+    world.frame.GetEffectiveScale = function() return 2 end
+    ns.HeatUI:DrawWorld()
+    for _ = 1, 40 do ns.HeatUI:Slice() end
+    local dark = HeatUI.STROKES.halo.width * 768 / (2160 * 2)
+    suite.check("a zoom places the lines again at the new width", widths[1]
+        and math.abs(widths[1] - dark) < 1e-6, widths[1])
+    suite.check("and leaves the wash where it was", placedPieces == 0)
+    world.frame.GetEffectiveScale = nil
+    ns.HeatUI:DrawWorld()
+    for _ = 1, 40 do ns.HeatUI:Slice() end
+end
 -- The map's art is a frame one level over the canvas: a glow at the
 -- canvas's own level was drawn under it and never showed.
 suite.check("the glow sits over the map's art",
@@ -435,5 +570,40 @@ local wide = Heat:Cells(8414)
 suite.check("and both show on the continent", #wide == 2)
 C_Map.GetWorldPosFromMapPos, _G.CreateVector2D = realWorld, realVector
 Heat:SetMob(nil)
+
+-- The minimap: the same wash and edge, cut at its rim.
+do
+    local x1, y1, x2, y2 = HeatUI.ClipToMinimap(-200, 0, 200, 0, 50, false)
+    suite.check("a line across the minimap is cut at its rim", math.abs(x1 + 50) < 1e-6
+        and math.abs(x2 - 50) < 1e-6 and y1 == 0 and y2 == 0)
+    suite.check("a line wholly outside is dropped", HeatUI.ClipToMinimap(60, 60, 90, 90, 50, false) == nil)
+    local sx1, _, sx2 = HeatUI.ClipToMinimap(-200, 10, 200, 10, 50, true)
+    suite.check("a square minimap cuts at its sides", math.abs(sx1 + 50) < 1e-6 and math.abs(sx2 - 50) < 1e-6)
+
+    local kept = {
+        pos = ns.Harvest.PlayerMapPosition, radius = ns.MapMarkers.MinimapRadius,
+        size = ns.Gathering.MapSize,
+    }
+    Heat:Clear()
+    Heat:Note(1411, 0.505, 0.505, "Plainstrider")
+    Heat:Note(1411, 0.515, 0.505, "Plainstrider")
+    Heat:SetMob("Plainstrider")
+    Heat:SetMinimap(true)
+    ns.Harvest.PlayerMapPosition = function() return 1411, 0.5, 0.5 end
+    ns.MapMarkers.MinimapRadius = function() return 200 end
+    ns.Gathering.MapSize = function() return 3000, 2000 end
+    ns.HeatUI.minimapKey = nil
+    ns.HeatUI:DrawMinimap()
+    local mini = ns.HeatUI.minimap
+    suite.check("the minimap shows the wash", mini and mini.used > 0)
+    suite.check("and its edge", mini and mini.edgesUsed > 0)
+    Heat:SetMinimap(false)
+    ns.HeatUI:DrawMinimap()
+    suite.check("off, the minimap's wash goes", mini.used == 0 and mini.edgesUsed == 0)
+    ns.Harvest.PlayerMapPosition = kept.pos
+    ns.MapMarkers.MinimapRadius = kept.radius
+    ns.Gathering.MapSize = kept.size
+    Heat:SetMob(nil)
+end
 
 suite.done()
