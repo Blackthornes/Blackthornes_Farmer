@@ -73,6 +73,11 @@ def german_lines():
                 if fresh.main(["--new", "--base", "base"]) != 1:
                     bad += 1
                     print("FAIL: check_locale.py --new should fail on a new key")
+            # Called as ns.L.Format, as some files do: flagged too.
+            write("UI/Main.lua", 'a:SetText(L["Old Words"])\nb:SetText(ns.L.Format("Spot %s", x))\n')
+            if missing() != ["Spot %s"]:
+                bad += 1
+                print("FAIL: a new ns.L.Format key with no German line was not flagged: %r" % missing())
             # Marked on purpose: let through.
             write("UI/Main.lua", 'b:SetText(L["New %s"]) -- house-ok\n')
             if missing():
