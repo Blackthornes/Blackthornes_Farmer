@@ -73,15 +73,18 @@ local RESCALE = 0.03
 
 -- Round corners, as shares of a cell. An outer corner rounds by ROUND of a
 -- cell's height where its sides are long enough; where a side is only one
--- cell long it rounds by SHORT of the cell's width, so a lone cell is an
--- oval. Where the shape turns in, it sweeps round by half a cell each way.
+-- cell long it rounds by SHORT of the cell's width. A lone spot rounds by
+-- LONE of the cell each way, a full oval with round corners. Where the shape
+-- turns in, it sweeps round by half a cell each way.
 HeatUI.ROUND = 0.8
 HeatUI.SHORT = 0.5
+HeatUI.LONE = 0.4
 HeatUI.SWEEP = 0.5
 
 -- Where the middle step meets the faint one, it fades out over this share
--- of a cell's height (the deepest step has its own pale edge instead).
-HeatUI.SOFT = 0.45
+-- of a cell, the same as a sweep (the deepest step has its own pale edge
+-- instead).
+HeatUI.SOFT = 0.5
 
 -- The wash's three steps, as the gold's alpha at the usual strength:
 -- under MORE_FROM of the busiest, from it, and the busiest. A lone cell
@@ -93,16 +96,22 @@ HeatUI.DARK_SHARE = 0.35
 -- The lines, in 4K screen pixels: how far out from the edge the middle of
 -- the line sits (less than 0 is inside), how wide, the colour, its alpha
 -- and the order they are drawn in. The edge is never under one real pixel.
--- The dark rim fades out over two pixels, the pooled gold in over three.
+-- The dark rim fades out over two pixels, the pooled gold in over three,
+-- and the busiest cells' pale edge sits just inside the pooled gold.
 HeatUI.STROKES = {
-    halo1 = { out = 0.5, width = 1, colour = "panel", alpha = 0.50, order = 1 },
-    halo2 = { out = 1.5, width = 1, colour = "panel", alpha = 0.18, order = 1 },
-    band1 = { out = -0.5, width = 1, colour = "accent", alpha = 0.50, order = 2 },
-    band2 = { out = -1.5, width = 1, colour = "accent", alpha = 0.26, order = 2 },
-    band3 = { out = -2.5, width = 1, colour = "accent", alpha = 0.10, order = 2 },
+    halo1 = { out = 0.5, width = 1, colour = "panel", alpha = 0.68, order = 1 },
+    halo2 = { out = 1.5, width = 1, colour = "panel", alpha = 0.30, order = 1 },
+    band1 = { out = -0.5, width = 1, colour = "accent", alpha = 0.72, order = 2 },
+    band2 = { out = -1.5, width = 1, colour = "accent", alpha = 0.40, order = 2 },
+    band3 = { out = -2.5, width = 1, colour = "accent", alpha = 0.15, order = 2 },
     edge = { out = 0, width = 1, colour = "accent", alpha = 0.85, order = 3 },
     busy = { out = 0, width = 1, colour = "accentHi", alpha = 0.80, order = 4 },
 }
+
+-- How far in the busiest cells' pale edge and their deepest wash sit, as a
+-- share of a cell's height (3 pixels at the usual zoom).
+HeatUI.INSET = 0.11
+
 -- What to drop first when a map has more edges than it can draw.
 local OUTER_PLANS = {
     { "halo1", "halo2", "band1", "band2", "band3", "edge" },
@@ -166,7 +175,9 @@ end
 --- cell long that is round at both ends is shared half and half (a lone
 --- cell is an oval), and one that turns in at its other end leaves room for
 --- the sweep there.
-local function Rounding(In, cx, cy, sx, sy, cw, ch)
+local function Rounding(In, cx, cy, sx, sy, cw, ch, single)
+    -- A lone cell is a full, round-cornered oval.
+    if single then return HeatUI.LONE * cw, HeatUI.LONE * ch end
     local round = HeatUI.ROUND * ch
     local sweepX, sweepY = Sweep(cw, ch)
     local rx, ry
@@ -242,7 +253,8 @@ function HeatUI.Shape(list, highest, cw, ch)
     cw, ch = cw or 1, ch or 1
     local grid = Heat.GRID
     local sweepX, sweepY = Sweep(cw, ch)
-    local soft = HeatUI.SOFT * ch
+    -- The fades run as far as the sweeps, so where they meet they match.
+    local softX, softY = math.min(HeatUI.SOFT * cw, cw / 2), math.min(HeatUI.SOFT * ch, ch / 2)
     shape.sweepX, shape.sweepY = sweepX, sweepY
 
     local lone = #list == 1
@@ -271,6 +283,10 @@ function HeatUI.Shape(list, highest, cw, ch)
         -- The middle step meets the faint one softly: its corners round only
         -- where the whole shape's do, and it fades out over the faint cells.
         local fading = step == 2 and not lone
+        -- A step of one cell, rounding by itself, is drawn as the lone oval.
+        local cells = 0
+        for _ in pairs(set) do cells = cells + 1 end
+        local single = not fading and cells == 1
         local plain = {}
         for _, cell in ipairs(order) do
             if set[cell] then
@@ -278,16 +294,24 @@ function HeatUI.Shape(list, highest, cw, ch)
                 local cy = (cell - cx) / grid
                 local x0, x1, y0, y1 = cx * cw, (cx + 1) * cw, cy * ch, (cy + 1) * ch
                 local Round = fading and Outer or In
+                -- The deepest step stops at its pale edge, INSET in from the cell.
+                local inset = step == 3 and not lone and HeatUI.INSET * ch or 0
                 local boxes = {}
                 for _, corner in ipairs(CORNERS) do
                     local sx, sy, name = corner[1], corner[2], corner[3]
                     if not Round(cx + sx, cy) and not Round(cx, cy + sy) then
-                        local rx, ry = Rounding(Round, cx, cy, sx, sy, cw, ch)
-                        boxes[name] = { rx, ry }
+                        local rx, ry = Rounding(Round, cx, cy, sx, sy, cw, ch, single)
+                        boxes[name] = { math.max(0, rx - inset), math.max(0, ry - inset) }
                     end
                 end
 
-                if not next(boxes) then
+                if inset > 0 then
+                    local ix0 = Round(cx - 1, cy) and x0 or x0 + inset
+                    local ix1 = Round(cx + 1, cy) and x1 or x1 - inset
+                    local iy0 = Round(cx, cy - 1) and y0 or y0 + inset
+                    local iy1 = Round(cx, cy + 1) and y1 or y1 - inset
+                    CellPieces(Add, step, ix0, iy0, ix1, iy1, boxes)
+                elseif not next(boxes) then
                     plain[#plain + 1] = cell
                 else
                     CellPieces(Add, step, x0, y0, x1, y1, boxes)
@@ -307,31 +331,49 @@ function HeatUI.Shape(list, highest, cw, ch)
                     -- Two soft sides meet: a soft round corner between their fades.
                     if fading and Outer(cx + sx, cy) and not In(cx + sx, cy)
                         and Outer(cx, cy + sy) and not In(cx, cy + sy) then
-                        local ax, bx = math.min(vx, vx + sx * soft), math.max(vx, vx + sx * soft)
-                        local ay, by = math.min(vy, vy + sy * soft), math.max(vy, vy + sy * soft)
+                        local ax, bx = math.min(vx, vx + sx * softX), math.max(vx, vx + sx * softX)
+                        local ay, by = math.min(vy, vy + sy * softY), math.max(vy, vy + sy * softY)
                         Add("soft", step, ax, ay, bx, by, (sy > 0 and "T" or "B") .. (sx > 0 and "L" or "R"))
                     end
                 end
 
                 -- A side on the shape's edge where the shape sweeps round into
                 -- the empty cell beside it, but the sweep belongs to the faint
-                -- step: fade over the half of the sweep nearest the corner.
+                -- step: this step's own sweep there fades out toward the faint
+                -- cell, and where the faint step goes on past the corner a soft
+                -- round piece joins the two fades.
                 if fading then
                     for _, side in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
                         local dx, dy = side[1], side[2]
                         if not Outer(cx + dx, cy + dy) then
                             for _, e in ipairs({ -1, 1 }) do
                                 local px, py = dy ~= 0 and e or 0, dx ~= 0 and e or 0
+                                local nearIn, farIn = In(cx + px, cy + py), In(cx + dx + px, cy + dy + py)
                                 if Outer(cx + px, cy + py) and Outer(cx + dx + px, cy + dy + py)
-                                    and not (In(cx + px, cy + py) and In(cx + dx + px, cy + dy + py)) then
-                                    if dx ~= 0 then
-                                        local ax = dx > 0 and x1 or x0 - soft
-                                        local ay = e > 0 and y1 - sweepY / 2 or y0
-                                        Add("fade", step, ax, ay, ax + soft, ay + sweepY / 2, nil, dx > 0 and "L" or "R")
-                                    else
-                                        local ay = dy > 0 and y1 or y0 - soft
-                                        local ax = e > 0 and x1 - sweepX / 2 or x0
-                                        Add("fade", step, ax, ay, ax + sweepX / 2, ay + soft, nil, dy > 0 and "T" or "B")
+                                    and not (nearIn and farIn)
+                                    and (not farIn or cell < (cy + dy + py) * grid + cx + dx + px) then
+                                    -- The corner the four cells share.
+                                    local vx = (dx > 0 or px > 0) and x1 or x0
+                                    local vy = (dy > 0 or py > 0) and y1 or y0
+                                    -- The sweep sits in the empty cell: on across
+                                    -- it, and back along this cell's side.
+                                    local ex = dx ~= 0 and dx or -px
+                                    local ey = dy ~= 0 and dy or -py
+                                    local ax, bx = math.min(vx, vx + ex * sweepX), math.max(vx, vx + ex * sweepX)
+                                    local ay, by = math.min(vy, vy + ey * sweepY), math.max(vy, vy + ey * sweepY)
+                                    local quad = (ey > 0 and "T" or "B") .. (ex > 0 and "L" or "R")
+                                    -- Full against this cell.
+                                    local full
+                                    if dx ~= 0 then full = ex > 0 and "L" or "R" else full = ey > 0 and "T" or "B" end
+                                    Add("fillet", step, ax, ay, bx, by, quad, not farIn and full or nil)
+                                    if not nearIn and not farIn then
+                                        local sx2 = dx ~= 0 and dx or px
+                                        local sy2 = dy ~= 0 and dy or py
+                                        local wx = dx ~= 0 and sweepX or softX
+                                        local wy = dy ~= 0 and sweepY or softY
+                                        local qx1, qx2 = math.min(vx, vx + sx2 * wx), math.max(vx, vx + sx2 * wx)
+                                        local qy1, qy2 = math.min(vy, vy + sy2 * wy), math.max(vy, vy + sy2 * wy)
+                                        Add("soft", step, qx1, qy1, qx2, qy2, (sy2 > 0 and "T" or "B") .. (sx2 > 0 and "L" or "R"))
                                     end
                                 end
                             end
@@ -341,10 +383,10 @@ function HeatUI.Shape(list, highest, cw, ch)
 
                 -- A side that meets a faint cell fades out across it.
                 if fading then
-                    if Outer(cx - 1, cy) and not In(cx - 1, cy) then Add("fade", step, x0 - soft, y0, x0, y1, nil, "R") end
-                    if Outer(cx + 1, cy) and not In(cx + 1, cy) then Add("fade", step, x1, y0, x1 + soft, y1, nil, "L") end
-                    if Outer(cx, cy - 1) and not In(cx, cy - 1) then Add("fade", step, x0, y0 - soft, x1, y0, nil, "B") end
-                    if Outer(cx, cy + 1) and not In(cx, cy + 1) then Add("fade", step, x0, y1, x1, y1 + soft, nil, "T") end
+                    if Outer(cx - 1, cy) and not In(cx - 1, cy) then Add("fade", step, x0 - softX, y0, x0, y1, nil, "R") end
+                    if Outer(cx + 1, cy) and not In(cx + 1, cy) then Add("fade", step, x1, y0, x1 + softX, y1, nil, "L") end
+                    if Outer(cx, cy - 1) and not In(cx, cy - 1) then Add("fade", step, x0, y0 - softY, x1, y0, nil, "B") end
+                    if Outer(cx, cy + 1) and not In(cx, cy + 1) then Add("fade", step, x0, y1, x1, y1 + softY, nil, "T") end
                 end
             end
         end
@@ -378,6 +420,10 @@ end
 function HeatUI.Edges(shape, set, order, In, Outer, cw, ch, busy)
     local grid = Heat.GRID
     local sweepX, sweepY = shape.sweepX, shape.sweepY
+    -- A set of one cell is drawn as the lone spot's oval.
+    local cells = 0
+    for _ in pairs(set) do cells = cells + 1 end
+    local single = cells == 1
     -- Sides of a cell that face out, by the line they lie on: joined where
     -- they meet, so a straight run is one line.
     local runs, keys = {}, {}
@@ -399,7 +445,7 @@ function HeatUI.Edges(shape, set, order, In, Outer, cw, ch, busy)
         if along and not In(cx + ax + ox, cy + ay + oy) then return 0 end
         if along then return horizontal and sweepX or sweepY end
         local sx, sy = horizontal and ax or ox, horizontal and oy or ay
-        local rx, ry = Rounding(In, cx, cy, sx, sy, cw, ch)
+        local rx, ry = Rounding(In, cx, cy, sx, sy, cw, ch, single)
         return horizontal and rx or ry
     end
 
@@ -408,10 +454,8 @@ function HeatUI.Edges(shape, set, order, In, Outer, cw, ch, busy)
         if set[cell] then
             local cx = cell % grid
             local cy = (cell - cx) / grid
-            -- The busiest cells' edge only where it meets the rest of the wash.
             local function Faces(dx, dy)
-                if In(cx + dx, cy + dy) then return false end
-                return not busy or Outer(cx + dx, cy + dy)
+                return not In(cx + dx, cy + dy)
             end
             if Faces(0, -1) then
                 Side("h" .. cy .. "-", cx, cx + 1, Trim(cx, cy, -1, 0, 0, -1, true), Trim(cx, cy, 1, 0, 0, -1, true), cy, 0, -1)
@@ -433,19 +477,15 @@ function HeatUI.Edges(shape, set, order, In, Outer, cw, ch, busy)
                 local vx, vy = sx < 0 and x0 or x1, sy < 0 and y0 or y1
                 if not across and not along then
                     -- An outer corner, round about a point inside the cell.
-                    -- The busiest cells' is left out on the shape's own edge.
-                    if not (busy and not Outer(cx + sx, cy) and not Outer(cx, cy + sy)) then
-                        local rx, ry = Rounding(In, cx, cy, sx, sy, cw, ch)
-                        local a1, a2 = Quarter(sx, sy)
-                        arcs[#arcs + 1] = { kind = "arc", cx = vx - sx * rx, cy = vy - sy * ry, rx = rx, ry = ry,
-                            a1 = a1, a2 = a2, convex = true, busy = busy }
-                    end
-                elseif across and along and not In(cx + sx, cy + sy)
-                    and (not busy or Outer(cx + sx, cy + sy)) then
+                    local rx, ry = Rounding(In, cx, cy, sx, sy, cw, ch, single)
+                    local a1, a2 = Quarter(sx, sy)
+                    arcs[#arcs + 1] = { kind = "arc", cx = vx - sx * rx, cy = vy - sy * ry, rx = rx, ry = ry,
+                        a1 = a1, a2 = a2, convex = true, busy = busy, ch = ch }
+                elseif across and along and not In(cx + sx, cy + sy) then
                     -- The shape turns in: round about a point in the empty cell.
                     local a1, a2 = Quarter(-sx, -sy)
                     arcs[#arcs + 1] = { kind = "arc", cx = vx + sx * sweepX, cy = vy + sy * sweepY,
-                        rx = sweepX, ry = sweepY, a1 = a1, a2 = a2, convex = false, busy = busy }
+                        rx = sweepX, ry = sweepY, a1 = a1, a2 = a2, convex = false, busy = busy, ch = ch }
                 end
             end
         end
@@ -469,7 +509,7 @@ function HeatUI.Edges(shape, set, order, In, Outer, cw, ch, busy)
             local b = to * size - trimTo
             if b > a + 1e-9 then
                 local fixed = list.fixed * (horizontal and ch or cw)
-                local piece = { kind = "seg", nx = list.nx, ny = list.ny, busy = busy }
+                local piece = { kind = "seg", nx = list.nx, ny = list.ny, busy = busy, ch = ch }
                 if horizontal then
                     piece.x1, piece.y1, piece.x2, piece.y2 = a, fixed, b, fixed
                 else
@@ -532,6 +572,8 @@ end
 --- nothing.
 function HeatUI.LineEnds(line, out)
     local stroke = line.stroke
+    -- The busiest cells' pale edge sits INSET of a cell in from their edge.
+    if stroke.busy and stroke.ch then out = out - HeatUI.INSET * stroke.ch end
     if stroke.kind == "seg" then
         return stroke.x1 + stroke.nx * out, stroke.y1 + stroke.ny * out,
             stroke.x2 + stroke.nx * out, stroke.y2 + stroke.ny * out
@@ -662,7 +704,7 @@ local function Dress(piece, kind, quad, colour, crop, fade)
         piece:SetTexCoord(l, r, t, b)
     end
     pcall(piece.SetDrawLayer, piece, "ARTWORK", -4 + (colour.step or 1))
-    local way = kind == "fade" and FADES[fade]
+    local way = fade and FADES[fade]
     if way and type(CreateColor) == "function" then
         local full = CreateColor(colour[1], colour[2], colour[3], colour[4])
         local none = CreateColor(colour[1], colour[2], colour[3], 0)

@@ -265,10 +265,10 @@ local one = HeatUI.Shape({ { cell = C(50, 50), count = 5 } }, 5, CW, CH)
 suite.check("one cell: a round-cornered box, four corners", Fills(one, 1, "corner") == 4
     and Fills(one, 1, "fillet") == 0)
 suite.check("a lone cell takes the middle step", Fills(one, 2) == Fills(one, 1) and Fills(one, 3) == 0)
-local RX, RY = math.min(CW / 2, HeatUI.SHORT * CW), math.min(CH / 2, HeatUI.ROUND * CH)
+local RX, RY = HeatUI.LONE * CW, HeatUI.LONE * CH
 suite.check("its pieces cover the cell less the corners, never twice",
     math.abs(Area(one, 1) - (CW * CH - 4 * RX * RY * (1 - math.pi / 4))) < 0.01, Area(one, 1))
-suite.check("a lone cell rounds to an oval", (function()
+suite.check("a lone cell rounds to a full oval with round corners", (function()
     for _, stroke in ipairs(one.strokes) do
         if stroke.kind == "arc" and (math.abs(stroke.rx - RX) > 1e-6 or math.abs(stroke.ry - RY) > 1e-6) then
             return false
@@ -276,7 +276,7 @@ suite.check("a lone cell rounds to an oval", (function()
     end
     return true
 end)())
-suite.check("one cell's edge: four round corners and no straight piece", Count(one, "seg") == 0 and Count(one, "arc") == 4)
+suite.check("one cell's edge: four round corners joined by short sides", Count(one, "seg") == 4 and Count(one, "arc") == 4)
 suite.check("the edge closes round it", Closes(one))
 suite.check("a lone cell has no pale edge", Count(one, "seg", true) + Count(one, "arc", true) == 0)
 local inside = true
@@ -314,14 +314,17 @@ local camp = HeatUI.Shape({
     { cell = C(49, 51), count = 1 }, { cell = C(51, 49), count = 1 },
 }, 17, CW, CH)
 suite.check("a camp: the busiest cell gets its own pale edge", Count(camp, "arc", true) == 4)
-local doubled = false
-for _, stroke in ipairs(camp.strokes) do
-    -- The busiest cell's top lies on the camp's own top edge.
-    if stroke.busy and stroke.kind == "seg" and stroke.ny == -1 and math.abs(stroke.y1 - 50 * CH) < 1e-6 then
-        doubled = true
+suite.check("its pale edge sits inside the pooled gold, so it never doubles the edge",
+    HeatUI.STROKES.busy.out - HeatUI.INSET * 28 < HeatUI.STROKES.band3.out)
+suite.check("and the deepest wash stops at it", (function()
+    for _, fill in ipairs(camp.fills) do
+        if fill.step == 3 and (fill.y1 < 50 * CH + HeatUI.INSET * CH - 1e-6
+            or fill.x1 < 50 * CW + HeatUI.INSET * CH - 1e-6) then
+            return false
+        end
     end
-end
-suite.check("but not along the camp's own edge, where it would double it", not doubled)
+    return true
+end)())
 local fades = Fills(camp, 2, "fade")
 suite.check("the middle step fades out where it meets the faint one", fades > 0)
 suite.check("and the deepest step is one round shape", Fills(camp, 3, "corner") == 4
