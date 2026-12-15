@@ -69,7 +69,11 @@ local function Step(spot)
     local title = tostring(spot.node or "?")
     return {
         title = title,
-        goals = { { t = "goto", map = spot.map, x = Clamp(spot.x), y = Clamp(spot.y), text = title } },
+        -- Each stop its own step to Polestar, new each time the tab opens
+        -- (PolestarGoals.Place, 2026-12-15).
+        goals = { { t = "goto", map = spot.map, x = Clamp(spot.x), y = Clamp(spot.y), text = title,
+            location = ns.PolestarGoals.Place(KIND, PolestarRoute.stamp,
+                ("%s %.2f %.2f"):format(tostring(spot.map), Clamp(spot.x), Clamp(spot.y))) } },
     }
 end
 
@@ -188,6 +192,7 @@ function PolestarRoute:Take(state)
 
     -- A new stop: open the tab again on it, so Polestar starts it fresh.
     if #PolestarRoute.Steps() == 0 then return false end
+    PolestarRoute.stamp = ns.PolestarGoals.NewStamp()
     local ok, opened = pcall(polestar.Lookup.Guide, KIND, ID)
     if ok and opened then
         self.open, self.spot, PolestarRoute.refusedAt = true, spot, nil
