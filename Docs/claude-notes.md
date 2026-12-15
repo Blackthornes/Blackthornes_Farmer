@@ -2067,6 +2067,35 @@ of the two effective scales, so it stays inside the map at any size. Window
 Spots' Set Default runs `HeatUI:ResetCard` (signed up as `farmer.heatcard`):
 spot and size go back. Tested in `tools/test_heat.lua`.
 
+### Painted Wash (2026-12-15)
+
+The owner picked a new look from a mockup (Painted Wash) and tapped Build
+it; an art panel (one Fable, one Opus reviewer) passed the build against
+the mockup before merge. It replaces the soft dots and the marching-squares
+outline above (`HeatUI.Outline` is gone; `Heat.Colour` in Logic/Heat.lua is
+no longer drawn; the Zone Board still uses `HeatDot.tga`). Only the drawing
+changed: `killHeat`, the grid and every saved key are the same.
+
+`HeatUI.Shape(list, highest, cw, ch)` turns the kill cells into a gold wash
+that hugs them, never grown by a cell: three steps (`HeatUI.STEPS`, by
+`MORE_FROM` of the busiest; a lone spot takes the middle step) with a dark
+layer under each (`DARK_SHARE`), drawn so each step's total is one colour
+(`HeatUI.StepColours`). Outer corners round by `ROUND` of a cell (less where
+a side is short, `Rounding`), inside corners sweep round (`SWEEP`), a set of
+one cell is a round-cornered oval (`LONE`). Corner pieces are
+`HeatCorner.tga`, sweeps `HeatFillet.tga`, and where the middle step fades
+into the faint one (`SOFT`) the joins are `HeatSoft.tga` and gradient
+strips (`tools/make_heat_art.py`). The deepest step and its pale edge sit
+`INSET` of a cell in. `HeatUI.Edges` traces each step's edge as merged
+straight runs and quarter arcs; `HeatUI.STROKES` lays the dark halo, the
+pooled gold band, the 1 px edge and the pale busiest edge as Lines, in 4K
+screen pixels, placed again when the zoom changes the scale by `RESCALE`
+(`HeatUI.PixelUnits`), and `HeatUI.Lines` drops the faint ones first when a
+map has more than the cap. The minimap draws the same, fainter
+(`MINIMAP_SHARE`), cut to its round or square rim (`ClipToMinimap`). The
+card's colour key is three gold parts at `KEY_ALPHAS`, the last with the
+pale edge. Tested in `tools/test_heat.lua`.
+
 ## Kills on the mob tooltip
 
 The owner asked (2026-10-13) for a mob's tooltip to say how many you have

@@ -350,3 +350,10 @@ Why: A hidden node stayed on the Gather Route and Gather to cap (they
   passed a name to HidesSource, which then said no), and a hidden mob still
   led a goal and its arrow (2026-12-14). `tools/test_hidelistreach.lua`
   hides a node and a mob and asks each list again.
+
+## Taking out a picture
+Lines: \.tga|\\Media\\
+Check: Before a file under Media/ is deleted or renamed, grep the whole
+  addon for its name. Another screen may use it under the same name.
+Why: The heat map's new look dropped `HeatDot.tga`, which the Zone Board's
+  kill dots still use (caught before merge, 2026-12-15).
