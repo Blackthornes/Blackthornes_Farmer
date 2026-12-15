@@ -410,12 +410,16 @@ end
 --- location, coords, minLevel, maxLevel, box (item ID or chest name),
 --- got, of }. `got` is nil where only the data knows it.
 function Lockboxes:AllRows()
-    local rows, seen = {}, {}
+    -- One row per mob, zone, place and box: a mob seen at two camps in one
+    -- zone keeps both. A row from the data alone (no `got`) is left out
+    -- when one of yours already shows that mob, zone and box.
+    local rows, seen, shown = {}, {}, {}
     local function Add(row)
         row.zone = row.zone and ns.Spots.English(row.zone) or row.zone
-        local key = ("%s|%s|%s|%s"):format(row.how, row.mob, tostring(row.zone), tostring(row.box))
-        if seen[key] then return end
-        seen[key] = true
+        local wide = ("%s|%s|%s|%s"):format(row.how, row.mob, tostring(row.zone), tostring(row.box))
+        local key = wide .. "|" .. tostring(row.location)
+        if seen[key] or (row.got == nil and shown[wide]) then return end
+        seen[key], shown[wide] = true, true
         rows[#rows + 1] = row
     end
 

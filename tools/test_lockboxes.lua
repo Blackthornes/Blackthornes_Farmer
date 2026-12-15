@@ -229,6 +229,37 @@ suite.check("camps by place", pocket and pocket.camp.location == "Render's Camp"
 local high = Box:Camps(40, 45, 95)
 suite.check("a chest shows at any level", #high == 1 and high[1].rows[1].how == "chest", #high)
 
+-- A mob that dropped a box at two camps in one zone keeps both camps, each
+-- with its own kills (bug hunt 2026-12-15: the second camp was dropped).
+do
+    local keptRecords = Harvest.records
+    Harvest.records = {
+        ["Defias Pillager|Westfall|Moonbrook"] = { mob = "Defias Pillager", zone = "Westfall",
+            location = "Moonbrook", minLevel = 14, maxLevel = 15, corpses = 200,
+            items = { ["Iron Lockbox"] = { id = 4634, count = 9, corpses = 9 } } },
+        ["Defias Pillager|Westfall|The Dead Acre"] = { mob = "Defias Pillager", zone = "Westfall",
+            location = "The Dead Acre", minLevel = 14, maxLevel = 15, corpses = 40,
+            items = { ["Iron Lockbox"] = { id = 4634, count = 1, corpses = 1 } } },
+    }
+    local yours, places, dataRows = {}, {}, 0
+    for _, row in ipairs(Box:AllRows()) do
+        if row.mob == "Defias Pillager" and row.zone == "Westfall" then
+            if row.got then yours[#yours + 1] = Box.YoursText(row) else dataRows = dataRows + 1 end
+        end
+    end
+    for _, camp in ipairs(Box:Camps(10, 20, 95)) do
+        for _, row in ipairs(camp.rows) do
+            if row.mob == "Defias Pillager" and row.got then places[camp.location] = true end
+        end
+    end
+    table.sort(yours)
+    suite.check("two camps in one zone keep two rows", #yours == 2
+        and yours[1] == "1 in 40 kills" and yours[2] == "9 in 200 kills", table.concat(yours, "; "))
+    suite.check("both camps show", places["Moonbrook"] and places["The Dead Acre"])
+    suite.check("the data adds no row for a mob your drops already show", dataRows == 0, dataRows)
+    Harvest.records = keptRecords
+end
+
 -- Skill words and colors.
 local text, short = Box.SkillText(125, 95)
 suite.check("too high reads as the Ore view does", text == "125, you have 95" and short)
