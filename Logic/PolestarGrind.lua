@@ -125,7 +125,10 @@ end
 local function Step(name, zone, kills, map, x, y)
     local goals = {}
     if map then
-        goals[#goals + 1] = { t = "goto", map = map, x = x, y = y, text = name }
+        -- Each mob its own step to Polestar, new each time the tab opens
+        -- (PolestarGoals.Place, 2026-12-15).
+        goals[#goals + 1] = { t = "goto", map = map, x = x, y = y, text = name,
+            location = ns.PolestarGoals.Place(KIND, PolestarGrind.stamp, tostring(name) .. " " .. tostring(zone)) }
     end
     goals[#goals + 1] = { t = "kill", target = name }
     goals[#goals + 1] = { t = "note", text = PolestarGrind.KillsLine(kills) }
@@ -275,6 +278,7 @@ function PolestarGrind:Take(state)
     if self.open then CloseTab(polestar) end
     self.open = nil
     if #PolestarGrind.Steps(state) == 0 then return false end
+    PolestarGrind.stamp = ns.PolestarGoals.NewStamp()
     local ok, opened = pcall(polestar.Lookup.Guide, KIND, ID)
     if ok and opened then
         self.open, self.key, self.lead, PolestarGrind.refusedAt = true, key, lead, nil
