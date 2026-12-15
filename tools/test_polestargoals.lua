@@ -129,6 +129,25 @@ function _G.Polestar.Lookup.Guide(kind, id)
     return gid
 end
 
+-- Polestar's own key for a step: its goals' verbs and ids, the first of
+-- quest, npc, item, spell, object, faction, achievement, level, location or
+-- map. Two steps with one key are one step to it, and its save keeps a done
+-- mark by key: a goal's place reached checked off the next goal in the same
+-- zone at once (found 2026-12-15).
+local function Key(step)
+    local ids = {}
+    for i, goal in ipairs(step.goals) do
+        ids[i] = goal.t .. ":" .. tostring(goal.quest or goal.npc or goal.item or goal.spell or goal.object
+            or goal.faction or goal.achievement or goal.level or goal.location or goal.map or "")
+    end
+    return table.concat(ids, ",")
+end
+local function KeyOf(list, item)
+    for _, step in ipairs(list or {}) do
+        if step.title == item then return Key(step) end
+    end
+end
+
 local function Draw()
     clock = clock + 2
     ArrowUI:Draw(true)
@@ -162,6 +181,10 @@ local last = steps and steps[3] or { goals = {} }
 suite.check("a goal with nowhere to point comes last", last.title == "Heavy Silken Thread", last.title)
 suite.check("with no place to go to", last.goals[1] and last.goals[1].t == "note")
 
+local mageweaveKey, runeclothKey = KeyOf(steps, "Mageweave Cloth"), KeyOf(steps, "Runecloth")
+suite.check("two goals in one zone are two steps to Polestar", mageweaveKey and runeclothKey
+    and mageweaveKey ~= runeclothKey, tostring(mageweaveKey) .. " / " .. tostring(runeclothKey))
+
 -- Nothing changed: nothing is sent again.
 Draw()
 replaced = 0
@@ -177,6 +200,8 @@ Goals:Update(true)
 Draw()
 suite.check("a count moved swaps the steps", replaced == 1 and opened == 1, replaced)
 suite.check("with the new count", steps[1].goals[2].text == "Mageweave Cloth  31 / 450", steps[1].goals[2].text)
+suite.check("a count moved keeps each goal's step", KeyOf(steps, "Mageweave Cloth") == mageweaveKey
+    and KeyOf(steps, "Runecloth") == runeclothKey)
 
 -- A card clicked: the tab opens again on that goal.
 Arrow:Follow("Runecloth")
@@ -184,6 +209,8 @@ Draw()
 suite.check("following another goal opens the tab on it", opened == 2 and steps[1].title == "Runecloth",
     steps and steps[1] and steps[1].title)
 suite.check("one Goals tab still", tabs[PG.GUIDE] == true)
+suite.check("the tab opened again is new steps to Polestar", KeyOf(steps, "Runecloth") ~= runeclothKey
+    and KeyOf(steps, "Mageweave Cloth") ~= mageweaveKey)
 
 -- The player closes the tab: the goal arrow is put away.
 tabs[PG.GUIDE] = nil

@@ -151,6 +151,24 @@ local function Goal(step, t)
     end
     return nil
 end
+-- Polestar's own key for a step: its goals' verbs and ids, the first of
+-- quest, npc, item, spell, object, faction, achievement, level, location or
+-- map (a kill's target is none of them). Two steps with one key are one
+-- step to it, and its save keeps a done mark by key: the mob ticked off
+-- checked off the next mob in the same zone at once (found 2026-12-15).
+local function Key(step)
+    local ids = {}
+    for i, goal in ipairs(step.goals) do
+        ids[i] = goal.t .. ":" .. tostring(goal.quest or goal.npc or goal.item or goal.spell or goal.object
+            or goal.faction or goal.achievement or goal.level or goal.location or goal.map or "")
+    end
+    return table.concat(ids, ",")
+end
+local function KeyOf(title)
+    for _, step in ipairs(steps or {}) do
+        if step.title == title then return Key(step) end
+    end
+end
 local function Titles()
     local out = {}
     for _, step in ipairs(steps or {}) do out[#out + 1] = step.title end
@@ -217,6 +235,9 @@ check("the tab is called Grind to 60", planners.blackthornesgrind and planners.b
 check("then the mobs Grind to 60 lists next", Titles() == "Ps Crocolisk,Ps Wolf,Ps Spider", Titles())
 check("each a kill too", Goal(steps[2], "kill") and Goal(steps[2], "kill").target == "Ps Wolf")
 check("with its own spot", Goal(steps[2], "goto") and math.abs(Goal(steps[2], "goto").x - 60) < 0.01)
+local crocKey, wolfKey = KeyOf("Ps Crocolisk"), KeyOf("Ps Wolf")
+check("two mobs in one zone are two steps to Polestar", crocKey and wolfKey and crocKey ~= wolfKey,
+    tostring(crocKey) .. " / " .. tostring(wolfKey))
 
 -- 3. A kill moves the count in place -------------------------------------------
 local before = opened
@@ -228,6 +249,7 @@ check("a kill moves the count", Goal(steps[1], "note").text == L.Format("Kills: 
     Goal(steps[1], "note").text)
 check("without opening the tab again", opened == before and TabOpen())
 check("still on the crocolisk", steps[1].title == "Ps Crocolisk")
+check("a kill keeps each mob's step", KeyOf("Ps Crocolisk") == crocKey and KeyOf("Ps Wolf") == wolfKey)
 
 -- 4. A new lead ----------------------------------------------------------------
 ns.LevelUp:Skip("Ps Crocolisk", ZONE)
@@ -235,6 +257,7 @@ clock = clock + 1
 ArrowUI:Draw(true)
 check("Skip moves the tab to the next mob", TabOpen() and steps[1].title == "Ps Wolf", Titles())
 check("opened again on it", opened == before + 1)
+check("the tab opened again is new steps to Polestar", KeyOf("Ps Wolf") ~= wolfKey)
 check("the crocolisk is gone from the list", not Titles():find("Ps Crocolisk", 1, true), Titles())
 
 -- 5. Put away -------------------------------------------------------------------

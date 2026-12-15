@@ -86,11 +86,13 @@ GatherRoute.Watch = function() end   -- the test looks by hand
 ArrowUI:Build()
 ArrowUI.frame.IsShown = function(self) return self._shown end
 
--- A Polestar as its kept calls behave. A goto step is known by its map
--- alone, as Polestar keys steps: ReplaceSteps carries a done mark over to a
--- new step with the same key. Opening the guide again (Lookup.Guide) starts
--- it fresh.
-local tabs, planners = {}, {}
+-- A Polestar as its kept calls behave. It knows a step by its goals' verbs
+-- and ids, the first of quest, npc, item, spell, object, faction,
+-- achievement, level, location or map: ReplaceSteps carries a done mark over
+-- to a new step with the same key, and its save keeps every done mark, so a
+-- guide opened again starts past the steps it already knows as done (found
+-- 2026-12-15: the next stop in the same zone showed its check mark at once).
+local tabs, planners, saved = {}, {}, {}
 local Engine = {}
 function Engine.TabIds()
     local out = {}
@@ -107,8 +109,19 @@ function Engine.CloseTab(index)
     if tab then tabs[tab.guideId] = nil end
 end
 local function Key(step)
-    local goal = step.goals[1]
-    return goal.t .. ":" .. tostring(goal.map)
+    local ids = {}
+    for i, goal in ipairs(step.goals) do
+        ids[i] = goal.t .. ":" .. tostring(goal.quest or goal.npc or goal.item or goal.spell or goal.object
+            or goal.faction or goal.achievement or goal.level or goal.location or goal.map or "")
+    end
+    return table.concat(ids, ",")
+end
+local function Opened(steps)
+    local done = 0
+    for _, step in ipairs(steps) do
+        if saved[Key(step)] then done = done + 1 else break end
+    end
+    return done
 end
 _G.Polestar = { API = { version = 1 }, Lookup = {}, Engine = Engine }
 function _G.Polestar.API.ReplaceSteps(id, list)
@@ -129,7 +142,7 @@ function _G.Polestar.Lookup.Guide(kind, id)
     local def = planners[kind](id)
     if not def then return nil end
     local gid = "lookup/" .. kind .. "/" .. tostring(id)
-    tabs[gid] = { steps = def.steps, done = 0 }
+    tabs[gid] = { steps = def.steps, done = Opened(def.steps) }
     return gid
 end
 
@@ -150,7 +163,10 @@ end
 -- Polestar marks its live goto done when you stand on it.
 local function PolestarReaches()
     local tab = Tab()
-    if tab and tab.done < #tab.steps then tab.done = tab.done + 1 end
+    if tab and tab.done < #tab.steps then
+        tab.done = tab.done + 1
+        saved[Key(tab.steps[tab.done])] = true
+    end
 end
 local function near(a, b) return a and b and math.abs(a - b) < 0.001 end
 local function Draw()
@@ -191,6 +207,14 @@ for round = 1, 3 do
     suite.check("stop " .. round .. " reached: Polestar shows the next stop",
         near(Live(), nextStop.x), tostring(Live()) .. " vs " .. tostring(nextStop.x))
 end
+
+local tab = Tab()
+local keys, apart = {}, true
+for _, step in ipairs(tab and tab.steps or {}) do
+    if keys[Key(step)] then apart = false end
+    keys[Key(step)] = true
+end
+suite.check("every stop in the tab is its own step to Polestar", apart)
 
 --------------------------------------------------------------------------------
 -- 3. Skip Stop
