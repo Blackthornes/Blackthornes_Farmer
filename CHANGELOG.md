@@ -4,6 +4,15 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.57.2
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** Shared drops take in new players again once the list is full.
+- **Fix.** A mob that comes back where its old corpse lay can be skinned again.
+- **Fix.** Farmer no longer saves creature types for town folk and other friendly NPCs, which keeps your save smaller.
+- **Fix.** Windows with buttons the game guards in a fight wait for the fight to end before they move below Blackthornes UI's bar.
+
 ## 1.57.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
