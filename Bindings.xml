@@ -3,11 +3,11 @@
      button, named on the Key Bindings page as Fish. The Farm HUD's key
      (UI/FarmHUD.lua) shows or hides it. -->
 <Bindings>
-    <Binding name="BLACKTHORNESFARMER_TOGGLE" header="BLACKTHORNESFARMER" category="ADDONS">
+    <Binding name="BLACKTHORNESFARMER_TOGGLE" category="BINDING_CATEGORY_BLACKTHORNESFARMER">
         if BlackthornesFarmer and BlackthornesFarmer.UI then BlackthornesFarmer.UI:Toggle() end
     </Binding>
-    <Binding name="CLICK BlackthornesFarmerFishKey:LeftButton" category="ADDONS"/>
-    <Binding name="BLACKTHORNESFARMER_HUD" category="ADDONS">
+    <Binding name="CLICK BlackthornesFarmerFishKey:LeftButton" category="BINDING_CATEGORY_BLACKTHORNESFARMER"/>
+    <Binding name="BLACKTHORNESFARMER_HUD" category="BINDING_CATEGORY_BLACKTHORNESFARMER">
         if BlackthornesFarmer and BlackthornesFarmer.FarmHUD then BlackthornesFarmer.FarmHUD:Toggle() end
     </Binding>
 </Bindings>
