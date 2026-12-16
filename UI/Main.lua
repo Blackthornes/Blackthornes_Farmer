@@ -130,8 +130,7 @@ local TABS = {
         return ns.SavedFarms ~= nil and ns.SavedFarms.On()
     end },
     { key = "stats", text = L["Stats"] },
-    -- Always last, on the right (the owner, 2026-10-27: "Last tab on bottom
-    -- right will always be settings"). It opens Settings in the window's
+    -- Always last, on the right (the owner, 2026-10-27). It opens Settings in the window's
     -- place, at the same size (UI/Settings.lua).
     { key = "settings", text = L["Settings"], right = true },
 }

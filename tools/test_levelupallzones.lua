@@ -1,5 +1,4 @@
--- All Zones on Grind to 60 (the owner, 2026-12-07: "There needs to be an
--- option to include All Zones, not just your current in the list").
+-- All Zones on Grind to 60 (the owner, 2026-12-07).
 --
 -- What must hold:
 --   1. Off by default: the list holds the zone you stand in only.

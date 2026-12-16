@@ -322,8 +322,7 @@ want, records) through hooks on the partner state (`sections`, `store`,
   worth a kill at the top follows the rows. A zone's line takes that
   zone's guild records only; suffixes group as the player's do. Kills,
   "12 of 40", "x57", which rows show, the kills panel, Rankings, tooltips
-  and every saved count are untouched; no new rows. Nothing in the windows says "guild" (the owner, 2026-10-13:
-  "The UI should be all about the player"): no tag, no note; only Settings
+  and every saved count are untouched; no new rows. Nothing in the windows says "guild" (the owner, 2026-10-13): no tag, no note; only Settings
   and `/farm share` name it. Turned off, the rows leave and the data stays.
 - Safety: records must pass `GuildShare.Plausible`, at most `MAX_GUILDMATES`
   (20) are kept, the other account named in Settings is left to account
@@ -511,8 +510,7 @@ section "f"), so the pace never leaves the account.
 
 ## Schools told by the game
 
-A player's screenshot (2026-11-16, the owner: "school detection is not
-working great"): schools were known only by English name endings
+A player's screenshot (2026-11-16): schools were known only by English name endings
 (`Fishing.IsSchool`) and only when moused over just before the cast, so a
 German client, a new Forever school name or a cast with no look all went
 to open water. Now the loot window decides (`Fishing:SchoolFromLoot`): the
@@ -531,8 +529,7 @@ learned school a school by its guid. A client that names no loot source
 keeps the old way. Chests are still told by English endings. Tested in
 `tools/test_fishschools.lua`.
 
-The owner (2026-11-20): "fished lots of schools and it doesn't detect it
-even with mouse over it". His save had 31 fishing spots, one school and an
+The owner (2026-11-20): schools were still missed, even moused over. His save had 31 fishing spots, one school and an
 empty `fishingSchools`: on his client a school's catch seems to come off
 the bobber too, so "off the bobber is open water" overruled every school he
 moused over. Now the bobber means open water only once `fishingSchools`
@@ -673,8 +670,7 @@ perks that change what a gather or a cast gives, and records made with
 them would push the shipped rates up. `Logic/Legacy.lua` reads, inside a
 pcall, the ranks the character has set in two of them, Bountiful Harvest
 (herbs, ore, skins) and Luremaster (fish, with a lure on). It never
-spends a point and never suggests one (the owner: "we just read what
-they have set"). The config is found by a trait system the client calls
+spends a point and never suggests one (the owner). The config is found by a trait system the client calls
 Legacy (`GetConfigIDBySystemID`), else by the trees holding nodes in
 `NODE_RANGES` (110284 to 110319 and 113506 to 113513, trees 1187 to 1189
 in the Forever client's game tables, 2026-10-28; a few trees a frame,
@@ -999,8 +995,7 @@ skinning). Ticked, `DB:HidesItem` and `DB:HidesSource`
 leave out every `kind = "skinning"` source and every item the data names a
 skinning spot for (`item.fromSkinning`: leather, hides, scales), since a
 skin opens a loot window and recorded loot has the leather as a drop. The
-search is the exception (the owner, 2026-10-15: "skinning should be
-searchable, it just doesn't pollute mob value"): it lists skinning items and
+search is the exception (the owner, 2026-10-15): it lists skinning items and
 spots ticked or not and leaves out only the hide list (`DB:IsHiddenItem`),
 while its PER KILL worth (`Value:ForMob`) still leaves skinning out.
 `DB:ByName` (Rankings, worth estimates), `Value:FromTally`,
@@ -1247,8 +1242,7 @@ Sharing, General and About (2026-10-29: UI and Advanced became General;
 a saved `settingsPage` of "windows" or "advanced" opens General,
 `SettingsUI.OLD_PAGES`). The minimap button always shows: no setting,
 no `/farm minimap`, and a saved `minimapHidden` is kept but not read.
-Settings is the main window's last tab (the owner, 2026-10-27: "Last tab
-on bottom right will always be settings", in every addon): SEARCH,
+Settings is the main window's last tab (the owner, 2026-10-27, in every addon): SEARCH,
 RANKINGS, GRIND, STATS, then SETTINGS flush right (`right = true` in
 `Widgets.CreateTabStrip`, kept flush by `strip:SetRoom` as the window
 grows). There is no header Settings button. Settings hangs the same tabs
@@ -1940,7 +1934,7 @@ never rename either; `/farm tracker transparent [on|off|some|more|most]`. Tested
 `tools/test_seethrough.lua`.
 
 The other panels that stay on screen have it too (the owner asked the same
-day, "a button for each unique window"): the goals panel, Where to farm,
+day): the goals panel, Where to farm,
 the rank-up board, the run recap and the XP bar (the whole bar since
 2026-10-17, the well alone hardly showed: its gold keeps at least
 `XPBarUI.GOLD_FLOOR` and its rim `RIM_FLOOR`). `UI/SeeThrough.lua`
@@ -3169,9 +3163,7 @@ addon's notes; keep them the same.
 
 ### No red gems on a rim's ends
 
-The owner (2026-11-22, on the Farmer unlock placard mockup): "Get rid of
-the red circles on the left and right of the windows. Never use them again
-in any addon." The gold plaque (`UI/Plaque.lua`, the same file in Farmer,
+The owner (2026-11-22, on the Farmer unlock placard mockup): no red circles on a window's left and right ends, in any addon. The gold plaque (`UI/Plaque.lua`, the same file in Farmer,
 Pets, Equipment and Tradeskills) lost its two end gems that day; its
 `button.gems` stays as an empty list. The red close gem (the X) and the
 house frame's corner gems are not end gems and stay. Tested in
@@ -3180,10 +3172,7 @@ the same.
 
 ### No title plate across a window's top
 
-The owner (2026-12-02, on the Zone Board): "I don't like the title bar
-... that diamond shaped title. I'm not even sure that is needed. The kills
-and loot panel doesn't have it and looks better. ... it just makes the
-windows look bigger with no real value", and the same for every window
+The owner (2026-12-02, on the Zone Board): the diamond title plate was not needed; the Kills & Loot panel looks better without one, and the same for every window
 with that bar. He picked "Take it off everywhere". `Titanforged:Dress`
 (`UI/Titanforged.lua`) no longer draws the pointed plate: `title` is now
 plain gold words in the top left corner, as Kills & Loot names itself,
@@ -3210,8 +3199,7 @@ same.
 
 ### The owner's standing rules (all the addons)
 
-- **Every list is dark glass** (the owner, 2026-10-12: "keep this as the
-  standard across all Blackthornes addons", after Farmer's Kills & Loot
+- **Every list is dark glass** (the owner, 2026-10-12, after Farmer's Kills & Loot
   panel was given the look of Tradeskills' queue). Rows or lines take
   `glass` and `glassAlt` in turn, by place, with a 1 px `border` line
   (alpha 0.6) under each; under the mouse `glassHover` and a gold edge,
@@ -3220,7 +3208,7 @@ same.
   list, a panel's lines or cards. A gradient fades through
   `Theme.LightGradient` or is hidden, never with SetAlpha alone (it stayed
   lit on Forever). This rule is in every addon's notes; keep them the same.
-- **"Always check that it's clear to post."** Anything public is checked for
+- **Check that it's clear to post.** Anything public is checked for
   private or unexpected content first, and nothing is published or uploaded
   without the owner's go-ahead. He tags releases himself.
 - **Changelogs come from git history,** never from asking the owner. Claude drafts
@@ -3310,8 +3298,7 @@ bag helpers on the Loot page (Trash Can, Opening Note, Bags Full Notice,
 Open Button, Open Automatically) got their own BAGS heading; they sat
 under SKINNING.
 
-Where to Farm went back to DIALOG the same day (the owner: "It never
-shows up"). It is opened on purpose, by Places or `/farm where`, and on
+Where to Farm went back to DIALOG the same day (the owner). It is opened on purpose, by Places or `/farm where`, and on
 LOW it opened behind Farmer's own window at the middle of the screen, or
 under the goals panel when the screen's edge pushed it back. Keep it on
 DIALOG; `GoalsUI:OpenSpots` raises it too. Tested in
@@ -6009,8 +5996,7 @@ that merge in each of the five.
   toward the glass body's middle with a raised alpha (`Tint`), so house code
   that paints a key's red, green and blue solid gets a dark grey, never
   solid white.
-- Buttons are Bronze Plate in glass (the owner, 2026-12-10: "I don't like
-  that bright gold button look"; follow the Bronze Plate pattern): a solid
+- Buttons are Bronze Plate in glass (the owner, 2026-12-10; follow the Bronze Plate pattern): a solid
   face, lighter at the top, smoked glass for plain buttons and bronze for
   the main one and for anything painted "on" through `PaintPlate` (a
   switch, a picked chip), lit under the mouse, a step darker held
@@ -6140,8 +6126,8 @@ that merge in each of the five.
 
 ## Lockboxes on the Grind tab (2026-12-10)
 
-The owner asked for rogue lockbox tracking "like ore and herbs", then said
-"build it with chest pins" over the mockup (words approved). A
+The owner asked for rogue lockbox tracking like ore and herbs, then said
+build it over the mockup (words approved). A
 **Lockboxes** chip on the Grind tab (`grindGives` "lockbox"), shown only
 while the character knows Lockpicking. `Logic/Lockboxes.lua` builds the
 rows, `UI/LockboxView.lua` draws them over the list (as RaresView does).

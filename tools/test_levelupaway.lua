@@ -1,6 +1,5 @@
 -- Level Up when no mobs in the zone you stand in meet your level (the
--- owner, 2026-12-06: "start looking for the closest zone and mobs that
--- meet the requirement", choose any zone that fits, and a Take Me There for
+-- owner, 2026-12-06, choose any zone that fits, and a Take Me There for
 -- the recommended one and the others).
 --
 -- What must hold:

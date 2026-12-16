@@ -1,5 +1,4 @@
--- Settings as the window's last tab (the owner, 2026-10-27: "Last tab on
--- bottom right will always be settings").
+-- Settings as the window's last tab (the owner, 2026-10-27).
 --
 -- What must hold:
 --   1. The tabs are Search, Rankings, Grind, Stats and Settings, Settings

@@ -1,6 +1,4 @@
--- Grind to 60 remembers what you skip (the owner, 2026-12-06: "If a mob is
--- skipped in Grind to 60 that needs to be remembered between reloads or
--- logouts"). Before this, Skip lasted only the session.
+-- Grind to 60 remembers what you skip (the owner, 2026-12-06). Before this, Skip lasted only the session.
 --
 -- What must hold:
 --   1. A skipped mob stays skipped after a /reload.

@@ -1,11 +1,8 @@
 -- Blackthornes Farmer -- Logic/TopFarm.lua
 -- After an auction scan, your board in its new order (the owner,
--- 2026-10-14: "can Farmer give an alert after an auction scan if it detects
--- a new top farm?", then "a rankings shuffle animation if other positions
--- change too").
+-- 2026-10-14).
 --
--- Only your own verified kills count (the owner: "it bases this on your
--- verified kills"): the board is RankUp's measured one, mobs you have
+-- Only your own verified kills count (the owner): the board is RankUp's measured one, mobs you have
 -- killed MIN_KILLS times or more, coin included. Database estimates and
 -- guild data never reach it.
 --

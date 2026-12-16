@@ -1,7 +1,6 @@
 -- Blackthornes Farmer -- UI/OpenButton.lua
 -- The Open button: one click opens the next clam, sack or lockbox in the
--- bags (the owner asked 2026-10-15, "just the button with hover text that
--- say Open", and wanted it in Farmer).
+-- bags (the owner asked 2026-10-15, and wanted it in Farmer).
 --
 -- Where: on the Kills & Loot panel's title bar, left of its X, the panel
 -- that is up while farming. An icon only: the next item's own icon, how

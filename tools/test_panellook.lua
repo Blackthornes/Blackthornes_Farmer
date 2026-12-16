@@ -365,8 +365,7 @@ suite.check("off: the line is under its tab and a tab lights, at once",
 loot:GetScript("OnLeave")(loot)
 ns.HandleSlash("effects full")
 
--- A Loot tab line lights under the mouse too (the owner, 2026-10-12: the
--- hover "doesn't appear when moving over this list"). It took no mouse, so
+-- A Loot tab line lights under the mouse too (the owner, 2026-10-12). It took no mouse, so
 -- nothing lit it; now it does, the gold edge, wash and bleed come up over
 -- its quality light, and its tooltip says a right-click hides it.
 TUI:SetTab("loot")
@@ -401,7 +400,7 @@ if item then
 end
 TUI:SetTab("farm")
 
--- Dark glass lines (the owner, 2026-10-12, "like the Tradeskills queue"):
+-- Dark glass lines (the owner, 2026-10-12):
 -- folded mobs and loose lines take glass and glassAlt in turn, a heading
 -- keeps its band, an open card's lines sit on the card, and the Loot tab
 -- shades by rank.

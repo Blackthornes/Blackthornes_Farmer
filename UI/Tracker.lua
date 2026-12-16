@@ -1451,7 +1451,7 @@ function TrackerUI:CreateLine(parent, index)
     row:SetHeight(LINE)
     row:SetFrameLevel(parent:GetFrameLevel() + 3)
 
-    -- Dark glass (the owner, 2026-10-12, "like the Tradeskills queue"): every
+    -- Dark glass (the owner, 2026-10-12): every
     -- line a shade apart, glass and glassAlt in turn (Stripe), with a fine
     -- line under each, so the column reads as separate lines.
     row.band = Theme.Fill(row, "glass")
