@@ -23,6 +23,19 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.58.0
+
+- Kill spots on the map show as a gold wash in three steps, the busiest brightest. The minimap shows it too, fainter.
+- With Blackthornes UI, buttons, switches and gems take its new look.
+
+Fixes and changes:
+- With Polestar picked under Arrow:, Take Me There no longer opens a place already checked off.
+- Goals, Grind to 60 and Gather Route in Polestar no longer check off the next place in the same zone.
+- The route map's Next stop line shows in every language.
+- Lockboxes keep both camps when a mob drops boxes at two camps in one zone.
+- On the fishing panel, This Spot's Caught: and Total: count the spot over all time.
+- Time on Pause no longer counts as time at a fishing spot.
+
 ## 1.57.2
 
 Fixes and changes:
