@@ -1,6 +1,5 @@
 -- Blackthornes Farmer -- UI/LockboxView.lua
--- The Grind tab's Lockboxes view (Logic/Lockboxes.lua; the owner said
--- "build it with chest pins", 2026-12-10).
+-- The Grind tab's Lockboxes view (Logic/Lockboxes.lua; the owner said build it, 2026-12-10).
 --
 -- Camps as gold bands ("Alther's Mill, Redridge Mountains"), then one dark
 -- glass row per mob or chest and box: MOB, LEVEL, SKILL, BOX, HOW, YOURS.

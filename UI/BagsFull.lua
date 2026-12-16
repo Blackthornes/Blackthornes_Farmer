@@ -1,6 +1,6 @@
 -- Blackthornes Farmer -- UI/BagsFull.lua
 -- A short notice on screen when the bags fill up (the owner asked
--- 2026-10-15: "an onscreen notification in farmer when bags are full").
+-- 2026-10-15).
 --
 -- Once a fill: it shows when the bags that take anything (Trash.Space, so a
 -- herb bag's room doesn't count) go from having room to none, holds a few

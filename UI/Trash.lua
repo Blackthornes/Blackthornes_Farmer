@@ -1,7 +1,6 @@
 -- Blackthornes Farmer -- UI/Trash.lua
 -- A small gold can on the item worth the least while the bags are full
--- (the owner asked 2026-10-13: "a small can icon for the lowest value
--- item", in Butler and Farmer both).
+-- (the owner asked 2026-10-13, in Butler and Farmer both).
 --
 -- Blackthornes Butler has the same can, judged by its own verdicts. Only
 -- one can shows: while Butler is loaded (_G.BlackthornesButler.Trash),
@@ -21,8 +20,7 @@
 -- fit in one slot, the can sits on the smaller one and says to stack them,
 -- whatever the item is. A click joins them; nothing has to go.
 --
--- A red glow lies round the picked slot too (the owner, 2026-10-19: "a red
--- glowing outline around the item in the bag"), so it is easy to spot. It
+-- A red glow lies round the picked slot too (the owner, 2026-10-19), so it is easy to spot. It
 -- is its own frame beside the can, shown and hidden with it, and pulses
 -- slowly; Media/Trash/PickGlow.tga comes from the same tool as the can.
 --

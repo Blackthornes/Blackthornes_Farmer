@@ -1,5 +1,5 @@
 -- Blackthornes Farmer -- Logic/Lockboxes.lua
--- Lockboxes on the Grind tab (the owner said "build it with chest pins",
+-- Lockboxes on the Grind tab (the owner said build it,
 -- 2026-12-10): the mobs and chests that gave you a lockbox, with the
 -- Lockpicking each box needs, so a rogue knows where to raise the skill.
 -- Shown only to a character that knows Lockpicking. Drawn by

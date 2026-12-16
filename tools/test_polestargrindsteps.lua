@@ -1,7 +1,6 @@
 -- Polestar's Grind to 60 tab tracks the kills and lists what comes next
 -- (the owner, 2026-12-06: at the crocolisk Polestar said "Guide complete"
--- in place of the kill count; "track those and list the next steps,
--- progressing only when you complete a step or it changes").
+-- in place of the kill count).
 --
 -- Polestar ends a step whose goals are all gotos once you get there. The
 -- lead went to the shared Blackthornes tab as one goto, so reaching the mob

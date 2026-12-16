@@ -1,7 +1,6 @@
 -- Blackthornes Farmer -- UI/OpenNote.lua
 -- A small note on screen each time a clam, sack or lockbox from the bags is
--- opened and counted (the owner asked 2026-10-15: opening one "did not
--- update anything on screen").
+-- opened and counted (the owner asked 2026-10-15).
 --
 -- Before Value.MIN_OPENS it says how far along the count is ("Small
 -- Barnacled Clam: 3 of 10 opened"); from then on, what one opening is worth

@@ -1,5 +1,5 @@
 -- The Grind to 60 mini panel can be made bigger or smaller (the owner's
--- report, 2026-12-06: "grind to 60 mini panel cannot be resized").
+-- report, 2026-12-06).
 --
 -- What must hold, as on Kills & Loot:
 --   1. A corner grip drags the width; letting go saves it as

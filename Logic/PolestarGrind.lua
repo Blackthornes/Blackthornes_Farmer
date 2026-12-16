@@ -1,8 +1,7 @@
 -- Blackthornes Farmer -- Logic/PolestarGrind.lua
 -- Grind to 60 as its own tab in Polestar's guide panel (the owner,
 -- 2026-12-06: at the mob, Polestar said "Guide complete" in place of the
--- kill count; "track those and list the next steps, progressing only when
--- you complete a step or it changes").
+-- kill count).
 --
 -- With Polestar picked under "Arrow:" and a Grind to 60 lead followed, the
 -- lead goes to a "Grind to 60" tab, not the shared Blackthornes tab

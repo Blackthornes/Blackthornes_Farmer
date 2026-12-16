@@ -1,5 +1,5 @@
 -- Grind to 60 never sends you after rares or named mobs (the owner,
--- 2026-12-06: "grind to 60 should ignore rares").
+-- 2026-12-06).
 --
 -- A rare was only left out once someone had looked at it with the Zone
 -- Board on, so Grind to 60 (on by default, the Zone Board off) led to rares

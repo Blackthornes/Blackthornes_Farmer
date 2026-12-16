@@ -1,5 +1,4 @@
--- The house size grip on every Farmer window (the owner, 2026-10-11:
--- "Farmer windows need the same resizing feature that others have").
+-- The house size grip on every Farmer window (the owner, 2026-10-11).
 --
 -- What must hold:
 --   1. Every window and popup has the gold grip: the search window (its

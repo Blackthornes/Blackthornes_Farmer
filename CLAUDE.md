@@ -235,7 +235,7 @@ before work that leans on it.
 - **No title plate across a window's top** (the owner, 2026-12-02): the
   house frame names a window in plain gold words inside its top left
   corner, never on a pointed plate over the top edge.
-- **"Always check that it's clear to post."** Nothing is published or
+- **Check that it's clear to post.** Nothing is published or
   uploaded without the owner's go-ahead. He tags releases himself.
 - **Changelogs come from git history,** never from asking the owner.
 - **A checkout shows the real version number:** `ns.RELEASED_VERSION` in

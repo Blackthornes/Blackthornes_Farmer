@@ -1,7 +1,7 @@
 -- Blackthornes Farmer -- UI/Stats.lua
 -- The Stats tab of the main window: your farming in charts (Logic/Stats.lua).
 --
--- The owner asked (2026-10-13, "gold goblin farmers are data nerds") for a
+-- The owner asked (2026-10-13) for a
 -- tab that is only charts, in the house look, and picked the mockup with a
 -- row of numbers across the top and six cards under it:
 --

@@ -74,8 +74,7 @@ local function Casts(school)
     return spot and spot.casts or 0
 end
 
--- The owner (2026-11-20): "fished lots of schools and it doesn't detect it
--- even with mouse over it". His save had learned no school at all: on his
+-- The owner (2026-11-20): schools were still missed, even moused over. His save had learned no school at all: on his
 -- client a school's catch comes off the bobber too. Until the game has shown
 -- once that a school hands out its own catch, the bobber says nothing, and
 -- the school you moused over is the school.
