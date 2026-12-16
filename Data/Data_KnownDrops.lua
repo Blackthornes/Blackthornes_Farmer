@@ -509,11 +509,6 @@ DB:RegisterItem({ name = "Stonesplinter Dagger", id = 2266, sources = {
 DB:RegisterItem({ name = "Stonesplinter Mace", id = 2267, sources = {
     { name = "Stonesplinter Shaman", zone = "Loch Modan", location = "Stonesplinter Valley", coords = { 33.9, 93.0 }, minLevel = 15, maxLevel = 16, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Stonevault Shiv", id = 9384, sources = {
-    { name = "Shadowforge Digger", zone = "Badlands", location = "Uldaman", coords = { 38.6, 15.5 }, minLevel = 35, maxLevel = 36, searchOnly = true },
-    { name = "Shadowforge Surveyor", zone = "Badlands", location = "The Maker's Terrace", coords = { 47.5, 10.5 }, minLevel = 35, maxLevel = 36, searchOnly = true },
-    { name = "Shadowforge Ruffian", zone = "Badlands", location = "Dig One", coords = { 35.3, 14.9 }, minLevel = 36, maxLevel = 37, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Sturdy Leather Bracers", id = 2327, sources = {
     { name = "Rusty Harvest Golem", zone = "Westfall", location = "The Jansen Stead", coords = { 57.0, 20.2 }, minLevel = 9, maxLevel = 10, searchOnly = true },
 } })

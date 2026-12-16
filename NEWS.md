@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.58.1
+
+Fixes and changes:
+- Each addon now has its own section, with its name, on the Key Bindings page.
+
 ## 1.58.0
 
 - Kill spots on the map show as a gold wash in three steps, the busiest brightest. The minimap shows it too, fainter.
