@@ -6348,6 +6348,19 @@ Also fixed the same day: `Lockboxes:Camps` kept mob rows with no level
 
 Tested in `tools/test_lockpickingroute.lua` and `tools/test_lockboxes.lua`.
 
+## Glass as the default look (2026-12-17)
+
+The owner approved the mockups and the new words. Shared files copied word for word from Tradeskills' main: `UI/GlassLook.lua` FILE_VERSION 12 (gold rim with cut corners, the one-time card for every old save), `UI/OneSettings.lua` FILE_VERSION 6, `UI/SharedChoices.lua` (a `glass` look kind) and the art in `Media/Glass` (16 files, never rename). Window Style is Glass (`"glass"`, the default for a new save), Gold Frame (`"titanforged"`) or Game (`"blizzard"`); a saved pick is never changed, and the card's answer is `lookChoices.glass`. Set Default keeps `windowStyle`. The suites run in Gold Frame unless `env.Load({ glass = true })`.
+
+Farmer's own parts, all only while `Theme.Glass()` is true:
+- **Title Case:** `Util.TitleCase` / `Util.Heading` (Core/Util.lua) turn ALL CAPS into each language's heading case (English and German every word but small ones, French, Spanish and Russian the first word, Chinese as is; XP and the like stay). `Theme.TitleWords(label)` wraps a label's SetText once; every `"heading"` label, every chip and every sortable heading gets it. Mixed-case words are never touched.
+- **Main window:** `cornerName = "Farmer"`, tabs inside the glass (`Glass.TabsInside`, one short gold line), the version in the foot left of the grip (`UI.VERSION_ROOM` is 0 so footers use the whole width), the size grip bare dots.
+- **Chips:** picked is the dark face with a 16% gold tint, never the bright gold face.
+- **Money:** `Value.Coins` shows coin pictures (`Glass.Coin`); `Value.Money` keeps letters for chat.
+- **Kills & Loot:** Farm and Loot are plain words (`TrackerUI.tabsPlain`), one short sliding gold line, no glow; body solid (See-Through still fades it). Run Recap solid.
+- **Words:** "My Level" (Grind), "Outside Dungeons Only", "Vendor Prices Only", "Near My Level", "My Data Only" (Rankings), in all six languages.
+- Tested in `tools/test_farmerglass.lua` and `tools/test_glassdefault.lua`.
+
 ## Big files map (moved from CLAUDE.md, 2026-12-17)
 
 Reading a huge file whole runs the session out of room. Sizes are

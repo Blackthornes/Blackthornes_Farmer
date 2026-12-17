@@ -215,6 +215,32 @@ function Theme.CreateLabel(parent, size, colorKey, justify)
     label:SetTextColor(Theme.Unpack(colorKey or "text"))
     label:SetJustifyH(justify or "LEFT")
     label:SetWordWrap(false)
+    -- A heading reads in Title Case in the glass look (Theme.TitleWords).
+    if colorKey == "heading" then Theme.TitleWords(label) end
+    return label
+end
+
+--- True while the glass look is on (UI/GlassLook.lua).
+function Theme.Glass()
+    local glass = ns.GlassLook
+    return glass and type(glass.On) == "function" and glass.On() == true or false
+end
+
+--- Words on `label` that read in Title Case in the glass look, not ALL
+--- CAPS (Util.Heading in Core/Util.lua): its SetText is wrapped once.
+--- Every other look draws the words as given.
+function Theme.TitleWords(label)
+    if type(label) ~= "table" or rawget(label, "titleWords") then return label end
+    local glass = ns.GlassLook
+    if not (glass and type(glass.On) == "function" and glass.On() == true) then return label end
+    local setText = label.SetText
+    if type(setText) ~= "function" or not (ns.Util and ns.Util.Heading) then return label end
+    label.titleWords = true
+    label.SetText = function(self, text, ...)
+        return setText(self, ns.Util.Heading(text), ...)
+    end
+    local ok, now = pcall(label.GetText, label)
+    if ok and type(now) == "string" and now ~= "" then label:SetText(now) end
     return label
 end
 

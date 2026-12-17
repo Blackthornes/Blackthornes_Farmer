@@ -665,7 +665,8 @@ function TrackerUI:Build()
     frame:SetMovable(true)
     frame:RegisterForDrag("LeftButton")
 
-    local back = Theme.Fill(frame, "window", 0.88)
+    -- Solid glass in the glass look; See-Through still fades it.
+    local back = Theme.Fill(frame, "window", Theme.Glass() and 1 or 0.88)
     Theme.Border(frame, "border")
     -- The house glow round its edge, as the windows have.
     Theme.Halo(frame, 8, HALO_REST)
@@ -1054,7 +1055,12 @@ end
 local function TabHover(tab, p)
     tab.hover:SetAlpha(p)
     if tab.key ~= TrackerUI:Tab() then
-        tab.label:SetTextColor(ns.Motion.Mix("accent", "accentHi", p))
+        -- In the glass look a tab at rest is grey words that light to white.
+        if Theme.Glass() then
+            tab.label:SetTextColor(ns.Motion.Mix("muted", "text", p))
+        else
+            tab.label:SetTextColor(ns.Motion.Mix("accent", "accentHi", p))
+        end
     end
 end
 
@@ -1138,6 +1144,19 @@ function TrackerUI:BuildTabs(frame)
     self.tabStrip = strip
     self.tabLine = line
     self.tabGlow = glow
+
+    -- In the glass look the tabs are plain words on the glass: no metal
+    -- face, edge, light or glow, and only the one gold line under the tab
+    -- showing (TrackerUI:DrawTabs keeps it short).
+    if Theme.Glass() then
+        self.tabsPlain = true
+        glow:Hide()
+        for _, tab in ipairs(self.tabs) do
+            tab.metal:SetColorTexture(0, 0, 0, 0)
+            for _, edge in ipairs(tab.borderTextures or {}) do edge:Hide() end
+            tab.hover:SetColorTexture(0, 0, 0, 0)
+        end
+    end
 end
 
 --- Lay the tabs out across the panel's width and put the gold line under
@@ -1153,9 +1172,12 @@ function TrackerUI:DrawTabs(counts)
         tab:SetWidth(each - (tab.index < #self.tabs and 3 or 0))
 
         local on = tab.key == showing
-        tab.lit:SetShown(on)
-        tab.edge:SetShown(on)
-        if on then
+        local plain = self.tabsPlain
+        tab.lit:SetShown(on and not plain)
+        tab.edge:SetShown(on and not plain)
+        if plain then
+            tab.metal:SetColorTexture(0, 0, 0, 0)
+        elseif on then
             tab.metal:SetColorTexture(Theme.Unpack("glassActive"))
         else
             tab.metal:SetColorTexture(Theme.Unpack("metal", 0.55))
@@ -1180,6 +1202,12 @@ function TrackerUI:DrawTabs(counts)
 
     local index = showing == "loot" and 2 or 1
     local inset = math.floor(each * 0.18)
+    if self.tabsPlain then
+        -- Under the words only, as the glass look's tabs have it.
+        local label = self.tabs[index] and self.tabs[index].label
+        local words = label and Theme.TextWidth("small", label:GetText() or "") or 30
+        inset = math.max(4, math.floor((each - words - 24) / 2))
+    end
     local target = (index - 1) * each + inset
     local lineWidth = math.max(10, each - inset * 2)
 

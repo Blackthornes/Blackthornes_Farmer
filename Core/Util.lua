@@ -402,3 +402,109 @@ function Util.NewAging(seconds, forget, perStep)
 
     return aging
 end
+
+
+--------------------------------------------------------------------------------
+-- Headings in the glass look (2026-12-17)
+--------------------------------------------------------------------------------
+
+-- The glass look writes headings, chips and tags in Title Case, not ALL
+-- CAPS: "PER KILL" reads "Per Kill". Every other look keeps the capitals.
+-- Each language follows its own habit: English and German start every word
+-- big but a few small ones, French, Spanish and Russian start only the
+-- first, and Chinese has no case. Short words kept in capitals in every
+-- language (XP and the like) stay so.
+
+local KEEP = {
+    XP = true, EP = true, PE = true, AH = true, HV = true, NPC = true, PNJ = true, PNG = true,
+    PNJS = true, ID = true, ["ОП"] = true,
+}
+local SMALL = {
+    en = { a = true, an = true, ["and"] = true, ["or"] = true, of = true, the = true, to = true,
+        by = true, ["for"] = true, at = true },
+    de = { pro = true, je = true, bei = true, von = true, mit = true, ["für"] = true, und = true,
+        oder = true, im = true, am = true, zu = true, ["über"] = true, der = true, die = true, das = true, den = true,
+        dem = true, des = true, ein = true, eine = true },
+}
+
+-- One UTF-8 letter in the other case: A to Z, the accented Latin letters
+-- and the Cyrillic ones. Anything else stays as it is.
+local function Lower(char)
+    local a, b = char:byte(1, 2)
+    if #char == 1 then return char:lower() end
+    if a == 0xC3 and b >= 0x80 and b <= 0x9E and b ~= 0x97 then return string.char(a, b + 32) end
+    if a == 0xD0 and b >= 0x90 and b <= 0x9F then return string.char(0xD0, b + 32) end
+    if a == 0xD0 and b >= 0xA0 and b <= 0xAF then return string.char(0xD1, b - 32) end
+    if a == 0xD0 and b == 0x81 then return string.char(0xD1, 0x91) end
+    return char
+end
+
+local function Upper(char)
+    local a, b = char:byte(1, 2)
+    if #char == 1 then return char:upper() end
+    if a == 0xC3 and b >= 0xA0 and b <= 0xBE and b ~= 0xB7 then return string.char(a, b - 32) end
+    if a == 0xD0 and b >= 0xB0 and b <= 0xBF then return string.char(0xD0, b - 32) end
+    if a == 0xD1 and b >= 0x80 and b <= 0x8F then return string.char(0xD0, b + 32) end
+    if a == 0xD1 and b == 0x91 then return string.char(0xD0, 0x81) end
+    return char
+end
+
+local function Each(text, fn)
+    return (text:gsub("[%z\1-\127\194-\244][\128-\191]*", fn))
+end
+
+--- The client's language family for headings: "en", "de", "sentence"
+--- (French, Spanish, Russian and the rest) or "none" (no letter case).
+local headingStyle
+
+function Util.HeadingStyle()
+    if headingStyle then return headingStyle end
+    headingStyle = Util.ReadHeadingStyle()
+    return headingStyle
+end
+
+--- The client's language family, read from the game each time.
+function Util.ReadHeadingStyle()
+    local locale = "enUS"
+    if type(GetLocale) == "function" then
+        local ok, value = pcall(GetLocale)
+        if ok and type(value) == "string" then locale = value end
+    end
+    if locale:find("^en") then return "en" end
+    if locale == "deDE" then return "de" end
+    if locale == "zhCN" or locale == "zhTW" or locale == "koKR" then return "none" end
+    return "sentence"
+end
+
+--- `text` in Title Case if it is all capitals now, as the client's
+--- language writes a heading; anything with a small letter in it is left
+--- alone. `style` is for tests (see Util.HeadingStyle).
+function Util.TitleCase(text, style)
+    if type(text) ~= "string" or text == "" then return text end
+    style = style or Util.HeadingStyle()
+    if style == "none" then return text end
+    if Each(text, Upper) ~= text then return text end
+    local first = true
+    return (text:gsub("[^%s/]+", function(word)
+        local was = first
+        first = false
+        local bare = word:gsub("[%p%d]+$", "")
+        if KEEP[bare] then return word end
+        local low = Each(word, Lower)
+        local small = SMALL[style]
+        if not was and (style == "sentence" or (small and small[low])) then return low end
+        local head, rest = low:match("^([%z\1-\127\194-\244][\128-\191]*)(.*)$")
+        if not head then return low end
+        return Upper(head) .. rest
+    end))
+end
+
+--- A heading as drawn: Title Case in the glass look, as given in every
+--- other look.
+function Util.Heading(text)
+    local glass = ns.GlassLook
+    if glass and type(glass.On) == "function" and glass.On() == true then
+        return Util.TitleCase(text)
+    end
+    return text
+end

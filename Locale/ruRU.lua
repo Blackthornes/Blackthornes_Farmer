@@ -2565,3 +2565,20 @@ L["%d opened"] = "Открыто: %d"
 L["Lockpicking"] = "Взлом замков"
 L["Farmer doesn't know any lockboxes from level %d to %d yet."] = "Farmer пока не знает сейфов с %d по %d уровень."
 L["Mobs and chests that give lockboxes, with the Lockpicking each needs. Click again for mobs."] = "Существа и сундуки, которые дают сейфы, и нужный каждому навык взлома замков. Нажми ещё раз, чтобы видеть существ."
+
+-- The glass look as a Window Style, and its one-time card (2026-12-17)
+L["Glass"] = "Стекло"
+L["Gold Frame"] = "Золотая рамка"
+L["A New Look"] = "Новый вид"
+L["Blackthornes windows have a new glass look. We kept the look you picked."] = "У окон Blackthornes новый стеклянный вид. Мы оставили выбранный тобой вид."
+L["Try Glass"] = "Попробовать стекло"
+L["Keep My Look"] = "Оставить мой вид"
+L["This reloads your screen."] = "Это перезагрузит экран."
+L["%s:"] = "%s:"
+
+-- Farmer in the glass look (2026-12-17)
+L["My Level"] = "Мой уровень"
+L["Outside Dungeons Only"] = "Только вне подземелий"
+L["Vendor Prices Only"] = "Только цены торговца"
+L["Near My Level"] = "Рядом с моим уровнем"
+L["My Data Only"] = "Только мои данные"

@@ -1691,7 +1691,10 @@ function Widgets.CreateChip(parent, text, onClick, opts)
 
     chip.label = Theme.CreateLabel(chip, "tiny", "muted", "CENTER")
     chip.label:SetPoint("CENTER")
+    -- In the glass look a chip's words read in Title Case.
+    Theme.TitleWords(chip.label)
     chip.label:SetText(text)
+    local glass = rawget(chip.label, "titleWords") and true or false
 
     local under, glow
     if not opts.noUnderline then
@@ -1716,7 +1719,7 @@ function Widgets.CreateChip(parent, text, onClick, opts)
     end
 
     -- Sized to its text, so a row of chips packs tightly whatever the labels.
-    chip:SetWidth(math.max(34, Theme.TextWidth("tiny", text) + 16))
+    chip:SetWidth(math.max(34, Theme.TextWidth("tiny", glass and ns.Util.Heading(text) or text) + 16))
 
     -- The All chip holds false; everything else holds a kind. Either way the
     -- caller gets nil or a string back, never an absent field.
@@ -1731,6 +1734,14 @@ function Widgets.CreateChip(parent, text, onClick, opts)
         local hover = Motion:Value(chip, "hover") * (1 - on)
 
         local r, g, b = Motion.Mix("row", "rowActive", on)
+        if glass then
+            -- Picked, a dark face with a faint gold tint, never a bright
+            -- gold one (the glass look's picked chip).
+            local fr, fg, fb = Theme.Unpack("row") -- house-ok: a chip face, not a list row
+            local ar, ag, ab = Theme.Unpack("accent")
+            local tint = 0.16 * on
+            r, g, b = fr + (ar - fr) * tint, fg + (ag - fg) * tint, fb + (ab - fb) * tint
+        end
         local hr, hg, hb = Theme.Unpack("rowHover")
         chip.background:SetColorTexture(r + (hr - r) * hover, g + (hg - g) * hover,
             b + (hb - b) * hover, 1)
@@ -2913,6 +2924,8 @@ function Widgets.SortableHeadings(labels, tips, onChange, opts)
     opts = opts or {}
     local startsLow = opts.startsLow or {}
     local sorter = { key = opts.key, ascending = opts.ascending and true or false, buttons = {} }
+    -- Headings read in Title Case in the glass look.
+    for _, label in pairs(labels or {}) do Theme.TitleWords(label) end
 
     -- A list may show which heading its own order follows (`opts.usual`,
     -- highest first) and colour the sorting heading (`opts.activeColor`)
@@ -3131,6 +3144,12 @@ function Widgets.CreateSizeGrip(frame, opts)
     grip:SetFrameLevel((frame:GetFrameLevel() or 0) + 20)
     grip:EnableMouse(true)
     if Theme.TopSheen then Theme.TopSheen(grip) end
+    -- In the glass look the grip is bare gold dots on the glass, no box.
+    local bare = Theme.Glass and Theme.Glass()
+    if bare then
+        if grip.background then grip.background:Hide() end
+        for _, edge in ipairs(grip.borderTextures or {}) do edge:Hide() end
+    end
 
     -- Six gold dots in a stair down to the bottom right corner, the shape
     -- every resizable window in the game wears, drawn from plain colour.

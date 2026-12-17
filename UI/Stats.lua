@@ -138,7 +138,8 @@ function StatsUI:Card(parent, x, y, width, height, title, subtitle)
     head:SetPoint("TOPLEFT", 1, -1)
     head:SetPoint("TOPRIGHT", -1, -1)
     head:SetHeight(CARD_HEAD)
-    Theme.Fill(head, "glassActive", 0.55)
+    -- In the glass look the band is dark glass, a faint gold tint only.
+    Theme.Fill(head, "glassActive", Theme.Glass() and 0.2 or 0.55)
     Theme.HouseHeader(head, 22)
 
     card.title = Theme.CreateLabel(head, "normal", "accentHi")

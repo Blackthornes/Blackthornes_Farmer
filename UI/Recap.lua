@@ -139,7 +139,8 @@ function RecapUI:Build()
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
 
-    local back = Theme.Fill(frame, "window", 0.94)
+    -- Solid glass in the glass look.
+    local back = Theme.Fill(frame, "window", Theme.Glass() and 1 or 0.94)
     Theme.Border(frame, "borderLit")
     Theme.Halo(frame, 8, 0.12)
 
