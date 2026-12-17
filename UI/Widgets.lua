@@ -1737,7 +1737,7 @@ function Widgets.CreateChip(parent, text, onClick, opts)
         if glass then
             -- Picked, a dark face with a faint gold tint, never a bright
             -- gold one (the glass look's picked chip).
-            local fr, fg, fb = Theme.Unpack("row")
+            local fr, fg, fb = Theme.Unpack("row") -- house-ok: a chip face, not a list row
             local ar, ag, ab = Theme.Unpack("accent")
             local tint = 0.16 * on
             r, g, b = fr + (ar - fr) * tint, fg + (ag - fg) * tint, fb + (ab - fb) * tint
