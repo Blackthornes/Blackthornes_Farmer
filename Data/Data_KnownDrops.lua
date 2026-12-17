@@ -397,9 +397,6 @@ DB:RegisterItem({ name = "Sacrificial Robes", id = 2566, sources = {
 DB:RegisterItem({ name = "Sapper's Gloves", id = 2274, sources = {
     { name = "Dark Iron Sapper", zone = "Loch Modan", coords = { 56.4, 13.2 }, minLevel = 17, maxLevel = 17, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Scarlet Initiate Robes", id = 3260, sources = {
-    { name = "Scarlet Initiate", zone = "Tirisfal Glades", location = "Deathknell", coords = { 37.5, 67.7 }, minLevel = 3, maxLevel = 4, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Scimitar of Atun", id = 1469, sources = {
     { name = "Squiddic", zone = "Redridge Mountains", coords = { 38.7, 56.3 }, minLevel = 19, maxLevel = 19, searchOnly = true },
     { name = "Murloc Scout", zone = "Redridge Mountains", coords = { 40.5, 49.0 }, minLevel = 19, maxLevel = 20, searchOnly = true },
