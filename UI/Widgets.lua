@@ -2913,6 +2913,8 @@ function Widgets.SortableHeadings(labels, tips, onChange, opts)
     opts = opts or {}
     local startsLow = opts.startsLow or {}
     local sorter = { key = opts.key, ascending = opts.ascending and true or false, buttons = {} }
+    -- Headings read in Title Case in the glass look.
+    for _, label in pairs(labels or {}) do Theme.TitleWords(label) end
 
     -- A list may show which heading its own order follows (`opts.usual`,
     -- highest first) and colour the sorting heading (`opts.activeColor`)
