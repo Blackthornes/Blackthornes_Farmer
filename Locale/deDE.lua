@@ -2578,3 +2578,7 @@ L["%s:"] = "%s:"
 
 -- Farmer in the glass look (2026-12-17)
 L["My Level"] = "Meine Stufe"
+L["Outside Dungeons Only"] = "Nur außerhalb von Dungeons"
+L["Vendor Prices Only"] = "Nur Händlerpreise"
+L["Near My Level"] = "Nahe meiner Stufe"
+L["My Data Only"] = "Nur meine Daten"

@@ -202,7 +202,7 @@ function RankingsUI:Build(frame)
 
     -- Mobs found only in dungeons and raids left out (the owner, 2026-10-14),
     -- after the chips. Off unless ticked; Rankings:SetOutsideOnly redraws.
-    local outside = Widgets.CreateCheckbox(ticks, L["Outside dungeons only"], function(checked)
+    local outside = Widgets.CreateCheckbox(ticks, Theme.Glass() and L["Outside Dungeons Only"] or L["Outside dungeons only"], function(checked)
         ns.Rankings:SetOutsideOnly(checked)
         if ns.SettingsUI then ns.SettingsUI:Refresh() end
     end, ns.Rankings.OutsideOnly())
@@ -248,7 +248,7 @@ function RankingsUI:Build(frame)
 
     -- Every drop at its vendor price (the owner, 2026-11-15). Off unless
     -- ticked; Rankings:SetVendorOnly redraws.
-    local vendor = Widgets.CreateCheckbox(ticks, L["Vendor prices only"], function(checked)
+    local vendor = Widgets.CreateCheckbox(ticks, Theme.Glass() and L["Vendor Prices Only"] or L["Vendor prices only"], function(checked)
         ns.Rankings:SetVendorOnly(checked)
         if ns.SettingsUI then ns.SettingsUI:Refresh() end
     end, ns.Rankings.VendorOnly())
@@ -265,7 +265,7 @@ function RankingsUI:Build(frame)
 
     -- Only mobs near the character's level (the owner, 2026-11-23). Off
     -- unless ticked; Rankings:SetNearLevel redraws.
-    local near = Widgets.CreateCheckbox(ticks, L["Near my level"], function(checked)
+    local near = Widgets.CreateCheckbox(ticks, Theme.Glass() and L["Near My Level"] or L["Near my level"], function(checked)
         ns.Rankings:SetNearLevel(checked)
         if ns.SettingsUI then ns.SettingsUI:Refresh() end
     end, ns.Rankings.NearLevel())
@@ -282,7 +282,7 @@ function RankingsUI:Build(frame)
 
     -- Only the kills you made yourself (the owner, 2026-12-03). Off unless
     -- ticked; Rankings:SetMineOnly redraws.
-    local mine = Widgets.CreateCheckbox(ticks, L["My data only"], function(checked)
+    local mine = Widgets.CreateCheckbox(ticks, Theme.Glass() and L["My Data Only"] or L["My data only"], function(checked)
         ns.Rankings:SetMineOnly(checked)
         if ns.SettingsUI then ns.SettingsUI:Refresh() end
     end, ns.Rankings.MineOnly())
