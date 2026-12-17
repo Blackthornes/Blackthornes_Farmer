@@ -47,7 +47,16 @@ local function Now() return ns.Gathering.Clock() end
 
 function GatherRouteUI.HeadText(plan)
     local zone = plan and (plan.zone or plan.hereZone)
-    return L.Format("Gather Route: %s", zone and ns.Spots.Show(zone) or "?")
+    zone = zone and ns.Spots.Show(zone) or "?"
+    if Route().page == "chest" then return L.Format("Lockpicking Route: %s", zone) end
+    return L.Format("Gather Route: %s", zone)
+end
+
+--- The empty view's first line, and whether the count line shows under it.
+--- Chests come from the data too, so a chest page counts nothing of yours.
+function GatherRouteUI.EmptyTitle()
+    if Route().page == "chest" then return L["No chests here that you can open yet."], false end
+    return L["Pick a few herbs or mine a few veins here and a route will show."], true
 end
 
 function GatherRouteUI.BestText(best)
@@ -377,8 +386,15 @@ function GatherRouteUI:FillRow(row, stop, index, now)
         row.number:SetText(tostring(stop.n))
         row.check:Hide()
     end
-    local item = ns.MapMarkers and ns.MapMarkers.SpotItem and ns.MapMarkers:SpotItem(stop.spot)
-    Theme.SetItemIcon(row.icon, item)
+    if stop.spot.kind == "chest" and ns.MapMarkers and ns.MapMarkers.IconFor then
+        -- A chest shows as a chest, as its map pin does.
+        row.icon:SetTexture(ns.MapMarkers:IconFor(stop.spot))
+        Theme.RingItem(row.icon, nil, nil)
+        row.icon:Show()
+    else
+        local item = ns.MapMarkers and ns.MapMarkers.SpotItem and ns.MapMarkers:SpotItem(stop.spot)
+        Theme.SetItemIcon(row.icon, item)
+    end
     row.name:SetText(stop.spot.node or "?")
     local tier = Route().TierColor(stop)
     if tier then
@@ -508,8 +524,13 @@ function GatherRouteUI:Update()
         self.empty:ClearAllPoints()
         self.empty:SetPoint("TOPLEFT", 0, top)
         self.empty:SetPoint("BOTTOMRIGHT", 0, 0)
-        self.empty.count:SetText(L.Format("You've gathered %d spots here so far. A route needs %d.",
-            plan.spotsZone or 0, plan.needs))
+        local title, counts = GatherRouteUI.EmptyTitle()
+        self.empty.title:SetText(title)
+        self.empty.count:SetShown(counts)
+        self.empty.count:SetText(counts and L.Format("You've gathered %d spots here so far. A route needs %d.",
+            plan.spotsZone or 0, plan.needs) or "")
+        self.empty.best:ClearAllPoints()
+        self.empty.best:SetPoint("TOP", counts and self.empty.count or self.empty.title, "BOTTOM", 0, -16)
         local best = plan.best
         self.empty.best:SetText(best and L.Format("Your best zone: %s, %d spots known.",
             ns.Spots.Show(best.zone), best.spots or 0) or "")

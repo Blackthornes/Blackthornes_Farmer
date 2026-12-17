@@ -227,7 +227,14 @@ suite.check("camps by place", pocket and pocket.camp.location == "Render's Camp"
 
 -- A level band that leaves the mobs out keeps the chest (it has no level).
 local high = Box:Camps(40, 45, 95)
-suite.check("a chest shows at any level", #high == 1 and high[1].rows[1].how == "chest", #high)
+local ownChests, mobRows = 0, 0
+for _, camp in ipairs(high) do
+    for _, row in ipairs(camp.rows) do
+        if row.how == "chest" and not row.shipped then ownChests = ownChests + 1 end
+        if row.how ~= "chest" then mobRows = mobRows + 1 end
+    end
+end
+suite.check("a chest shows at any level", ownChests == 1 and mobRows == 0, ownChests .. "/" .. mobRows)
 
 -- A mob row with no level (one inside an instance, where the game hides
 -- levels) stays out of every level band, as on the rest of the Grind tab.
@@ -332,7 +339,7 @@ local aimed
 local oldGrind = ns.Arrow.Grind
 ns.Arrow.Grind = function(_, camp) aimed = camp end
 for _, line in ipairs(view.list.data) do
-    if line.type == "box" and line.row.how == "chest" then view:ShowWay(line) end
+    if line.type == "box" and line.row.how == "chest" and not line.row.shipped then view:ShowWay(line) end
 end
 ns.Arrow.Grind = oldGrind
 suite.check("a chest's click aims at its pin", aimed and aimed.mobs[1].coords
@@ -351,7 +358,7 @@ do
     end
     local chestLine
     for _, line in ipairs(view.list.data) do
-        if line.type == "box" and line.row.how == "chest" then chestLine = line end
+        if not chestLine and line.type == "box" and line.row.how == "chest" then chestLine = line end
     end
     view:ShowWay(chestLine)
     suite.check("the arrow follows the chest", ns.Arrow.grind ~= nil and ns.Arrow.grind.lockbox ~= nil)
@@ -367,10 +374,16 @@ ns.Grinding:SetRange(55, 60)
 Box.version = (Box.version or 0) + 1
 local savedNodes = ns.db.gathering.nodes
 ns.db.gathering.nodes = {}
+-- No shipped chests either: they show at any level while they give skill.
+local savedChests = ns.FootlockerData.chests
+ns.FootlockerData.chests = {}
+Box.shippedSpots, Box.shippedNeeds = nil, nil
 GUI:Render()
 suite.check("the empty line", view.empty:IsShown()
     and view.empty:GetText() == "Farmer doesn't know any lockboxes from level 55 to 60 yet.", view.empty:GetText())
 ns.db.gathering.nodes = savedNodes
+ns.FootlockerData.chests = savedChests
+Box.shippedSpots, Box.shippedNeeds = nil, nil
 
 -- A warrior: no chip, and the list comes back.
 Warrior()
