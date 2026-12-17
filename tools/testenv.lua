@@ -402,6 +402,7 @@ local FILES = {
     "Data/Data_ClassicDrops.lua",
     "Data/Data_KnownDrops.lua",
     "Data/Data_Rares.lua",
+    "Data/Data_Footlockers.lua",
     "Data/Harvest_Carryover.lua",
     "Logic/Search.lua",
     "Logic/Looted.lua",

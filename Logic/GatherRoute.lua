@@ -28,10 +28,21 @@ GatherRoute.KINDS = {
     herb = { skill = "Herbalism", tick = "herbs", done = L["Picked"] },
     ore = { skill = "Mining", tick = "ore", done = L["Mined"] },
     skin = { skill = "Skinning", tick = "skins", done = L["Skinned"] },
+    -- Footlockers and chests a rogue picks out in the world (2026-12-17):
+    -- only on the Lockboxes page, never with the ticks. Never mob
+    -- lockboxes or Pick Pocket.
+    chest = { skill = "Lockpicking", done = L["Opened"], pageOnly = true },
 }
 
 -- The Grind page each kind's Route Mode tick sits on, and back.
-GatherRoute.PAGES = { herbs = "herb", ore = "ore", skinning = "skin" }
+GatherRoute.PAGES = { herbs = "herb", ore = "ore", skinning = "skin", lockbox = "chest" }
+
+-- A chest route needs only this many stops: footlockers stand fewer to a
+-- zone than herbs.
+GatherRoute.CHEST_MIN_SPOTS = 2
+-- Yards: a chest you opened this close to a shipped spawn of that name is
+-- that spawn (yours wins, with the spawn's Lockpicking).
+GatherRoute.CHEST_JOIN = 25
 
 GatherRoute.SKIN_JOIN = 30      -- yards: a skin this close to a spot of that mob joins it
 GatherRoute.MAX_SKIN_SPOTS = 500
@@ -207,11 +218,15 @@ function GatherRoute.Kinds()
     local page = GatherRoute.page
     if page then
         local info = GatherRoute.KINDS[page]
-        if info and (not read or skills[info.skill]) then kinds[page] = true end
+        if page == "chest" then
+            if ns.Lockboxes and ns.Lockboxes.Known() then kinds.chest = true end
+        elseif info and (not read or skills[info.skill]) then
+            kinds[page] = true
+        end
         return kinds
     end
     for kind, info in pairs(GatherRoute.KINDS) do
-        if GatherRoute.Ticked(info.tick) and (not read or skills[info.skill]) then
+        if not info.pageOnly and GatherRoute.Ticked(info.tick) and (not read or skills[info.skill]) then
             kinds[kind] = true
         end
     end
@@ -300,11 +315,77 @@ function GatherRoute:NoteSkin(mob)
     return spot
 end
 
+--- The fewest stops a zone needs for a route on the page shown.
+function GatherRoute.MinSpots()
+    if GatherRoute.page == "chest" then return GatherRoute.CHEST_MIN_SPOTS end
+    return GatherRoute.MIN_SPOTS
+end
+
+-- The Lockpicking a chest you opened needs, from the shipped spawn it is
+-- (GatherRoute.ChestSpots), kept by spot table.
+GatherRoute.chestNeeds = setmetatable({}, { __mode = "k" })
+
+--- Is map `map` inside an instance? Chests in there stay out of routes.
+function GatherRoute.Inside(map)
+    local zone = GatherRoute.ZoneOf(map)
+    local data = ns.ZONE_DATA
+    return zone ~= nil and type(data) == "table" and type(data.instances) == "table"
+        and data.instances[zone] ~= nil
+end
+
+--- The chests a route can stop at: yours (the pins of chests you opened)
+--- and the shipped spawns (Data/Data_Footlockers.lua), yours winning where
+--- both stand. Only chests you can open now, none inside an instance.
+--- Kept while your spots and your skill stay the same.
+function GatherRoute:ChestSpots()
+    local Box = ns.Lockboxes
+    if not Box then return {} end
+    local skill = Box.Skill()
+    local stamp = table.concat({ tostring(ns.Gathering.spotsVersion or 0), tostring(skill),
+        tostring(Box.version or 0) }, "|")
+    local kept = self.chestSpots
+    if kept and kept.stamp == stamp then return kept.list end
+
+    local own, shipped = {}, Box.ShippedSpots()
+    for _, spot in ipairs(ns.Gathering:Spots()) do
+        if type(spot) == "table" and spot.kind == "chest" and Number(spot.map) and Number(spot.x) and Number(spot.y) then
+            own[#own + 1] = spot
+        end
+    end
+    local list, taken = {}, {}
+    for _, spot in ipairs(own) do
+        local nearest, best
+        for _, other in ipairs(shipped) do
+            if other.map == spot.map and other.node == spot.node then
+                local yards = GatherRoute.Yards(spot.map, spot.x, spot.y, other.x, other.y)
+                if yards <= GatherRoute.CHEST_JOIN and (not best or yards < best) then nearest, best = other, yards end
+            end
+        end
+        if nearest then
+            taken[nearest] = true
+            GatherRoute.chestNeeds[spot] = nearest.need
+        end
+        list[#list + 1] = spot
+    end
+    for _, spot in ipairs(shipped) do
+        if not taken[spot] then list[#list + 1] = spot end
+    end
+    local out = {}
+    for _, spot in ipairs(list) do
+        local need = GatherRoute.Need(spot)
+        if not (skill and need and need > skill) and not GatherRoute.Inside(spot.map) then
+            out[#out + 1] = spot
+        end
+    end
+    self.chestSpots = { stamp = stamp, list = out }
+    return out
+end
+
 --- Your spots for a route, by map ID: { [map] = { spot, ... } }.
 function GatherRoute:SpotsByMap(kinds)
     local byMap = {}
     local function Add(spot)
-        if type(spot) == "table" and kinds[spot.kind] and Number(spot.map)
+        if type(spot) == "table" and kinds[spot.kind] and spot.kind ~= "chest" and Number(spot.map)
             and Number(spot.x) and Number(spot.y)
             and not ns.DB:IsHiddenSource(spot.node) then
             local list = byMap[spot.map]
@@ -315,6 +396,15 @@ function GatherRoute:SpotsByMap(kinds)
     for _, spot in ipairs(ns.Gathering:Spots()) do Add(spot) end
     if kinds.skin and ns.db and type(ns.db.skinSpots) == "table" then
         for _, spot in ipairs(ns.db.skinSpots) do Add(spot) end
+    end
+    if kinds.chest then
+        for _, spot in ipairs(self:ChestSpots()) do
+            if not ns.DB:IsHiddenSource(spot.node) then
+                local list = byMap[spot.map]
+                if not list then list = {}; byMap[spot.map] = list end
+                list[#list + 1] = spot
+            end
+        end
     end
     return byMap
 end
@@ -828,7 +918,7 @@ function GatherRoute:Zones(byMap)
     if page then skins = page == "skin" else skins = GatherRoute.Ticked("skins") and GatherRoute.KnowsSkinning() end
     for map, spots in pairs(byMap) do
         local zone = GatherRoute.ZoneOf(map)
-        if zone and #spots >= GatherRoute.MIN_SPOTS then
+        if zone and #spots >= GatherRoute.MinSpots() then
             local nodes, gathered = {}, false
             for _, spot in ipairs(spots) do
                 if spot.kind ~= "skin" then nodes[spot.node] = true; gathered = true end
@@ -838,10 +928,23 @@ function GatherRoute:Zones(byMap)
                 local skin = GatherRoute.SkinHour(zone)
                 if skin then hour = (hour or 0) + skin end
             end
-            zones[#zones + 1] = { zone = zone, map = map, spots = #spots, hour = hour }
+            local entry = { zone = zone, map = map, spots = #spots, hour = hour }
+            if page == "chest" then
+                -- Chests carry no worth: the best zone is the one with
+                -- the most chests that still give you skill.
+                entry.hour = nil
+                local skill = GatherRoute.SkillFor("chest")
+                local useful = 0
+                for _, spot in ipairs(spots) do
+                    if GatherRoute.Tier(spot, skill) < 4 then useful = useful + 1 end
+                end
+                entry.useful = useful
+            end
+            zones[#zones + 1] = entry
         end
     end
     table.sort(zones, function(a, b)
+        if (a.useful or 0) ~= (b.useful or 0) then return (a.useful or 0) > (b.useful or 0) end
         if (a.hour or -1) ~= (b.hour or -1) then return (a.hour or -1) > (b.hour or -1) end
         if a.spots ~= b.spots then return a.spots > b.spots end
         return a.zone < b.zone
@@ -898,7 +1001,8 @@ function GatherRoute:Layout(map, x, y, now)
     for kind in pairs(kinds) do kindKeys[#kindKeys + 1] = kind end
     table.sort(kindKeys)
     local key = table.concat({ Stamp(), tostring(map), table.concat(kindKeys, ","), tostring(GatherRoute.page),
-        tostring(GatherRoute.ZoneOnly()), tostring(GatherRoute.LevelingOn()) }, "|")
+        tostring(GatherRoute.ZoneOnly()), tostring(GatherRoute.LevelingOn()),
+        GatherRoute.page == "chest" and tostring(GatherRoute.SkillFor("chest")) or "" }, "|")
     local layout = self.layout
     local fresh = layout and layout.key == key and layout.at and now and now - layout.at < GatherRoute.LAYOUT_KEEP
     local opened = ns.Value and ns.Value.BeginPass and ns.Value:BeginPass()
@@ -925,7 +1029,7 @@ function GatherRoute:Layout(map, x, y, now)
         self.layout = layout
     end
 
-    if #layout.spots >= GatherRoute.MIN_SPOTS then
+    if #layout.spots >= GatherRoute.MinSpots() then
         local fromX, fromY = nil, nil
         if layout.map == map then fromX, fromY = x, y end
         local kept = self:Kept(layout.map, layout.spots, fromX, fromY, now)
@@ -937,7 +1041,10 @@ function GatherRoute:Layout(map, x, y, now)
             local worth = 0
             for _, spot in ipairs(order) do
                 local each
-                if spot.kind == "skin" then
+                if spot.kind == "chest" then
+                    -- Chests carry no worth: the loop line shows time only.
+                    each = nil
+                elseif spot.kind == "skin" then
                     local ok, skin = pcall(ns.GrindGather.SkinWorth, ns.GrindGather, spot.node)
                     each = ok and Number(skin) or nil
                 else
@@ -975,8 +1082,8 @@ function GatherRoute:Plan()
         kinds = layout.kinds, stops = {}, zones = layout.zones,
         map = routeMap, zone = layout.zone, best = layout.best, spotsZone = #layout.spots,
     }
-    if #layout.spots < GatherRoute.MIN_SPOTS then
-        plan.needs = GatherRoute.MIN_SPOTS
+    if #layout.spots < GatherRoute.MinSpots() then
+        plan.needs = GatherRoute.MinSpots()
         self.cache = { stamp = stamp, at = now, plan = plan }
         return plan
     end
@@ -1072,6 +1179,12 @@ end
 --- The skill a spot needs, or nil when nothing says.
 function GatherRoute.Need(spot)
     if type(spot) ~= "table" then return nil end
+    if spot.kind == "chest" then
+        -- The spawn's own number first, then what the chest's tooltip said.
+        local need = Number(spot.need) or GatherRoute.chestNeeds[spot]
+        if not need and ns.Lockboxes then need = Number(ns.Lockboxes:Need(spot.node)) end
+        return need and need > 0 and need or nil
+    end
     if spot.kind == "skin" then
         local level = GatherRoute.SkinLevel(spot.node)
         return level and ns.Grinding and ns.Grinding.SkinSkill(level) or nil
@@ -1086,6 +1199,7 @@ end
 --- (also when its need isn't known), 4 grey (nothing to learn, or out of
 --- reach).
 function GatherRoute.Tier(spot, skill)
+    if type(spot) == "table" and spot.kind == "chest" then return GatherRoute.ChestTier(spot, skill) end
     local need = GatherRoute.Need(spot)
     skill = Number(skill)
     if not (need and skill) then return 3 end
@@ -1097,15 +1211,35 @@ function GatherRoute.Tier(spot, skill)
     return 4
 end
 
+-- The tier each Lockpicking colour (Lockboxes.Color) is.
+GatherRoute.CHEST_TIERS = { orange = 1, yellow = 2, green = 3, grey = 4, short = 4 }
+
+--- A chest's tier at Lockpicking `skill`, by the chest colors the Lockboxes
+--- list uses. Grey once your Lockpicking is at the most it can reach now
+--- (five a level): no chest gives skill then until you level up.
+function GatherRoute.ChestTier(spot, skill)
+    local Box = ns.Lockboxes
+    skill = Number(skill)
+    if Box and skill and Box.AtCap() then return 4 end
+    local need = GatherRoute.Need(spot)
+    if not (Box and need and skill) then return 3 end
+    return GatherRoute.CHEST_TIERS[Box.Color(need, skill)] or 3
+end
+
+--- The skill a kind of spot is gathered with, or nil when not read.
+function GatherRoute.SkillFor(kind)
+    if kind == "chest" then return ns.Lockboxes and (ns.Lockboxes.Skill()) or nil end
+    local skills = GatherRoute.Skills()
+    local info = GatherRoute.KINDS[kind]
+    return type(skills) == "table" and info and skills[info.skill] or nil
+end
+
 --- The loop sorted orange first, grey last, keeping the loop's order inside
 --- each colour. Gives the new list and each spot's tier.
 function GatherRoute.ByTier(order)
-    local skills = GatherRoute.Skills()
     local tiers, list = {}, {}
     for index, spot in ipairs(order) do
-        local info = GatherRoute.KINDS[spot.kind]
-        local skill = type(skills) == "table" and info and skills[info.skill] or nil
-        tiers[spot] = GatherRoute.Tier(spot, skill)
+        tiers[spot] = GatherRoute.Tier(spot, GatherRoute.SkillFor(spot.kind))
         list[index] = spot
     end
     local place = {}
@@ -1136,7 +1270,8 @@ end
 --- the page's skill within 5 of its cap, else nil.
 function GatherRoute.TrainInfo()
     local info = GatherRoute.page and GatherRoute.KINDS[GatherRoute.page]
-    if not info then return nil end
+    -- No trainer raises Lockpicking: it grows five a level.
+    if not info or GatherRoute.page == "chest" then return nil end
     local skill, cap = ns.GatherToCap.ReadSkill(info.skill)
     if not (skill and cap) then return nil end
     local rank = ns.GatherToCap.NextRank(cap)
@@ -1162,7 +1297,12 @@ function GatherRoute.FootText(plan)
     if not (plan and plan.nextStop and plan.stops and #plan.stops > 0) then return "" end
     local n, total = plan.nextStop.n, #plan.stops
     local info = plan.leveling and GatherRoute.page and GatherRoute.KINDS[GatherRoute.page]
-    if info then
+    if info and GatherRoute.page == "chest" then
+        local skill, cap = ns.Lockboxes.Skill(), ns.Lockboxes.Cap()
+        if skill and cap then
+            return L.Format("%s %d / %d. Stop %d of %d.", L["Lockpicking"], skill, cap, n, total)
+        end
+    elseif info then
         local skill, cap = ns.GatherToCap.ReadSkill(info.skill)
         if skill and cap then
             return L.Format("%s %d / %d. Stop %d of %d.", ns.GatherToCap.SkillLabel(info.skill), skill, cap, n, total)
@@ -1431,6 +1571,10 @@ end
 
 --- "Herbalism 142 · Mining 118 · Skinning 130"
 function GatherRoute.SkillLine()
+    if GatherRoute.page == "chest" then
+        local skill = ns.Lockboxes and ns.Lockboxes.Skill()
+        return skill and ("%s %d"):format(L["Lockpicking"], skill) or ""
+    end
     local skills = GatherRoute.Skills()
     if type(skills) ~= "table" then return "" end
     local parts = {}

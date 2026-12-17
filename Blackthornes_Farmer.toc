@@ -43,6 +43,7 @@ Data\Data_MobDrops.lua
 Data\Data_ClassicDrops.lua
 Data\Data_KnownDrops.lua
 Data\Data_Rares.lua
+Data\Data_Footlockers.lua
 #@do-not-package@
 Data\Harvest_Carryover.lua
 #@end-do-not-package@

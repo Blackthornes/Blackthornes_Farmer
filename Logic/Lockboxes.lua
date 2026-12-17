@@ -99,9 +99,10 @@ function Lockboxes.SkillNames()
     return names
 end
 
---- Read your Lockpicking from the client: the skill (or nil), and whether
---- you know it at all. A client that lists the skill lines says both; the
---- Pick Lock spell alone says you know it without a number.
+--- Read your Lockpicking from the client: the skill (or nil), whether you
+--- know it at all, and the most it can reach now (or nil). A client that
+--- lists the skill lines says all three; the Pick Lock spell alone says
+--- you know it without a number.
 function Lockboxes.ReadSkill()
     local names = Lockboxes.SkillNames()
 
@@ -109,11 +110,13 @@ function Lockboxes.ReadSkill()
         local ok, lines = pcall(GetNumSkillLines)
         local count = ok and ReadableNumber(lines) or nil
         for index = 1, count or 0 do
-            local got, name, header, _, rank = pcall(GetSkillLineInfo, index)
+            local got, name, header, _, rank, _, _, most = pcall(GetSkillLineInfo, index)
             name = got and not header and Readable(name) or nil
             if name and names[name] then
                 local value = ReadableNumber(rank)
-                if value and value > 0 then return value, true end
+                local cap = ReadableNumber(most)
+                if cap and cap <= 0 then cap = nil end
+                if value and value > 0 then return value, true, cap end
                 return nil, true
             end
         end
@@ -126,11 +129,13 @@ function Lockboxes.ReadSkill()
             for _, index in ipairs({ a or false, b or false, c or false, d or false, e or false }) do
                 index = index and ReadableNumber(index)
                 if index then
-                    local got, name, _, rank, _, _, line = pcall(GetProfessionInfo, index)
+                    local got, name, _, rank, most, _, _, line = pcall(GetProfessionInfo, index)
                     name = got and Readable(name) or nil
                     if got and (ReadableNumber(line) == Lockboxes.SKILL_LINE or (name and names[name])) then
                         local value = ReadableNumber(rank)
-                        if value and value > 0 then return value, true end
+                        local cap = ReadableNumber(most)
+                        if cap and cap <= 0 then cap = nil end
+                        if value and value > 0 then return value, true, cap end
                         return nil, true
                     end
                 end
@@ -160,9 +165,32 @@ function Lockboxes.Skill()
     if kept and now and Lockboxes.skillAt and now - Lockboxes.skillAt < Lockboxes.SKILL_KEEP then
         return kept.rank, kept.known
     end
-    local rank, known = Lockboxes.ReadSkill()
-    Lockboxes.skillAt, Lockboxes.skillKept = now, { rank = rank, known = known }
+    local rank, known, cap = Lockboxes.ReadSkill()
+    Lockboxes.skillAt, Lockboxes.skillKept = now, { rank = rank, known = known, cap = cap }
     return rank, known
+end
+
+-- Lockpicking stops at five a level, 300 at most.
+Lockboxes.PER_LEVEL, Lockboxes.MOST = 5, 300
+
+--- The most your Lockpicking can reach now: the skill line's own top when
+--- the client says it, else five a level. Nil when neither can be read.
+function Lockboxes.Cap()
+    Lockboxes.Skill()
+    local kept = Lockboxes.skillKept
+    if kept and kept.cap then return kept.cap end
+    local ok, level = pcall(UnitLevel, "player")
+    level = ok and ReadableNumber(level) or nil
+    if level and level > 0 then return math.min(level * Lockboxes.PER_LEVEL, Lockboxes.MOST) end
+    return nil
+end
+
+--- Is your Lockpicking at the most it can reach now? Then no chest gives
+--- skill until you level up.
+function Lockboxes.AtCap()
+    local rank = Lockboxes.Skill()
+    local cap = Lockboxes.Cap()
+    return rank ~= nil and cap ~= nil and rank >= cap
 end
 
 --- Does this character know Lockpicking?
@@ -201,6 +229,7 @@ function Lockboxes:Need(key)
     local kept = ns.db and type(ns.db.lockSkill) == "table" and ns.db.lockSkill[key]
     if tonumber(kept) then return tonumber(kept) end
     if type(key) == "number" then return Lockboxes.BOXES[key] end
+    if type(key) == "string" then return Lockboxes.ShippedNeed(key) end
     return nil
 end
 
@@ -213,6 +242,56 @@ end
 --- Is a world object named `name` a chest that needs Lockpicking?
 function Lockboxes:IsChest(name)
     return type(name) == "string" and self:Need(name) ~= nil
+end
+
+--------------------------------------------------------------------------------
+-- Chests that stand in the world (Data/Data_Footlockers.lua)
+--
+-- Footlockers and chests a rogue picks like herbs, for Route Mode on this
+-- page (Logic/GatherRoute.lua, kind "chest"). Never mob lockboxes or Pick
+-- Pocket: only chests that stand in the world. Each spawn carries the
+-- Lockpicking it needs, as Forever's own lock table says.
+--------------------------------------------------------------------------------
+
+--- A shipped chest's English name as this client shows it.
+function Lockboxes.ShippedName(english)
+    local data = ns.FootlockerData
+    local ok, locale = pcall(GetLocale)
+    local names = type(data) == "table" and type(data.names) == "table" and ok and data.names[locale]
+    return type(names) == "table" and names[english] or english
+end
+
+--- The lowest Lockpicking a shipped chest named `name` needs, or nil.
+function Lockboxes.ShippedNeed(name)
+    local needs = Lockboxes.shippedNeeds
+    if not needs then
+        needs = {}
+        local data = ns.FootlockerData
+        for _, entry in ipairs(type(data) == "table" and data.chests or {}) do
+            local shown = Lockboxes.ShippedName(entry[1])
+            if not needs[shown] or entry[2] < needs[shown] then needs[shown] = entry[2] end
+        end
+        Lockboxes.shippedNeeds = needs
+    end
+    return needs[name]
+end
+
+--- Every shipped chest spawn, made once so a spot stays the same table:
+--- { map, x, y (0 to 1), node, kind = "chest", need, shipped = true }.
+function Lockboxes.ShippedSpots()
+    local spots = Lockboxes.shippedSpots
+    if spots then return spots end
+    spots = {}
+    local data = ns.FootlockerData
+    for _, entry in ipairs(type(data) == "table" and data.chests or {}) do
+        local name, need, map, points = Lockboxes.ShippedName(entry[1]), entry[2], entry[3], entry[4]
+        for index = 1, #(points or {}) - 1, 2 do
+            spots[#spots + 1] = { map = map, x = points[index] / 100, y = points[index + 1] / 100,
+                node = name, kind = "chest", need = need, shipped = true }
+        end
+    end
+    Lockboxes.shippedSpots = spots
+    return spots
 end
 
 --- The number in a "Requires Lockpicking (70)" line, or nil.
@@ -260,7 +339,11 @@ function Lockboxes:LearnFrom(key, lines)
     for _, text in ipairs(lines or {}) do
         local need = Lockboxes.Requirement(text)
         if need then
-            self:SkillStore()[key] = need
+            local store = self:SkillStore()
+            if store[key] ~= need then
+                store[key] = need
+                self.version = (self.version or 0) + 1
+            end
             return need
         end
     end
@@ -489,7 +572,41 @@ function Lockboxes:AllRows()
                 items = entry.items })
         end
     end
+
+    -- 4. Chests in the world you haven't opened yet (Data/Data_Footlockers.lua):
+    -- a row a chest and zone, with the Lockpicking its spawns there need.
+    -- One you opened in that zone already shows above and wins.
+    local shipped, order = {}, {}
+    for _, spot in ipairs(Lockboxes.ShippedSpots()) do
+        local zone = ns.Spots.MAP_ZONES and ns.Spots.MAP_ZONES[spot.map]
+        if zone then
+            local key = zone .. "|" .. spot.node
+            local row = shipped[key]
+            if not row then
+                row = { how = "chest", mob = spot.node, zone = zone, box = spot.node, needs = {}, shipped = true }
+                shipped[key] = row
+                order[#order + 1] = row
+            end
+            local known = false
+            for _, need in ipairs(row.needs) do if need == spot.need then known = true end end
+            if not known then row.needs[#row.needs + 1] = spot.need end
+        end
+    end
+    for _, row in ipairs(order) do
+        table.sort(row.needs)
+        Add(row)
+    end
     return rows
+end
+
+--- Of the Lockpicking a chest's spawns need (lowest first), the one you
+--- learn most from: the highest you can open, else the lowest.
+function Lockboxes.BestNeed(needs, have)
+    local best = needs[1]
+    for _, need in ipairs(needs) do
+        if have and need <= have then best = need end
+    end
+    return best
 end
 
 --- The pins of chest `name`, as spots for the arrow: { x, y, map = id }.
@@ -501,6 +618,14 @@ function Lockboxes.ChestSpots(name, zone)
             and tonumber(spot.x) and tonumber(spot.y)
             and (not zone or ns.Spots.MAP_ZONES[spot.map] == nil or ns.Spots.MAP_ZONES[spot.map] == zone) then
             list[#list + 1] = { spot.x * 100, spot.y * 100, map = spot.map }
+        end
+    end
+    -- None of yours: where the chest spawns (Data/Data_Footlockers.lua).
+    if #list == 0 then
+        for _, spot in ipairs(Lockboxes.ShippedSpots()) do
+            if spot.node == name and (not zone or ns.Spots.MAP_ZONES[spot.map] == zone) then
+                list[#list + 1] = { spot.x * 100, spot.y * 100, map = spot.map }
+            end
         end
     end
     return list
@@ -519,12 +644,21 @@ end
 
 --- The camps for the level band `low` to `high`: { zone, location, label,
 --- rows }, nearest your skill first. A chest has no level and always shows.
+--- A mob row with no level (inside an instance the game hides levels) is
+--- left out, as on the rest of the Grind tab (Grinding.InRange).
 function Lockboxes:Camps(low, high, have)
     local camps, byKey = {}, {}
     for _, row in ipairs(self:AllRows()) do
-        local fits = not row.minLevel or (row.minLevel <= high and (row.maxLevel or row.minLevel) >= low)
-        if fits and type(row.zone) == "string" then
+        local fits = row.how == "chest" or ns.Grinding.InRange(row, low, high)
+        if row.shipped then
+            -- A chest you haven't opened shows while it still gives you skill.
+            row.need = Lockboxes.BestNeed(row.needs, have)
+            local color = Lockboxes.Color(row.need, have)
+            fits = have == nil or color == "orange" or color == "yellow" or color == "green"
+        else
             row.need = self:Need(row.box)
+        end
+        if fits and type(row.zone) == "string" then
             row.near = Lockboxes.Nearness(row.need, have)
             local key = ("%s|%s"):format(row.zone, row.location or "")
             local camp = byKey[key]

@@ -6305,3 +6305,45 @@ the count moved since `Left`. `UI/SharedWindow.lua` FILE_VERSION 20, the
 same in all five; section 19 of `tools/test_sharedwindow.lua`. In
 Tradeskills, `UI:OpenWithShop` also leaves the one window alone when it is
 already up (`tools/test_stayclosed.lua`).
+
+## Lockpicking Route on the Lockboxes page (2026-12-17)
+
+The owner said build it over the mockup (words approved). Route Mode on
+the Lockboxes page walks a loop of **world footlockers and chests only**,
+picked like herb nodes. Never mob lockboxes, never Pick Pocket: those stay
+on the list view.
+
+- `GatherRoute.PAGES.lockbox = "chest"`, `KINDS.chest` (`pageOnly`: the
+  Herbs, Ore and Skins ticks never take chests; done word "Opened"). Shown
+  only while you know Lockpicking (`GrindingUI.OffersRouteMode`,
+  `GatherRoute.Kinds`). A chest zone needs `CHEST_MIN_SPOTS` (2) stops.
+- Stops (`GatherRoute:ChestSpots`): your chest pins plus the shipped
+  spawns in `Data/Data_Footlockers.lua` (`Lockboxes.ShippedSpots`, made
+  once, names in the client's language). A pin within `CHEST_JOIN` yards of
+  a spawn of that name replaces it and takes its Lockpicking
+  (`GatherRoute.chestNeeds`). Chests above your skill and chests inside an
+  instance are left out; the hide list applies.
+- A chest's need: the spawn's own number (`spot.need`), else the joined
+  spawn's, else the name's (`Lockboxes:Need`: tooltip, then the lowest
+  shipped number for that name). Same-named spawns can need different
+  numbers (Battered Footlocker is 70, 110 or 150 by spawn).
+- Tiers use the Lockboxes colors (`GatherRoute.ChestTier`). Lockpicking
+  stops at five a level (300 at most): `Lockboxes.Cap()` reads the skill
+  line's top, else level x 5; at the cap every chest is grey ("No skill
+  here") until you level. No trainer line for chests. The best zone is the
+  one with the most chests that still give skill. The loop line is time
+  only.
+- The Lockboxes list also shows unopened shipped chests (one row a chest
+  and zone, "--" level and yours) while they give you skill; a chest you
+  opened in that zone wins. Its click points at the spawns
+  (`Lockboxes.ChestSpots` falls back to them).
+- `Data/Data_Footlockers.lua` is written by `tools/make_footlockers.py
+  <world database> <Classic data> <Forever tables folder>`: chests (type 3)
+  whose lock in Forever's own `Lock.csv` asks for Lockpicking, coming back
+  on a timer of 300 s or more, not named for someone (no "'s"), on Forever's
+  zone maps. Rerun it, never edit by hand.
+
+Also fixed the same day: `Lockboxes:Camps` kept mob rows with no level
+(instance drops) in every level band; it now uses `Grinding.InRange`.
+
+Tested in `tools/test_lockpickingroute.lua` and `tools/test_lockboxes.lua`.

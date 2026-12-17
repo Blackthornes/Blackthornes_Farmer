@@ -1163,7 +1163,7 @@ end
 
 --- Save Farm in Route Mode: a route farm on that Grind page.
 function SavedFarmsUI:SaveRoute(gives, zone)
-    local names = { herbs = L["Herbs"], ore = L["Ore"], skinning = L["Leather"] }
+    local names = { herbs = L["Herbs"], ore = L["Ore"], skinning = L["Leather"], lockbox = L["Lockboxes"] }
     return self:OpenBox({ name = names[gives], how = "route", page = gives, zone = zone })
 end
 
