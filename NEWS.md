@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.59.0
+
+- Rogues can turn on Route Mode on the Lockboxes page. It walks you from chest to chest to level Lockpicking.
+- Footlockers you haven't opened yet show on the Lockboxes list while they still give you skill.
+
+Fixes and changes:
+- The Lockboxes list no longer shows mobs with no level in every level band.
+
 ## 1.58.3
 
 Fixes and changes:

@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.59.0
+
+For WoW: Forever (interface 16001). A full restart is needed after updating.
+
+- **Lockpicking Route:** Rogues who know Lockpicking get Route Mode on the Grind tab's Lockboxes page. It walks a loop of world footlockers and chests you can open, like an herb route. Leveling Mode colors each chest by your skill.
+- **Lockboxes list:** Footlockers you haven't opened yet show while they still give you skill. Click one to see where it spawns.
+- **Fix.** The Lockboxes list no longer shows mobs with no level in every level band.
+
 ## 1.58.3
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
