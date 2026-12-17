@@ -1,8 +1,9 @@
 # Notes for Claude
 
-Read this before working in this repo. It is one of five Blackthornes addons
-(Farmer, Tradeskills, Equipment, Pets, Butler), each in its own repo. What one
-needs to know about another lives in the repos, in this file and in theirs.
+Read this before working in this repo. It is one of six Blackthornes addons
+(Farmer, Tradeskills, Equipment, Pets, Butler and Blackthornes UI), each in
+its own repo. What one needs to know about another lives in the repos, in
+this file and in theirs.
 Keep them current: when a change here leans on something new in a sister, or a
 standing rule from the owner applies to all of them, add it to each file.
 
@@ -12,147 +13,10 @@ It never ships: `.pkgmeta` leaves it out of the zip and
 
 ## Long notes live in Docs/claude-notes.md
 
-CLAUDE.md is kept short on purpose (a 130 to 170 KB one ran every session out of room). Every feature history, call list and sister note was moved word for word, nothing deleted, into `Docs/claude-notes.md`. Grep a heading there and read about 150 lines at a time; never read it whole. Add new feature notes to that file, not here. **Before you change any saved key, global, call between addons or shared file named in a section below, read that section first**: the cross-addon calls (`What ... calls here`, `Sending ...`, `The goal arrow`, `The one window` and the like) must stay stable and are changed in both repos together.
+CLAUDE.md is kept short on purpose (a 130 to 170 KB one ran every session out of room). Every feature history, call list and sister note was moved word for word, nothing deleted, into `Docs/claude-notes.md`. Grep a heading there and read about 150 lines at a time; never read it whole. Add new feature notes to that file, not here. **Before you change any saved key, global, call between addons or shared file named there, read its section first**: the cross-addon calls (`What ... calls here`, `Sending ...`, `The goal arrow`, `The one window` and the like) must stay stable and are changed in both repos together.
 
-Sections there:
-
-- Checking a change
-- What Tradeskills provides
-- What Tradeskills calls here
-- Craft or farm (Tradeskills' Your time view)
-- Find a material (Tradeskills' Disenchanting tab)
-- Farmed (Tradeskills' Profit by method)
-- Goblin Gold (Tradeskills' gold bar)
-- Kill goal
-- What Butler calls here
-- Sharing with the player's other account
-- Sharing with the guild
-- Sending drops to Blackthornes
-- Giving data to another player
-- Grind: Leather, Ore and Herbs
-- Camp worth on the Grind tab
-- Grind: Fish
-- Schools told by the game
-- The Fishing window
-- One key fishing
-- The fishing panel
-- The gold plaque
-- Legacy perks (read only)
-- Gather to cap
-- Gather Route
-- The session timer
-- The panel kept between sessions
-- Search finds your own loot
-- Quest items in the loot lists
-- Classic drops in the search
-- Known drops in the search
-- Random suffixes count as their item
-- Same name, another zone
-- Drops only
-- The one window
-- The shared minimap button
-- The settings pages (from Tradeskills)
-- The house frame (Titanforged)
-- The fold gem
-- The Blizzard window style
-- The goal arrow, copied to Equipment and Pets
-- Our own map marker
-- The way there (arrows across zones and the sea)
-- Reading the probe
-- Discord
-- The rank-up pop-up
-- Rankings outside dungeons only
-- Rankings without Uncommon and better
-- Rankings at vendor prices
-- Near my level on Rankings
-- Your top 15 after an auction scan
-- The trash can when bags are full
-- Bags full notice
-- The loot feed
-- Clams and sacks worth what's inside
-- The Open button
-- The see-through panel
-- Kill heat map (a test feature)
-- Kills on the mob tooltip
-- Off, Shift or Always on tooltip lines
-- Rates are the player's to find
-- World drops
-- Sparkles on the node you face
-- The map gem
-- Gathered spots on the maps
-- Quest count over quest mobs
-- Kill count beside mobs' nameplates
-- Damage numbers (taken out)
-- The XP bar
-- The Stats tab
-- Loot inside dungeons
-- Loot icons
-- Party loot
-- What's New
-- The About page and the note
-- The sister note
-- German and other language clients
-- Simplified Chinese, French, Spanish and Russian
-- Zone names from the client
-- One look across the addons (the house kit)
-- One key per character
-- Mute All Sounds
-- Fold in fresh data at each release
-- Window spots
-- Standing rules in full
-- Where to Farm on the map's edge
-- Shelves, dock places and the All Addons page
-- Ten Settings pages and the Windows table
-- Saved Farms
-- The Zone Board
-- The swap gem (One Window toggle, 2026-11-19)
-- The tooltip block (shared item tooltip lines)
-- Panel Style (Borderless)
-- Grind to 60 (taken out)
-- The Farm HUD
-- Restore Defaults (Farmer Settings: Set Default)
-- Smoother kills and the hand-drawn scroll bar
-- Slim Bar for Kills & Loot (2026-11-26)
-- The run graph and a Run Recap that stays (2026-11-26)
-- Move Windows (2026-11-26)
-- The Home tab (taken out)
-- Names as you type (2026-11-26)
-- The Rankings board over a few frames (2026-11-26)
-- Rares and Treasures (2026-11-27)
-- Data from another language's client (2026-11-28)
-- Vendor pop-ups on top (2026-11-28)
-- Click to target on the Zone Board (2026-11-29)
-- Mob faces on the Zone Board (2026-11-29)
-- Kill rings on the Zone Board (2026-11-29)
-- Zone Board click alert (2026-11-29)
-- Every arrow can be put away
-- Steady routes (2026-12-01)
-- The tram and teleports on a trip (2026-12-01)
-- Walking around danger (2026-12-01)
-- The corpse run and the minimap trail (2026-12-01)
-- Boat and zeppelin waits (2026-12-01)
-- Work kept out of one frame (2026-12-01)
-- Looting kept light (2026-12-05)
-- Grind to 60 on the Zone Board (taken out 2026-12-01)
-- Compact Zone Board with Show More (2026-12-01)
-- The window stays on screen (2026-12-01)
-- Mobs pulled over a zone line (2026-12-01)
-- Learned paths (2026-12-01)
-- Tags from a merged release PR (2026-12-02)
-- Run Recap: Card, Chat Line or Off (2026-12-03)
-- My data only on Rankings (2026-12-03)
-- Kill Time (2026-12-03)
-- Bronze Plate buttons (2026-12-04)
-- One Settings window (2026-12-04)
-- Screens with less clutter (2026-12-04)
-- The Polestar tab (2026-12-05)
-- Level Up tab (2026-12-05)
-- Lock Panels (2026-12-08)
-- Gather Route by the walk (2026-12-08)
-- Fishing options (2026-12-09)
-- The glass look with Blackthornes UI (2026-12-10)
-- Lockboxes on the Grind tab (2026-12-10)
-- Round See-Through buttons on the panels (2026-12-10)
+List its sections with `grep -n '^## ' Docs/claude-notes.md` and read the
+one you need.
 
 ## Checking a change
 
@@ -175,7 +39,8 @@ call between the addons, never a name. A GUID the client won't read means
 "not sure who's playing": write nothing, offer nothing for an alt. Old
 "Name-Realm" records stay readable, nothing is deleted. Ask Farmer's one
 test, `Goals:IsOwner`, never compare keys or names by hand, and refuse an
-errand aimed at the character playing. Tested in `tools/test_goals.lua`.
+errand aimed at the character playing. Names and realm names change, and on Forever
+the same realm can show a different name to each account. Tested in `tools/test_goals.lua`.
 The whole rule (the same in every addon) is under "One key per character"
 in `Docs/claude-notes.md`; read it before touching character keys.
 
@@ -238,6 +103,12 @@ before work that leans on it.
   corner, never on a pointed plate over the top edge.
 - **Check that it's clear to post.** Nothing is published or
   uploaded without the owner's go-ahead. He tags releases himself.
+- **Keep his data safe.** Never commit saved variables, tokens or anything
+  from his machine (`tools/check_private_files.py` refuses them). Never ask
+  him to paste a key. The repos are public, so anything committed is seen
+  by everyone.
+- **Never shorten a character's last name.** Show first and last, made to
+  fit by growing or wrapping.
 - **Changelogs come from git history,** never from asking the owner.
 - **A checkout shows the real version number:** `ns.RELEASED_VERSION` in
   `Core/Init.lua` matches the newest `## X.Y.Z` in CHANGELOG.md; the
@@ -306,7 +177,7 @@ in all six addons' CLAUDE.md; keep them the same.
 ## Rules every job follows
 
 These hold for every job in every addon, so a brief need not repeat them
-(the owner, 2026-12-06). Keep this section the same in all five files.
+(the owner, 2026-12-06). Keep this section the same in all six files.
 
 - **These repos are public.** Code, notes, commits and PR titles, bodies
   and comments never name the owner, a player or a data site. Write "the
@@ -340,41 +211,28 @@ These hold for every job in every addon, so a brief need not repeat them
 
 ## Big files (read these in pieces)
 
-Reading a huge file whole runs the session out of room. Sizes are
-from 2026-11-03 and only grow. Find more with `find . -name '*.lua' | xargs wc -lc | sort -n`.
+Reading a huge file whole runs the session out of room.
 
-Keep command output short too: `python tools/runtests.py -q` prints only
-failures and the total, `-q perf tracker` runs only the suites whose name
-holds a word given, and `python tools/syntaxcheck.py -q` prints only failures.
-
-- Never read a file below whole. Use `grep -n` to find the spot, then read
-  about 150 lines at a time (Read with `offset` and `limit`).
+- Keep command output short too: `python tools/runtests.py -q` prints only
+  failures and the total, `-q perf tracker` runs only the suites whose name
+  holds a word given, and `python tools/syntaxcheck.py -q` prints only failures.
+- Check a file's size first: `wc -lc <file>`, or
+  `find . -name '*.lua' | xargs wc -lc | sort -n` for all of them.
+- Never read a file over about 800 lines or 30 KB whole. Use `grep -n`
+  to find the spot, then read about 150 lines at a time (Read with
+  `offset` and `limit`).
 - Never read data tables or locale files whole. Grep them for one key.
-- CLAUDE.md is big too. Grep it for a heading, then read that part only.
+  Some lines run past 1000 characters: cut the output (`| cut -c1-200`).
+- CLAUDE.md and the notes in `Docs/` are big too. Grep a heading, then
+  read that part only.
 - Generated files (`Data/`) are written by their `tools/` script. Never edit
   them by hand, and never open them to see what they hold.
+- The old map of big files and their sizes is under "Big files map" in
+  `Docs/claude-notes.md`.
 
-Data tables (generated, grep only):
-- `Data/Data_Harvested.lua` 8214 lines, 475 KB: shipped drop records.
-- `Data/Data_ClassicDrops.lua` 4611 lines, 470 KB: Classic drops for the search.
-- `Data/NpcNames.lua` 3365 lines, 115 KB and `Data/ForeverNpcNames.lua` 1215 lines, 39 KB: mob names by ID.
-
-Locale (grep one key, never read): `Locale/ruRU.lua` 1785 lines, 150 KB; `frFR`, `esES`, `deDE`, `zhCN` are each about 1780 lines, 115 to 120 KB.
-
-Code over 1500 lines:
-- `UI/Tracker.lua` 3557 lines, 137 KB: the Kills & Loot panel.
-- `UI/Widgets.lua` 2496 lines, 94 KB: shared widgets.
-- `Logic/Harvest.lua` 2345 lines, 92 KB: drop records.
-- `UI/Main.lua` 2119 lines, 79 KB: main window and its tabs.
-- `UI/Goals.lua` 2100 lines, 79 KB: goals panel.
-- `UI/Settings.lua` about 1320 lines: saved keys, Set Default, window sizes, slash commands and Farmer's pages in the one Settings window.
-- `Logic/Tracker.lua` 1824 lines, 72 KB: kill tally.
-- `UI/TrackerFX.lua` 1830 lines, 68 KB: panel effects.
-- `UI/Grinding.lua` 1743 lines, 71 KB: Grind tab.
-
-Over 800 lines or 30 KB, same rule: `UI/Rankings.lua`, `UI/Stats.lua`, `UI/XPBar.lua`, `UI/NodeSparkle.lua`, `UI/WhatsNew.lua`, `UI/MapMarkers.lua`, `UI/SharedWindow.lua`, `UI/LootTable.lua`, `UI/Heat.lua`, `UI/FishingBar.lua`, `Logic/Share.lua`, `Logic/Arrow.lua`, `Logic/Search.lua`, `Logic/Gathering.lua`, `Logic/Stats.lua`, `Logic/Travel.lua`, `Logic/Value.lua`, `Logic/Fishing.lua`, `CHANGELOG.md` (1169 lines).
-
-The same file lives in several addons: `Logic/Polestar.lua` (FILE_VERSION 2, the Blackthornes tab in Polestar; see "The Polestar tab (2026-12-05)" in Docs/claude-notes.md), `UI/SharedWindow.lua`, `UI/OneSettings.lua` (FILE_VERSION 4, see "One Settings window (2026-12-04)"), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `UI/TooltipBlock.lua` (not Pets), `UI/GlassLook.lua` (FILE_VERSION 9, see "The glass look with Blackthornes UI (2026-12-10)"). A fix to one belongs in all.
+The same file lives in several addons: `Logic/Polestar.lua` (the Blackthornes tab in Polestar; see "The Polestar tab (2026-12-05)" in Docs/claude-notes.md), `UI/SharedWindow.lua`, `UI/OneSettings.lua` (see "One Settings window (2026-12-04)"), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `UI/TooltipBlock.lua` (not Pets), `UI/GlassLook.lua` (see "The glass look with Blackthornes UI (2026-12-10)"). Where one has a FILE_VERSION, read it in the file itself; the number
+changes too often to keep here.
+A fix to one belongs in all.
 
 ## Window spots
 
