@@ -519,10 +519,12 @@ end
 
 --- The camps for the level band `low` to `high`: { zone, location, label,
 --- rows }, nearest your skill first. A chest has no level and always shows.
+--- A mob row with no level (inside an instance the game hides levels) is
+--- left out, as on the rest of the Grind tab (Grinding.InRange).
 function Lockboxes:Camps(low, high, have)
     local camps, byKey = {}, {}
     for _, row in ipairs(self:AllRows()) do
-        local fits = not row.minLevel or (row.minLevel <= high and (row.maxLevel or row.minLevel) >= low)
+        local fits = row.how == "chest" or ns.Grinding.InRange(row, low, high)
         if fits and type(row.zone) == "string" then
             row.need = self:Need(row.box)
             row.near = Lockboxes.Nearness(row.need, have)

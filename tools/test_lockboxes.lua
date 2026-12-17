@@ -229,6 +229,27 @@ suite.check("camps by place", pocket and pocket.camp.location == "Render's Camp"
 local high = Box:Camps(40, 45, 95)
 suite.check("a chest shows at any level", #high == 1 and high[1].rows[1].how == "chest", #high)
 
+-- A mob row with no level (one inside an instance, where the game hides
+-- levels) stays out of every level band, as on the rest of the Grind tab.
+-- It showed at 23 to 27 before (2026-12-17). A chest still shows.
+do
+    local keptRecords = Harvest.records
+    Harvest.records = {
+        ["Gnomeregan Trogg|Gnomeregan|"] = { mob = "Gnomeregan Trogg", zone = "Gnomeregan",
+            corpses = 50, items = { ["Iron Lockbox"] = { id = 4634, count = 2, corpses = 2 } } },
+    }
+    local trogg, chests = false, 0
+    for _, camp in ipairs(Box:Camps(23, 27, 95)) do
+        for _, row in ipairs(camp.rows) do
+            if row.mob == "Gnomeregan Trogg" then trogg = true end
+            if row.how == "chest" then chests = chests + 1 end
+        end
+    end
+    suite.check("a mob row with no level stays out of the band", not trogg)
+    suite.check("a chest row still shows with no level", chests >= 1, chests)
+    Harvest.records = keptRecords
+end
+
 -- A mob that dropped a box at two camps in one zone keeps both camps, each
 -- with its own kills (bug hunt 2026-12-15: the second camp was dropped).
 do
