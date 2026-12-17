@@ -2581,3 +2581,8 @@ L["Outside Dungeons Only"] = "Solo fuera de mazmorras"
 L["Vendor Prices Only"] = "Solo precios de vendedor"
 L["Near My Level"] = "Cerca de mi nivel"
 L["My Data Only"] = "Solo mis datos"
+
+-- The step line in the glass look (2026-12-17)
+L["about 1 minute"] = "un minuto más o menos"
+L["about %d minutes"] = "unos %d minutos"
+L["%s, %s"] = "%s, %s"

@@ -2582,3 +2582,8 @@ L["Outside Dungeons Only"] = "Только вне подземелий"
 L["Vendor Prices Only"] = "Только цены торговца"
 L["Near My Level"] = "Рядом с моим уровнем"
 L["My Data Only"] = "Только мои данные"
+
+-- The step line in the glass look (2026-12-17)
+L["about 1 minute"] = "около 1 минуты"
+L["about %d minutes"] = "около %d мин."
+L["%s, %s"] = "%s, %s"
