@@ -192,6 +192,12 @@ for _, stop in ipairs(plan.stops) do tiers[#tiers + 1] = stop.tier end
 check("orange first, then green", tiers[1] == 1 and tiers[#tiers] == 3, table.concat(tiers, ","))
 check("the colour is the chest's skill colour", Route.TierColor(plan.stops[1]) ~= nil)
 
+-- 25 to 50 past a chest's number: yellow.
+Rogue(102, 150)
+plan = Route:Plan()
+check("a chest 32 past your skill is yellow", plan.stops[1] and plan.stops[1].tier == 2,
+    plan.stops[1] and plan.stops[1].tier)
+
 -- Far past a chest's number: grey, last, "No skill here".
 Rogue(200, 250)
 plan = Route:Plan()
