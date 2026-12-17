@@ -2575,3 +2575,6 @@ L["Try Glass"] = "Essayer le verre"
 L["Keep My Look"] = "Garder mon style"
 L["This reloads your screen."] = "Cela recharge ton écran."
 L["%s:"] = "%s :"
+
+-- Farmer in the glass look (2026-12-17)
+L["My Level"] = "Mon niveau"

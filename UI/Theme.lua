@@ -220,6 +220,12 @@ function Theme.CreateLabel(parent, size, colorKey, justify)
     return label
 end
 
+--- True while the glass look is on (UI/GlassLook.lua).
+function Theme.Glass()
+    local glass = ns.GlassLook
+    return glass and type(glass.On) == "function" and glass.On() == true or false
+end
+
 --- Words on `label` that read in Title Case in the glass look, not ALL
 --- CAPS (Util.Heading in Core/Util.lua): its SetText is wrapped once.
 --- Every other look draws the words as given.

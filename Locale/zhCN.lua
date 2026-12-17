@@ -2565,3 +2565,6 @@ L["Try Glass"] = "试试玻璃"
 L["Keep My Look"] = "保留我的外观"
 L["This reloads your screen."] = "这会重新载入界面。"
 L["%s:"] = "%s："
+
+-- Farmer in the glass look (2026-12-17)
+L["My Level"] = "我的等级"

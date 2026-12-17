@@ -956,8 +956,17 @@ Value.COIN_COLORS = COIN_COLORS
 
 --- Value.Money, each part in its coin's colour: "|cffffd7001g|r ...". For
 --- anything drawn on screen; Money stays plain for sums and tests.
+local COIN_KINDS = { g = "gold", s = "silver", c = "copper" }
+
 function Value.Coins(copper)
+    -- In the glass look each coin is its picture, not a letter.
+    local glass = ns.GlassLook
+    local pictures = glass and type(glass.On) == "function" and glass.On() == true
+        and type(glass.Coin) == "function"
     return (Value.Money(copper):gsub("(%d+)([gsc])", function(amount, unit)
+        if pictures then
+            return ("|c%s%s|r%s"):format(COIN_COLORS[unit], amount, glass.Coin(COIN_KINDS[unit]))
+        end
         return ("|c%s%s%s|r"):format(COIN_COLORS[unit], amount, unit)
     end))
 end

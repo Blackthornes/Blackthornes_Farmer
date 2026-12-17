@@ -193,7 +193,9 @@ function GrindingUI:Build(frame)
     self.high:SetWidth(96)
     self.high:SetPoint("LEFT", to, "RIGHT", 6, 0)
 
-    local mine = Widgets.CreateButton(band, L["My level"], function()
+    -- The glass look writes its buttons in Title Case.
+    local glass = Theme.Glass()
+    local mine = Widgets.CreateButton(band, glass and L["My Level"] or L["My level"], function()
         Grinding:FollowLevel()
         GrindingUI:Render(true)
     end, { width = 70, height = 20 })
@@ -1744,7 +1746,8 @@ function GrindingUI:PaintControls(low, high)
     self:LayoutChips()
     self.low:SetValue(low, true)
     self.high:SetValue(high, true)
-    self.mineButton:SetLabelColor(Grinding:FollowsLevel() and "good" or nil)
+    -- Followed, its words light: gold in the glass look, green in the rest.
+    self.mineButton:SetLabelColor(Grinding:FollowsLevel() and (Theme.Glass() and "accentHi" or "good") or nil)
 
     local kind = Grinding:Type()
     for _, chip in ipairs(self.typeChips) do

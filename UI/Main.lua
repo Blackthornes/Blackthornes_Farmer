@@ -287,6 +287,8 @@ function UI:Build()
         local trim = ns.Titanforged:Dress(frame, {
             title = "Blackthornes Farmer",
             portrait = true,
+            -- In the glass look the short name sits where the emblem was.
+            cornerName = "Farmer",
             close = function() UI:Hide() end,
         })
         self.trim = trim
@@ -410,6 +412,10 @@ function UI:BuildHeader()
     end, { width = WIDTH - 2 * TAB_INSET, hanging = true })
     strip:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", TAB_INSET, 0)
     self.tabStrip = strip
+    -- In the glass look the tabs sit inside the window's glass, as words
+    -- with one short gold line under the open one.
+    local Glass = ns.GlassLook
+    if Glass and Glass.TabsInside then Glass.TabsInside(frame, strip, TAB_HANG) end
 
     self.tabs = {}
     for _, tab in ipairs(strip.tabs) do self.tabs[tab.key] = tab end
@@ -505,12 +511,19 @@ function UI:BuildBody()
     -- tab stop short of it. On the window itself, not the Search tab's
     -- view, or the other tabs hid it with the search.
     local version = Theme.CreateLabel(self.frame, "tiny", "dim", "RIGHT")
-    version:SetPoint("BOTTOMRIGHT", -PADDING, 6)
+    local glass = Theme.Glass()
+    if glass then
+        -- In the glass look it sits in the window's foot with the tabs,
+        -- left of the size grip, so the footers have the whole width.
+        version:SetPoint("TOPRIGHT", self.frame, "BOTTOMRIGHT", -(Widgets.SIZE_GRIP + 18), -1)
+    else
+        version:SetPoint("BOTTOMRIGHT", -PADDING, 6)
+    end
     version:SetHeight(26)
     version:SetJustifyV("MIDDLE")
     version:SetText(ns.VersionLabel())
     self.versionLabel = version
-    UI.VERSION_ROOM = Theme.TextWidth("tiny", ns.VersionLabel()) + 10
+    UI.VERSION_ROOM = glass and 0 or Theme.TextWidth("tiny", ns.VersionLabel()) + 10
 
     local footer = Theme.CreateLabel(frame, "tiny", "dim")
     footer:SetPoint("BOTTOMLEFT", PADDING, 6)
