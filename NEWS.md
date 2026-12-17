@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.59.1
+
+Fixes and changes:
+- The game's XP bar no longer stays invisible after you turn off Farmer's XP bar.
+
 ## 1.59.0
 
 - Rogues can turn on Route Mode on the Lockboxes page. It walks you from chest to chest to level Lockpicking.
