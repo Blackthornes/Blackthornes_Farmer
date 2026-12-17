@@ -113,7 +113,7 @@ do
     local _, _, _, half = Theme.Unpack("panel", 0.5)
     check("a caller's alpha is folded in", math.abs(half - 0.45) < 1e-6, half)
     local r, g, b, t = Theme.Unpack("text")
-    check("values are near white", r > 0.9 and g > 0.9 and b > 0.9 and t == 1)
+    check("values are a warm near white", r > 0.9 and g > 0.88 and b > 0.85 and r >= b and t == 1)
     local closed = false
     local frame = Window(ns)
     local trim = ns.Titanforged:Dress(frame, { title = "Window", close = function() closed = true end })
@@ -665,21 +665,31 @@ do
     check("a window on its own wears a glass body", body ~= nil and body.upper ~= nil)
     local base = {}
     for i, tex in ipairs(made) do base[i] = tex:Shows() end
+    local edge = {}
+    for _, tex in ipairs(body.edges or {}) do edge[tex] = true end
     local function Worst(want)
-        local worst, at = 0, nil
+        local worst = 0
         for i, tex in ipairs(made) do
-            local off = math.abs(tex:Shows() - base[i] * want)
-            if off > worst then worst, at = off, i end
+            if not edge[tex] then worst = math.max(worst, math.abs(tex:Shows() - base[i] * want)) end
         end
-        return worst, at
+        return worst
     end
     back:SetAlpha(0.15)
-    local worst, at = Worst(0.15)
-    check("at Most every piece fades, the shaded middle too", worst < 1e-6, at)
+    check("at Most every piece fades, the shaded middle too", Worst(0.15) < 1e-6)
+    -- The edge turns to a thin gold line that still reads over the world.
+    local held = #(body.edges or {}) > 0
+    for _, tex in ipairs(body.edges or {}) do
+        if math.abs(tex:Shows() - 0.70 * Glass.SEE_EDGE) > 1e-6 then held = false end
+    end
+    check("the edge stays as a gold line, so the panel keeps its outline", held)
     check("the middle still shows a little", body.upper:Shows() > 0)
     check("the shadow is part of it", body.shadow ~= nil and #body.shadow > 0)
     back:SetAlpha(1)
-    check("solid again, whole", (Worst(1)) < 1e-6)
+    local whole = Worst(1) < 1e-6
+    for i, tex in ipairs(made) do
+        if edge[tex] and math.abs(tex:Shows() - base[i]) > 1e-6 then whole = false end
+    end
+    check("solid again, whole", whole)
 
     local face = GameTexture()
     Theme.PaintPlate(face, false, 0, false)

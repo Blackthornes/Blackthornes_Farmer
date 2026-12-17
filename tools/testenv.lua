@@ -617,6 +617,14 @@ function env.Load(opts)
     -- test each window in its own place. tools/test_onewindow.lua turns it on.
     ns.db.oneWindow = false
 
+    -- A new save draws Glass (2026-12-17); suites test the house look unless
+    -- they pick Glass (test_glassdefault.lua checks the default), and the
+    -- one-time card about it stays shut unless a suite opens it.
+    if not opts.glass then ns.db.windowStyle = "titanforged" end
+    if ns.SharedChoices and type(ns.SharedChoices.board) == "table" then
+        ns.SharedChoices.board.glassCard = true
+    end
+
     env.ns = ns
     return ns
 end

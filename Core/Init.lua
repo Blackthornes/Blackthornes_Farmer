@@ -561,7 +561,9 @@ local DEFAULTS = {
     -- Window style: "titanforged" (the house look) or "blizzard" (the
     -- game's own frames, buttons and tabs, asked 2026-10-10). Read at
     -- login, so a change waits for /reload. See UI/BlizzardLook.lua.
-    windowStyle = "titanforged",
+    -- Glass (UI/GlassLook.lua) for a new save (2026-12-17); a saved pick
+    -- is never changed.
+    windowStyle = "glass",
 
     -- Sharing kills, drop rates and gathering with the player's other
     -- account (Logic/Share.lua, asked 2026-10-11): off until ticked, and

@@ -2565,3 +2565,13 @@ L["%d opened"] = "%d ouverts"
 L["Lockpicking"] = "Crochetage"
 L["Farmer doesn't know any lockboxes from level %d to %d yet."] = "Farmer ne connaît encore aucun coffret du niveau %d au niveau %d."
 L["Mobs and chests that give lockboxes, with the Lockpicking each needs. Click again for mobs."] = "Les monstres et coffres qui donnent des coffrets, avec le Crochetage qu'il faut pour chacun. Clique encore pour les monstres."
+
+-- The glass look as a Window Style, and its one-time card (2026-12-17)
+L["Glass"] = "Verre"
+L["Gold Frame"] = "Cadre doré"
+L["A New Look"] = "Un nouveau style"
+L["Blackthornes windows have a new glass look. We kept the look you picked."] = "Les fenêtres Blackthornes ont un nouveau style en verre. On a gardé le style que tu as choisi."
+L["Try Glass"] = "Essayer le verre"
+L["Keep My Look"] = "Garder mon style"
+L["This reloads your screen."] = "Cela recharge ton écran."
+L["%s:"] = "%s :"
