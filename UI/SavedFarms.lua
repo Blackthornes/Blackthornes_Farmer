@@ -414,6 +414,7 @@ function SavedFarmsUI:Build(frame)
     self.lastTitle:SetText(L["Last Farm"])
 
     local card = Theme.CreatePanel(view, "glassActive", "border")
+    SavedFarmsUI.Tinted(card)
     card:SetHeight(CARD)
     self.card = card
     -- The picked-row gold edge on the left, as the lists below draw it.
@@ -1173,10 +1174,19 @@ end
 
 SavedFarmsUI.STRIP = 30
 
+--- In the glass look a lit row is dark glass with a faint gold tint, not
+--- a warm brown face.
+function SavedFarmsUI.Tinted(panel)
+    if not (Theme.Glass() and panel and panel.background) then return panel end
+    panel.background:SetColorTexture(Theme.Unpack("glassActive", 0.35))
+    return panel
+end
+
 function SavedFarmsUI:BuildSearchStrip()
     local main = ns.UI
     if self.strip or not (main and main.searchView and main.filters) then return self.strip end
     local strip = Theme.CreatePanel(main.searchView, "glassActive", "accent")
+    SavedFarmsUI.Tinted(strip)
     strip:SetHeight(SavedFarmsUI.STRIP - 6)
     strip:SetPoint("TOPLEFT", main.filters, "BOTTOMLEFT", 0, -6)
     strip:SetPoint("TOPRIGHT", main.filters, "BOTTOMRIGHT", 0, -6)

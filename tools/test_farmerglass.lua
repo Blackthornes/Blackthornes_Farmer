@@ -42,6 +42,7 @@ do
     check("Chinese stays", T("每次击杀", "none") == "每次击杀")
     check("mixed case is never touched", T("Per kill", "en") == "Per kill")
     check("a sign alone stays", T("#", "en") == "#")
+    check("English: at stays small", T("GOOD AT LEVEL 24", "en") == "Good at Level 24")
     check("outside the glass look a heading stays in capitals", ns.Util.Heading("PER KILL") == "PER KILL")
 end
 

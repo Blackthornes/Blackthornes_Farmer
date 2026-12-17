@@ -573,6 +573,8 @@ function UI:BuildEmpty()
     hint:SetText(L["Type an item, a zone, a mob or a place."])
 
     local caption = Theme.CreateLabel(empty, "tiny", "dim", "CENTER")
+    -- "Good at Level 24" in the glass look.
+    Theme.TitleWords(caption)
     caption:SetPoint("TOP", hint, "BOTTOM", 0, -22)
     self.emptyCaption = caption
 

@@ -421,7 +421,7 @@ local KEEP = {
 }
 local SMALL = {
     en = { a = true, an = true, ["and"] = true, ["or"] = true, of = true, the = true, to = true,
-        by = true, ["for"] = true },
+        by = true, ["for"] = true, at = true },
     de = { pro = true, je = true, bei = true, von = true, mit = true, ["für"] = true, und = true,
         oder = true, im = true, am = true, zu = true, ["über"] = true, der = true, die = true, das = true, den = true,
         dem = true, des = true, ein = true, eine = true },
@@ -455,7 +455,16 @@ end
 
 --- The client's language family for headings: "en", "de", "sentence"
 --- (French, Spanish, Russian and the rest) or "none" (no letter case).
+local headingStyle
+
 function Util.HeadingStyle()
+    if headingStyle then return headingStyle end
+    headingStyle = Util.ReadHeadingStyle()
+    return headingStyle
+end
+
+--- The client's language family, read from the game each time.
+function Util.ReadHeadingStyle()
     local locale = "enUS"
     if type(GetLocale) == "function" then
         local ok, value = pcall(GetLocale)
