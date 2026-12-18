@@ -62,14 +62,6 @@ DB:RegisterItem({ name = "Bog Boots", id = 7095, sources = {
 DB:RegisterItem({ name = "Brutish Riverpaw Axe", id = 826, sources = {
     { name = "Riverpaw Brute", zone = "Westfall", location = "Stendel's Pond", coords = { 48.2, 60.8 }, minLevel = 15, maxLevel = 16, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Chimera Leather", id = 15423, category = "Leatherworking", sources = {
-    { name = "Mistwing Rogue", zone = "Azshara", coords = { 32.2, 81.8 }, minLevel = 49, maxLevel = 50, searchOnly = true },
-    { name = "Mistwing Ravager", zone = "Azshara", coords = { 73.6, 28.5 }, minLevel = 52, maxLevel = 53, searchOnly = true },
-    { name = "Fledgling Chillwind", zone = "Winterspring", location = "Lake Kel'Theril", coords = { 51.5, 37.9 }, minLevel = 53, maxLevel = 55, searchOnly = true },
-    { name = "Chillwind Chimaera", zone = "Winterspring", coords = { 66.8, 47.4 }, minLevel = 55, maxLevel = 57, searchOnly = true },
-    { name = "Chillwind Ravager", zone = "Winterspring", coords = { 58.6, 21.5 }, minLevel = 57, maxLevel = 59, searchOnly = true },
-    { name = "Brumeran", zone = "Winterspring", coords = { 62.5, 57.9 }, minLevel = 58, maxLevel = 58, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Circlet of the Order", id = 5624, sources = {
     { name = "Stromgarde Defender", zone = "Arathi Highlands", coords = { 25.4, 58.4 }, minLevel = 38, maxLevel = 39, searchOnly = true },
 } })
