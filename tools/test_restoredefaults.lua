@@ -177,6 +177,9 @@ suite.check("the Blackthornes arrow is picked", ns.db.arrowBy == "ours" and ns.P
 
 local reloads = 0
 _G.ReloadUI = function() reloads = reloads + 1 end
+local said
+local print = ns.Print
+ns.Print = function(text) said = text end
 
 -- Hold timers here: the fake game runs them at once, which would put the
 -- Confirm words straight back.
@@ -205,7 +208,9 @@ end
 suite.check("the Arrow pick is back to how it started: TomTom's arrow", ns.db.arrowBy == nil
     and ns.Polestar.ArrowBy() == "tomtom" and ns.TomTom.IsOn() == true,
     tostring(ns.db.arrowBy) .. " " .. tostring(ns.Polestar.ArrowBy()))
-suite.check("the game reloads once", reloads == 1, reloads)
+suite.check("ReloadUI is never called: the game blocks it", reloads == 0, reloads)
+suite.check("a click the secure button missed says to type /reload", said == "Type /reload to finish.", said)
+ns.Print = print
 suite.check("the button is back to Set Default", button.label:GetText() == "Set Default")
 
 local changed = {}
