@@ -811,7 +811,7 @@ end
 do
     local ns = Load("loaded")
     local Glass = ns.GlassLook
-    check("the shared file is version 15", Glass.FILE_VERSION == 15)
+    check("the shared file is version 16", Glass.FILE_VERSION == 16)
     local window = Window(ns)
     local hasArt = Glass.HasArt
     Glass.HasArt = function() return true end
