@@ -357,3 +357,13 @@ Check: Before a file under Media/ is deleted or renamed, grep the whole
   addon for its name. Another screen may use it under the same name.
 Why: The heat map's new look dropped `HeatDot.tga`, which the Zone Board's
   kill dots still use (caught before merge, 2026-12-15).
+
+## Words in a window's foot (glass)
+Lines: "BOTTOMRIGHT"|SetRoom\(|SIZE_GRIP|VERSION_ROOM
+Check: In the glass look the tabs, the version and the size grip share the
+  window's foot. Each keeps clear of the others at every width the window
+  can grow to, in every language, and inside the one window. Work out where
+  each one ends; two pieces given the same inset from the right edge are
+  drawn on top of each other.
+Why: Farmer's Settings tab and version were drawn over each other once the
+  window grew (2026-12-18, `tools/test_settingsversion.lua`).
