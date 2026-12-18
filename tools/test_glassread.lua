@@ -237,18 +237,24 @@ do
     glassOn = true
     sns.Theme.LightGradient = house
 
-    -- World Drops names its rarer colors in their own color.
-    local Rankings = sns.RankingsUI
-    local r, g, b = Rankings.WordColor(3)
-    check("World Drops' Rare takes the lighter blue in glass", math.abs(r - 85 / 255) < 1e-6
-        and math.abs(b - 1) < 1e-6, r)
-    r = Rankings.WordColor(4)
-    check("and Epic the lighter purple", math.abs(r - 196 / 255) < 1e-6, r)
-    r, g = Rankings.WordColor(2)
-    check("Uncommon keeps its green", r == 0.12 and g == 1)
+    -- World Drops names its rarer colors in their own color, on labels
+    -- made by Theme.CreateLabel, so in glass they take the lighter shade.
+    local rgb = sns.RankingsUI.QUALITY_RGB
+    local label = sns.Theme.CreateLabel(CreateFrame("Frame", nil, UIParent), "small", "text")
+    label:SetTextColor(rgb[3][1], rgb[3][2], rgb[3][3])
+    local shown = rawget(label, "_color") or {}
+    check("World Drops' Rare takes the lighter blue in glass", math.abs((shown[1] or -1) - 85 / 255) < 1e-6, shown[1])
+    label:SetTextColor(rgb[4][1], rgb[4][2], rgb[4][3])
+    shown = rawget(label, "_color") or {}
+    check("and Epic the lighter purple", math.abs((shown[1] or -1) - 196 / 255) < 1e-6, shown[1])
+    label:SetTextColor(rgb[2][1], rgb[2][2], rgb[2][3])
+    shown = rawget(label, "_color") or {}
+    check("Uncommon keeps its green", shown[1] == rgb[2][1] and shown[2] == rgb[2][2])
     glassOn = false
-    r = Rankings.WordColor(3)
-    check("outside glass Rare keeps the game's blue", r == 0)
+    local plain = sns.Theme.CreateLabel(CreateFrame("Frame", nil, UIParent), "small", "text")
+    plain:SetTextColor(rgb[3][1], rgb[3][2], rgb[3][3])
+    shown = rawget(plain, "_color") or {}
+    check("outside glass Rare keeps the game's blue", shown[1] == rgb[3][1], shown[1])
     glassOn = true
 end
 

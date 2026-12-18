@@ -555,7 +555,7 @@ function RankingsUI:CreateTile(parent, quality)
     tile.name = Theme.CreateLabel(tile, "tiny", "text")
     tile.name:SetPoint("TOPLEFT", 10, -7)
     tile.name:SetText(names[quality])
-    tile.name:SetTextColor(RankingsUI.WordColor(quality))
+    tile.name:SetTextColor(rgb[1], rgb[2], rgb[3])
 
     tile.count = Theme.CreateLabel(tile, "title", "text")
     tile.count:SetPoint("TOPLEFT", 10, -(7 + Theme.sizes.tiny + 3))
@@ -1104,26 +1104,14 @@ local QUALITY_RGB = {
 }
 RankingsUI.QUALITY_RGB = QUALITY_RGB
 
---- The colour of a quality's words. In the glass look blue and purple take
---- their lighter shade, so they stay easy to read on the dark glass.
-function RankingsUI.WordColor(quality)
-    local rgb = QUALITY_RGB[quality] or QUALITY_RGB[2]
-    local r, g, b = rgb[1], rgb[2], rgb[3]
-    local Glass = ns.GlassLook
-    if Glass and Glass.QualityColor then
-        local ok, lr, lg, lb = pcall(Glass.QualityColor, quality, r, g, b)
-        if ok and lr then r, g, b = lr, lg, lb end
-    end
-    return r, g, b
-end
-
 --- A world drops row: a level band's chance of green gear, its bar against
 --- the best band, or one of the rarer colours over every measured kill.
 function RankingsUI:UpdateWorldRow(row, data, index)
     row.mob:SetText(data.label)
     row.mob:SetTextColor(Theme.Unpack("text"))
     if data.quality then
-        row.mob:SetTextColor(RankingsUI.WordColor(data.quality))
+        local rgb = QUALITY_RGB[data.quality]
+        row.mob:SetTextColor(rgb[1], rgb[2], rgb[3])
     end
     row.mob:Show()
 
@@ -1171,8 +1159,9 @@ function RankingsUI:UpdateWorldBand(row, data, index)
     row.wGreens:SetText(data.greensText)
     row.wGreens:SetTextColor(Theme.Unpack(measured and (data.greens or 0) > 0 and "text" or "dim"))
     row.wPct:SetText(data.pct or "")
+    local green = QUALITY_RGB[data.quality or 2]
     if data.rate and data.rate > 0 then
-        row.wPct:SetTextColor(RankingsUI.WordColor(data.quality or 2))
+        row.wPct:SetTextColor(green[1], green[2], green[3])
     else
         row.wPct:SetTextColor(Theme.Unpack("dim"))
     end
