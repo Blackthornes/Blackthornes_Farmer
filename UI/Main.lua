@@ -438,10 +438,11 @@ function UI:BuildHeader()
 
     -- Hung below the window, as the game's own windows wear their tabs. The
     -- one showing reaches up over the rim and joins the window, and a gold
-    -- line slides along the tabs' feet to the one picked.
+    -- line slides along the tabs' feet to the one picked. Their names are
+    -- sized to fit the narrowest window, the version's place left out.
     local strip = Widgets.CreateTabStrip(frame, TABS, function(key)
         UI:ShowTab(key)
-    end, { width = WIDTH - 2 * TAB_INSET, hanging = true })
+    end, { width = UI.TabRoom(WIDTH), hanging = true })
     strip:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", TAB_INSET, 0)
     self.tabStrip = strip
     -- In the glass look the tabs sit inside the window's glass, as words

@@ -20,8 +20,10 @@ local check = suite.check
 
 local TAB_INSET = 34
 
-local function Load(glass, locale, width)
+local function Load(glass, locale, width, screen)
     local ns = env.Load({ ui = true, glass = glass, locale = locale })
+    -- A narrow screen pulls the window down to its narrowest (UI:ScreenRoom).
+    if screen then UIParent._width = screen end
     ns.GlassLook.Reset()
     ns.db.windowWidth = width
     -- The test frames keep no size from SetSize; the main window's does,
@@ -71,18 +73,22 @@ do
     UI:Hide()
 end
 
--- 1 and 3. Glass, every language, the narrowest window and a wide one.
+-- 1 and 3. Glass, every language, the narrowest window (on a narrow
+-- screen) and a wide one.
 for _, locale in ipairs({ "enUS", "deDE", "frFR", "esES", "ruRU", "zhCN" }) do
-    for _, width in ipairs({ 724, 1400 }) do
-        local ns = Load(true, locale, width)
+    for _, case in ipairs({ { 1400, 760 }, { 980 }, { 1400 } }) do
+        local ns = Load(true, locale, case[1], case[2])
         local UI = ns.UI
         UI:Build()
         local built = UI.frame:GetWidth()
         local where = locale .. " at " .. built
+        if case[2] then check(where .. ": the narrowest window", built == 724) end
         check(where .. ": glass is on", ns.Theme.Glass() == true)
+        check(where .. ": the version clear of the grip", rawget(UI.versionLabel, "_point")[4]
+            == -(ns.Widgets.SIZE_GRIP + 18))
         check(where .. ": Settings ends short of the version", Gap(ns, built) >= 8,
             ("gap %s"):format(tostring(Gap(ns, built))))
-        if built > 900 then
+        if built > 900 or not case[2] then
             check(where .. ": Settings at the right end from the first look", Gap(ns, built) <= 30,
                 ("gap %s"):format(tostring(Gap(ns, built))))
         end
@@ -115,6 +121,8 @@ do
     check("its own place again: the version back under the window", version[2] == UI.frame
         and version[3] == "BOTTOMRIGHT" and version[5] == -1)
 end
+
+UIParent._width = nil
 
 -- 4. The house look: as before.
 do
