@@ -2574,6 +2574,7 @@ L["Blackthornes windows have a new glass look. We kept the look you picked."] = 
 L["Try Glass"] = "Попробовать стекло"
 L["Keep My Look"] = "Оставить мой вид"
 L["This reloads your screen."] = "Это перезагрузит экран."
+L["Type /reload to finish."] = "Введи /reload, чтобы закончить."
 L["%s:"] = "%s:"
 
 -- Farmer in the glass look (2026-12-17)
