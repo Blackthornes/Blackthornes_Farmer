@@ -1446,7 +1446,9 @@ local function Lit(row, value)
     -- bleed and the wash go through LightGradient, hidden outright at rest.
     -- Both sit above a loot line's quality light, so every line shows it.
     Theme.LightGradient(row.hoverBleed, "HORIZONTAL", "accent", 0.22, 0, value)
-    Theme.LightGradient(row.hoverWash, "HORIZONTAL", "accent", 0.10, 0, value)
+    local Glass = ns.GlassLook
+    local wash = (Glass and Glass.On and Glass.On() and Glass.HOVER_WASH) or 0.10
+    Theme.LightGradient(row.hoverWash, "HORIZONTAL", "accent", wash, 0, value)
 end
 
 --- Whether a line lights and takes the mouse: one that opens or folds
