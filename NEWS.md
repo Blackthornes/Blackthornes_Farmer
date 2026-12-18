@@ -27,6 +27,7 @@ tool prints a note for a shipped line that reads like an advert.
 
 Fixes and changes:
 - Try Glass on the new look card, and the Reload buttons in Settings, reload your game again.
+- In the glass look, the Settings tab no longer covers the version number.
 
 ## 1.60.0
 

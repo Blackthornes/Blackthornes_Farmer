@@ -9,6 +9,7 @@ the top; a release is refused if its version has no section here.
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
 
 - **Fix.** Try Glass on the new look card, and the Reload buttons in Settings, reload your game again.
+- **Fix.** In the glass look, the Settings tab no longer covers the version number.
 
 ## 1.60.0
 
