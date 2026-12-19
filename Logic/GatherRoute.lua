@@ -1002,7 +1002,7 @@ function GatherRoute:Layout(map, x, y, now)
     table.sort(kindKeys)
     local key = table.concat({ Stamp(), tostring(map), table.concat(kindKeys, ","), tostring(GatherRoute.page),
         tostring(GatherRoute.ZoneOnly()), tostring(GatherRoute.LevelingOn()),
-        GatherRoute.page == "chest" and tostring(GatherRoute.SkillFor("chest")) or "" }, "|")
+        GatherRoute.page == "chest" and GatherRoute.ChestStamp() or "" }, "|")
     local layout = self.layout
     local fresh = layout and layout.key == key and layout.at and now and now - layout.at < GatherRoute.LAYOUT_KEEP
     local opened = ns.Value and ns.Value.BeginPass and ns.Value:BeginPass()
@@ -1224,6 +1224,14 @@ function GatherRoute.ChestTier(spot, skill)
     local need = GatherRoute.Need(spot)
     if not (Box and need and skill) then return 3 end
     return GatherRoute.CHEST_TIERS[Box.Color(need, skill)] or 3
+end
+
+--- Your Lockpicking and the most it can reach now: a level up raises the
+--- top, and chests grey at the old top give skill again.
+function GatherRoute.ChestStamp()
+    local Box = ns.Lockboxes
+    local cap = Box and Box.Cap and Box.Cap() or nil
+    return tostring(GatherRoute.SkillFor("chest")) .. "/" .. tostring(cap)
 end
 
 --- The skill a kind of spot is gathered with, or nil when not read.
