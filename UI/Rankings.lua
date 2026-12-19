@@ -341,6 +341,11 @@ function RankingsUI:Build(frame)
     end
     -- Sunk into the window, as the game's inset panels sit (Titanforged).
     if Theme.Recess then Theme.Recess(panel) end
+    -- The column headings sit on a band a step lighter in the glass look,
+    -- down to the line under them.
+    if ns.GlassLook and ns.GlassLook.Raise then
+        ns.GlassLook.Raise(panel, { height = 20, sublevel = 4, foot = false })
+    end
 
     self.headings = {}
     for key, text in pairs({ rank = "#", mob = L["MOB"], worth = L["PER KILL"], basis = L["FROM"],
