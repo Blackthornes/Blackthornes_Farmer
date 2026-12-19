@@ -985,6 +985,19 @@ in `tools/test_unlockline.lua`). The 100th and later fanfares, goals,
 Stats and Moments still count the whole name. Never shared (Share's whitelist). Tested in
 `tools/test_zonelines.lua`.
 
+One mob ID, one zone (2026-12-19, a player's report): the zone was the one
+the client names where the player stands, so a mob on a zone line, or in a
+spot the client names as a zone of its own ("Dalaran" beside Old Dalaran
+Ruins, "Azurelode Mine", "Hillsbrad", "Crusader's Outpost"), was split into
+two lines. Each mob now keeps `npcZones[npcID] = zone` (never rename): the
+zone its ID's first kill was kept in, where every later kill of that ID
+goes (`Tracker.KillZone`). Mobs that only share a name have their own IDs
+and still split. No readable ID means the zone you stand in, as before.
+`places` still holds where you stood, and the Zone Board and Grind to 60
+still hear that zone. Given the live mob's guid, `Tracker:KeyHere` reads
+its ID's line. Lines split before stay as they are. Tested in
+`tools/test_zoneedge.lua`.
+
 ## Drops only
 
 A player asked (2026-10-11, the owner agreed) for Farmer to leave skinning
