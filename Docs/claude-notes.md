@@ -991,10 +991,13 @@ spot the client names as a zone of its own ("Dalaran" beside Old Dalaran
 Ruins, "Azurelode Mine", "Hillsbrad", "Crusader's Outpost"), was split into
 two lines. Each mob now keeps `npcZones[npcID] = zone` (never rename): the
 zone its ID's first kill was kept in, where every later kill of that ID
-goes (`Tracker.KillZone`). Mobs that only share a name have their own IDs
-and still split. No readable ID means the zone you stand in, as before.
-`places` still holds where you stood, and the Zone Board and Grind to 60
-still hear that zone. Given the live mob's guid, `Tracker:KeyHere` reads
+goes (`Tracker.KillZone`). An ID first met after kills were kept without
+one joins the saved zone with the most kills whose loot records hold its
+level (2 levels slack), else the zone you stand in. Mobs that only share a
+name have their own IDs and still split. No readable ID means the zone you
+stand in, as before. `places` still holds where you stood, and the Zone
+Board and Grind to 60 still hear that zone; `ZoneBoard.Kills` counts an
+unsplit mob's kills in every zone. Given the live mob's guid, `Tracker:KeyHere` reads
 its ID's line. Lines split before stay as they are. Tested in
 `tools/test_zoneedge.lua`.
 
