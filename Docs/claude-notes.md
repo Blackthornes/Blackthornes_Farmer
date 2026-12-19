@@ -995,9 +995,9 @@ goes (`Tracker.KillZone`). An ID first met after kills were kept without
 one joins the saved zone with the most kills whose loot records hold its
 level (2 levels slack), else the zone you stand in. Mobs that only share a
 name have their own IDs and still split. No readable ID means the zone you
-stand in, as before. `places` still holds where you stood, and the Zone
-Board and Grind to 60 still hear that zone; `ZoneBoard.Kills` counts an
-unsplit mob's kills in every zone. Given the live mob's guid, `Tracker:KeyHere` reads
+stand in, as before. One ID living in two zones keeps every kill in its
+first. `places` still holds where you stood; the Zone Board and Grind to
+60 hear the zone the kill was kept in. Given the live mob's guid, `Tracker:KeyHere` reads
 its ID's line. Lines split before stay as they are. Tested in
 `tools/test_zoneedge.lua`.
 
