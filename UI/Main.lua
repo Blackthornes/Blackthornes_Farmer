@@ -516,9 +516,10 @@ function UI:BuildBody()
     panel:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING, 36)
     -- Sunk into the window, as the game's inset panels sit (Titanforged).
     if Theme.Recess then Theme.Recess(panel) end
-    -- The column headings sit on a band a step lighter in the glass look.
+    -- The column headings sit on a band a step lighter in the glass look,
+    -- down to the line under them.
     if ns.GlassLook and ns.GlassLook.Raise then
-        ns.GlassLook.Raise(panel, { height = 22, sublevel = 4 })
+        ns.GlassLook.Raise(panel, { height = 20, sublevel = 4, foot = false })
     end
     self.panel = panel
 
