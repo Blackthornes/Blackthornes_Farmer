@@ -3561,6 +3561,7 @@ ns.FOREVER_NPC_NAMES = {
     [13158] = "Lieutenant Sanders",
     [13176] = "Smith Regzar",
     [13217] = "Thanthaldis Snowgleam",
+    [13396] = "Irondeep Miner",
     [13417] = "Sagorne Creststrider",
     [13418] = "Kaymard Copperpinch",
     [13420] = "Penney Copperpinch",
