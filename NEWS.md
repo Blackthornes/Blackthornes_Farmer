@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.60.5
+
+Fixes and changes:
+- When you gather in a group, ore, herbs, fish and clams count once on the kills panel, not twice.
+
 ## 1.60.4
 
 Fixes and changes:
