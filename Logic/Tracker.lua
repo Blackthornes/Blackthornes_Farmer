@@ -923,9 +923,12 @@ end
 --- can take a while), and how long a chat line waits for its window.
 Tracker.PEND_FOR = 300
 Tracker.LINE_WAIT = 3
+Tracker.NOT_KILL_OPEN = 60
 
 Tracker.pending = {}
 Tracker.lines = {}
+-- [name] = { count, at }: lines due from a window that was no kill's.
+Tracker.notKill = {}
 
 --- In a party or raid? Only a plain true says so.
 function Tracker.InGroup()
@@ -1010,6 +1013,57 @@ function Tracker:GiveYou(name, mobName, count)
     end
 end
 
+--- Grouped, the open window is a vein's, a herb's, a catch's or a clam's:
+--- the game's lines for its items are due, and they are no kill's. Gathering
+--- and fishing count that window themselves. Without this a vein's line
+--- also counted for a kill that had shown the same ore in the last few
+--- minutes, and a kill's window just after took the vein's held line as
+--- its own: one vein of 2 ore showed 4.
+function Tracker:NotAKill()
+    if not Tracker.InGroup() then return end
+    local items, quantities = self:LootedItems(true)
+    local now = Now()
+    for _, name in ipairs(items) do
+        local count = tonumber(quantities[name]) or 1
+        -- A line that came before its window is this window's.
+        for i = #self.lines, 1, -1 do
+            local line = self.lines[i]
+            if count > 0 and line.name == name and now - line.at <= Tracker.LINE_WAIT then
+                count = count - line.count
+                table.remove(self.lines, i)
+            end
+        end
+        if count > 0 then
+            local other = self.notKill[name]
+            if other and other.open then
+                -- The same window read again: its count, not twice.
+                other.count = count
+            elseif other and Tracker.NotKillDue(other, now) then
+                other.count, other.open, other.at = other.count + count, true, now
+            else
+                self.notKill[name] = { count = count, open = true, at = now }
+            end
+        end
+    end
+end
+
+--- The window closed: its lines may still come for LINE_WAIT more.
+function Tracker:NotAKillClosed()
+    local now = Now()
+    for _, other in pairs(self.notKill) do
+        if other.open then other.open, other.at = nil, now end
+    end
+end
+
+--- Is a set-aside line still due? While its window is open (a player who
+--- loots by hand can leave it up a while, held to NOT_KILL_OPEN in case
+--- the close never comes), and LINE_WAIT after it closed.
+function Tracker.NotKillDue(other, now)
+    local at = tonumber(other.at) or 0
+    if other.open then return now - at <= Tracker.NOT_KILL_OPEN end
+    return now - at <= Tracker.LINE_WAIT
+end
+
 --- A loot window showed `name` while grouped: it counts once a chat line
 --- says it is yours. A line that came first is taken now.
 function Tracker:Pend(name, mobName, corpse)
@@ -1035,6 +1089,14 @@ function Tracker:OnLootChat(message)
     local name, count = Tracker.ParseLootLine(message)
     if not name then return false end
     local now = Now()
+    -- A vein's, a catch's or a clam's own line: already counted where it
+    -- belongs, and never a kill's.
+    local other = self.notKill[name]
+    if other and Tracker.NotKillDue(other, now) then
+        other.count = other.count - count
+        if other.count <= 0 then self.notKill[name] = nil end
+        return false
+    end
     local waiting = self.pending[name]
     if waiting and now - (tonumber(waiting.at) or 0) <= Tracker.PEND_FOR then
         self:GiveYou(name, waiting.mob, count)
@@ -1524,6 +1586,7 @@ function Tracker:Reset()
     self.sessionPocketFrom = {}
     self.pending = {}
     self.lines = {}
+    self.notKill = {}
     self.sessionCopper = 0
     self.recent = {}
     self.current = nil
@@ -1862,8 +1925,12 @@ function Tracker:OnLoot()
     local caps = ns.Harvest:Capabilities()
     if not caps.usable then return end
 
-    -- Fishing pools, herbs and veins are not kills.
-    if ns.Harvest:IsNodeLoot() then return end
+    -- Fishing pools, herbs and veins are not kills. In a group their own
+    -- loot lines are not a kill's either (Tracker:NotAKill).
+    if ns.Harvest:IsNodeLoot() then
+        self:NotAKill()
+        return
+    end
 
     -- Same rule as the harvester: if the target is not plainly the corpse,
     -- count nothing rather than count it against the wrong mob.
@@ -2243,6 +2310,7 @@ function Tracker:OnEnable()
     if not ns.Harvest:Capabilities().usable then return end
 
     ns.OnLootWindow(self, function() Tracker:OnLoot() end)
+    ns.RegisterEvent(self, "LOOT_CLOSED", function() Tracker:NotAKillClosed() end)
     ns.RegisterEvent(self, "CHAT_MSG_LOOT", function(_, _, message)
         local ok, err = pcall(Tracker.OnLootChat, Tracker, message)
         if not ok then ns.Debug("loot line:", tostring(err)) end
