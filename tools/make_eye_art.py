@@ -8,6 +8,14 @@ it. One file a state (2026-12-21):
 - Media/Frame/EyeOff.tga: off. An outline eye with a dot, tinted grey.
 - Media/Frame/EyeEmpty.tga: no spot kept yet. The outline with no dot,
   grey and dim.
+- Media/Frame/EyeOnSmall.tga, EyeOffSmall.tga, EyeEmptySmall.tga: the
+  same three drawn for an eye 17 across or less (every row's eye): the
+  outline a little thicker, and the clear ring round the gold eye's pupil
+  wider, so it doesn't close up and read as a coin. The outline stops short
+  of the family's stroke: at three squares it closes round the dot, and on
+  and off look alike. Each has a faint dark edge just outside the
+  eye, so it still reads on a See-Through panel over bright ground; the
+  edge stays out of the eye's holes, which are truly clear.
 - Media/Frame/Eye.tga: the one eye from before, an almond outline with a
   round middle, gold when on and grey when off. Kept as it was for a
   client not restarted since the three above came.
@@ -92,6 +100,71 @@ def eye_off(u, v):
 EYES = {"EyeOn": eye_on, "EyeOff": eye_off, "EyeEmpty": outline}
 
 
+# The small eyes: a thicker lid, a wider clear ring round the pupil.
+def outline_small(u, v):
+    return almond(u, v, 1.5, 22.5, 7.6) and not almond(u, v, 5.0, 19.0, 4.95)
+
+
+def eye_on_small(u, v):
+    if disc(u, v, 12, 12, 3.0):
+        return True
+    return almond(u, v, 2.0, 22.0, 7.25) and not disc(u, v, 12, 12, 5.2)
+
+
+def eye_off_small(u, v):
+    return disc(u, v, 12, 12, 3.0) or outline_small(u, v)
+
+
+# The faint dark edge: just outside the eye's outer shape, darkest next to
+# it. Never inside the eye, so its holes stay clear.
+EDGE = ((0.75, 0.5), (1.5, 0.25))
+
+
+def edge_of(x0, x1, sag, strength=1.0):
+    def cover(u, v):
+        if almond(u, v, x0, x1, sag):
+            return 0.0
+        for grow, alpha in EDGE:
+            if almond(u, v, x0 - grow, x1 + grow, sag + grow):
+                return alpha * strength
+        return 0.0
+    return cover
+
+
+SMALL = {
+    "EyeOnSmall": (eye_on_small, edge_of(2.0, 22.0, 7.25)),
+    "EyeOffSmall": (eye_off_small, edge_of(1.5, 22.5, 7.6)),
+    # Fainter: this one is dim, and the same edge made a second ring of it.
+    "EyeEmptySmall": (outline_small, edge_of(1.5, 22.5, 7.6, 0.6)),
+}
+
+
+def render_edged(cover, edge):
+    """White where the eye is, black where its edge is, each with its own
+    alpha: the game's tint turns the white gold or grey and leaves the
+    black edge dark."""
+    header = bytes([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    SIZE & 255, SIZE >> 8, SIZE & 255, SIZE >> 8, 32, 0x28])
+    body = bytearray()
+    for py in range(SIZE):
+        for px in range(SIZE):
+            ink = dark = 0.0
+            for sy in range(SAMPLES):
+                for sx in range(SAMPLES):
+                    u = (px + (sx + 0.5) / SAMPLES) * GRID / SIZE
+                    v = (py + (sy + 0.5) / SAMPLES) * GRID / SIZE
+                    if cover(u, v):
+                        ink += 1
+                    else:
+                        dark += edge(u, v)
+            n = SAMPLES * SAMPLES
+            ink, dark = ink / n, dark / n
+            alpha = ink + dark
+            white = round(255 * ink / alpha) if alpha > 0 else 255
+            body += bytes([white, white, white, round(255 * min(1.0, alpha))])
+    return header + bytes(body)
+
+
 # The eye from before, drawn exactly as it was: -1 to 1 both ways.
 OLD_SIZE = 32
 OLD_HALF_HEIGHT = 0.58
@@ -136,9 +209,12 @@ def main(argv):
     for name, cover in sorted(EYES.items()):
         with open(os.path.join(OUT, name + ".tga"), "wb") as handle:
             handle.write(tga_bytes(SIZE, SIZE, render(cover)))
+    for name, (cover, edge) in sorted(SMALL.items()):
+        with open(os.path.join(OUT, name + ".tga"), "wb") as handle:
+            handle.write(render_edged(cover, edge))
     with open(os.path.join(OUT, "Eye.tga"), "wb") as handle:
         handle.write(old_eye())
-    print("wrote %d eyes to Media/Frame/" % (len(EYES) + 1))
+    print("wrote %d eyes to Media/Frame/" % (len(EYES) + len(SMALL) + 1))
     return 0
 
 

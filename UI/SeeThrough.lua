@@ -100,7 +100,8 @@ local ROUND = [[Interface\CharacterFrame\TempPortraitAlphaMask]]
 --- 2026-12-10): a dark disc with a ring on it, empty while off and with its
 --- left half filled in gold while the panel is see-through (2026-12-21,
 --- HouseKit.SeeMark; before its art, the half was always gold and only
---- brightened). A click calls opts.flip(); opts.on() says whether
+--- brightened). In the house look it is a gold gem like the lock and fold
+--- gems beside it, its ring and half in their dark ink. A click calls opts.flip(); opts.on() says whether
 --- it is on; opts.size (16). button:Paint() puts it in step after a change
 --- made elsewhere. With opts.id (a panel in PANELS) it flips that panel and
 --- follows its level however it is changed.
@@ -131,7 +132,7 @@ function SeeThrough.Round(parent, opts)
     round.half:SetTexture(ROUND)
     round.half:SetTexCoord(0, 0.5, 0, 1)
     local kit = ns.HouseKit
-    if kit and kit.SeeMark then kit.SeeMark(round, size) end
+    if kit and kit.SeeMark then kit.SeeMark(round, size, { gem = true }) end
     function round:Paint()
         local ok, on = pcall(opts.on or function() return false end)
         on = ok and on == true
@@ -147,14 +148,14 @@ function SeeThrough.Round(parent, opts)
         round:Paint()
     end)
     round:SetScript("OnEnter", function(self)
-        self.back:SetVertexColor(Theme.Unpack("accent"))
+        if kit and kit.LightSee then kit.LightSee(self, true) else self.back:SetVertexColor(Theme.Unpack("accent")) end
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(L["See-Through:"], Theme.Unpack("heading"))
         GameTooltip:Show()
     end)
     round:SetScript("OnLeave", function(self)
-        self.back:SetVertexColor(Theme.Unpack("border"))
+        if kit and kit.LightSee then kit.LightSee(self, false) else self.back:SetVertexColor(Theme.Unpack("border")) end
         if GameTooltip then GameTooltip:Hide() end
     end)
     round:Paint()

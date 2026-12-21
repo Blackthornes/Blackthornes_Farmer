@@ -168,13 +168,27 @@ function PanelLock:SetAll(on)
     SettingsChanged()
 end
 
+-- A gem this wide or less takes the padlock drawn with no keyhole, which
+-- would only be a smudge there: the gold gem 16 across, and the glass gem,
+-- a hair over 16.
+PanelLock.SMALL = 17
+
 --- Shut shackle when locked, open when free. No color change, no glow.
+--- Asked again when the glass look gives the gem its own size.
 function PanelLock.Paint(button)
     local glyph = button and rawget(button, "glyph")
     if not glyph then return end
     local shut = PanelLock.IsLocked(button.lockId)
     if glyph.art then
-        glyph.art:SetTexture(MEDIA .. (shut and "MarkLockShut" or "MarkLockOpen"))
+        local name = shut and "MarkLockShut" or "MarkLockOpen"
+        local width
+        pcall(function() width = button:GetWidth() end)
+        local kit = ns.HouseKit
+        if type(width) == "number" and width > 0 and width <= PanelLock.SMALL
+            and kit and kit.HasArt and kit.HasArt(name .. "Small") then
+            name = name .. "Small"
+        end
+        glyph.art:SetTexture(MEDIA .. name)
         return
     end
     local u = glyph.unit
