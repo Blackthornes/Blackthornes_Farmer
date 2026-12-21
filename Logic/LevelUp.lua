@@ -513,14 +513,15 @@ function LevelUp:CachedEstimate(name, kills)
     return value
 end
 
---- A mob under 20 kills: Rankings' estimate (no coin) plus the coin your
---- kills gave for mobs of its level. Second value: true when a price was
---- known (not coin alone).
+--- A mob under 20 kills: Rankings' estimate, which has the coin your kills
+--- gave for mobs of its level in it already (Rankings.CoinNear), so both
+--- screens show one number. With no estimate, that coin alone. Second
+--- value: true when a price was known (not coin alone).
 function LevelUp:Estimate(row, ctx)
     local value = self:CachedEstimate(row.name, row.kills)
+    if value then return value, true end
     local coin = Near(ctx.byLevel and ctx.byLevel.coin, MidLevel(row.minLevel, row.maxLevel))
-    if not (value or coin) then return nil, false end
-    return (value or 0) + (coin or 0), value ~= nil
+    return coin, false
 end
 
 --- Fill in what the style ranks `row` by: row.value (bigger is better for

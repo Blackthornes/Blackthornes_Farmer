@@ -81,8 +81,12 @@ LevelUp.PerKill = function(key) return WORTH[key] end
 LevelUp.perKills = {}
 local ESTIMATE = { ["St Spider"] = 60 }
 local realEntry = ns.Rankings.Entry
+-- Rankings' estimate has the coin of mobs its level in it (Rankings.CoinNear,
+-- tools/test_rankingscoin.lua), as the real one does.
 ns.Rankings.Entry = function(_, name)
-    if ESTIMATE[name] then return { group = "estimate", value = ESTIMATE[name] } end
+    if ESTIMATE[name] then
+        return { group = "estimate", value = ESTIMATE[name] + (ns.Rankings.CoinNear(20, 21) or 0) }
+    end
     return nil
 end
 local asked = 0
