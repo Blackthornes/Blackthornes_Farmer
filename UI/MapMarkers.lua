@@ -76,7 +76,7 @@ local BACK_ALPHA = FRESH_ALPHA
 -- A soft round alpha mask the game ships: it rounds the icon and, tinted,
 -- makes the ring behind it.
 local ROUND = [[Interface\CharacterFrame\TempPortraitAlphaMask]]
-local CHECK = [[Interface\RaidFrame\ReadyCheck-Ready]]
+local CHECK = [[Interface\AddOns\Blackthornes_Farmer\Media\Arrow\Check]]
 
 MapMarkers.FRESH = FRESH
 MapMarkers.OLD = OLD

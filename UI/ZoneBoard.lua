@@ -636,13 +636,23 @@ function ZoneBoardUI:MakeStrip(frame)
     strip.label = Theme.CreateLabel(strip, "tiny", "heading", "CENTER")
     strip.label:SetPoint("CENTER", -6, 0)
     strip.arrow = strip:CreateTexture(nil, "OVERLAY")
-    strip.arrow:SetTexture(self.STRIP_ARROW)
-    strip.arrow:SetSize(8, 8)
-    strip.arrow:SetPoint("LEFT", strip.label, "RIGHT", 4, 0)
+    self.DressStripArrow(strip)
     strip:SetScript("OnEnter", function() ZoneBoardUI:PaintStrip(true) end)
     strip:SetScript("OnLeave", function() ZoneBoardUI:PaintStrip(false) end)
     strip:SetScript("OnClick", function() ZoneBoardUI:SetOpen(not ZoneBoardUI.IsOpen()) end)
     return strip
+end
+
+--- The arrow after Show More: the family's open V, as on a drop-down, or
+--- the small triangle on a client that lacks it. Its middle is 8 past the
+--- words. The Grind to 60 panel's strip has the same one.
+function ZoneBoardUI.DressStripArrow(strip)
+    local kit = ns.HouseKit
+    local chevron = kit and kit.HasArt and kit.HasArt("ChevronDown")
+    strip.arrow:SetTexture(chevron and EYE_ART .. "ChevronDown" or ZoneBoardUI.STRIP_ARROW)
+    local size = chevron and 12 or 8
+    strip.arrow:SetSize(size, size)
+    strip.arrow:SetPoint("CENTER", strip.label, "RIGHT", 8, 0)
 end
 
 function ZoneBoardUI:FillStrip()

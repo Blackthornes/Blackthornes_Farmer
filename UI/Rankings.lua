@@ -840,11 +840,15 @@ function RankingsUI:CreateRow(row)
     row.wOpen:SetColorTexture(Theme.Unpack("glassActive"))
     row.wOpen:Hide()
 
-    -- The fold arrow before a band's name: right while shut, down when open.
-    row.wFold = row:CreateTexture(nil, "OVERLAY")
-    row.wFold:SetSize(FOLD_SIZE, FOLD_SIZE)
-    pcall(row.wFold.SetTexture, row.wFold, Widgets.SORT_ARROW)
-    row.wFold:SetPoint("LEFT", 2, 0)
+    -- Open or shut before a band's name: our own mark, or on a client that
+    -- lacks it an arrow, right while shut and down when open.
+    local mark = ns.HouseKit and ns.HouseKit.FoldMark and ns.HouseKit.FoldMark(row)
+    row.wFold = mark or row:CreateTexture(nil, "OVERLAY")
+    if not mark then
+        row.wFold:SetSize(FOLD_SIZE, FOLD_SIZE)
+        pcall(row.wFold.SetTexture, row.wFold, Widgets.SORT_ARROW)
+    end
+    row.wFold:SetPoint("CENTER", row, "LEFT", 2 + FOLD_SIZE / 2, 0)
     row.wFold:Hide()
 
     -- The strip's item icons, made as a strip first needs them.
@@ -889,7 +893,7 @@ function RankingsUI:PlaceWorldRow(row)
     row.wLevel:SetPoint("LEFT", columns.level.x + FOLD_ROOM, 0)
     row.wLevel:SetWidth(math.max(1, columns.level.w - FOLD_ROOM))
     row.wFold:ClearAllPoints()
-    row.wFold:SetPoint("LEFT", columns.level.x + 2, 0)
+    row.wFold:SetPoint("CENTER", row, "LEFT", columns.level.x + 2 + FOLD_SIZE / 2, 0)
     Place(row.wKills, "kills")
     Place(row.wGreens, "greens")
     Place(row.wPct, "pct")
@@ -1174,10 +1178,14 @@ function RankingsUI:UpdateWorldBand(row, data, index)
     row.wOneIn:SetTextColor(Theme.Unpack(data.oneIn and "text" or "dim"))
     for _, key in ipairs({ "wLevel", "wKills", "wGreens", "wPct", "wOneIn", "wTrack" }) do row[key]:Show() end
 
-    -- The fold arrow, and the open band lit with its gold edge.
+    -- The fold mark, and the open band lit with its gold edge.
     local fold = row.wFold
-    pcall(fold.SetRotation, fold, data.open and 0 or math.pi / 2)
-    fold:SetVertexColor(Theme.Unpack(data.open and "accent" or "muted"))
+    if rawget(fold, "SetFolded") then
+        fold:SetFolded(not data.open)
+    else
+        pcall(fold.SetRotation, fold, data.open and 0 or math.pi / 2)
+        fold:SetVertexColor(Theme.Unpack(data.open and "accent" or "muted"))
+    end
     fold:Show()
     if data.open then
         row.wOpen:Show()

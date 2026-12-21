@@ -18,7 +18,7 @@ local PADDING = 14
 local ROWS = 4
 local BOX_HEIGHT = 32
 local CHIP_ROW = 24
-local CHECK = [[|TInterface\RaidFrame\ReadyCheck-Ready:12:12|t]]
+local CHECK = [[|TInterface\AddOns\Blackthornes_Farmer\Media\Arrow\Check:12:12|t]]
 
 -- Letters the box itself may hold. A paste is caught letter by letter
 -- (OnChar) before the box lays it out; if the game turns out not to hand
