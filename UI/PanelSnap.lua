@@ -169,8 +169,9 @@ function PanelLock:SetAll(on)
 end
 
 -- A gem this wide or less takes the padlock drawn with no keyhole, which
--- would only be a smudge there.
-PanelLock.SMALL = 16
+-- would only be a smudge there: the gold gem 16 across, and the glass gem,
+-- a hair over 16.
+PanelLock.SMALL = 17
 
 --- Shut shackle when locked, open when free. No color change, no glow.
 --- Asked again when the glass look gives the gem its own size.

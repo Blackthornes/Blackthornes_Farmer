@@ -47,7 +47,7 @@ ZoneBoardUI.RESORT = 5        -- seconds between re-sorts by distance
 ZoneBoardUI.SPOT_KEY = "farmer.zoneboard"
 ZoneBoardUI.ORANGE = { 1, 0.5, 0.25 }
 ZoneBoardUI.EYE = 20          -- the heat map eye on each row (and its gap)
-ZoneBoardUI.SMALL_EYE = 16    -- an eye this wide or less takes the small eyes
+ZoneBoardUI.SMALL_EYE = 17    -- an eye this wide or less takes the small eyes
 ZoneBoardUI.RIGHT_W = 64      -- the yards or worth column, narrower beside the eye
 ZoneBoardUI.RIGHT_W_EYE = 54
 ZoneBoardUI.COMPACT_ROWS = 2   -- rows shown while compact
@@ -780,8 +780,8 @@ function ZoneBoardUI.EyesOn()
     return ns.Heat ~= nil and ns.Heat.Recording() and true or false
 end
 
---- Paint an eye: on, off, or off with no spot kept yet. An eye 16 across
---- or less (every row's) takes the small eyes, drawn for that size with a
+--- Paint an eye: on, off, or off with no spot kept yet. A small eye
+--- (every row's, 16 across) takes the small eyes, drawn for that size with a
 --- faint dark edge. A client not restarted since the small eyes came takes
 --- the eyes for each state, and one older still keeps the one eye, gold and
 --- lit when on.
