@@ -429,9 +429,6 @@ DB:RegisterItem({ name = "Steelarrow Crossbow", id = 6315, sources = {
 DB:RegisterItem({ name = "Stitches' Femur", id = 3360, sources = {
     { name = "Stitches", zone = "Duskwood", minLevel = 35, maxLevel = 35, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Stonemason Trousers", id = 1934, sources = {
-    { name = "Defias Blackguard", zone = "The Deadmines", minLevel = 19, maxLevel = 20, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Stonesplinter Axe", id = 2265, sources = {
     { name = "Stonesplinter Skullthumper", zone = "Loch Modan", coords = { 36.1, 83.6 }, minLevel = 13, maxLevel = 14, searchOnly = true },
 } })
