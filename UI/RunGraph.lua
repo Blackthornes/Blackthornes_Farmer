@@ -5,7 +5,8 @@
 -- the mockup farmer-improve-4-run-graph-and-recap, and approved its words).
 -- Under the title bar: gold an hour as the big number, how it stands
 -- against your usual pace in this zone, and a small graph of the run with
--- a dashed line for your usual and a green dot for each good drop.
+-- a dashed line for your usual and a dot for each good drop, in the
+-- drop's own colour (green, blue, purple, orange).
 --
 -- "Run Graph:" on the Kills page, on unless unticked (`runGraph`, false
 -- when off; never rename it). Hidden in Slim Bar, Borderless and while
@@ -39,7 +40,7 @@ RunGraph.GAP = 600
 RunGraph.USUAL_AFTER = 1200
 --- Points drawn at most, the run thinned to fit.
 RunGraph.MAX = 40
---- Green drop dots kept.
+--- Drop dots kept.
 RunGraph.DOTS = 5
 
 -- The strip's rows.
@@ -98,6 +99,27 @@ function RunGraph.Zone()
     return ok and zone or nil
 end
 
+-- A drop's colour when its quality is not known: the game's green.
+local GREEN = { 0.12, 1, 0 }
+
+--- A drop dot's colour for `quality`: the game's own item colour, green
+--- when it is not known.
+function RunGraph.DotColor(quality)
+    local look = ns.ItemLook
+    if quality and look and look.Color then
+        local r, g, b = look.Color(quality)
+        if r then return r, g, b end
+    end
+    return GREEN[1], GREEN[2], GREEN[3]
+end
+
+--- A kept dot as { s, q }; a bare time (as dots were kept before) has no
+--- quality and stays green.
+function RunGraph.DotOf(entry)
+    if type(entry) == "table" then return entry end
+    return { s = tonumber(entry) or 0 }
+end
+
 --- Forget the run (a Clear panel, or the clock going back).
 function RunGraph:Forget()
     self.points = nil
@@ -138,7 +160,8 @@ function RunGraph.UsualIn(zone)
 end
 
 --- Take a point when the panel redraws: at most one a minute, the newest
---- numbers kept in the minute's point. A green drop gets a dot.
+--- numbers kept in the minute's point. A green or better drop gets a
+--- dot, kept as { s = seconds, q = quality }.
 function RunGraph:Note()
     local seconds, copper = RunGraph.Read()
     if not seconds then
@@ -161,9 +184,10 @@ function RunGraph:Note()
     local Slim = ns.SlimBar
     if Slim and Slim.Counts then
         local counts = Slim.Counts()
-        if Slim.BestNew(self.seen, counts) then
+        local best, quality = Slim.BestNew(self.seen, counts)
+        if best then
             self.dots = self.dots or {}
-            self.dots[#self.dots + 1] = seconds
+            self.dots[#self.dots + 1] = { s = seconds, q = quality }
             while #self.dots > RunGraph.DOTS do table.remove(self.dots, 1) end
             self.version = (self.version or 0) + 1
         end
@@ -269,8 +293,15 @@ function RunGraph:Build(parent)
         local dot = plot:CreateTexture(nil, "OVERLAY", nil, 3)
         dot:SetWidth(6)
         dot:SetHeight(6)
-        dot:SetColorTexture(0.12, 1, 0, 1)
+        dot:SetColorTexture(GREEN[1], GREEN[2], GREEN[3], 1)
         dot:Hide()
+        -- A thin dark edge sets each dot off the gold line and fill.
+        local edge = plot:CreateTexture(nil, "OVERLAY", nil, 2)
+        edge:SetPoint("TOPLEFT", dot, "TOPLEFT", -1, 1)
+        edge:SetPoint("BOTTOMRIGHT", dot, "BOTTOMRIGHT", 1, -1)
+        edge:SetColorTexture(0, 0, 0, 0.8)
+        edge:Hide()
+        dot.edge = edge
         strip.dots[index] = dot
     end
 
@@ -337,7 +368,10 @@ function RunGraph:Draw(ui, width)
     for _, line in pairs(strip.lines) do line:Hide() end
     for _, wash in ipairs(strip.wash) do wash:Hide() end
     for _, dash in ipairs(strip.dashes) do dash:Hide() end
-    for _, dot in ipairs(strip.dots) do dot:Hide() end
+    for _, dot in ipairs(strip.dots) do
+        dot:Hide()
+        if dot.edge then dot.edge:Hide() end
+    end
 
     local points = self.points
     local length = points and points[#points] and points[#points].s or 0
@@ -386,9 +420,13 @@ function RunGraph:Draw(ui, width)
         end
     end
 
-    for index, seconds in ipairs(self.dots or {}) do
+    for index, entry in ipairs(self.dots or {}) do
         local dot = strip.dots[index]
         if dot then
+            local kept = RunGraph.DotOf(entry)
+            local seconds = kept.s
+            local red, green, blue = RunGraph.DotColor(kept.q)
+            dot:SetColorTexture(red, green, blue, 1)
             -- On the line, where the drop fell.
             local y = placed[#placed].y
             for i = 2, #placed do
@@ -403,6 +441,7 @@ function RunGraph:Draw(ui, width)
             dot:ClearAllPoints()
             dot:SetPoint("CENTER", strip.plot, "BOTTOMLEFT", X(seconds), y)
             dot:Show()
+            if dot.edge then dot.edge:Show() end
         end
     end
 end

@@ -123,6 +123,61 @@ suite.check("another zone has its own", Graph.UsualIn(zone) == nil)
 zone = "Duskwood"
 
 --------------------------------------------------------------------------------
+-- Drop dots take the item's colour: a blue drop is a blue dot
+--------------------------------------------------------------------------------
+
+do
+    local Slim = ns.SlimBar
+    local FX = ns.TrackerFX
+    local realCounts, realQuality = Slim.Counts, FX.QualityOf
+    local bag = {}
+    local qualities = { ["Green Thing"] = 2, ["Blue Thing"] = 3, ["Purple Thing"] = 4, ["Orange Thing"] = 5 }
+    Slim.Counts = function()
+        local copy = {}
+        for name, count in pairs(bag) do copy[name] = count end
+        return copy
+    end
+    FX.QualityOf = function(name) return qualities[name] end
+    Graph:Forget()
+    local minute = 0
+    local function Loot(name)
+        if name then bag[name] = (bag[name] or 0) + 1 end
+        minute = minute + 1
+        seconds, copper = minute * 60, minute * 1000
+        TUI:Refresh()
+    end
+    Loot(nil)
+    Loot("Blue Thing")
+    Loot("Green Thing")
+    Loot("Purple Thing")
+    Loot("Orange Thing")
+    local dots = Graph.dots or {}
+    suite.check("each dot keeps its drop's quality", #dots == 4 and dots[1].q == 3 and dots[2].q == 2
+        and dots[3].q == 4 and dots[4].q == 5, #dots)
+
+    local r, g, b = Graph.DotColor(3)
+    suite.check("a blue drop is a blue dot", r == 0 and math.abs(g - 0.44) < 0.01 and math.abs(b - 0.87) < 0.01)
+    r, g, b = Graph.DotColor(4)
+    suite.check("an epic is purple", math.abs(r - 0.64) < 0.01 and math.abs(b - 0.93) < 0.01)
+    r, g, b = Graph.DotColor(nil)
+    suite.check("an unknown quality stays green", math.abs(r - 0.12) < 0.01 and g == 1 and b == 0)
+    -- A dot from before this change was a bare time.
+    suite.check("an old bare time still has a place", Graph.DotOf(90).s == 90 and Graph.DotOf(90).q == nil)
+
+    local painted = {}
+    for index, dot in ipairs(Graph.strip.dots) do
+        dot.SetColorTexture = function(_, cr, cg, cb) painted[index] = { cr, cg, cb } end
+    end
+    Graph.drawn = nil
+    TUI:Refresh()
+    suite.check("the drawn dots wear those colours", painted[1] and painted[1][1] == 0
+        and painted[2] and painted[2][2] == 1 and painted[4] and painted[4][1] == 1
+        and math.abs(painted[4][2] - 0.5) < 0.01)
+
+    Slim.Counts, FX.QualityOf = realCounts, realQuality
+end
+
+--------------------------------------------------------------------------------
 -- A Clear starts again
 --------------------------------------------------------------------------------
 
