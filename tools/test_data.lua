@@ -105,6 +105,11 @@ suite.check("seed data is all Classic-sourced", (counts.forever or 0) == 0,
 -- corpses, not claimed by somebody editing a number. It is absent in CI and
 -- present on a machine that has actually farmed, so this only runs when there
 -- is something to check.
+-- Open-world mobs the game shows as level "??".
+local WORLD_SKULL_MOBS = {
+    ["Emissary Roman'khan"] = true,
+}
+
 if env.HasHarvested() then
     local harvested = env.Load({ harvested = true })
     local withHarvest = harvested.DB:CountByProvenance()
@@ -139,7 +144,12 @@ if env.HasHarvested() then
                 -- loot window, which names the mob's ID but not its level, and
                 -- has no map spot (Harvest:Corpse); the window shows "??".
                 local inDungeon = source.kind ~= "fishing" and source.coords == nil
-                local needsLevel = (source.kind ~= "fishing" and not inDungeon)
+                -- A mob the game shows as "??" in the open world has no level
+                -- to read either (Harvest:GetRecord keeps none for -1). Each
+                -- one is named here, so a level lost for any other mob still
+                -- fails.
+                local skullLevel = WORLD_SKULL_MOBS[source.name]
+                local needsLevel = (source.kind ~= "fishing" and not inDungeon and not skullLevel)
                     or (source.kind == "fishing" and harvested.Fishing:ZoneBand(source.zone) ~= nil)
                 suite.check(("measured %s in %s carries a level"):format(
                     item.name, source.zone), not needsLevel or source.minLevel ~= nil)
