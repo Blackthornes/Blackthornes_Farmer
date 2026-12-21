@@ -28,7 +28,7 @@ GatherToCapUI.LATER = 3
 -- Room left under the block, before the list's headings.
 GatherToCapUI.GAP = 8
 
-local CHECK = [[Interface\RaidFrame\ReadyCheck-Ready]]
+local CHECK = [[Interface\AddOns\Blackthornes_Farmer\Media\Arrow\Check]]
 local ICON = 22
 
 local function ButtonWidth(text)

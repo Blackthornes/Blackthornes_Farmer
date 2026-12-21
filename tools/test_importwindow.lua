@@ -115,8 +115,8 @@ suite.check("the bar said which part it read", said[#said - 1] == ("Reading part
     or said[#said] == ("Reading part 1 of %d..."):format(N), table.concat(said, " | "))
 suite.check("and got to the end", UI.importBar.share == 1, UI.importBar.share)
 suite.check("one chip a part", UI.importChipList[N] and UI.importChipList[N]:IsShown())
-suite.check("the read part has its check", UI.importChipList[1].label:GetText():find("ReadyCheck", 1, true) ~= nil)
-suite.check("a part not here has none", not UI.importChipList[2].label:GetText():find("ReadyCheck", 1, true))
+suite.check("the read part has its check", UI.importChipList[1].label:GetText():find("Arrow\\Check", 1, true) ~= nil)
+suite.check("a part not here has none", not UI.importChipList[2].label:GetText():find("Arrow\\Check", 1, true))
 
 Paste(parts[3])
 suite.check("a missing part is named",

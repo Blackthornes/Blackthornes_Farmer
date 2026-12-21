@@ -30,7 +30,7 @@ GatherRouteUI.TRAIN_H = 30
 GatherRouteUI.AWAY_X = 300
 GatherRouteUI.STATUS_X = 400
 
-local CHECK = [[Interface\RaidFrame\ReadyCheck-Ready]]
+local CHECK = [[Interface\AddOns\Blackthornes_Farmer\Media\Arrow\Check]]
 local ICON = 18
 
 local function ButtonWidth(text)

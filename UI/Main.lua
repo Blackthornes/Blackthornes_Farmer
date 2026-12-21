@@ -1030,9 +1030,12 @@ function UI:CreateRow(row)
     row.bandStripe:SetWidth(2)
     row.bandStripe:SetColorTexture(Theme.Unpack("accent", 0.8))
 
-    row.fold = Theme.CreateLabel(row, "small", "muted", "CENTER")
-    row.fold:SetPoint("LEFT", 4, 0)
-    row.fold:SetWidth(10)
+    -- Open or shut: our own mark, or a typed + and - on a client that lacks
+    -- it. Either has its middle 9 in.
+    local mark = ns.HouseKit and ns.HouseKit.FoldMark and ns.HouseKit.FoldMark(row)
+    row.fold = mark or Theme.CreateLabel(row, "small", "muted", "CENTER")
+    row.fold:SetPoint("CENTER", row, "LEFT", 9, 0)
+    if not mark then row.fold:SetWidth(10) end
 
     row.itemIcon = Theme.CreateItemIcon(row, 16)
     row.itemIcon:SetPoint("LEFT", 16, 0)
@@ -1201,7 +1204,11 @@ function UI:UpdateRow(row, data, index)
         row.bandGlow:Show()
         row.bandStripe:Show()
 
-        row.fold:SetText(self.collapsed[data.item.name] and "+" or "-")
+        if rawget(row.fold, "SetFolded") then
+            row.fold:SetFolded(self.collapsed[data.item.name])
+        else
+            row.fold:SetText(self.collapsed[data.item.name] and "+" or "-")
+        end
         row.fold:Show()
         Theme.SetItemIcon(row.itemIcon, data.item.id)
 
