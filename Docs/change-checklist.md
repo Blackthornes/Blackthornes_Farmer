@@ -367,3 +367,11 @@ Check: In the glass look the tabs, the version and the size grip share the
   drawn on top of each other.
 Why: Farmer's Settings tab and version were drawn over each other once the
   window grew (2026-12-18, `tools/test_settingsversion.lua`).
+
+## Farmer laid into the one window
+Lines: FarmerTabs:(LayIn|Grow)|GlassHang|glassTabsInside
+Check: In the glass look the tabs and the version sit inside the one
+  window (`FarmerTabs.GlassHang`): the window stops that far short of the
+  area's foot and its tabs hang under it, never below the area.
+Why: In the glass look Farmer's tabs and their glass hung off the one
+  window's bottom, as Tradeskills' did before (2026-12-20).
