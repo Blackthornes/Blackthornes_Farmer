@@ -23,6 +23,17 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.60.6
+
+Fixes and changes:
+- In the glass look, Farmer's tabs no longer hang below the bottom of the one window.
+- Mob faces sit inside their round ring.
+- On the Kills & Loot run graph, each loot square shows the item's quality color.
+- Take Me There on a Grind to 60 mob on the other continent shows the way in Polestar.
+- Rankings and the Grind to 60 panel show the same number for a mob. Rankings' estimates add the coin your kills give at that level.
+- With Outside Dungeons Only on, a mob that also lives outside dungeons stays on Rankings.
+- What's New: Open in Settings only opens the window. A second click no longer closes it.
+
 ## 1.60.5
 
 Fixes and changes:
