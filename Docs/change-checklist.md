@@ -138,8 +138,11 @@ Why: Standing rule from the owner. Set Default put useTomTom back but left
 
 ## Sharing code (Farmer)
 Files: ^Core/(Comm|Serialize)\.lua$|^Logic/Contribute\.lua$
-Check: Core/Comm.lua and Core/Serialize.lua match Tradeskills' copies. The
-  recipient lists in Logic/Contribute.lua match Tradeskills' and Equipment's.
+Check: Core/Serialize.lua matches Tradeskills' but for its header. In
+  Core/Comm.lua the wire matches (names, sending, the queue and its pacing,
+  the chunks). Farmer's own: the prefix, the last-name lookup, the heard
+  lists and Start/Stop. The recipient lists in Logic/Contribute.lua match
+  Tradeskills' and Equipment's.
 Why: The two copies drifted and shared data stopped reading.
 
 ## Drop records (Farmer)

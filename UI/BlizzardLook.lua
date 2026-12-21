@@ -20,8 +20,9 @@
 -- in the house look rather than drawing it blank. The probes of the addons
 -- that have one (Tradeskills' /bts probe) list what the client has.
 --
--- The same file is in Blackthornes Tradeskills, Equipment and Pets (only the
--- header comment differs); a fix to it belongs in all four.
+-- The same file is in Farmer, Tradeskills, Equipment, Pets and Butler; a fix
+-- to it belongs in all five. Different on purpose: the slim frame, only in
+-- Tradeskills, and greyed check boxes, not there (its boxes never grey out).
 
 local ADDON, ns = ...
 
