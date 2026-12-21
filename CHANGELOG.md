@@ -4,6 +4,18 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.60.6
+
+For WoW: Forever (interface 16001). Restart the game fully after updating.
+
+- **Fix.** In the glass look, Farmer's tabs no longer hang below the bottom of the one window.
+- **Fix.** Mob faces sit inside their round ring.
+- **Fix.** On the Kills & Loot run graph, each loot square shows the item's quality color.
+- **Fix.** Take Me There on a Grind to 60 mob on the other continent shows the way in Polestar.
+- **Fix.** Rankings and the Grind to 60 panel show the same number for a mob. Rankings' estimates add the coin your kills give at that level.
+- **Fix.** With Outside Dungeons Only on, a mob that also lives outside dungeons stays on Rankings.
+- **Fix.** What's New: Open in Settings only opens the window. A second click no longer closes it.
+
 ## 1.60.5
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
