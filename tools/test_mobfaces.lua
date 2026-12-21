@@ -184,6 +184,32 @@ check("it keeps its model when hidden", model and Called(model, "SetKeepModelOnH
 check("the model is shown, the ring's ? is not", model:IsShown() and not first.face.mystery:IsShown())
 check("no longer waiting", not first.face.s.waiting)
 
+-- The picture sits inside its ring (a square model once poked its corners
+-- out past the ring). A model can't be clipped round, so its corners must
+-- stay inside the ring's painted circle, and a lid with a round hole, drawn
+-- over the model, hides all but a round picture.
+do
+    local face, half = first.face, Faces.SIZE / 2
+    local corner = Faces.MODEL / 2 * math.sqrt(2)
+    check("the model's corners stay inside the ring", corner <= half * Faces.RING_FILL, corner)
+    local lid = rawget(face, "lid")
+    check("a lid with a round hole covers the picture", lid ~= nil and lid.art ~= nil
+        and tostring(Faces.LID_ART or ""):find("PortraitLid$") ~= nil)
+    check("the lid draws over the model", lid and lid:GetFrameLevel() > model:GetFrameLevel(),
+        lid and (lid:GetFrameLevel() .. " vs " .. model:GetFrameLevel()))
+    -- The window raised and its frames given new levels: a redraw of the
+    -- same mob puts the lid back on top.
+    model:SetFrameLevel(lid:GetFrameLevel() + 3)
+    Draw()
+    check("a redraw keeps the lid over the model", lid:GetFrameLevel() > model:GetFrameLevel(),
+        lid:GetFrameLevel() .. " vs " .. model:GetFrameLevel())
+    check("the hole is no wider than the model, so no straight edge shows",
+        Faces.HOLE * 2 <= Faces.MODEL, Faces.HOLE)
+    local art = io.open(lfs_cwd .. "/Media/Frame/PortraitLid.tga", "rb")
+    check("the lid's picture ships", art ~= nil)
+    if art then art:close() end
+end
+
 -- One model per row, made once; a redraw of the same mob sets nothing.
 local made, sets = #models, CountCalls("SetCreature")
 asks = 0

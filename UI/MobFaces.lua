@@ -20,10 +20,19 @@ local ADDON, ns = ...
 -- (nil on, false off; never rename it).
 
 local MobFaces = ns.NewModule("MobFaces")
+local Lift
 ns.MobFaces = MobFaces
 
 MobFaces.SIZE = 32          -- the ring
-MobFaces.MODEL = 24         -- the model inside it
+-- The game can't clip a model round, so the model is a square whose corners
+-- stay inside the ring's painted circle (RING_FILL of its width), and a lid
+-- (Media/Frame/PortraitLid, tools/make_face_art.py) drawn over it shows
+-- only a round picture HOLE across from the middle. HOLE is half of MODEL,
+-- so no straight edge of the model shows.
+MobFaces.MODEL = 22         -- the model inside it
+MobFaces.HOLE = 11          -- the round picture's radius
+MobFaces.RING_FILL = 0.98
+MobFaces.LID_ART = nil      -- set below, once MEDIA is known
 MobFaces.WAIT = 30          -- seconds to keep asking the client for a mob
 MobFaces.NAMEPLATES = 40
 -- Game windows with a 3D model of their own: while one lies over the board,
@@ -32,6 +41,7 @@ MobFaces.COVERS = { "DressUpFrame", "SideDressUpFrame", "CharacterFrame", "Inspe
     "ModelPreviewFrame", "PetStableFrame", "WardrobeFrame", "CollectionsJournal" }
 
 local MEDIA = ([[Interface\AddOns\%s\Media\Frame\]]):format(ADDON)
+MobFaces.LID_ART = MEDIA .. "PortraitLid"
 
 local function Now()
     local fn = rawget(_G, "GetTime")
@@ -198,9 +208,26 @@ function MobFaces:Make(row)
     face.mystery = ns.Theme.CreateLabel(face, "normal", "accent", "CENTER")
     face.mystery:SetPoint("CENTER")
     face.mystery:SetText("?")
+    -- The lid: its own frame, so it draws over the model.
+    face.lid = CreateFrame("Frame", nil, face)
+    face.lid:SetAllPoints()
+    Call(face.lid, "EnableMouse", false)
+    face.lid.art = face.lid:CreateTexture(nil, "ARTWORK")
+    face.lid.art:SetAllPoints()
+    face.lid.art:SetTexture(self.LID_ART)
     face:Hide()
     row.face = face
     return face
+end
+
+-- Keep the lid over the model, whatever the row's own frame level.
+Lift = function(face)
+    local model = face.s.model
+    if not model or type(model.GetFrameLevel) ~= "function" then return end
+    local ok, level = pcall(model.GetFrameLevel, model)
+    if ok and type(level) == "number" and face.lid:GetFrameLevel() <= level then
+        Call(face.lid, "SetFrameLevel", level + 1)
+    end
 end
 
 -- The model, made once per row.
@@ -214,12 +241,14 @@ function MobFaces:Model(face)
     Call(model, "EnableMouse", false)
     model:Hide()
     face.s.model = model
+    Lift(face)
     return model
 end
 
 -- Show one of the three looks: "model", "still" or "empty".
 local function Look(face, look)
     face.s.look = look
+    if look == "model" then Lift(face) end
     if face.s.model then face.s.model:SetShown(look == "model") end
     face.still:SetShown(look == "still")
     face.mystery:SetShown(look == "empty")
@@ -235,6 +264,7 @@ function MobFaces:Fill(row, name, near, covered)
         return face
     end
     face:Show()
+    Lift(face)
     if covered == nil then covered = self.covered end
     if face.s.name ~= name then
         face.s.name, face.s.since = name, Now()
