@@ -125,11 +125,13 @@ local function Point(spot)
     if ok and type(target) == "table" and type(target.map) == "number"
         and type(target.x) == "number" and type(target.y) == "number" then
         map, x, y = target.map, target.x, target.y
-    else
+    elseif ok and type(target) == "table" and target.far then
         -- On another continent: its zone's own map; Polestar plans the trip.
         local okZone
         okZone, map, x, y = pcall(ns.Spots.ZonePoint, spot)
         if not (okZone and map) then return nil end
+    else
+        return nil
     end
     return map, math.max(0, math.min(100, x * 100)), math.max(0, math.min(100, y * 100))
 end

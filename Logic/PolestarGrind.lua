@@ -104,6 +104,9 @@ local function RowPoint(row)
         and type(target.x) == "number" and type(target.y) == "number" then
         return target.map, target.x * 100, target.y * 100
     end
+    -- Only a far one: in the zone you stand in, a spot with no coords has
+    -- nothing to point at, and its step names the zone instead.
+    if not (ok and type(target) == "table" and target.far) then return nil end
     local okZone, map, x, y = pcall(ns.Spots.ZonePoint, spot)
     if not (okZone and map) then return nil end
     return map, x * 100, y * 100
