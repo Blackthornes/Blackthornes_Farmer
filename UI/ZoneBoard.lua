@@ -47,6 +47,7 @@ ZoneBoardUI.RESORT = 5        -- seconds between re-sorts by distance
 ZoneBoardUI.SPOT_KEY = "farmer.zoneboard"
 ZoneBoardUI.ORANGE = { 1, 0.5, 0.25 }
 ZoneBoardUI.EYE = 20          -- the heat map eye on each row (and its gap)
+ZoneBoardUI.SMALL_EYE = 16    -- an eye this wide or less takes the small eyes
 ZoneBoardUI.RIGHT_W = 64      -- the yards or worth column, narrower beside the eye
 ZoneBoardUI.RIGHT_W_EYE = 54
 ZoneBoardUI.COMPACT_ROWS = 2   -- rows shown while compact
@@ -779,15 +780,25 @@ function ZoneBoardUI.EyesOn()
     return ns.Heat ~= nil and ns.Heat.Recording() and true or false
 end
 
---- Paint an eye: on, off, or off with no spot kept yet. A client not
---- restarted since the eyes for each state came keeps the one eye, gold
---- and lit when on.
+--- Paint an eye: on, off, or off with no spot kept yet. An eye 16 across
+--- or less (every row's) takes the small eyes, drawn for that size with a
+--- faint dark edge. A client not restarted since the small eyes came takes
+--- the eyes for each state, and one older still keeps the one eye, gold and
+--- lit when on.
 function ZoneBoardUI.PaintEye(eye, on, spots)
     local kit = ns.HouseKit
-    local states = kit and kit.HasArt and kit.HasArt("EyeOn") and kit.HasArt("EyeOff") and kit.HasArt("EyeEmpty")
+    local function Has(suffix)
+        return kit and kit.HasArt and kit.HasArt("EyeOn" .. suffix) and kit.HasArt("EyeOff" .. suffix)
+            and kit.HasArt("EyeEmpty" .. suffix)
+    end
+    local width
+    pcall(function() width = eye.art:GetWidth() end)
+    local suffix = type(width) == "number" and width > 0 and width <= ZoneBoardUI.SMALL_EYE and Has("Small")
+        and "Small" or ""
+    local states = Has(suffix)
     eye.on = on
     if states then
-        eye.art:SetTexture(EYE_ART .. (on and "EyeOn" or spots and "EyeOff" or "EyeEmpty"))
+        eye.art:SetTexture(EYE_ART .. (on and "EyeOn" or spots and "EyeOff" or "EyeEmpty") .. suffix)
         eye.art:SetVertexColor(Theme.Unpack(on and "accent" or "muted"))
         eye.glow:SetShown(false)
     else
