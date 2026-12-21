@@ -189,9 +189,6 @@ DB:RegisterItem({ name = "Gutrender", id = 1986, sources = {
 DB:RegisterItem({ name = "Heavy Gnoll War Club", id = 1218, sources = {
     { name = "Redridge Alpha", zone = "Redridge Mountains", location = "Redridge Canyons", coords = { 20.5, 23.6 }, minLevel = 21, maxLevel = 22, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Heavy Marauder Scimitar", id = 1493, sources = {
-    { name = "Galak Marauder", zone = "Thousand Needles", location = "Splithoof Hold", coords = { 44.5, 36.0 }, minLevel = 26, maxLevel = 27, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Heavy Ogre War Axe", id = 2227, sources = {
     { name = "Splinter Fist Taskmaster", zone = "Duskwood", coords = { 36.6, 72.4 }, minLevel = 27, maxLevel = 28, searchOnly = true },
 } })
@@ -428,9 +425,6 @@ DB:RegisterItem({ name = "Sturdy Leather Bracers", id = 2327, sources = {
 DB:RegisterItem({ name = "Sturdy Lunchbox", id = 1652, sources = {
     { name = "Venture Co. Foreman", zone = "Stranglethorn Vale", coords = { 42.0, 44.8 }, minLevel = 42, maxLevel = 42, searchOnly = true },
     { name = "Verifonix", zone = "Stranglethorn Vale", coords = { 36.5, 57.1 }, minLevel = 42, maxLevel = 42, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Summoner's Wand", id = 5245, sources = {
-    { name = "Dalaran Summoner", zone = "Alterac Mountains", location = "Old Dalaran Ruins", coords = { 25.8, 54.9 }, minLevel = 32, maxLevel = 33, searchOnly = true },
 } })
 DB:RegisterItem({ name = "The Eye of Shadow", id = 18665, sources = {
     { name = "Hederine Initiate", zone = "Winterspring", coords = { 59.1, 83.9 }, minLevel = 59, maxLevel = 60, searchOnly = true },
