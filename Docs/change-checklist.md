@@ -382,3 +382,10 @@ Check: In the glass look the tabs and the version sit inside the one
   area's foot and its tabs hang under it, never below the area.
 Why: In the glass look Farmer's tabs and their glass hung off the one
   window's bottom, as Tradeskills' did before (2026-12-20).
+
+## A value moved off its row's line (Farmer)
+Lines: row\.(sub|below|right):SetPoint|subStop|rightWidth
+Check: Each line of a row stops short of what is drawn at its own right end.
+  When a value moves or goes away, look at every line that kept clear of it.
+Why: The Loot tab's count moved onto the icon, and the places under an
+  item's name then ran under its price (2026-12-21, `tools/test_textfit.lua`).
