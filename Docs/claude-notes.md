@@ -2461,10 +2461,11 @@ is being read (`FromWindow`, once a window), when its source is an object
 in the world and no creature. The interact key's object says what it is,
 but only when its guid is the window's own source (`WindowNode`; a chest
 opened beside a vein is no vein); a vein or herb by `NodeSparkle:NodeSkill`
-is a gather. With no such object, the strike that went through in the last
-2 seconds is (`struck`). A strike that lost only its name ("Mineral vein")
-takes the object's, or the first click's (`prior`). Old records are left as they are. Tested in
-`tools/test_lostcast.lua`.
+is a gather. With no such object, or one it does not know that is no chest,
+the strike that went through in the last 2 seconds says (`struck`). A
+strike that lost only its name ("Mineral vein") takes the object's, or the
+one its cast was sent on (`sentNames`). Old records are left as they are.
+Tested in `tools/test_lostcast.lua`.
 
 ## Quest count over quest mobs
 
