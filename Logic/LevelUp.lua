@@ -378,6 +378,10 @@ function LevelUp:ByLevel()
     local kept = self.byLevel
     local now = Now()
     if kept and now - kept.at < LevelUp.KEEP then return kept end
+    -- Inside My Data Only (Tracker:MineOnly) the tallies are your own kills
+    -- alone: keep everyone's, never build from those.
+    local tracker = Tracker()
+    if kept and tracker and tracker.mineOnly then return kept end
     kept = { at = now, pace = {}, coin = {} }
     self.byLevel = kept
     local Rankings, Tracker, Stats = ns.Rankings, Tracker(), ns.Stats
@@ -498,19 +502,28 @@ function LevelUp.XPPerKill(row, level)
     return nil
 end
 
---- Rankings' number for a mob under 20 kills, kept by name and kills like
---- Per Kill, so a kill asks Rankings again only for the mob killed; a
---- price or a Rankings choice (LevelUp.Prices) clears it.
+--- Rankings' number for a mob under 20 kills. Its drops are kept by name
+--- and kills like Per Kill, so a kill asks Rankings again only for the mob
+--- killed; a price or a Rankings choice (LevelUp.Prices) clears it. The
+--- coin Rankings adds (Rankings.CoinNear) is asked fresh each time, as it
+--- moves with kills of other mobs.
 function LevelUp:CachedEstimate(name, kills)
     local key = "~" .. tostring(name)
     local kept = self.perKills[key]
     local prices = LevelUp.Prices()
-    if kept and kept.kills == kills and kept.version == prices then return kept.value end
     local Rankings = ns.Rankings
-    local ok, entry = pcall(Rankings.Entry, Rankings, name)
-    local value = ok and type(entry) == "table" and entry.group ~= "measured" and tonumber(entry.value) or nil
-    self.perKills[key] = { kills = kills, value = value, version = prices }
-    return value
+    if not (kept and kept.kills == kills and kept.version == prices) then
+        local ok, entry = pcall(Rankings.Entry, Rankings, name)
+        local value = ok and type(entry) == "table" and entry.group ~= "measured" and tonumber(entry.value) or nil
+        kept = { kills = kills, version = prices }
+        if value then
+            kept.drops = value - (tonumber(entry.coinAdded) or 0)
+            kept.low, kept.high = entry.minLevel, entry.maxLevel
+        end
+        self.perKills[key] = kept
+    end
+    if not kept.drops then return nil end
+    return kept.drops + (Rankings.CoinNear(kept.low, kept.high) or 0)
 end
 
 --- A mob under 20 kills: Rankings' estimate, which has the coin your kills
