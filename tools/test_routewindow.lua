@@ -175,6 +175,13 @@ check("a route started in a fight waits", RouteWindow.frame:IsShown() == false)
 fighting = false
 ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "PLAYER_REGEN_ENABLED")
 check("and shows after it", RouteWindow.frame:IsShown() == true)
+-- In the house frame too the first row starts below the close gem (2026-12-21).
+do
+    local close = rawget(RouteWindow.trim, "closeButton")
+    local cp, rp = rawget(close, "_point"), rawget(RouteWindow.rows[1], "_point")
+    check("house frame: the first row starts below the gems",
+        cp and rp and -rp[#rp] >= -cp[#cp] + close:GetHeight() / 2)
+end
 running = false
 RouteWindow:Refresh()
 _G.InCombatLockdown = realCombat

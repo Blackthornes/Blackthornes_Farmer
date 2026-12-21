@@ -22,6 +22,8 @@ RouteWindow.ROWS = 4            -- stops shown
 RouteWindow.ROW_H = 24
 RouteWindow.ICON = 18
 RouteWindow.PAD = 8
+RouteWindow.STATUS_W = 96       -- the status column at its narrowest
+RouteWindow.STATUS_MAX = 130    -- and at its widest, so the name keeps room
 RouteWindow.TICK_H = 22
 RouteWindow.BUTTON_H = 24
 RouteWindow.FOOT_H = 18
@@ -147,8 +149,6 @@ function RouteWindow:MakeRow(index)
     local frame = self.frame
     local row = CreateFrame("Frame", nil, frame)
     row:SetHeight(self.ROW_H)
-    row:SetPoint("TOPLEFT", self.PAD, -self.PAD - (index - 1) * self.ROW_H)
-    row:SetPoint("TOPRIGHT", -self.PAD, -self.PAD - (index - 1) * self.ROW_H)
     row.stripe = row:CreateTexture(nil, "BACKGROUND")
     row.stripe:SetAllPoints()
     row.line = row:CreateTexture(nil, "BORDER")
@@ -171,7 +171,7 @@ function RouteWindow:MakeRow(index)
     row.icon:SetPoint("LEFT", 6, 0)
     row.status = Theme.CreateLabel(row, "small", "text", "RIGHT")
     row.status:SetPoint("RIGHT", -4, 0)
-    row.status:SetWidth(96)
+    row.status:SetWidth(self.STATUS_W)
     row.yards = Theme.CreateLabel(row, "small", "muted", "RIGHT")
     row.yards:SetPoint("RIGHT", row.status, "LEFT", -4, 0)
     row.yards:SetWidth(50)
@@ -311,6 +311,27 @@ function RouteWindow:FillRow(row, stop, index, now)
     row:Show()
 end
 
+--- How far down the first row starts: below the close gem and the gems
+--- beside it, so they never cover the first stop's words (2026-12-21).
+function RouteWindow:TopRoom()
+    local close = self.trim and rawget(self.trim, "closeButton")
+    if not close then return self.PAD end
+    local ok, y = pcall(function() return select(5, close:GetPoint(1)) end)
+    local height = tonumber(close:GetHeight())
+    if not (ok and type(y) == "number" and height) then return self.PAD end
+    return math.max(self.PAD, math.ceil(-y + height / 2) + 2)
+end
+
+--- The status column: wide enough for the longest status shown, up to
+--- STATUS_MAX.
+function RouteWindow.StatusWidth(words)
+    local width = RouteWindow.STATUS_W
+    for _, text in ipairs(words) do
+        width = math.max(width, math.ceil(Theme.TextWidth("small", text)) + 2)
+    end
+    return math.min(width, RouteWindow.STATUS_MAX)
+end
+
 --- A key for what shows, so a redraw happens only when it moved.
 function RouteWindow.Key(plan, stops, folded, now)
     local parts = { folded and "f" or "o", tostring(plan and plan.zone), tostring(plan and plan.leveling),
@@ -341,12 +362,25 @@ function RouteWindow:Update()
     if self.trim and self.trim.plate and self.trim.plate.SetTitle then self.trim.plate:SetTitle(title) end
     if folded then return end
 
+    local top = self:TopRoom()
+    local words = {}
     for index, row in ipairs(self.rows) do
         local stop = stops[index]
-        if stop then self:FillRow(row, stop, index, now) else row:Hide() end
+        local y = -top - (index - 1) * self.ROW_H
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", self.PAD, y)
+        row:SetPoint("TOPRIGHT", -self.PAD, y)
+        if stop then
+            self:FillRow(row, stop, index, now)
+            words[#words + 1] = row.status:GetText()
+        else
+            row:Hide()
+        end
     end
+    local statusW = RouteWindow.StatusWidth(words)
+    for _, row in ipairs(self.rows) do row.status:SetWidth(statusW) end
 
-    local pad, y = self.PAD, self.PAD + #stops * self.ROW_H + 4
+    local pad, y = self.PAD, top + #stops * self.ROW_H + 4
     self.leveling:ClearAllPoints()
     self.leveling:SetPoint("TOPLEFT", pad, -y)
     self.leveling:SetChecked(route.LevelingOn())
