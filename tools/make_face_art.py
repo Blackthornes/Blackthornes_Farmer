@@ -18,7 +18,7 @@ import make_frame_art as art  # noqa: E402
 
 # The hole's radius on the 128 texel portrait: 11 of the face's 32.
 HOLE = 44.0
-# A thin dark line round the hole, so the picture has a clean edge.
+# A faint dim bronze lip round the hole, so the picture has a clean edge.
 LINE = 1.5
 
 
@@ -52,7 +52,7 @@ def lid():
         rim = max(0.0, (r - 40) / 12.5)
         color = art.mix(fill, art.METAL, rim * rim * 0.28)
         if r < HOLE + LINE:
-            color = art.mix(color, art.EDGE, 0.85)
+            color = art.mix(color, art.METAL_LO, 0.5)
         return color + (1.0,)
 
     art.render("PortraitLid", 128, 128, shade)

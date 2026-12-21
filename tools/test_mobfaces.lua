@@ -197,6 +197,12 @@ do
         and tostring(Faces.LID_ART or ""):find("PortraitLid$") ~= nil)
     check("the lid draws over the model", lid and lid:GetFrameLevel() > model:GetFrameLevel(),
         lid and (lid:GetFrameLevel() .. " vs " .. model:GetFrameLevel()))
+    -- The window raised and its frames given new levels: a redraw of the
+    -- same mob puts the lid back on top.
+    model:SetFrameLevel(lid:GetFrameLevel() + 3)
+    Draw()
+    check("a redraw keeps the lid over the model", lid:GetFrameLevel() > model:GetFrameLevel(),
+        lid:GetFrameLevel() .. " vs " .. model:GetFrameLevel())
     check("the hole is no wider than the model, so no straight edge shows",
         Faces.HOLE * 2 <= Faces.MODEL, Faces.HOLE)
     local art = io.open(lfs_cwd .. "/Media/Frame/PortraitLid.tga", "rb")

@@ -264,6 +264,7 @@ function MobFaces:Fill(row, name, near, covered)
         return face
     end
     face:Show()
+    Lift(face)
     if covered == nil then covered = self.covered end
     if face.s.name ~= name then
         face.s.name, face.s.since = name, Now()
