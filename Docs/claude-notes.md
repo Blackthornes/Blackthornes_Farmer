@@ -2451,6 +2451,22 @@ wide as `markerSize` (never rename); Normal saves nothing, so nobody's maps
 change until another size is picked. Tested in `tools/test_markers.lua` and
 `tools/test_settings.lua`.
 
+Veins whose cast was lost (the owner's report, 2026-12-21: iron just mined
+had no marker). A vein takes several strikes. A second click whose cast
+failed, or another spell sent before the loot, made Gathering forget the
+strike that went through, so `Containers:OnLoot` counted the vein as
+something opened: the node's gathers went up, but no spot, pace or grow-back
+time was kept. `Gathering:IsGathering` now asks the window itself while one
+is being read (`FromWindow`, once a window), when its source is an object
+in the world and no creature. The interact key's object says what it is,
+but only when its guid is the window's own source (`WindowNode`; a chest
+opened beside a vein is no vein); a vein or herb by `NodeSparkle:NodeSkill`
+is a gather. With no such object, or one it does not know that is no chest,
+the strike that went through in the last 2 seconds says (`struck`). A
+strike that lost only its name ("Mineral vein") takes the object's, or the
+one its cast was sent on (`sentNames`). Old records are left as they are.
+Tested in `tools/test_lostcast.lua`.
+
 ## Quest count over quest mobs
 
 The owner picked it (2026-10-13, from a mockup of three light touches):
