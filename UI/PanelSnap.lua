@@ -173,6 +173,10 @@ function PanelLock.Paint(button)
     local glyph = button and rawget(button, "glyph")
     if not glyph then return end
     local shut = PanelLock.IsLocked(button.lockId)
+    if glyph.art then
+        glyph.art:SetTexture(MEDIA .. (shut and "MarkLockShut" or "MarkLockOpen"))
+        return
+    end
     local u = glyph.unit
     -- The shackle sits on the body when shut and lifts with one leg free
     -- when open.
@@ -238,21 +242,31 @@ function PanelLock:Gem(parent, id, size)
     end
     button.Light(0)
 
-    -- The padlock, drawn in the fold gem's dark ink: a body and a shackle
-    -- of two legs and a top bar, on a 16 px grid.
-    local u = size / 16
-    local function Ink(w, h)
-        local part = button:CreateTexture(nil, "OVERLAY", nil, 2)
-        part:SetColorTexture(INK[1], INK[2], INK[3], 1)
-        part:SetSize(w, h)
-        return part
+    -- The padlock, in the fold gem's dark ink (tools/make_gem_marks.py): one
+    -- body with a keyhole, its round shackle down when shut and lifted
+    -- with its right leg free when open. A client not restarted since that
+    -- art came draws the old one: a body and a shackle of two legs and a
+    -- top bar, on a 16 px grid.
+    local kit = ns.HouseKit
+    local drawn = kit and kit.HasArt and kit.HasArt("MarkLockShut") and kit.HasArt("MarkLockOpen")
+    local glyph
+    if drawn then
+        glyph = { art = kit.Mark(button, "MarkLockOpen", INK[1], INK[2], INK[3]) }
+    else
+        local u = size / 16
+        local function Ink(w, h)
+            local part = button:CreateTexture(nil, "OVERLAY", nil, 2)
+            part:SetColorTexture(INK[1], INK[2], INK[3], 1)
+            part:SetSize(w, h)
+            return part
+        end
+        glyph = { unit = u }
+        glyph.body = Ink(8 * u, 6 * u)
+        glyph.body:SetPoint("CENTER", button, "CENTER", 0, -3 * u)
+        glyph.top = Ink(6 * u, 2 * u)
+        glyph.left = Ink(2 * u, 3 * u)
+        glyph.right = Ink(2 * u, 3 * u)
     end
-    local glyph = { unit = u }
-    glyph.body = Ink(8 * u, 6 * u)
-    glyph.body:SetPoint("CENTER", button, "CENTER", 0, -3 * u)
-    glyph.top = Ink(6 * u, 2 * u)
-    glyph.left = Ink(2 * u, 3 * u)
-    glyph.right = Ink(2 * u, 3 * u)
     button.glyph = glyph
 
     button:SetScript("OnEnter", function(self) Hover(self, true) end)

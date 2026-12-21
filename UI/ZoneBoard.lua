@@ -59,6 +59,7 @@ ZoneBoardUI.HOME = { "TOP", "TOP", -450, -40 }
 ZoneBoardUI.STRIP_ARROW = [[Interface\AddOns\Blackthornes_Farmer\Media\Frame\SortArrow]]
 
 local Theme, Widgets, Util = ns.Theme, ns.Widgets, ns.Util
+local EYE_ART = ([[Interface\AddOns\%s\Media\Frame\]]):format(ADDON)
 
 local function Board() return ns.ZoneBoard end
 
@@ -725,6 +726,8 @@ end
 --- "Skull Rock", or the zone when the drop list names no place.
 --- The eye on a row (the owner said build it, 2026-11-18): turns the mob's
 --- kill heat on or off (Heat:TogglePicked). Shown only while Kill Heat is on.
+--- On, a filled gold eye; off, an outline eye with a grey dot; with no spot
+--- kept yet, the outline alone, dim (tools/make_eye_art.py, 2026-12-21).
 function ZoneBoardUI.Eye(row)
     local size = ZoneBoardUI.EYE
     local eye = CreateFrame("Button", nil, row)
@@ -739,7 +742,7 @@ function ZoneBoardUI.Eye(row)
     eye.art = eye:CreateTexture(nil, "ARTWORK")
     eye.art:SetPoint("CENTER")
     eye.art:SetSize(size - 4, size - 4)
-    eye.art:SetTexture(([[Interface\AddOns\%s\Media\Frame\Eye]]):format(ADDON))
+    eye.art:SetTexture(EYE_ART .. "Eye")
     -- The hover words: on or off, and a note while no spot is kept.
     local function Tip()
         local data = row.data
@@ -776,7 +779,26 @@ function ZoneBoardUI.EyesOn()
     return ns.Heat ~= nil and ns.Heat.Recording() and true or false
 end
 
---- Set a row's eye: hidden, off (grey), on (gold and lit), dim with no spot.
+--- Paint an eye: on, off, or off with no spot kept yet. A client not
+--- restarted since the eyes for each state came keeps the one eye, gold
+--- and lit when on.
+function ZoneBoardUI.PaintEye(eye, on, spots)
+    local kit = ns.HouseKit
+    local states = kit and kit.HasArt and kit.HasArt("EyeOn") and kit.HasArt("EyeOff") and kit.HasArt("EyeEmpty")
+    eye.on = on
+    if states then
+        eye.art:SetTexture(EYE_ART .. (on and "EyeOn" or spots and "EyeOff" or "EyeEmpty"))
+        eye.art:SetVertexColor(Theme.Unpack(on and "accent" or "muted"))
+        eye.glow:SetShown(false)
+    else
+        eye.art:SetTexture(EYE_ART .. "Eye")
+        eye.art:SetVertexColor(Theme.Unpack(on and "accentHi" or "muted"))
+        eye.glow:SetShown(on)
+    end
+    eye:SetAlpha((on or spots) and 1 or 0.4)
+end
+
+--- Set a row's eye: hidden, off (grey), on (gold), dim with no spot.
 function ZoneBoardUI:FillEye(row)
     local eye, data = row.eye, row.data
     local shown = ZoneBoardUI.EyesOn() and data ~= nil
@@ -785,11 +807,7 @@ function ZoneBoardUI:FillEye(row)
     row.right:SetPoint("RIGHT", shown and -(ZoneBoardUI.EYE + 8) or -6, 0)
     row.right:SetWidth(shown and ZoneBoardUI.RIGHT_W_EYE or ZoneBoardUI.RIGHT_W)
     if not shown then return end
-    local on = ns.Heat:IsPicked(data.name)
-    eye.on = on
-    eye.art:SetVertexColor(Theme.Unpack(on and "accentHi" or "muted"))
-    eye.glow:SetShown(on)
-    eye:SetAlpha((on or ns.Heat:HasSpots(data.name)) and 1 or 0.4)
+    ZoneBoardUI.PaintEye(eye, ns.Heat:IsPicked(data.name), ns.Heat:HasSpots(data.name))
 end
 
 --- Kill Heat changed (a pick, Stop Tracking, a map switch): only the eyes
