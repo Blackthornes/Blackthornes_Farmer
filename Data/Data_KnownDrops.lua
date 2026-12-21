@@ -85,9 +85,6 @@ DB:RegisterItem({ name = "Defias Mage Ring", id = 1077, sources = {
 DB:RegisterItem({ name = "Defias Mage Staff", id = 1928, sources = {
     { name = "Defias Magician", zone = "The Deadmines", location = "The Deadmines", coords = { 40.8, 79.6 }, minLevel = 16, maxLevel = 16, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Defias Rapier", id = 1925, sources = {
-    { name = "Defias Watchman", zone = "Westfall", coords = { 40.0, 78.5 }, minLevel = 16, maxLevel = 17, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Defias Tower Key", id = 7923, sources = {
     { name = "Malformed Defias Drone", zone = "Westfall", coords = { 69.5, 74.0 }, minLevel = 23, maxLevel = 23, searchOnly = true },
 } })
@@ -169,12 +166,6 @@ DB:RegisterItem({ name = "Gloomshroud Armor", id = 1489, sources = {
 } })
 DB:RegisterItem({ name = "Glowing Cat Figurine", id = 5332, sources = {
     { name = "Ghost Saber", zone = "Darkshore", minLevel = 19, maxLevel = 20, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Glowing Leather Bracers", id = 2017, sources = {
-    { name = "Skeletal Warder", zone = "Duskwood", location = "Dawning Wood Catacombs", coords = { 16.7, 28.7 }, minLevel = 28, maxLevel = 29, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Gnoll Casting Gloves", id = 892, sources = {
-    { name = "Mosshide Mistweaver", zone = "Wetlands", coords = { 50.7, 29.5 }, minLevel = 22, maxLevel = 23, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Gnoll Punisher", id = 1214, sources = {
     { name = "Ribchaser", zone = "Redridge Mountains", coords = { 16.1, 65.3 }, minLevel = 17, maxLevel = 17, searchOnly = true },
@@ -381,9 +372,6 @@ DB:RegisterItem({ name = "Silver Totem of Aquementas", id = 11522, sources = {
 DB:RegisterItem({ name = "Skeletal Longsword", id = 2018, sources = {
     { name = "Skeletal Raider", zone = "Duskwood", location = "Raven Hill Cemetery", coords = { 16.6, 39.9 }, minLevel = 27, maxLevel = 27, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Skull Hatchet", id = 2066, sources = {
-    { name = "Rockjaw Skullthumper", zone = "Dun Morogh", location = "Gol'Bolar Quarry", coords = { 69.2, 58.6 }, minLevel = 8, maxLevel = 9, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Slayer's Battle Axe", id = 1461, sources = {
     { name = "Shadowhide Slayer", zone = "Redridge Mountains", coords = { 81.7, 54.9 }, minLevel = 25, maxLevel = 26, searchOnly = true },
 } })
@@ -401,10 +389,6 @@ DB:RegisterItem({ name = "Smoldering Pants", id = 3073, sources = {
 } })
 DB:RegisterItem({ name = "Smoldering Robe", id = 3072, sources = {
     { name = "Flamesnorting Whelp", zone = "Wetlands", location = "Direforge Hill", coords = { 62.6, 33.6 }, minLevel = 26, maxLevel = 27, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Smooth Pebble", id = 5568, sources = {
-    { name = "Cracked Golem", zone = "Darkshore", coords = { 35.7, 85.6 }, minLevel = 18, maxLevel = 19, searchOnly = true },
-    { name = "Stone Behemoth", zone = "Darkshore", coords = { 36.1, 85.6 }, minLevel = 19, maxLevel = 20, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Snowy Robe", id = 2114, sources = {
     { name = "Starving Winter Wolf", zone = "Dun Morogh", coords = { 34.2, 41.9 }, minLevel = 8, maxLevel = 9, searchOnly = true },
@@ -431,10 +415,6 @@ DB:RegisterItem({ name = "Stitches' Femur", id = 3360, sources = {
 } })
 DB:RegisterItem({ name = "Stonesplinter Axe", id = 2265, sources = {
     { name = "Stonesplinter Skullthumper", zone = "Loch Modan", coords = { 36.1, 83.6 }, minLevel = 13, maxLevel = 14, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Stonesplinter Blade", id = 2268, sources = {
-    { name = "Stonesplinter Scout", zone = "Loch Modan", location = "Stonesplinter Valley", coords = { 32.2, 70.2 }, minLevel = 11, maxLevel = 12, searchOnly = true },
-    { name = "Stonesplinter Trogg", zone = "Loch Modan", coords = { 31.0, 71.7 }, minLevel = 11, maxLevel = 12, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Stonesplinter Dagger", id = 2266, sources = {
     { name = "Stonesplinter Seer", zone = "Loch Modan", coords = { 36.1, 83.6 }, minLevel = 13, maxLevel = 14, searchOnly = true },
