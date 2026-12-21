@@ -23,6 +23,17 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.60.8
+
+Fixes and changes:
+- The marks on the round window buttons (close, fold, swap, lock, See-Through) are drawn in one matching style, and read better over a bright world.
+- The lock shows open while a panel can move and shut while it is locked.
+- The See-Through button is an empty ring while off, and half gold while on.
+- The heat map eye on Zone Board and Grind to 60 rows is a filled gold eye while on and a grey outline while off.
+- Drop-down arrows, the search box, right-click menus, lists that open and shut, and done checks have new marks to match.
+- On the Kills & Loot panel's Loot tab, a long list of mobs no longer runs under the price.
+- Every vein you mine gets its mark on the map and minimap.
+
 ## 1.60.7
 
 Fixes and changes:
