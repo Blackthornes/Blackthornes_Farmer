@@ -2177,11 +2177,32 @@ function FarmerTabs:LayIn(window)
     if not (frame and area) then return end
     if frame:GetParent() ~= area then frame:SetParent(area) end
     frame:ClearAllPoints()
-    frame:SetAllPoints(area)
+    -- In the glass look the tabs sit inside the window's glass, which
+    -- reaches `hang` below it (Glass.TabsInside). Hung below the area they
+    -- fell out past the one window's foot, its glass with them (a report,
+    -- 2026-12-20), so the window stops short of the foot and the tabs fill
+    -- the rest. Tradeskills does the same (TSTabs.GlassHang).
+    local hang = FarmerTabs.GlassHang(window)
+    if hang > 0 then
+        frame:SetPoint("TOPLEFT", area, "TOPLEFT", 0, 0)
+        frame:SetPoint("BOTTOMRIGHT", area, "BOTTOMRIGHT", 0, hang)
+    else
+        frame:SetAllPoints(area)
+    end
     frame:SetScale(1)
     Bare(window, true)
     local strip = rawget(window, "tabStrip")
-    if strip then
+    if strip and hang > 0 then
+        -- Inside the glass: under the window, within the area, as on its own.
+        strip:ClearAllPoints()
+        strip:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", TAB_INSET, 0)
+        local ok, width = pcall(area.GetWidth, area)
+        if ok and type(width) == "number" and width > 0 and strip.SetRoom then
+            strip:SetRoom(UI.TabRoom(width))
+        end
+        local version = rawget(window, "versionLabel")
+        if version and rawget(version, "inFoot") then UI.PlaceVersion(version, frame, 0) end
+    elseif strip then
         -- Hung from the one window's own bottom edge, not the area's.
         local one = area:GetParent()
         local drop = 8
@@ -2200,6 +2221,15 @@ function FarmerTabs:LayIn(window)
         local version = rawget(window, "versionLabel")
         if version and rawget(version, "inFoot") then UI.PlaceVersion(version, area, drop) end
     end
+end
+
+--- How far a window's glass reaches below it over its tabs: the hang in
+--- the glass look, else 0 (the tabs hang below, out over the world).
+function FarmerTabs.GlassHang(window)
+    local frame = FrameOf(window)
+    if type(frame) ~= "table" then return 0 end
+    local hang = tonumber(rawget(frame, "glassTabsInside"))
+    return hang and hang > 0 and hang or 0
 end
 
 --- Give one window back its own place, size and scale.
@@ -2238,8 +2268,10 @@ function FarmerTabs:Grow()
     if okW and type(areaW) == "number" and areaW > 0 and areaW < width then
         one:SetWidth(one:GetWidth() + (width - areaW))
     end
-    if okH and type(areaH) == "number" and areaH > 0 and areaH < height then
-        one:SetHeight(one:GetHeight() + (height - areaH))
+    -- In the glass look the tabs take room inside the area too.
+    local need = height + FarmerTabs.GlassHang(UI)
+    if okH and type(areaH) == "number" and areaH > 0 and areaH < need then
+        one:SetHeight(one:GetHeight() + (need - areaH))
     end
     if ns.SharedWindow and ns.SharedWindow.Fit then ns.SharedWindow.Fit(one) end
 end

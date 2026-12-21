@@ -1147,6 +1147,13 @@ Butler's own open (`UI:AtVendor`) then finds itself shown and does nothing,
 in either order. Without Butler nothing changes. Tested in
 `tools/test_sharedwindow.lua` (all five) and Butler's `tools/test_onewindow.lua`.
 
+In the glass look (2026-12-20) `FarmerTabs:LayIn` stops the window
+`FarmerTabs.GlassHang(window)` short of the area's foot and hangs its tabs
+and version under it, inside the one window, as Tradeskills does
+(`TSTabs.GlassHang`); `FarmerTabs:Grow` asks for that much more height.
+Hung below the area, the tabs and their glass fell past the one window's
+foot. Tested in `tools/test_settingsversion.lua`.
+
 
 ## The window stays on screen (2026-12-01)
 
