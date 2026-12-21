@@ -54,8 +54,8 @@ in `Docs/claude-notes.md`; read it before touching character keys.
 
 Every word a player reads is plain, warm and human, at a sixth grade
 reading level: short sentences, everyday words, what the player sees or
-does. No hype, no filler, no em-dashes, no questions to the reader. deDE
-changes with the English, in the "du" voice. Farmer's play cheers keep
+does. No hype, no filler, no em-dashes, no questions to the reader. All
+six languages change together, deDE in the "du" voice. Farmer's play cheers keep
 their "!", and `About.NOTE` is the owner's own wording. Full wording under
 "Standing rules in full" in `Docs/claude-notes.md`.
 A hover says only what the player needs: no second sentence that
@@ -251,7 +251,7 @@ Reading a huge file whole runs the session out of room.
 - The old map of big files and their sizes is under "Big files map" in
   `Docs/claude-notes.md`.
 
-The same file lives in several addons: `Logic/Polestar.lua` (the Blackthornes tab in Polestar; see "The Polestar tab (2026-12-05)" in Docs/claude-notes.md), `UI/SharedWindow.lua`, `UI/OneSettings.lua` (see "One Settings window (2026-12-04)"), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `UI/TooltipBlock.lua` (not Pets), `UI/GlassLook.lua` (see "The glass look with Blackthornes UI (2026-12-10)"). Where one has a FILE_VERSION, read it in the file itself; the number
+The same file lives in several addons: `Logic/Polestar.lua` (the Blackthornes tab in Polestar; see "The Polestar tab (2026-12-05)" in Docs/claude-notes.md), `UI/SharedWindow.lua`, `UI/OneSettings.lua` (see "One Settings window (2026-12-04)"), `UI/WhatsNew.lua`, `Logic/Travel.lua`, `UI/TooltipBlock.lua` (not Pets), `UI/GlassLook.lua` (see "The glass look with Blackthornes UI (2026-12-10)" and "Glass as the default look (2026-12-17)"). Where one has a FILE_VERSION, read it in the file itself; the number
 changes too often to keep here.
 A fix to one belongs in all.
 
