@@ -76,6 +76,32 @@ local row = TUI.lines[1]
 TUI:DrawLine(row, { style = "item", item = "x", left = "x", right = "123456789012" })
 suite.check("a long value widens its column", row.leftStop > 8 + 54 + 4, row.leftStop)
 
+-- The Loot tab: where an item came from is on the price's own line, so it
+-- stops short of the price, count column or none (the count is on the icon).
+local PRICE = "|cffd6d6d623s|r |cffd0875a87c|r"
+local two, one = "Highperch Wyvern 5, Highperch Consort 4, +1 more", "Highperch Wyvern 5, +2 more"
+local function DrawLoot(width, right, below)
+    TUI.frame:SetWidth(width)
+    TUI:DrawLine(row, { style = "loot", item = "x", left = "x", right = right, below = below,
+        sub = two, subShort = one, rank = 2, count = 11 })
+    local point = row.sub._point
+    local ends = width - 2 + point[2]
+    return point[1] == "BOTTOMRIGHT" and ends <= width - 2 - 8 - row.below:GetWidth(),
+        row.leftIndent + Theme.TextWidth("tiny", row.sub:GetText()) <= ends, row.sub:GetText()
+end
+for _, right in ipairs({ "", "x11" }) do
+    for _, width in ipairs({ 300, 380, 420, 600 }) do
+        local what = ("%d wide, %s"):format(width, right == "" and "no count" or "a count")
+        local clear, whole, words = DrawLoot(width, right, PRICE)
+        suite.check("a loot row's places stop before its price, " .. what, clear, row.sub._point[2])
+        suite.check("and fit in the room left, " .. what, whole, words)
+    end
+end
+local _, _, words = DrawLoot(600, "", PRICE)
+suite.check("a wide panel names two places", words == two, words)
+suite.check("the panel asks for room for the places and the price",
+    row.needs >= row.leftIndent + Theme.TextWidth("tiny", one) + row.below:GetWidth() + 8, row.needs)
+
 --------------------------------------------------------------------------------
 -- The loot table
 --------------------------------------------------------------------------------

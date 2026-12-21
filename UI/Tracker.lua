@@ -2692,16 +2692,23 @@ function TrackerUI:DrawLine(row, line)
         stop = stop + minisWidth
     end
 
+    -- A Loot row's price sits on its second line, beside where the item came
+    -- from, so that line stops at the price even with no count above it.
+    local subStop = stop
+    if line.style == "loot" and line.right == "" and (line.below or "") ~= "" then
+        subStop = stop + rightWidth + 4
+    end
+
     row.left:ClearAllPoints()
     if line.style == "loot" then
         row.left:SetPoint("TOPLEFT", indent, -3)
         row.left:SetPoint("TOPRIGHT", -stop, -3)
         row.sub:ClearAllPoints()
         row.sub:SetPoint("BOTTOMLEFT", indent, 4)
-        row.sub:SetPoint("BOTTOMRIGHT", -stop, 4)
+        row.sub:SetPoint("BOTTOMRIGHT", -subStop, 4)
         -- Where it came from, shortened to the first source when the panel
         -- is too narrow for two: it never widens the panel on its own.
-        local room = (tonumber(self.frame and self.frame:GetWidth()) or self:Width()) - 2 - indent - stop
+        local room = (tonumber(self.frame and self.frame:GetWidth()) or self:Width()) - 2 - indent - subStop
         local sub = line.sub or ""
         if line.subShort and Theme.TextWidth("tiny", sub) > room then sub = line.subShort end
         row.sub:SetText(sub)
@@ -2716,7 +2723,7 @@ function TrackerUI:DrawLine(row, line)
     -- How wide the panel must be for this line to show in full.
     row.needs = indent + Theme.TextWidth("small", line.left) + stop + 4
     if line.style == "loot" then
-        row.needs = math.max(row.needs, indent + Theme.TextWidth("tiny", line.subShort or line.sub) + stop + 4)
+        row.needs = math.max(row.needs, indent + Theme.TextWidth("tiny", line.subShort or line.sub) + subStop + 4)
     end
     row.left:SetText(line.left or "")
     row.left:Show()
