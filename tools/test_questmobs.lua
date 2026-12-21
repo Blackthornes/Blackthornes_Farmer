@@ -230,6 +230,26 @@ suite.check("above: over the name", Point()[2] == sideName and Point()[3] == "TO
 QuestMobs:SetSide("below")
 suite.check("below: tied to the name, never to a bar", Point()[2] == sideName and Point()[3] == "BOTTOM")
 suite.check("and dropped under the bars it read", Point()[5] <= -(QuestMobs.HEIGHT / 2 + 20), Point()[5])
+-- A cast's spell name hangs under the cast bar: the count drops under it too.
+local sideCast = env.Stub()
+sideCast.GetBottom = function() return 70 end
+sideCast.GetEffectiveScale = function() return 1 end
+local sideSpell = env.Stub()
+sideSpell.GetBottom = function() return 58 end
+sideSpell.GetEffectiveScale = function() return 1 end
+sideCast.Text = sideSpell
+sidePlate.UnitFrame.castBar = sideCast
+QuestMobs:SetSide("left")
+QuestMobs:SetSide("below")
+suite.check("and under a cast's spell name below the cast bar", Point()[5] == -(QuestMobs.HEIGHT / 2 + 44), Point()[5])
+sideSpell.GetBottom = function() return 69 end
+QuestMobs:SetSide("left")
+QuestMobs:SetSide("below")
+suite.check("and an empty spell name under the bar still gets a line's room",
+    Point()[5] == -(QuestMobs.HEIGHT / 2 + 30 + QuestMobs.CAST_TEXT_ROOM + 2), Point()[5])
+sidePlate.UnitFrame.castBar = nil
+QuestMobs:SetSide("left")
+QuestMobs:SetSide("below")
 suite.check("the count still shows on every side", QuestMobs:Shown(sidePlate) == "0/9")
 suite.check("a side that isn't one is left alone", QuestMobs:SetSide("sideways") == false and ns.db.questMobCountSide == "below")
 -- Bars whose edges are secret: the count still goes below, by a set drop.

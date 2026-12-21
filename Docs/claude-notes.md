@@ -2520,6 +2520,11 @@ spot is tried again when the fight ends (`KillPlates:FightOver`, on
 PLAYER_REGEN_ENABLED), as the quest count does. Before this (a player's
 report, 2026-11-30) plates that showed up mid-fight, most of all in a
 group, kept their count hidden though the kills still counted.
+Below also clears the spell's name and icon, which Forever draws on
+their own line under the cast bar (`KillPlates.CastTextRoom`, read off
+the plate, else `CAST_TEXT_ROOM` when the name is tied under the bar);
+the quest count below reads them as the bottom too (a player's report,
+2026-12-21).
 Tested in `tools/test_killplates.lua`.
 The crown the kills panel puts after a mob's name (`TrackerUI.MarkFor`,
 through `KillTooltip.Crown`) follows the count on its plate and on the

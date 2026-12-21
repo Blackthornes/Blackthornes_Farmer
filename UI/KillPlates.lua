@@ -235,7 +235,8 @@ end
 local JUSTIFY = { left = "RIGHT", right = "LEFT", above = "CENTER", below = "CENTER" }
 
 --- The lowest bar under the name the game lets us read: the cast bar
---- (so a cast never runs over the count), else the health bar.
+--- (so a cast never runs over the count, its spell name either; see
+--- `KillPlates.CastTextRoom`), else the health bar.
 local function LowestBar(plate)
     local unitFrame = Field(plate, "UnitFrame")
     for _, key in ipairs({ "castBar", "CastBar", "healthBar", "HealthBar" }) do
@@ -246,6 +247,69 @@ local function LowestBar(plate)
         end
     end
     return nil
+end
+
+--- A number the client hands over plainly, or nil (a secret or an error).
+local function Plain(fn)
+    local ok, value = pcall(fn)
+    if not ok or type(value) ~= "number" then return nil end
+    local test = _G.issecretvalue
+    if type(test) == "function" then
+        local tested, secret = pcall(test, value)
+        if not tested or secret == true then return nil end
+    end
+    return value
+end
+
+--- A piece's bottom edge in screen pixels, or nil when the client won't say.
+local function Bottom(piece)
+    if type(piece) ~= "table" then return nil end
+    local bottom = Plain(function() return piece:GetBottom() end)
+    if not bottom then return nil end
+    local scale = Plain(function() return piece:GetEffectiveScale() end)
+    if not scale or scale <= 0 then scale = 1 end
+    return bottom * scale
+end
+
+--- How far a cast's spell name and icon hang under the cast bar. Forever
+--- writes the spell's name on its own line under the bar, so a count put
+--- right under the bar sat on the name while a mob cast (a player's
+--- report, 2026-12-21). Read off the plate when the client lets us;
+--- else, when the name is tied under the bar, a set `CAST_TEXT_ROOM`.
+KillPlates.CAST_TEXT_ROOM = 12
+function KillPlates.CastTextRoom(bar, frame)
+    local barBottom = Bottom(bar)
+    local lowest, nameUnder, below
+    for _, key in ipairs({ "Text", "Icon" }) do
+        local piece = Field(bar, key)
+        if type(piece) == "table" then
+            local bottom = Bottom(piece)
+            if barBottom and bottom and (not lowest or bottom < lowest) then lowest = bottom end
+            if key == "Text" then
+                if barBottom and bottom and bottom < barBottom then nameUnder = true end
+                local ok, tied = pcall(function()
+                    local point, _, relative = piece:GetPoint(1)
+                    if type(point) ~= "string" or type(relative) ~= "string" then return false end
+                    local test = _G.issecretvalue
+                    if type(test) == "function" and (test(point) or test(relative)) then return false end
+                    return point:find("^TOP") ~= nil and relative:find("^BOTTOM") ~= nil
+                end)
+                below = ok and tied == true
+            end
+        end
+    end
+    local room = 0
+    if barBottom and lowest then
+        local scale = frame and Plain(function() return frame:GetEffectiveScale() end) or 1
+        if not scale or scale <= 0 then scale = 1 end
+        room = (barBottom - lowest) / scale
+        if room < 0 or room >= 60 then room = 0 end
+        room = math.ceil(room)
+    end
+    -- With no cast on, the spell name is empty and only a line tall once
+    -- a cast fills it in, so a name under the bar always gets its room.
+    if below or nameUnder then room = math.max(room, KillPlates.CAST_TEXT_ROOM) end
+    return room
 end
 
 --- Whether a fight is on, read in a pcall; no when the client won't say.
@@ -290,7 +354,13 @@ function KillPlates:Spot(plate, frame, side)
     elseif side == "above" then
         return name or plate, "TOP", 0, 2 + halfH
     end
-    return LowestBar(plate) or plate, "BOTTOM", 0, -2 - halfH
+    local bar = LowestBar(plate)
+    if not bar then return plate, "BOTTOM", 0, -2 - halfH end
+    local room = 0
+    if bar == Field(Field(plate, "UnitFrame"), "castBar") or bar == Field(Field(plate, "UnitFrame"), "CastBar") then
+        room = KillPlates.CastTextRoom(bar, frame)
+    end
+    return bar, "BOTTOM", 0, -2 - halfH - room
 end
 
 --- The plate's own edge on this side, when the name's spot is refused.
