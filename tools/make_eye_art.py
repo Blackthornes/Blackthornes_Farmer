@@ -9,9 +9,11 @@ it. One file a state (2026-12-21):
 - Media/Frame/EyeEmpty.tga: no spot kept yet. The outline with no dot,
   grey and dim.
 - Media/Frame/EyeOnSmall.tga, EyeOffSmall.tga, EyeEmptySmall.tga: the
-  same three drawn for an eye 16 across or less (every row's eye): the lid
-  at the family's stroke, the pupil bigger and its cut wider, so neither
-  blurs or reads as a coin. Each has a faint dark edge just outside the
+  same three drawn for an eye 16 across or less (every row's eye): the
+  outline a little thicker, and the clear ring round the gold eye's pupil
+  wider, so it doesn't close up and read as a coin. The outline stops short
+  of the family's stroke: at three squares it closes round the dot, and on
+  and off look alike. Each has a faint dark edge just outside the
   eye, so it still reads on a See-Through panel over bright ground; the
   edge stays out of the eye's holes, which are truly clear.
 - Media/Frame/Eye.tga: the one eye from before, an almond outline with a
@@ -98,20 +100,19 @@ def eye_off(u, v):
 EYES = {"EyeOn": eye_on, "EyeOff": eye_off, "EyeEmpty": outline}
 
 
-# The small eyes: the lid three squares thick (the family's stroke), the
-# pupil bigger, its cut wider.
+# The small eyes: a thicker lid, a wider clear ring round the pupil.
 def outline_small(u, v):
-    return almond(u, v, 1.5, 22.5, 7.6) and not almond(u, v, 5.4, 18.6, 4.6)
+    return almond(u, v, 1.5, 22.5, 7.6) and not almond(u, v, 5.0, 19.0, 4.95)
 
 
 def eye_on_small(u, v):
-    if disc(u, v, 12, 12, 3.3):
+    if disc(u, v, 12, 12, 3.0):
         return True
-    return almond(u, v, 2.0, 22.0, 7.25) and not disc(u, v, 12, 12, 5.1)
+    return almond(u, v, 2.0, 22.0, 7.25) and not disc(u, v, 12, 12, 5.2)
 
 
 def eye_off_small(u, v):
-    return disc(u, v, 12, 12, 3.4) or outline_small(u, v)
+    return disc(u, v, 12, 12, 3.0) or outline_small(u, v)
 
 
 # The faint dark edge: just outside the eye's outer shape, darkest next to
@@ -119,13 +120,13 @@ def eye_off_small(u, v):
 EDGE = ((0.75, 0.5), (1.5, 0.25))
 
 
-def edge_of(x0, x1, sag):
+def edge_of(x0, x1, sag, strength=1.0):
     def cover(u, v):
         if almond(u, v, x0, x1, sag):
             return 0.0
         for grow, alpha in EDGE:
             if almond(u, v, x0 - grow, x1 + grow, sag + grow):
-                return alpha
+                return alpha * strength
         return 0.0
     return cover
 
@@ -133,7 +134,8 @@ def edge_of(x0, x1, sag):
 SMALL = {
     "EyeOnSmall": (eye_on_small, edge_of(2.0, 22.0, 7.25)),
     "EyeOffSmall": (eye_off_small, edge_of(1.5, 22.5, 7.6)),
-    "EyeEmptySmall": (outline_small, edge_of(1.5, 22.5, 7.6)),
+    # Fainter: this one is dim, and the same edge made a second ring of it.
+    "EyeEmptySmall": (outline_small, edge_of(1.5, 22.5, 7.6, 0.6)),
 }
 
 
