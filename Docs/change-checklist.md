@@ -180,6 +180,13 @@ Check: In a fight a plate's edges are secret and the game can refuse a
 Why: The quest count (1.9.2) and later the kill count (2026-11-30) went
   missing over plates that showed up mid-fight, most of all in a group.
 
+## Under a nameplate's cast bar
+Lines: castBar|CastBar
+Check: A frame put under a plate's cast bar also clears the spell's name
+  and icon, which Forever draws on their own line under the bar.
+Why: The kill count set below the plate sat on the spell name while a
+  mob cast (2026-12-21, `tools/test_killplates.lua`).
+
 ## Patterns over the client's words
 Lines: %a|%w|%l|%u
 Check: Lua's letter classes know A to Z only. A word the client gives

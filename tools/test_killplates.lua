@@ -233,6 +233,41 @@ suite.check("above: over the name", p1 == "CENTER" and to == nameText and p2 == 
 KillPlates:SetSide("below")
 p1, to, p2 = Anchor()
 suite.check("below: under the cast bar, clear of the name and bars", p1 == "CENTER" and to == castBar and p2 == "BOTTOM")
+-- Forever writes a cast's spell name on its own line under the cast bar:
+-- a count right under the bar sat on the name while a mob cast (a
+-- player's report, 2026-12-21). It goes under the name and icon too.
+local plainBelow = -2 - KillPlates.HEIGHT / 2
+suite.check("below: with no spell name on the bar, right under it", Full4 and KillPlates:LabelOf(namePlate).frame._point[5] == plainBelow)
+local spellName = CreateFrame("Frame")
+spellName.GetObjectType = function() return "FontString" end
+local spellIcon = CreateFrame("Frame")
+castBar.GetBottom = function() return 100 end
+spellName.GetBottom = function() return 89 end
+spellIcon.GetBottom = function() return 87 end
+castBar.Text, castBar.Icon = spellName, spellIcon
+KillPlates:SetSide("left")
+KillPlates:SetSide("below")
+suite.check("below: under the spell name and icon that hang under the cast bar",
+    KillPlates:LabelOf(namePlate).frame._point[5] == plainBelow - 13, KillPlates:LabelOf(namePlate).frame._point[5])
+-- In a fight the edges can be secret: a spell name tied under the bar
+-- still gets its room.
+castBar.GetBottom = function() return nil end
+spellName._point = { "TOPLEFT", castBar, "BOTTOMLEFT", 0, -2 }
+KillPlates:SetSide("left")
+KillPlates:SetSide("below")
+suite.check("below: edges unread, a set room for the spell name tied under the bar",
+    KillPlates:LabelOf(namePlate).frame._point[5] == plainBelow - KillPlates.CAST_TEXT_ROOM, KillPlates:LabelOf(namePlate).frame._point[5])
+-- A spell name drawn inside the bar adds nothing.
+castBar.GetBottom = function() return 100 end
+spellName.GetBottom = function() return 102 end
+spellIcon.GetBottom = function() return 101 end
+spellName._point = { "CENTER", castBar, "CENTER", 0, 0 }
+KillPlates:SetSide("left")
+KillPlates:SetSide("below")
+suite.check("below: a spell name inside the bar adds no room",
+    KillPlates:LabelOf(namePlate).frame._point[5] == plainBelow, KillPlates:LabelOf(namePlate).frame._point[5])
+castBar.Text, castBar.Icon, castBar.GetBottom = nil, nil, nil
+KillPlates:SetSide("below")
 KillPlates:SetSide("right")
 p1, to, p2 = Anchor()
 suite.check("right: past the name", p1 == "CENTER" and to == nameText and p2 == "RIGHT")

@@ -442,6 +442,15 @@ local function BelowRoom(plate, name, own)
         local bar = Field(unitFrame, key)
         local bottom = type(bar) == "table" and EdgeBottom(bar) or nil
         if bottom and (not lowest or bottom < lowest) then lowest = bottom end
+        -- The cast's spell name and icon hang under the cast bar, so
+        -- they count as the bottom too.
+        if bottom and (key == "castBar" or key == "CastBar") then
+            for _, part in ipairs({ "Text", "Icon" }) do
+                local piece = Field(bar, part)
+                local under = type(piece) == "table" and EdgeBottom(piece) or nil
+                if under and under < lowest then lowest = under end
+            end
+        end
     end
     if not lowest then return QuestMobs.BELOW_ROOM end
     local scale = 1
