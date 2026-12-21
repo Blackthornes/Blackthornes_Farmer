@@ -4,6 +4,17 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.60.8
+
+For WoW: Forever (interface 16001). Restart the game fully after updating.
+
+- **Look.** The marks on the round window buttons (close, fold, swap, lock, See-Through) are drawn in one matching style, and read better over a bright world.
+- **Look.** The lock shows open while a panel can move and shut while it is locked.
+- **Look.** The heat map eye on Zone Board and Grind to 60 rows is a filled gold eye while on and a grey outline while off.
+- **Look.** Drop-down arrows, the search box, lists that open and shut, and done checks have new marks to match.
+- **Fix.** On the Kills & Loot panel's Loot tab, a long list of mobs no longer runs under the price.
+- **Fix.** Every vein you mine gets its mark on the map and minimap.
+
 ## 1.60.7
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
