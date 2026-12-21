@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.60.7
+
+For WoW: Forever (interface 16001). A `/reload` is enough after updating.
+
+- **Fix.** On the Grind tab, the list's "MOB" heading no longer shows on top of the Gather Route.
+
 ## 1.60.6
 
 For WoW: Forever (interface 16001). Restart the game fully after updating.

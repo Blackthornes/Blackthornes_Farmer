@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.60.7
+
+Fixes and changes:
+- On the Grind tab, the "MOB" heading no longer shows on top of the Gather Route.
+
 ## 1.60.6
 
 Fixes and changes:
