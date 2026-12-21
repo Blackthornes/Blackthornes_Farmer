@@ -2457,10 +2457,13 @@ failed, or another spell sent before the loot, made Gathering forget the
 strike that went through, so `Containers:OnLoot` counted the vein as
 something opened: the node's gathers went up, but no spot, pace or grow-back
 time was kept. `Gathering:IsGathering` now asks the window itself while one
-is being read (`FromWindow`, once a window): an object in the world, no
-creature, whose name `NodeSparkle:NodeSkill` knows as a vein or herb is a
-gather. A strike that lost only its name ("Mineral vein") takes the
-object's. Old records are left as they are. Tested in
+is being read (`FromWindow`, once a window), when its source is an object
+in the world and no creature. The interact key's object says what it is,
+but only when its guid is the window's own source (`WindowNode`; a chest
+opened beside a vein is no vein); a vein or herb by `NodeSparkle:NodeSkill`
+is a gather. With no such object, the strike that went through in the last
+2 seconds is (`struck`). A strike that lost only its name ("Mineral vein")
+takes the object's, or the first click's (`prior`). Old records are left as they are. Tested in
 `tools/test_lostcast.lua`.
 
 ## Quest count over quest mobs
