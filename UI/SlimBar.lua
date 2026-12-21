@@ -224,7 +224,7 @@ function SlimBar.FlashText(name)
 end
 
 --- The best green or better item that went up from `was` to `counts`,
---- or nil. The run graph's drop dots ask this too.
+--- and its quality, or nil. The run graph's drop dots ask this too.
 function SlimBar.BestNew(was, counts)
     if not (was and counts) then return nil end
     local best, bestQuality
@@ -236,7 +236,7 @@ function SlimBar.BestNew(was, counts)
             end
         end
     end
-    return best
+    return best, bestQuality
 end
 
 --- Look for a green or better drop since the last look. The first look only
