@@ -295,6 +295,13 @@ function RunGraph:Build(parent)
         dot:SetHeight(6)
         dot:SetColorTexture(GREEN[1], GREEN[2], GREEN[3], 1)
         dot:Hide()
+        -- A thin dark edge sets each dot off the gold line and fill.
+        local edge = plot:CreateTexture(nil, "OVERLAY", nil, 2)
+        edge:SetPoint("TOPLEFT", dot, "TOPLEFT", -1, 1)
+        edge:SetPoint("BOTTOMRIGHT", dot, "BOTTOMRIGHT", 1, -1)
+        edge:SetColorTexture(0, 0, 0, 0.8)
+        edge:Hide()
+        dot.edge = edge
         strip.dots[index] = dot
     end
 
@@ -361,7 +368,10 @@ function RunGraph:Draw(ui, width)
     for _, line in pairs(strip.lines) do line:Hide() end
     for _, wash in ipairs(strip.wash) do wash:Hide() end
     for _, dash in ipairs(strip.dashes) do dash:Hide() end
-    for _, dot in ipairs(strip.dots) do dot:Hide() end
+    for _, dot in ipairs(strip.dots) do
+        dot:Hide()
+        if dot.edge then dot.edge:Hide() end
+    end
 
     local points = self.points
     local length = points and points[#points] and points[#points].s or 0
@@ -415,8 +425,8 @@ function RunGraph:Draw(ui, width)
         if dot then
             local kept = RunGraph.DotOf(entry)
             local seconds = kept.s
-            local r, g, b = RunGraph.DotColor(kept.q)
-            dot:SetColorTexture(r, g, b, 1)
+            local red, green, blue = RunGraph.DotColor(kept.q)
+            dot:SetColorTexture(red, green, blue, 1)
             -- On the line, where the drop fell.
             local y = placed[#placed].y
             for i = 2, #placed do
@@ -431,6 +441,7 @@ function RunGraph:Draw(ui, width)
             dot:ClearAllPoints()
             dot:SetPoint("CENTER", strip.plot, "BOTTOMLEFT", X(seconds), y)
             dot:Show()
+            if dot.edge then dot.edge:Show() end
         end
     end
 end
