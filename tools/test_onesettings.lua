@@ -11,7 +11,7 @@ for _, module in ipairs(ns.moduleOrder) do
 end
 
 local One = ns.OneSettings
-suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 8)
+suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 9)
 suite.check("Farmer joined", One.hub.entries.farmer ~= nil and One.hub.entries.farmer.name == "Farmer")
 suite.check("this copy draws the window", One.Drawer().api == One)
 
@@ -231,6 +231,23 @@ saved:GetScript("OnClick")(saved)
 suite.check("Saved Farms writes savedFarms", ns.db.savedFarms == false)
 local last = Control("farmer", "goals", "Last Farm on Search:")
 suite.check("Last Farm on Search waits for Saved Farms", last.disabled == true)
+
+-- What's New: Open only opens; a second click leaves the window up.
+Window:ShowPage("all", "whatsnew")
+local newsRow = RowOf("all", "whatsnew", "What's New:")
+local newsButton = newsRow and (newsRow.control or newsRow.button)
+local WN = ns.WhatsNew
+local newsOwner = WN.Owner()
+if newsOwner.frame then newsOwner.frame:Hide() end
+newsOwner.closing = nil
+if newsButton then
+    newsButton:Click()
+    suite.check("What's New: Open opens the window", newsOwner.frame and newsOwner.frame:IsShown())
+    newsButton:Click()
+    suite.check("a second click leaves it open", newsOwner.frame:IsShown() == true and not newsOwner.closing)
+else
+    suite.check("the What's New Open button was found", false)
+end
 
 Window:ShowPage("farmer", "panels")
 suite.check("the Panels table has its See-Through heading", Window:Content("farmer", "panels").content ~= nil)
