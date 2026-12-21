@@ -156,18 +156,14 @@ function LevelUpMini.EyesOn()
     return board ~= nil and board.EyesOn ~= nil and board.EyesOn() or false
 end
 
---- Set an eye: hidden on a zone, off (grey), on (gold and lit), dim with no
---- spot. Returns whether it shows.
+--- Set an eye: hidden on a zone, off (grey), on (gold), dim with no spot,
+--- as the Zone Board paints its own. Returns whether it shows.
 function LevelUpMini.FillEye(eye, data)
     if not eye then return false end
     local shown = LevelUpMini.EyesOn() and data ~= nil and not data.away and data.name ~= nil
     eye:SetShown(shown)
     if not shown then return false end
-    local on = ns.Heat:IsPicked(data.name)
-    eye.on = on
-    eye.art:SetVertexColor(Theme.Unpack(on and "accentHi" or "muted"))
-    eye.glow:SetShown(on)
-    eye:SetAlpha((on or ns.Heat:HasSpots(data.name)) and 1 or 0.4)
+    Board().PaintEye(eye, ns.Heat:IsPicked(data.name), ns.Heat:HasSpots(data.name))
     return true
 end
 

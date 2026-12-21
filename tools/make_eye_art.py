@@ -1,62 +1,146 @@
-"""Draw Media/Frame/Eye.tga, the eye on each Zone Board row that turns a
-mob's kill heat on and off (UI/ZoneBoard.lua): a white almond outline with a
-round middle, on clear. The game tints it gold when on, grey when off.
+"""Draw the eye on each Zone Board and Grind to 60 row that turns a mob's
+kill heat on and off (UI/ZoneBoard.lua), white on clear so the game tints
+it. One file a state (2026-12-21):
+
+- Media/Frame/EyeOn.tga: on. A filled eye with its pupil cut clear and a
+  dot in it, tinted gold. Drawn a little smaller than the outline, so the
+  solid eye weighs about the same.
+- Media/Frame/EyeOff.tga: off. An outline eye with a dot, tinted grey.
+- Media/Frame/EyeEmpty.tga: no spot kept yet. The outline with no dot,
+  grey and dim.
+- Media/Frame/Eye.tga: the one eye from before, an almond outline with a
+  round middle, gold when on and grey when off. Kept as it was for a
+  client not restarted since the three above came.
 
     python tools/make_eye_art.py
 
-Uncompressed 32-bit TGA, 32 x 32, like tools/make_heat_art.py. Rerun it
-rather than editing the TGA.
+The three states are drawn on a grid of 24 squares across the file, as the
+gem marks are (tools/make_gem_marks.py): each lid is an arc, so the two
+corners stay pointed and it can't pass for a coin. Our own drawing,
+uncompressed 32-bit TGA, 64 x 64, first row at the top (Eye.tga: 32 x 32,
+as before). Rerun it rather than editing a TGA.
 """
 
 import math
 import os
 import struct
-
-SIZE = 32
-SAMPLES = 4          # each pixel is SAMPLES x SAMPLES points, for soft edges
-HALF_HEIGHT = 0.58   # how open the eye is, at its middle
-STROKE = 0.13        # the outline's half width
-PUPIL = 0.27         # the round middle's radius
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "Media", "Frame", "Eye.tga")
+OUT = os.path.join(ROOT, "Media", "Frame")
+
+SIZE = 64
+GRID = 24.0
+SAMPLES = 4          # per side, so 16 samples a pixel
 
 
-def lit(x, y):
-    """True where a point (-1 to 1 both ways) is on the outline or the middle."""
-    if math.hypot(x, y) <= PUPIL:
-        return True
-    edge = 0.92
-    if abs(x) > edge + STROKE:
-        return False
-    u = max(-edge, min(edge, x)) / edge
-    h = HALF_HEIGHT * (1 - u * u)
-    slope = HALF_HEIGHT * 2 * abs(u) / edge
-    distance = abs(abs(y) - h) / math.sqrt(1 + slope * slope)
-    if abs(x) > edge:
-        distance = math.hypot(abs(x) - edge, y)
-    return distance <= STROKE
+def tga_bytes(width, height, rows):
+    """An uncompressed 32-bit TGA, top row first. rows: lists of alphas."""
+    header = bytes([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                    width & 255, width >> 8, height & 255, height >> 8, 32, 0x28])
+    body = bytearray()
+    for row in rows:
+        for alpha in row:
+            body += bytes([255, 255, 255, alpha])
+    return header + bytes(body)
 
 
-def main():
-    pixels = []
-    for row in range(SIZE):
-        for col in range(SIZE):
+def render(cover):
+    rows = []
+    for py in range(SIZE):
+        row = []
+        for px in range(SIZE):
             hits = 0
             for sy in range(SAMPLES):
                 for sx in range(SAMPLES):
-                    x = (col + (sx + 0.5) / SAMPLES) / SIZE * 2 - 1
-                    y = (row + (sy + 0.5) / SAMPLES) / SIZE * 2 - 1
-                    if lit(x * 1.08, y * 1.08):
+                    u = (px + (sx + 0.5) / SAMPLES) * GRID / SIZE
+                    v = (py + (sy + 0.5) / SAMPLES) * GRID / SIZE
+                    if cover(u, v):
+                        hits += 1
+            row.append(round(255 * hits / (SAMPLES * SAMPLES)))
+        rows.append(row)
+    return rows
+
+
+def disc(u, v, cx, cy, r):
+    return math.hypot(u - cx, v - cy) <= r
+
+
+def almond(u, v, x0, x1, sag, cy=12.0):
+    """Inside an eye from x0 to x1, `sag` from the middle line to each lid:
+    where two discs of the same size overlap."""
+    half = (x1 - x0) / 2
+    radius = (half * half + sag * sag) / (2 * sag)
+    cx, off = (x0 + x1) / 2, radius - sag
+    return disc(u, v, cx, cy + off, radius) and disc(u, v, cx, cy - off, radius)
+
+
+def outline(u, v):
+    return almond(u, v, 1.5, 22.5, 7.6) and not almond(u, v, 4.6, 19.4, 5.15)
+
+
+def eye_on(u, v):
+    if disc(u, v, 12, 12, 2.8):
+        return True
+    return almond(u, v, 2.0, 22.0, 7.25) and not disc(u, v, 12, 12, 4.6)
+
+
+def eye_off(u, v):
+    return disc(u, v, 12, 12, 3.0) or outline(u, v)
+
+
+EYES = {"EyeOn": eye_on, "EyeOff": eye_off, "EyeEmpty": outline}
+
+
+# The eye from before, drawn exactly as it was: -1 to 1 both ways.
+OLD_SIZE = 32
+OLD_HALF_HEIGHT = 0.58
+OLD_STROKE = 0.13
+OLD_PUPIL = 0.27
+
+
+def old_lit(x, y):
+    if math.hypot(x, y) <= OLD_PUPIL:
+        return True
+    edge = 0.92
+    if abs(x) > edge + OLD_STROKE:
+        return False
+    u = max(-edge, min(edge, x)) / edge
+    h = OLD_HALF_HEIGHT * (1 - u * u)
+    slope = OLD_HALF_HEIGHT * 2 * abs(u) / edge
+    distance = abs(abs(y) - h) / math.sqrt(1 + slope * slope)
+    if abs(x) > edge:
+        distance = math.hypot(abs(x) - edge, y)
+    return distance <= OLD_STROKE
+
+
+def old_eye():
+    pixels = []
+    for row in range(OLD_SIZE):
+        for col in range(OLD_SIZE):
+            hits = 0
+            for sy in range(SAMPLES):
+                for sx in range(SAMPLES):
+                    x = (col + (sx + 0.5) / SAMPLES) / OLD_SIZE * 2 - 1
+                    y = (row + (sy + 0.5) / SAMPLES) / OLD_SIZE * 2 - 1
+                    if old_lit(x * 1.08, y * 1.08):
                         hits += 1
             alpha = int(round(255 * hits / (SAMPLES * SAMPLES)))
             pixels.append(struct.pack("<BBBB", 255, 255, 255, alpha))
-    header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, SIZE, SIZE, 32, 8)
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "wb") as handle:
-        handle.write(header)
-        handle.write(b"".join(pixels))
+    header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, OLD_SIZE, OLD_SIZE, 32, 8)
+    return header + b"".join(pixels)
+
+
+def main(argv):
+    os.makedirs(OUT, exist_ok=True)
+    for name, cover in sorted(EYES.items()):
+        with open(os.path.join(OUT, name + ".tga"), "wb") as handle:
+            handle.write(tga_bytes(SIZE, SIZE, render(cover)))
+    with open(os.path.join(OUT, "Eye.tga"), "wb") as handle:
+        handle.write(old_eye())
+    print("wrote %d eyes to Media/Frame/" % (len(EYES) + 1))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv))
