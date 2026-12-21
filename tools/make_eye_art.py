@@ -9,7 +9,7 @@ it. One file a state (2026-12-21):
 - Media/Frame/EyeEmpty.tga: no spot kept yet. The outline with no dot,
   grey and dim.
 - Media/Frame/EyeOnSmall.tga, EyeOffSmall.tga, EyeEmptySmall.tga: the
-  same three drawn for an eye 16 across or less (every row's eye): the
+  same three drawn for an eye 17 across or less (every row's eye): the
   outline a little thicker, and the clear ring round the gold eye's pupil
   wider, so it doesn't close up and read as a coin. The outline stops short
   of the family's stroke: at three squares it closes round the dot, and on
