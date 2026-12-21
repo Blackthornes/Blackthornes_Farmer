@@ -141,8 +141,9 @@ Files: ^Core/(Comm|Serialize)\.lua$|^Logic/Contribute\.lua$
 Check: Core/Serialize.lua matches Tradeskills' but for its header. In
   Core/Comm.lua the wire matches (names, sending, the queue and its pacing,
   the chunks). Farmer's own: the prefix, the last-name lookup, the heard
-  lists and Start/Stop. The recipient lists in Logic/Contribute.lua match
-  Tradeskills' and Equipment's.
+  lists and Start/Stop. Equipment has copies too (slower pacing, no
+  DecodeInSteps). A fix to a shared part belongs in all three. The recipient
+  lists in Logic/Contribute.lua match Tradeskills' and Equipment's.
 Why: The two copies drifted and shared data stopped reading.
 
 ## Drop records (Farmer)
