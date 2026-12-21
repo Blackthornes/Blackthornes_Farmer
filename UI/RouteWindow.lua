@@ -23,6 +23,7 @@ RouteWindow.ROW_H = 24
 RouteWindow.ICON = 18
 RouteWindow.PAD = 8
 RouteWindow.STATUS_W = 96       -- the status column at its narrowest
+RouteWindow.STATUS_MAX = 130    -- and at its widest, so the name keeps room
 RouteWindow.TICK_H = 22
 RouteWindow.BUTTON_H = 24
 RouteWindow.FOOT_H = 18
@@ -321,13 +322,14 @@ function RouteWindow:TopRoom()
     return math.max(self.PAD, math.ceil(-y + height / 2) + 2)
 end
 
---- The status column: wide enough for the longest status shown.
+--- The status column: wide enough for the longest status shown, up to
+--- STATUS_MAX.
 function RouteWindow.StatusWidth(words)
     local width = RouteWindow.STATUS_W
     for _, text in ipairs(words) do
         width = math.max(width, math.ceil(Theme.TextWidth("small", text)) + 2)
     end
-    return width
+    return math.min(width, RouteWindow.STATUS_MAX)
 end
 
 --- A key for what shows, so a redraw happens only when it moved.

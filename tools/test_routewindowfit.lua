@@ -2,7 +2,8 @@
 -- screenshot, 2026-12-21: the close, fold and lock gems covered the first
 -- stop's "Go here next", and the words were cut short).
 --
--- What must hold, in the glass look and the house frame:
+-- What must hold, in the glass look (test_routewindow.lua checks the
+-- house frame's first row):
 --   1. The first stop's row starts below the close gem.
 --   2. The status column is wide enough for every status word it shows.
 
@@ -10,8 +11,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("routewindowfit")
 local check = suite.check
 
-local glass = (arg and arg[1]) ~= "house"
-local ns = env.Load({ ui = true, glass = glass })
+local ns = env.Load({ ui = true, glass = true })
 local L, Theme = ns.L, ns.Theme
 local RouteWindow, GatherRoute = ns.RouteWindow, ns.GatherRoute
 
