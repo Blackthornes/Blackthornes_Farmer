@@ -33,7 +33,7 @@ found" when nothing is found.
 ## Farmer in particular
 
 - Drop records and kill counts are the player's history. A change that could drop, double or mix them up (another character, another zone, a renamed mob) is a bug.
-- `Core/Comm.lua` and `Core/Serialize.lua` match Tradeskills'. A change to one side alone breaks sharing.
+- `Core/Serialize.lua` matches Tradeskills' but for its header. In `Core/Comm.lua` the wire matches: base 36, hash, escape, `NameKey`, `RawSend`, the queue and its pacing, `Send`, `SendTable`, the chunks and `FilterNotFound`. The prefix, the last-name lookup, the heard lists and `Start`/`Stop` are Farmer's own. Equipment has copies too (slower pacing, no DecodeInSteps). A fix to a shared part belongs in all three.
 - Arrows: the red close gem, TomTom and a newer arrow each put an arrow away for good. Nothing may bring it back.
 
 ## Rules a diff can break
