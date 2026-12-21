@@ -121,9 +121,19 @@ local function Point(spot)
     local Arrow = ns.Arrow
     local okHere, here = pcall(Arrow.Here, Arrow)
     local ok, target = pcall(Arrow.SpotTarget, Arrow, spot, okHere and here or nil, 1)
-    if not (ok and type(target) == "table") then return nil end
-    if type(target.map) ~= "number" or type(target.x) ~= "number" or type(target.y) ~= "number" then return nil end
-    return target.map, math.max(0, math.min(100, target.x * 100)), math.max(0, math.min(100, target.y * 100))
+    local map, x, y
+    if ok and type(target) == "table" and type(target.map) == "number"
+        and type(target.x) == "number" and type(target.y) == "number" then
+        map, x, y = target.map, target.x, target.y
+    elseif ok and type(target) == "table" and target.far then
+        -- On another continent: its zone's own map; Polestar plans the trip.
+        local okZone
+        okZone, map, x, y = pcall(ns.Spots.ZonePoint, spot)
+        if not (okZone and map) then return nil end
+    else
+        return nil
+    end
+    return map, math.max(0, math.min(100, x * 100)), math.max(0, math.min(100, y * 100))
 end
 
 --- The goals in the tab: the one followed first, then the rest as the

@@ -276,6 +276,32 @@ ns.LevelUp:ForgetArrow()
 ArrowUI:Draw(true)
 check("Forget Arrow closes the tab", not TabOpen())
 
+-- 6. A mob on the other continent ------------------------------------------------
+-- Take Me There from Kalimdor on a mob in the Eastern Kingdoms: our own arrow
+-- can't measure a zone across the sea, so the step had no goto and Polestar
+-- drew no path, arrow or line (found 2026-12-21). Polestar plans the trip
+-- itself: it gets the zone's own map and the mob's spot.
+local wolfRow
+for _, row in ipairs(ns.LevelUp:View(true).rows or {}) do
+    if row.name == "Ps Wolf" then wolfRow = row end
+end
+check("the wolf is listed", wolfRow ~= nil)
+env.world.zone, env.world.mapID, env.world.position = "Durotar", 1, { 0.5, 0.5 }
+ns.LevelUp.kept = nil
+Arrow:SetOn(true)
+ns.LevelUp:TakeMeThere(wolfRow)
+clock = clock + 1
+ArrowUI:Draw(true)
+local far = steps and steps[1]
+check("across the sea, the tab is on the wolf", TabOpen() and far and far.title == "Ps Wolf", Titles())
+local go = Goal(far, "goto")
+check("with a place for Polestar to plan the trip to", go ~= nil)
+check("on Elwynn Forest's own map", go and go.map == ns.Spots.ZONE_MAPS["Elwynn Forest"], go and go.map)
+check("at the wolf's spot", go and near(go.x, 60) and near(go.y, 40), go and (tostring(go.x) .. "," .. tostring(go.y)))
+ns.LevelUp:ForgetArrow()
+ArrowUI:Draw(true)
+env.world.zone, env.world.mapID = ZONE, 37
+
 -- Left as found: later suites share these globals.
 _G.Polestar, _G.TomTom = nil, nil
 ns.db.arrowBy = nil
