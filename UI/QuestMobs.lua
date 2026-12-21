@@ -431,6 +431,13 @@ end
 --- the level is: a part the game guards can't hold a frame in a fight.
 --- `BELOW_ROOM` when nothing can be read (always so in a fight).
 QuestMobs.BELOW_ROOM = 14
+QuestMobs.CAST_TEXT_ROOM = 12
+
+local function EdgeScale(piece)
+    local scale = Plain(function() return piece:GetEffectiveScale() end)
+    if type(scale) ~= "number" or scale <= 0 then return 1 end
+    return scale
+end
 local BARS = { "castBar", "CastBar", "healthBar", "HealthBar" }
 
 local function BelowRoom(plate, name, own)
@@ -444,10 +451,15 @@ local function BelowRoom(plate, name, own)
         if bottom and (not lowest or bottom < lowest) then lowest = bottom end
         -- The cast's spell name and icon hang under the cast bar, so
         -- they count as the bottom too.
+        -- With no cast on the name is empty, so one under the bar gets a
+        -- line's room (`CAST_TEXT_ROOM`) at the least.
         if bottom and (key == "castBar" or key == "CastBar") then
             for _, part in ipairs({ "Text", "Icon" }) do
                 local piece = Field(bar, part)
                 local under = type(piece) == "table" and EdgeBottom(piece) or nil
+                if under and under < bottom and part == "Text" then
+                    under = math.min(under, bottom - QuestMobs.CAST_TEXT_ROOM * EdgeScale(bar))
+                end
                 if under and under < lowest then lowest = under end
             end
         end

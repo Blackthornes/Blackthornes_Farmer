@@ -237,7 +237,7 @@ suite.check("below: under the cast bar, clear of the name and bars", p1 == "CENT
 -- a count right under the bar sat on the name while a mob cast (a
 -- player's report, 2026-12-21). It goes under the name and icon too.
 local plainBelow = -2 - KillPlates.HEIGHT / 2
-suite.check("below: with no spell name on the bar, right under it", Full4 and KillPlates:LabelOf(namePlate).frame._point[5] == plainBelow)
+suite.check("below: with no spell name on the bar, right under it", KillPlates:LabelOf(namePlate).frame._point[5] == plainBelow)
 local spellName = CreateFrame("Frame")
 spellName.GetObjectType = function() return "FontString" end
 local spellIcon = CreateFrame("Frame")
@@ -249,6 +249,25 @@ KillPlates:SetSide("left")
 KillPlates:SetSide("below")
 suite.check("below: under the spell name and icon that hang under the cast bar",
     KillPlates:LabelOf(namePlate).frame._point[5] == plainBelow - 13, KillPlates:LabelOf(namePlate).frame._point[5])
+-- Before a cast the spell name is empty and sits right under the bar;
+-- the count still leaves the line it fills once a cast starts.
+spellName.GetBottom = function() return 99 end
+spellIcon.GetBottom = function() return 99 end
+KillPlates:SetSide("left")
+KillPlates:SetSide("below")
+suite.check("below: an empty spell name under the bar still gets a line's room",
+    KillPlates:LabelOf(namePlate).frame._point[5] == plainBelow - KillPlates.CAST_TEXT_ROOM, KillPlates:LabelOf(namePlate).frame._point[5])
+spellName.GetBottom = function() return 89 end
+-- Secret anchor words raise nothing.
+local secretWas = _G.issecretvalue
+_G.issecretvalue = function(v) return v == "TOPLEFT" end
+spellName._point = { "TOPLEFT", castBar, "BOTTOMLEFT", 0, -2 }
+castBar.GetBottom = function() return nil end
+local okSecretPoint = pcall(KillPlates.SetSide, KillPlates, "left") and pcall(KillPlates.SetSide, KillPlates, "below")
+suite.check("below: a secret anchor on the spell name raises nothing", okSecretPoint)
+_G.issecretvalue = secretWas
+castBar.GetBottom = function() return 100 end
+spellName._point = nil
 -- In a fight the edges can be secret: a spell name tied under the bar
 -- still gets its room.
 castBar.GetBottom = function() return nil end

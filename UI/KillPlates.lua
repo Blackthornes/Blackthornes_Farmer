@@ -279,28 +279,37 @@ end
 KillPlates.CAST_TEXT_ROOM = 12
 function KillPlates.CastTextRoom(bar, frame)
     local barBottom = Bottom(bar)
-    local lowest, below
+    local lowest, nameUnder, below
     for _, key in ipairs({ "Text", "Icon" }) do
         local piece = Field(bar, key)
         if type(piece) == "table" then
             local bottom = Bottom(piece)
             if barBottom and bottom and (not lowest or bottom < lowest) then lowest = bottom end
-            if key == "Text" and not below then
-                local ok, point, _, relative = pcall(function() return piece:GetPoint(1) end)
-                below = ok and type(point) == "string" and type(relative) == "string"
-                    and point:find("^TOP") ~= nil and relative:find("^BOTTOM") ~= nil
+            if key == "Text" then
+                if barBottom and bottom and bottom < barBottom then nameUnder = true end
+                local ok, tied = pcall(function()
+                    local point, _, relative = piece:GetPoint(1)
+                    if type(point) ~= "string" or type(relative) ~= "string" then return false end
+                    local test = _G.issecretvalue
+                    if type(test) == "function" and (test(point) or test(relative)) then return false end
+                    return point:find("^TOP") ~= nil and relative:find("^BOTTOM") ~= nil
+                end)
+                below = ok and tied == true
             end
         end
     end
+    local room = 0
     if barBottom and lowest then
         local scale = frame and Plain(function() return frame:GetEffectiveScale() end) or 1
         if not scale or scale <= 0 then scale = 1 end
-        local room = (barBottom - lowest) / scale
-        if room <= 0 then return 0 end
-        if room < 60 then return math.ceil(room) end
+        room = (barBottom - lowest) / scale
+        if room < 0 or room >= 60 then room = 0 end
+        room = math.ceil(room)
     end
-    if below then return KillPlates.CAST_TEXT_ROOM end
-    return 0
+    -- With no cast on, the spell name is empty and only a line tall once
+    -- a cast fills it in, so a name under the bar always gets its room.
+    if below or nameUnder then room = math.max(room, KillPlates.CAST_TEXT_ROOM) end
+    return room
 end
 
 --- Whether a fight is on, read in a pcall; no when the client won't say.

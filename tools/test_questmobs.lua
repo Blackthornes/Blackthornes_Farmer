@@ -242,6 +242,11 @@ sidePlate.UnitFrame.castBar = sideCast
 QuestMobs:SetSide("left")
 QuestMobs:SetSide("below")
 suite.check("and under a cast's spell name below the cast bar", Point()[5] == -(QuestMobs.HEIGHT / 2 + 44), Point()[5])
+sideSpell.GetBottom = function() return 69 end
+QuestMobs:SetSide("left")
+QuestMobs:SetSide("below")
+suite.check("and an empty spell name under the bar still gets a line's room",
+    Point()[5] == -(QuestMobs.HEIGHT / 2 + 30 + QuestMobs.CAST_TEXT_ROOM + 2), Point()[5])
 sidePlate.UnitFrame.castBar = nil
 QuestMobs:SetSide("left")
 QuestMobs:SetSide("below")
