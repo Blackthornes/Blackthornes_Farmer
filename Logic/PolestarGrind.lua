@@ -92,15 +92,21 @@ local function Find(rows, name, zone)
 end
 
 --- Where on the map a row's first spot is: map, x, y (0 to 100), or nil.
+--- A mob on another continent has no place the arrow can measure, so it
+--- takes its zone's own map: Polestar plans the trip there (2026-12-21).
 local function RowPoint(row)
     local spot = type(row.spots) == "table" and row.spots[1] or nil
     if type(spot) ~= "table" then return nil end
     local Arrow = ns.Arrow
     local okHere, here = pcall(Arrow.Here, Arrow)
     local ok, target = pcall(Arrow.SpotTarget, Arrow, spot, okHere and here or nil, 1)
-    if not (ok and type(target) == "table") then return nil end
-    if type(target.map) ~= "number" or type(target.x) ~= "number" or type(target.y) ~= "number" then return nil end
-    return target.map, target.x * 100, target.y * 100
+    if ok and type(target) == "table" and type(target.map) == "number"
+        and type(target.x) == "number" and type(target.y) == "number" then
+        return target.map, target.x * 100, target.y * 100
+    end
+    local okZone, map, x, y = pcall(ns.Spots.ZonePoint, spot)
+    if not (okZone and map) then return nil end
+    return map, x * 100, y * 100
 end
 
 --- The arrow's own place for the lead (the nearest spot): map, x, y.
@@ -151,7 +157,7 @@ function PolestarGrind.Lead(state)
         local ok, n = pcall(ns.ZoneBoard.Kills, name, camp.zone)
         kills = ok and tonumber(n) or 0
     end
-    return { name = name, zone = camp.zone, kills = kills }, rows
+    return { name = name, zone = camp.zone, kills = kills, spots = camp.mobs }, rows
 end
 
 --- The steps: the lead first, then the rows after it.

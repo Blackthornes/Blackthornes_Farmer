@@ -161,6 +161,21 @@ function Spots.ZoneOf(place)
     return INSIDE[place] or place
 end
 
+--- A place on its zone's own map, from the shipped map IDs: map, x, y (0
+--- to 1), or nil. The spot's `coords` when it is out in the zone, else the
+--- zone's middle. Works for a zone on any continent, where the arrow can't
+--- measure (Polestar plans that trip itself).
+function Spots.ZonePoint(spot)
+    if type(spot) ~= "table" then return nil end
+    local zone = Spots.ZoneOf(spot.zone)
+    local map = zone and Spots.ZONE_MAPS[zone]
+    if not map then return nil end
+    local coords = type(spot.coords) == "table" and Spots.English(spot.zone) == zone and spot.coords
+    local x, y = coords and tonumber(coords[1]), coords and tonumber(coords[2])
+    if x and y then return map, x / 100, y / 100 end
+    return map, 0.5, 0.5
+end
+
 --- The client's language when it is one the zone names are shipped in
 --- ("deDE"), else nil: an English client, or one without them.
 --- Read once: the client's language does not change while it runs (kept
