@@ -596,9 +596,12 @@ end
 function GrindingUI:PlaceHeadings()
     local columns = self.columns
     if self.headingTips then GrindingUI.FillTips(self.headingTips, columns.layout) end
+    -- A view drawn over the list (the route, Rares, Treasures, Lockboxes,
+    -- Grind to 60) keeps them hidden, whichever order the views change in.
+    local covered = self.routeShown or self.raresShown or self.lockboxShown or self.levelUpShown
     for key, label in pairs(self.headings) do
         local column = columns[key]
-        local shown = column ~= nil
+        local shown = column ~= nil and not covered
         label:SetShown(shown)
         local button = self.sorter and self.sorter.buttons[key]
         if button then button:SetShown(shown) end
