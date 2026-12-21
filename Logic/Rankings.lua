@@ -6,11 +6,13 @@
 -- ranked against each other:
 --
 --   measured   your own tally, MIN_KILLS kills or more, coin included;
---   estimate   the database's drop rates, one of each item, no coin.
+--   estimate   the database's drop rates, one of each item, plus the coin
+--              your kills gave for mobs of its level (Rankings.CoinNear).
 --
--- An estimate leaves coin out and assumes one of each drop, so it runs low; put
--- in one list with measured values it would sink below mobs that are worth
--- less. So each is ranked on its own, measured first.
+-- An estimate assumes one of each drop, and has no coin until you have
+-- killed mobs near its level, so it can run low; put in one list with
+-- measured values it would sink below mobs that are worth less. So each is
+-- ranked on its own, measured first.
 --
 -- A mob you have killed but not enough times to value, and with no estimate
 -- either, is not ranked at all. It is listed with how many kills it still
@@ -479,26 +481,38 @@ local function SourceInside(source)
     return (source.provenance or "classic") == "classic" and Spots.IsInstance(source.location)
 end
 
---- Is `mobName` found only in dungeons and raids? Told by where your kills
---- of it were (every kill with a place inside one), else by where the
---- database puts it (every place inside one). A mob neither tells about,
---- killed before places were kept and not in the data, counts as outside.
+--- The database's lowest open world place for a mob, or nil.
+local function OutsideSpot(mobName)
+    local name = ns.Tracker.SplitKey(mobName)
+    local best
+    for _, source in ipairs(ns.DB:ByName()[name] or {}) do
+        if CREATURE_KINDS[ns.DB.KindOf(source)] and not source.searchOnly and not SourceInside(source)
+            and (not best or (source.minLevel or 0) < (best.minLevel or 0)) then
+            best = source
+        end
+    end
+    return best
+end
+
+--- Is `mobName` found only in dungeons and raids? Only when every place
+--- known for it is inside one: each place your kills of it were, and each
+--- place the database puts it. A mob you killed only inside a dungeon that
+--- the database also puts out in the open world counts as outside, as the
+--- Grind to 60 panel sends you there. A mob neither tells about, killed
+--- before places were kept and not in the data, counts as outside.
 function Rankings:InDungeon(mobName)
     local Spots = ns.Spots
     -- One zone's line is inside when its zone is.
     local name, zone = ns.Tracker.SplitKey(mobName)
     if zone then return Spots.IsInstance(zone) and true or false end
-    local places = ns.Tracker:Places(mobName)
-    if #places > 0 then
-        for _, place in ipairs(places) do
-            if not Spots.IsInstance(PlaceZone(place.name)) then return false end
-        end
-        return true
-    end
 
     local any = false
+    for _, place in ipairs(ns.Tracker:Places(mobName)) do
+        if not Spots.IsInstance(PlaceZone(place.name)) then return false end
+        any = true
+    end
     for _, source in ipairs(ns.DB:ByName()[name] or {}) do
-        if CREATURE_KINDS[ns.DB.KindOf(source)] then
+        if CREATURE_KINDS[ns.DB.KindOf(source)] and not source.searchOnly then
             if not SourceInside(source) then return false end
             any = true
         end
@@ -517,10 +531,36 @@ function Rankings:LeftOut(mobName)
     return self.OutsideOnly() and self:InDungeon(mobName)
 end
 
+--- The coin a kill gave you for mobs near this level range, or nil. It is
+--- the Grind to 60 panel's own number (LevelUp:ByLevel), so an estimate
+--- reads the same on both screens.
+function Rankings.CoinNear(low, high)
+    local LevelUp = ns.LevelUp
+    low = tonumber(low)
+    if not (low and LevelUp and LevelUp.ByLevel and LevelUp.Near) then return nil end
+    local ok, byLevel = pcall(LevelUp.ByLevel, LevelUp)
+    if not ok or type(byLevel) ~= "table" then return nil end
+    local coin = LevelUp.Near(byLevel.coin, math.floor((low + (tonumber(high) or low)) / 2))
+    return coin and coin > 0 and coin or nil
+end
+
+--- A worth and its details with `coin` added. A fresh details table; the
+--- one given is untouched. No coin gives them back as they are.
+function Rankings.WithCoin(value, details, coin)
+    if not coin then return value, details end
+    local kept = {}
+    for key, field in pairs(details) do kept[key] = field end
+    kept.coin = (tonumber(details.coin) or 0) + coin
+    return value + coin, kept
+end
+
 --- One entry for a mob, or nil when it is on no list.
 function Rankings:Entry(mobName)
     local Tracker = ns.Tracker
     if self.MineOnly() and Tracker and Tracker.MineOnly and not Tracker.mineOnly then
+        -- Coin by level is everyone's, as on the Grind to 60 panel: worked
+        -- out here, before only your own kills are read.
+        if ns.LevelUp and ns.LevelUp.ByLevel then pcall(ns.LevelUp.ByLevel, ns.LevelUp) end
         return Tracker:MineOnly(self.Entry, self, mobName)
     end
     local value, details = ns.Value:ForMob(mobName)
@@ -529,6 +569,7 @@ function Rankings:Entry(mobName)
     if value and self.VendorOnly() then value, details = self.WithVendorPrices(value, details) end
     local summary = ns.Tracker:Summary(mobName)
     local spot = self:Spot(mobName)
+    if spot and self.OutsideOnly() and SourceInside(spot) then spot = OutsideSpot(mobName) or spot end
 
     local entry = {
         mob = mobName,
@@ -541,9 +582,18 @@ function Rankings:Entry(mobName)
     entry.level, entry.minLevel, entry.maxLevel = self:LevelFor(mobName, spot)
 
     -- Where you farm it beats where the database says it lives.
+    -- With "Outside dungeons only" ticked, an open world place goes first.
     local places = summary and summary.places
-    if places and places[1] then
-        entry.where = places[1].name
+    local place = places and places[1]
+    if place and self.OutsideOnly() then
+        place = nil
+        for _, each in ipairs(places) do
+            if not ns.Spots.IsInstance(PlaceZone(each.name)) then place = each break end
+        end
+        if not place and not (spot and not SourceInside(spot)) then place = places[1] end
+    end
+    if place then
+        entry.where = place.name
     elseif spot then
         local landmark = ns.DB:WhereText(spot)
         local zone = ns.Spots.Show(spot.zone)
@@ -552,6 +602,11 @@ function Rankings:Entry(mobName)
 
     if value then
         entry.group = details.basis == "tally" and "measured" or "estimate"
+        if entry.group == "estimate" then
+            local coin = self.CoinNear(entry.minLevel, entry.maxLevel)
+            value, details = self.WithCoin(value, details, coin)
+            entry.value, entry.details, entry.coinAdded = value, details, coin
+        end
         entry.best = details.priced[1]
     elseif summary and summary.kills > 0 then
         -- Enough kills but nothing priced: it waits on prices, not kills.
