@@ -42,6 +42,7 @@ local item = { name = "Test Cloth", sources = {
     S("Duskwood", 24, 29, 40),
     S("Badlands", 38, 40, 70),
     S("Badlands", 30, 31, nil),
+    S("Westfall", 10, 11, 95),
 } }
 local level, zone = 27, "Westfall"
 Search.Here = function() return level, zone end
@@ -54,16 +55,16 @@ local function Order(sources)
     return table.concat(out, " ")
 end
 -- Your level (your own zone, then best drop), then nearest level, unknown last.
+-- A low spot in your own zone waits behind nearer levels elsewhere.
 suite.check("spots at your level first, unknown levels last",
-    Order(Search:NearSources(item)) == "4 5 3 7 6 2 1", Order(Search:NearSources(item)))
+    Order(Search:NearSources(item)) == "4 5 3 7 6 2 8 1", Order(Search:NearSources(item)))
 suite.check("the stored order is left alone", item.sources[1].chance == 90)
 level = nil
 suite.check("without your level, lowest first and unknown last",
-    Order(Search:NearSources(item)) == "2 5 3 4 7 6 1", Order(Search:NearSources(item)))
+    Order(Search:NearSources(item)) == "8 2 5 3 4 7 6 1", Order(Search:NearSources(item)))
 level = 27
 item.keepOrder = true
-suite.check("a list already in order stays in it", Order(Search:NearSources(item)) == "1 2 3 4 5 6 7"
-    or Order(Search:NearSources(item)) == Order(Search:SortedSources(item)))
+suite.check("a list already in order stays in it", Order(Search:NearSources(item)) == "1 2 3 4 5 6 7 8")
 item.keepOrder = nil
 
 -- The game's own list: no unknown level ahead of a known one.

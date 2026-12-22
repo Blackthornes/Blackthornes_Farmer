@@ -631,9 +631,9 @@ function Search:SortedSources(item, sources)
 end
 
 --- An item's sources as the search lists them: the ones worth going to
---- first. At your level before the rest, your own zone before other zones,
---- then the nearest level, then the best drop rate. No level known goes
---- last. While your level can't be read, lowest level first.
+--- first. The nearest level to yours, then your own zone before other
+--- zones, then the best drop rate. No level known goes last. While your
+--- level can't be read, lowest level first.
 function Search:NearSources(item, sources)
     sources = sources or item.sources
     local level, zone = self:Here()
@@ -651,9 +651,8 @@ function Search:NearSources(item, sources)
     end
     table.sort(keyed, function(a, b)
         if (a.low == nil) ~= (b.low == nil) then return b.low == nil end
-        if (a.gap == 0) ~= (b.gap == 0) then return a.gap == 0 end
-        if a.home ~= b.home then return a.home end
         if a.gap ~= b.gap then return a.gap < b.gap end
+        if a.home ~= b.home then return a.home end
         if a.chance ~= b.chance then return a.chance > b.chance end
         if a.low ~= b.low then return a.low < b.low end
         return a.position < b.position
@@ -967,7 +966,7 @@ function Search:BuildRows(query, opts)
     -- nothing but "and 55 more items" while its kind sat further down.
     for _, result in ipairs(self:Run(query)) do
         local item = result.item
-        local sources = self:NearSources(item, result.sources)
+        local sources = result.sources or item.sources
 
         -- A kind filter that empties an item hides the item too, rather than
         -- leaving a heading with nothing under it.
@@ -993,7 +992,8 @@ function Search:BuildRows(query, opts)
                 rows[#rows + 1] = { type = "note", text = item.note }
             end
 
-            sources = self:SortSources(sources, opts.sort, worth)
+            -- Put in order only now: a broad search only counts the rest.
+            sources = self:SortSources(self:NearSources(item, sources), opts.sort, worth)
 
             if opts.byZone then
                 for _, group in ipairs(Search.ByZone(sources)) do

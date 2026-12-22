@@ -6650,9 +6650,9 @@ restarted since the art came.
 
 ## Look fixes from the review (2026-12-21)
 
-- **Search** lists an item's spots by `Search:NearSources`: at your level
-  first (your own zone ahead of others), then the nearest level, the best
-  drop rate first within each; no known level goes last. While your level
+- **Search** lists an item's spots by `Search:NearSources`: the nearest
+  level to yours first, your own zone ahead of others at the same distance,
+  then the best drop rate; no known level goes last. While your level
   can't be read it falls back to `Search:SortedSources` (lowest level first,
   unknown last), which `Goals:BestSpot` also reads. A clicked heading still
   sorts.
