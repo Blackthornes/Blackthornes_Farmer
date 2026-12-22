@@ -49,6 +49,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import harvest_pack  # noqa: E402
 from check_package import PRIVATE  # noqa: E402
 from classic_maps import forever_spot  # noqa: E402
 from make_classic_drops import (  # noqa: E402
@@ -85,7 +86,7 @@ def registered():
     for path in Path("Data").glob("Data_*.lua"):
         if path == OUT:
             continue
-        text = path.read_text(encoding="utf-8")
+        text = harvest_pack.read_plain(path)
         ids |= {int(x) for x in re.findall(r"\bid = (\d+)", text)}
         names |= {unescape(n).lower() for n in re.findall(
             r'RegisterItem\(\{\s*name = "((?:[^"\\]|\\.)*)"', text)}
@@ -96,7 +97,7 @@ def looted_spots():
     """{ mob name: [spot, ...] } from our own looted rows, most kills first
     (the file lists a mob's best rows first, so file order is kept)."""
     spots = defaultdict(list)
-    for name, zone, rest in ROW.findall(HARVESTED.read_text(encoding="utf-8")):
+    for name, zone, rest in ROW.findall(harvest_pack.read_plain(HARVESTED)):
         if "provenance = \"forever\"" not in rest:
             continue
         nums = dict(FIELD_NUM.findall(rest))

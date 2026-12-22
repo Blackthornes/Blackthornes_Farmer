@@ -117,8 +117,8 @@ function Search:Run(query)
     -- zone or a mob would turn "crates" into Un'Goro Crater.
     local single = Search.Singular(query)
 
-    -- Tens of thousands of rows name a few thousand zones, places and mobs:
-    -- each name is matched once a search and the answer kept.
+    -- Tens of thousands of rows name a few thousand spots: each spot, and
+    -- each name in one, is matched once a search and the answer kept.
     local function Once(matches)
         local kept = {}
         return function(name)
@@ -137,6 +137,15 @@ function Search:Run(query)
         local shown = ns.Spots and ns.Spots.Show(zone)
         return shown and shown ~= zone and Matches(shown) or false
     end)
+    local SpotOf, spotHow = ns.DB.SpotOf, {}
+    local function HowSpot(source)
+        if ZoneMatches(source.zone) then return "zone" end
+        -- A landmark is how people actually name a farming spot to
+        -- each other: "Durnholde", "Raven Hill". Worth matching.
+        if source.location and Matches(source.location) then return "location" end
+        if source.name and Matches(source.name) then return "source" end
+        return false
+    end
 
     local function Consider(item)
         local score, why = NameScore(item.name, query, single), "name"
@@ -161,18 +170,11 @@ function Search:Run(query)
 
         if score == 0 then
             for _, source in ipairs(item.sources) do
-                local how
-
-                if ZoneMatches(source.zone) then
-                    how = "zone"
-
-                -- A landmark is how people actually name a farming spot to
-                -- each other: "Durnholde", "Raven Hill". Worth matching.
-                elseif source.location and Matches(source.location) then
-                    how = "location"
-
-                elseif source.name and Matches(source.name) then
-                    how = "source"
+                local spot = SpotOf(source)
+                local how = spotHow[spot]
+                if how == nil then
+                    how = HowSpot(source)
+                    spotHow[spot] = how
                 end
 
                 if how then

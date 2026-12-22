@@ -54,6 +54,7 @@ for _, path in ipairs({ "Data/Data_ClassicDrops.lua", "Data/Data_Harvested.lua" 
     local text = handle:read("*a")
     handle:close()
     for id in text:gmatch("id = (%d+)") do seen[tonumber(id)] = true end
+    for id in text:gmatch('HarvestItem%("[^\n]-", (%d+),') do seen[tonumber(id)] = true end
 end
 local twice = 0
 for _, id in ipairs(ids) do
