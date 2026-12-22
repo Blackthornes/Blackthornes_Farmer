@@ -23,6 +23,25 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.61.0
+
+- Search: Search lists the spots nearest your level first, then your own zone, then the best drop. Goals pick a spot with a known level when there is one.
+- Speed: Farmer loads faster at login and uses less memory. The Grind tab opens at once after a kill, and Search answers faster.
+- Grind to 60: The arrow stands on the heading the list follows. A click on Per Kill puts the best mobs on top.
+- Grind tab: The pages come first and stay put. The mob types show only on the pages that use them.
+- Farms tab: Recent Runs has more rows, and dates fit in every language.
+
+Fixes and changes:
+- Clear in the middle of a timed run keeps the run's gold in its gold an hour.
+- Saved Farms counts what you looted, even when you mail, sell or bank it before the run ends.
+- A saved farm's run carries on after a /reload.
+- Runs older than two weeks say how many weeks or months ago they were. Best day on the Stats tab does the same.
+- Kill cheers show a mob's zone in the usual way, like "Gray Wolf (Westfall)".
+- The Farms tab shows zones in your game's language.
+- The Grind tab and Gather Route price newly found items, the same as Kills & Loot.
+- Kills & Loot shows the hourly number once while the run graph is open, and the graph's line ends at its edge.
+- In the glass look, notes that float at the top of the screen, like "Your bags are full.", have a dark back.
+
 ## 1.60.8
 
 Fixes and changes:
