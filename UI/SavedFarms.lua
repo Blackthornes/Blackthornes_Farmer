@@ -92,6 +92,14 @@ SavedFarmsUI.HOWS = {
 -- Cells
 --------------------------------------------------------------------------------
 
+--- A farm's zone as the player's client names it; the save keeps the data's
+--- name.
+function SavedFarmsUI.ZoneText(farm)
+    local zone = farm and farm.zone
+    if type(zone) ~= "string" then return "" end
+    return ns.Spots and ns.Spots.Show and ns.Spots.Show(zone) or zone
+end
+
 --- A farm's name, in its item's rarity colour when it has one.
 function SavedFarmsUI.FarmName(farm, dim)
     if type(farm) ~= "table" then return "" end
@@ -175,7 +183,7 @@ local function SortValue(kind, key, data)
     end
     local farm = data.farm
     if key == "farm" then return (farm.name or ""):lower() end
-    if key == "where" then return (farm.zone or ""):lower() end
+    if key == "where" then return SavedFarmsUI.ZoneText(farm):lower() end
     if key == "goal" then return tonumber(farm.amount) or 0 end
     if key == "hour" then return data.hour or -1 end
     if key == "last" then
@@ -341,7 +349,7 @@ function SavedFarmsUI:UpdateRow(section, row, data)
     if row.icon then row.icon:SetAlpha(done and 0.5 or 1) end
     if row.check then row.check.tick:SetShown(done and true or false) end
     row.cells.farm:SetText(SavedFarmsUI.FarmName(farm, done))
-    row.cells.where:SetText(farm.zone or "")
+    row.cells.where:SetText(SavedFarmsUI.ZoneText(farm))
     row.cells.goal:SetText(SavedFarmsUI.GoalText(farm))
     row.cells.goal:SetTextColor(Theme.Unpack(done and "dim" or "text"))
     row.cells.hour:SetText(data.hour and Coins(data.hour) or Util.Colored("dim", "--"))
@@ -556,7 +564,7 @@ function SavedFarmsUI.LastLines(last)
     if not last then return nil end
     local farm, run = last.farm, last.run
     local name = farm.item and Util.ColorItemOr("text", farm.item, nil, farm.name) or Util.Colored("text", farm.name)
-    local top = farm.zone and L.Format("%s in %s", name, Util.Colored("muted", farm.zone)) or name
+    local top = farm.zone and L.Format("%s in %s", name, Util.Colored("muted", SavedFarmsUI.ZoneText(farm))) or name
     local what = farm.how == "kills" and farm.name or (farm.item or farm.name)
     local tip = { Farms().When(run.at), ("%d %s"):format(tonumber(run.got) or 0, what) }
     return top, Farms().Duration(run.seconds), Coins(tonumber(run.copper) or 0), tip
