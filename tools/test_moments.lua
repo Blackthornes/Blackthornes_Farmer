@@ -239,8 +239,12 @@ suite.check("and only once a session", not Said("Ahead of your usual pace"))
 
 TUI.startedAt = clock - 1000
 TUI:DrawToolbar()
+suite.check("the run graph has the panel's per hour", TUI.toolbar.left:GetText() == "", TUI.toolbar.left:GetText())
+ns.db.runGraph = false
+TUI:DrawToolbar()
 local text = TUI.toolbar.left:GetText() or ""
-suite.check("the panel's per hour shows it", text:find("(up 100%)", 1, true) ~= nil, text)
+ns.db.runGraph = nil
+suite.check("with the graph off, the panel's per hour shows it", text:find("(up 100%)", 1, true) ~= nil, text)
 
 current.copper = 100
 ns.Stats.version = ns.Stats.version + 1

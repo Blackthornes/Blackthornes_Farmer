@@ -517,8 +517,8 @@ function Goals:BestSpot(name)
         end
 
         for _, source in ipairs(ns.Search:SortedSources(item)) do
-            local low = source.minLevel or 0
-            if not best or low <= level then best = source end
+            -- One with no level known comes last, and only for want of any.
+            if not best or (source.minLevel and source.minLevel <= level) then best = source end
         end
     end
 

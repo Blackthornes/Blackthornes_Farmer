@@ -467,6 +467,7 @@ end
 -- Gaps between chips, and the wider one before what the mobs give.
 local CHIP_GAP = 4
 local GROUP_GAP = 12
+local TYPE_GAP = 36     -- before the creature types, a choice of their own
 local CHIP_LINE = 22
 
 --- A chip's width from its words as the game draws them: the font runs
@@ -491,19 +492,12 @@ function GrindingUI:LayoutChips()
     end
 
     local chips = {}
-    -- Ore, Herbs and Fish list no mobs: no creature types. Their chips stay
-    -- in place, greyed and not clickable, so the chips after them never move.
+    -- The pages come first and never move. The creature types follow only on
+    -- the pages that list mobs by type.
     local gives = ns.Grinding:Gives()
     local nodes = ns.Grinding.IsNodeView(gives) or ns.Grinding.IsFishView(gives)
         or ns.Grinding.IsRareView(gives) or ns.Grinding.IsLevelUpView(gives) or GrindingUI.Layout() == "route"
         or ns.Grinding.IsLockboxView(gives)
-    for _, chip in ipairs(self.typeChips) do
-        chip:Show()
-        chip.resting = nodes
-        chip:SetAlpha(nodes and 0.35 or 1)
-        chip:EnableMouse(not nodes)
-        chips[#chips + 1] = { chip, 0 }
-    end
     -- The Leather chip goes while skinning is left out (DB:ShowsSkinning)
     -- and you do not know Skinning.
     local leather = ns.Grinding.OffersLeather()
@@ -523,8 +517,8 @@ function GrindingUI:LayoutChips()
             first = false
         end
     end
-    -- Route Mode: at the end of the chip row on Herbs, Ore and Leather,
-    -- only while the Gather Route is on in Settings.
+    -- Route Mode: after the pages on Herbs, Ore and Leather, so it stays put
+    -- as it is switched, only while the Gather Route is on in Settings.
     local routeTick = self.routeTick
     if routeTick then
         if GrindingUI.OffersRouteMode(gives) then
@@ -534,6 +528,10 @@ function GrindingUI:LayoutChips()
         else
             routeTick:Hide()
         end
+    end
+    for index, chip in ipairs(self.typeChips) do
+        chip:SetShown(not nodes)
+        if not nodes then chips[#chips + 1] = { chip, index == 1 and TYPE_GAP or 0 } end
     end
 
     -- Sort sits in the top row beside My level while it clears the Settings

@@ -607,9 +607,8 @@ function Search:WithYourSpots(item)
     return copy
 end
 
---- An item's sources (or only `sources`, some of them), lowest level first,
---- so the closest to your level is at the top rather than wherever the data
---- file happened to list it.
+--- An item's sources (or only `sources`, some of them), lowest level first;
+--- a source with no level known goes last.
 function Search:SortedSources(item, sources)
     local sorted = {}
     for index, source in ipairs(sources or item.sources) do
@@ -619,7 +618,7 @@ function Search:SortedSources(item, sources)
     if item.keepOrder then return sorted end
 
     table.sort(sorted, function(a, b)
-        local aLow, bLow = a.minLevel or 0, b.minLevel or 0
+        local aLow, bLow = a.minLevel or math.huge, b.minLevel or math.huge
         if aLow ~= bLow then return aLow < bLow end
 
         local aHigh, bHigh = a.maxLevel or aLow, b.maxLevel or bLow
@@ -631,13 +630,47 @@ function Search:SortedSources(item, sources)
     return sorted
 end
 
+--- An item's sources as the search lists them: the ones worth going to
+--- first. At your level before the rest, your own zone before other zones,
+--- then the nearest level, then the best drop rate. No level known goes
+--- last. While your level can't be read, lowest level first.
+function Search:NearSources(item, sources)
+    sources = sources or item.sources
+    local level, zone = self:Here()
+    -- The best mobs for green gear are already best first.
+    if item.keepOrder or not level then return self:SortedSources(item, sources) end
+
+    local keyed, homes = {}, {}
+    for index, source in ipairs(sources) do
+        local name = source.zone or ""
+        if homes[name] == nil then homes[name] = zone ~= nil and Search.InZone(source, zone) end
+        local low = tonumber(source.minLevel)
+        keyed[index] = { source = source, position = index, low = low,
+            gap = low and Search.LevelGap(source, level) or math.huge,
+            home = homes[name], chance = tonumber(source.chance) or -1 }
+    end
+    table.sort(keyed, function(a, b)
+        if (a.low == nil) ~= (b.low == nil) then return b.low == nil end
+        if (a.gap == 0) ~= (b.gap == 0) then return a.gap == 0 end
+        if a.home ~= b.home then return a.home end
+        if a.gap ~= b.gap then return a.gap < b.gap end
+        if a.chance ~= b.chance then return a.chance > b.chance end
+        if a.low ~= b.low then return a.low < b.low end
+        return a.position < b.position
+    end)
+
+    local sorted = {}
+    for index, entry in ipairs(keyed) do sorted[index] = entry.source end
+    return sorted
+end
+
 --------------------------------------------------------------------------------
 -- Sorting and grouping a search's spots
 --
 -- A player asked (2026-10-05) to sort by drop rate and by what a kill is
 -- worth, to section by zone, and for the spots closest to them. The window's
 -- column headings sort each item's spots (UI/Main.lua); with no heading
--- chosen they stay lowest level first, as SortedSources has them.
+-- chosen they stay as NearSources has them.
 --
 -- "Closest" knows no map distances, so it means: your own zone first, then
 -- zones by how near their levels are to yours. A spot with nothing to sort
@@ -658,25 +691,34 @@ function Search:Here()
     return level, zone
 end
 
+--- Is the spot in `zone`, as the client names it? The data's names are in
+--- English (Spots.English knows the client's name once the map has told it).
+function Search.InZone(source, zone)
+    local Spots = ns.Spots
+    return source.zone == zone
+        or (Spots and Spots.English(source.zone) == Spots.English(zone)) or false
+end
+
+--- How many levels the spot's band is from `level`, 0 inside it. The spot
+--- has a level.
+function Search.LevelGap(source, level)
+    local low = tonumber(source.minLevel)
+    local high = tonumber(source.maxLevel) or low
+    if level < low then return low - level end
+    if level > high then return level - high end
+    return 0
+end
+
 --- How far a spot is from you, for "closest": 0 up in your own zone, 1000 up
 --- anywhere else, and within either, how many levels its band is from yours
 --- (0 inside it). Nil when nothing is known: no zone or level of yours, and
 --- no level on the spot.
 function Search.Distance(source, level, zone)
-    -- Your zone as the client names it, the data's in English (Spots.English
-    -- knows the client's name once the map has told it).
-    local Spots = ns.Spots
-    local here = zone and (source.zone == zone
-        or (Spots and Spots.English(source.zone) == Spots.English(zone)))
-    local away = here and 0 or 1000
+    local away = zone and Search.InZone(source, zone) and 0 or 1000
 
-    local low = tonumber(source.minLevel)
-    local high = tonumber(source.maxLevel) or low
     local gap = 50
-    if level and low then
-        if level < low then gap = low - level
-        elseif level > high then gap = level - high
-        else gap = 0 end
+    if level and tonumber(source.minLevel) then
+        gap = Search.LevelGap(source, level)
     elseif not zone then
         return nil
     end
@@ -707,7 +749,7 @@ end
 Search.SORT_KEYS = { name = true, where = true, level = true, drop = true, value = true }
 Search.SORT_STARTS_LOW = { name = true, where = true, level = true }
 
---- `sources` (already lowest level first) in the order `sort` asks for:
+--- `sources` (already as NearSources has them) in the order `sort` asks for:
 --- { key = one of SORT_KEYS, ascending = true or false }, or nil to leave
 --- them as they are. Ties, and spots with nothing to sort by, keep the order
 --- they came in, the second lot after the rest.
@@ -874,7 +916,7 @@ function Search:BuildLines(query, maxItems)
     for index = 1, shown do
         local result = results[index]
         local item = result.item
-        local sources = self:SortedSources(item, result.sources)
+        local sources = self:NearSources(item, result.sources)
 
         lines[#lines + 1] = self:ItemHeader(item, #sources)
 
@@ -925,7 +967,7 @@ function Search:BuildRows(query, opts)
     -- nothing but "and 55 more items" while its kind sat further down.
     for _, result in ipairs(self:Run(query)) do
         local item = result.item
-        local sources = self:SortedSources(item, result.sources)
+        local sources = self:NearSources(item, result.sources)
 
         -- A kind filter that empties an item hides the item too, rather than
         -- leaving a heading with nothing under it.
