@@ -825,7 +825,8 @@ clock and Per hour, and loot taken while paused still counts. "Pause When
 Away:" pauses on a flight, a loading screen or away (`OnEvent`), and only
 those pauses resume by themselves; a note says why. Stop opens Your Run
 (`RecapUI:Show`, a "Time paused:" row) and goes back to Ready. Clear panel
-starts the run's loot again (`Cleared`). With "Between sessions" ticked
+sets aside what the run gathered (`PanelClearing`, since 2026-12-22) and
+starts its loot count again (`Cleared`). With "Between sessions" ticked
 the clock is kept through a /reload (`Snapshot`/`Restore` in
 `panelSessions[guid].timer`). Settings, Kills page, SESSION TIMER:
 "Session Timer:" (`sessionTimer`, nil off) and "Pause When Away:"
@@ -3487,11 +3488,24 @@ was split into Map and Goals the same day). `/farm farms [on|off]`,
   Grind tab on their page with Route Mode on and the route walked when the
   Gather Route is on (`StartRoute`; never turns that setting on); the
   session timer starts when "Session Timer:" is on and it was Ready. The
-  run is kept in memory only (`SavedFarms.run`).
+  run under way is `SavedFarms.run`, in memory.
+- Got (`run.got`, since 2026-12-22) adds up what the item gains in the bags
+  (`CountBags`, on `BAG_UPDATE_DELAYED` and at the end), so mailing, selling
+  or banking takes nothing off. A rise while the bank, mail, a vendor, the
+  auction house or a trade is open (`Goals:Holding`), or while the bags
+  fill in after a loading screen, is not loot.
 - A run ends on its goal done (`Goals.Finished` and `KillGoal.Finished`
   wrapped, called through first), the timer's Stop (wrapped, the run ends
   before the timer resets), Stop on the tab, starting another farm,
-  unticking, or `PLAYER_LOGOUT` (a /reload too). Gold is the panel's value
+  unticking, or `PLAYER_LOGOUT`. A /reload carries it on (2026-12-22): the
+  client says "logout" for both, so the run is kept as ended and what it
+  takes to go on is saved in `farmRunning[guid]` (never rename it: `{ id,
+  at, timed, got, last, kills, banked, timer, kept, oldest }`). When
+  `PLAYER_ENTERING_WORLD` says it was a /reload, `CarryOn` takes the kept
+  run off the list, puts back the one it pushed off the end (`oldest`) and
+  goes on, with the session timer (`SessionTimer:Carry`) and the arrow's
+  mob and zone (`Arrow:Repick`, only while the arrow is still out). After a
+  real login the run stays ended. Gold is the panel's value
   since Start (`Value:Session`), never under what the item got is worth.
   A run under `MIN_SECONDS` with nothing got is not kept. Done today when
   its goal was reached, its amount got, or a route ran a minute.
@@ -3548,7 +3562,8 @@ was split into Map and Goals the same day). `/farm farms [on|off]`,
   the zone for a mob with no place known. The goal card's grey line
   (`SpotText` in `UI/Goals.lua`) names the pinned mob, or the best place in
   `pinnedZone`, while the arrow follows that goal, so it agrees with the
-  dial and the way there. Pins are session only; a run ends at logout.
+  dial and the way there. Pins are session only; a /reload in a run picks them
+  again.
 - Tested in `tools/test_savedfarms.lua`.
 
 ## Checking a change
