@@ -287,6 +287,45 @@ local function SameMob(item, source)
     return nil
 end
 
+--- What every row goes through on its way in, a shared one once: a blank
+--- level, kind or provenance is settled and coordinates that point nowhere
+--- are dropped.
+local function Settle(source, itemName)
+    -- A mob row leaves kind empty: DB.KindOf reads it as "mob". Most rows
+    -- are mobs, and a ninth field would double each row's table in memory.
+    if source.kind == "mob" then source.kind = nil end
+    source.minLevel = source.minLevel or source.level
+    source.maxLevel = source.maxLevel or source.minLevel
+
+    -- Unmarked means nobody has checked it on Forever, which is the honest
+    -- default for anything carried over from Classic.
+    if not DB.PROVENANCE[source.provenance] then
+        source.provenance = DB.DEFAULT_PROVENANCE
+    end
+
+    -- Coordinates are map percentages. A malformed pair is dropped rather than
+    -- stored, because a row that points somewhere wrong is worse than a row
+    -- that admits it does not know: one wastes a flight, the other does not.
+    if source.coords then
+        local x, y = source.coords[1], source.coords[2]
+
+        if type(x) ~= "number" or type(y) ~= "number"
+            or x < 0 or x > 100 or y < 0 or y > 100 then
+            ns.Warn(("dropped bad coordinates on %s in %s"):format(itemName, source.zone))
+            source.coords = nil
+        end
+    end
+end
+
+--- Same reasoning for a nonsense drop rate: the rate, or nil for a bad one.
+local function Rate(chance, itemName, zone)
+    if chance and (type(chance) ~= "number" or chance <= 0 or chance > 100) then
+        ns.Warn(("dropped a bad drop rate on %s in %s"):format(itemName, zone))
+        return nil
+    end
+    return chance
+end
+
 function DB:AddSource(item, source)
     if type(item) == "string" then
         item = self.items[item:lower()]
@@ -304,9 +343,6 @@ function DB:AddSource(item, source)
         return nil
     end
 
-    -- A mob row leaves kind empty: DB.KindOf reads it as "mob". Most rows
-    -- are mobs, and a ninth field would double each row's table in memory.
-    if source.kind == "mob" then source.kind = nil end
     -- An item the data names a skinning spot for comes from skinning, also
     -- where it was looted (a skin opens a loot window too): DB:FromSkinning.
     if source.kind == "skinning" then
@@ -317,34 +353,8 @@ function DB:AddSource(item, source)
         end
         item.fromSkinning = true
     end
-    source.minLevel = source.minLevel or source.level
-    source.maxLevel = source.maxLevel or source.minLevel
-
-    -- Unmarked means nobody has checked it on Forever, which is the honest
-    -- default for anything carried over from Classic.
-    if not self.PROVENANCE[source.provenance] then
-        source.provenance = self.DEFAULT_PROVENANCE
-    end
-
-    -- Coordinates are map percentages. A malformed pair is dropped rather than
-    -- stored, because a row that points somewhere wrong is worse than a row
-    -- that admits it does not know: one wastes a flight, the other does not.
-    if source.coords then
-        local x, y = source.coords[1], source.coords[2]
-
-        if type(x) ~= "number" or type(y) ~= "number"
-            or x < 0 or x > 100 or y < 0 or y > 100 then
-            ns.Warn(("dropped bad coordinates on %s in %s"):format(item.name, source.zone))
-            source.coords = nil
-        end
-    end
-
-    -- Same reasoning for a nonsense drop rate.
-    if source.chance and (type(source.chance) ~= "number"
-        or source.chance <= 0 or source.chance > 100) then
-        ns.Warn(("dropped a bad drop rate on %s in %s"):format(item.name, source.zone))
-        source.chance = nil
-    end
+    Settle(source, item.name)
+    source.chance = Rate(source.chance, item.name, source.zone)
 
     -- Measured beats carried over. The two can disagree, and when they do the
     -- Classic row is the wrong one: Witchwing Slayers are level 20-21 in
@@ -380,6 +390,86 @@ function DB:AddSource(item, source)
     item.sources[#item.sources + 1] = source
     if fresh and not IndexAdd(self, item, source) then IndexDrop(self) end
     return source
+end
+
+--------------------------------------------------------------------------------
+-- The harvested drops (Data/Data_Harvested.lua, packed by tools/harvest_pack.py)
+--
+-- The same mob at the same spot is in dozens of items' rows. Its name, zone,
+-- place, coords and levels are one table, and each row holds only its own drop
+-- chance and reads the rest from there. So never walk a row with pairs(),
+-- never save one, and never write to a row's coords: read the fields by name.
+--------------------------------------------------------------------------------
+
+local harvest       -- while the file loads: each spot's row maker and names
+
+function DB:HarvestSpots(spots)
+    harvest = {}
+    for index, spot in ipairs(spots) do
+        Settle(spot, spot.name)
+        local mob = Lower(spot.name) .. "\0" .. Lower(spot.zone)
+        harvest[index] = { meta = { __index = spot }, mob = mob,
+            spot = mob .. "\0" .. Lower(spot.location or ""), rank = self.RANK[spot.provenance] or 1 }
+    end
+end
+
+function DB:HarvestDone()
+    harvest = nil
+end
+
+--- What a row reads its name, zone and place from: the same table for every
+--- row of one harvested spot, the row itself for any other. A walk through
+--- all the rows can work a spot out once and keep the answer under this.
+function DB.SpotOf(source)
+    return getmetatable(source) or source
+end
+
+--- One item's rows: "1:4 2:29 3" is a 4% chance at spot 1, 29% at spot 2,
+--- and spot 3 with no known chance. The rows land as AddSource would land
+--- them, with the item's own rows looked up by name in place of a walk
+--- through all of them for each new one.
+function DB:HarvestItem(name, id, rows)
+    local item = self:RegisterItem({ name = name, id = id })
+    if not item then return nil end
+    if IndexFresh(self) then IndexDrop(self) end
+
+    local sources = item.sources
+    -- Where the rows the item already had stand: by spot, and those known
+    -- from Classic only by mob and zone (SameSpot, SameMob).
+    local bySpot, byMob = {}, {}
+    for index, source in ipairs(sources) do
+        if type(source.name) == "string" and source.name ~= "" and type(source.zone) == "string" then
+            local mob = Lower(source.name) .. "\0" .. Lower(source.zone)
+            local spot = mob .. "\0" .. Lower(source.location or "")
+            bySpot[spot] = bySpot[spot] or index
+            if source.searchOnly then
+                byMob[mob] = byMob[mob] or {}
+                table.insert(byMob[mob], index)
+            end
+        end
+    end
+
+    for number, chance in rows:gmatch("(%d+):?(%S*)") do
+        local known = harvest[tonumber(number)]
+        local row = setmetatable({ chance = Rate(tonumber(chance), name, known.meta.__index.zone) }, known.meta)
+        self.changes = self.changes + 1
+
+        local index = bySpot[known.spot]
+        if not index then
+            for _, at in ipairs(byMob[known.mob] or {}) do
+                if sources[at].searchOnly then index = at break end
+            end
+        end
+        -- Measured beats carried over, as in AddSource.
+        local existing = index and sources[index]
+        local over = existing and existing.provenance ~= row.provenance and (self.RANK[existing.provenance] or 1)
+        if over and known.rank > over then
+            sources[index] = row
+        elseif not over or known.rank == over then
+            sources[#sources + 1] = row
+        end
+    end
+    return item
 end
 
 --- Take back out a source added after the data loaded, putting back the

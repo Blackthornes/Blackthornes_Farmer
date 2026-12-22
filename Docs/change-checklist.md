@@ -152,6 +152,13 @@ Check: Commit Data_Harvested.lua and Data_Harvested_corpses.txt together,
   made by tools/harvest_import.py with --keep-published, from the live save only.
 Why: A release must never lose drops, and the corpse notes live beside the data.
 
+## A harvested row (Farmer)
+Lines: pairs\((source|row|src|spot)\)|getmetatable
+Check: A row from Data_Harvested.lua holds only its chance and shares the rest
+  with its spot. Read fields by name; never walk, copy or save one with pairs,
+  and never write into its coords.
+Why: Sixty thousand rows share seven thousand spots (tools/test_harvestpack.lua).
+
 ## Goals and their owner (Farmer)
 Lines: IsOwner|goal\.owner|\.owner\s*=
 Check: Ask Goals:IsOwner, never compare keys by hand (tools/test_goals.lua).

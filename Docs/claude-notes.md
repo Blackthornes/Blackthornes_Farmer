@@ -6686,3 +6686,33 @@ restarted since the art came.
   17 ms and one 30 ms redraw; Fish 279 ms to 1 ms; a letter in Search 49 to
   74 ms, now 29 to 44 ms, with the same results in the same order.
 - **Tests:** `tools/test_hitches.lua`.
+
+## The packed drop list (2026-12-22)
+
+`Data/Data_Harvested.lua` named each mob's zone, place, spot and levels in
+every one of the dozens of items it drops: 60,000 rows for 6,900 spots. Now
+the file lists each spot once and an item names its spots by number, with
+the chance after a colon (`DB:HarvestItem("Linen Cloth", 2589, "1:4 2:29 3")`).
+
+- **In the game** (`Data/Database.lua`: `HarvestSpots`, `HarvestItem`,
+  `HarvestDone`): a harvested row is a table with only its `chance`; the rest
+  is read from its spot through a metatable. Read a row's fields by name.
+  Never walk a row with `pairs`, copy it that way, save it, set one of its
+  fields to nil to clear it, or write into its `coords`: every row of the
+  spot shares them. `DB.SpotOf(source)` is the same table for every row of
+  one spot, so a walk through all rows works each spot out once (Search and
+  the Grind tab do).
+- **The file** is written by `tools/harvest_import.py` through
+  `tools/harvest_pack.py`, which checks that it reads back to the letter.
+  `python tools/harvest_pack.py --plain` prints it with whole rows, and
+  `harvest_pack.read_plain(path)` gives a tool that text. Fishing rows stay
+  whole.
+- **Other addons' tools** need no change: with a `DB` that has only
+  `RegisterItem` the file hands out whole rows (Equipment's and Pets'
+  readers), and `tools/make_travel_zones.py` finds each mob's levels in the
+  list of spots, which stand in the order they are last named so that it
+  picks the same ones as before.
+- Timed in the fake game: the file loads in 0.15 s, was 1.07 s; it keeps
+  18 MB of memory, was 34 MB; it is 2.2 MB on disk, was 10.8 MB. Every item
+  and row was dumped before and after and came out the same.
+- **Tests:** `tools/test_harvestpack.lua`, `tools/test_harvest_pack.py`.

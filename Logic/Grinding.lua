@@ -510,6 +510,8 @@ local function BuildMobs(tick)
     -- With Leather offered (you know Skinning), skinning spots are kept
     -- for it, marked, and only the Leather view lists them (Camps).
     local skinning = Grinding.OffersLeather()
+    -- The rows of one harvested spot are one mob: found and noted once.
+    local SpotOf, noted = ns.DB.SpotOf, {}
     for item in ns.DB:Iterate() do
         local cloth = item.category == "Cloth"
         local itemHidden = ns.DB:HidesItem(item)
@@ -517,11 +519,19 @@ local function BuildMobs(tick)
             tick()
             -- Classic's generated drop rows are for the search only
             -- (Data/Data_ClassicDrops.lua): the camps stay as they were.
-            if not source.searchOnly and CREATURE_KINDS[source.kind or "mob"] and type(source.name) == "string"
-                and type(source.zone) == "string" and (skinning or source.kind ~= "skinning")
-                and not ns.DB:IsHiddenSource(source.name) then
-                local mob = Spot(source.name, source.zone, source.location)
-                Note(mob, source.provenance == "forever", source.minLevel, source.maxLevel, source.coords)
+            local spot = SpotOf(source)
+            local mob = noted[spot]
+            if mob == nil then
+                mob = false
+                if not source.searchOnly and CREATURE_KINDS[source.kind or "mob"] and type(source.name) == "string"
+                    and type(source.zone) == "string" and (skinning or source.kind ~= "skinning")
+                    and not ns.DB:IsHiddenSource(source.name) then
+                    mob = Spot(source.name, source.zone, source.location)
+                    Note(mob, source.provenance == "forever", source.minLevel, source.maxLevel, source.coords)
+                end
+                noted[spot] = mob
+            end
+            if mob then
                 if source.kind == "skinning" then
                     mob.skinning = true
                     mob.leathers[item.name] = true

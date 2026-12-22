@@ -19,6 +19,9 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import harvest_pack  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SAVED = """
@@ -227,8 +230,10 @@ def main():
 
         generated = os.path.join(repo, "Data", "Data_Harvested.lua")
         check("it writes the data file", os.path.isfile(generated))
+        check("with the drops packed", "DB:HarvestItem(\"Wool Cloth\"" in
+              open(generated, encoding="utf-8").read())
 
-        text = open(generated, encoding="utf-8").read() if os.path.isfile(generated) else ""
+        text = harvest_pack.read_plain(generated) if os.path.isfile(generated) else ""
 
         check("the file says it is generated",
               "tools/harvest_import.py" in text, text[:200])
@@ -268,7 +273,7 @@ def main():
         again = run_import(repo, client)
         check("a second import succeeds", again.returncode == 0, again.stderr)
         check("and regenerates the same file",
-              open(generated, encoding="utf-8").read() == text)
+              harvest_pack.read_plain(generated) == text)
         check("and leaves the TOC unchanged",
               open(os.path.join(repo, "Blackthornes_Farmer.toc"),
                    encoding="utf-8").read() == toc)
@@ -300,13 +305,13 @@ def main():
               "was built from 55" in (smaller.stdout + smaller.stderr),
               smaller.stderr)
         check("THE PUBLISHED DATA SURVIVES IT",
-              open(generated, encoding="utf-8").read() == text)
+              harvest_pack.read_plain(generated) == text)
 
         allowed = run_import(repo, client, "--allow-smaller")
         check("--allow-smaller writes it anyway", allowed.returncode == 0,
               allowed.stderr)
 
-        written = open(generated, encoding="utf-8").read()
+        written = harvest_pack.read_plain(generated)
         check("the smaller harvest is what was written", "Wolf Meat" in written)
         check("coins never reach the data file", "14 Copper" not in written,
               written)
@@ -351,7 +356,7 @@ def main():
         check("an import with --shared succeeds", result.returncode == 0, result.stderr)
         check("it says how many came from players",
               "folded in 1 records players sent" in result.stdout, result.stdout)
-        text = open(generated, encoding="utf-8").read() if os.path.isfile(generated) else ""
+        text = harvest_pack.read_plain(generated) if os.path.isfile(generated) else ""
         check("their corpses join the total", "67 corpses" in result.stdout, result.stdout)
         check("so the thin mob reaches a rate (8 of 20 corpses is 40%)",
               "chance = 40" in text, text)
@@ -373,7 +378,7 @@ def main():
         result = run_import(repo, client)
         check("an import with fishing succeeds", result.returncode == 0, result.stderr)
 
-        text = open(generated, encoding="utf-8").read() if os.path.isfile(generated) else ""
+        text = harvest_pack.read_plain(generated) if os.path.isfile(generated) else ""
 
         check("the header counts the casts", "-- 25 fishing casts." in text, text[:300])
         check("the listing mentions them", "25 fishing casts" in result.stdout, result.stdout)
@@ -392,12 +397,12 @@ def main():
         check("and it says why",
               "was built from 25" in (fewer.stdout + fewer.stderr), fewer.stderr)
         check("THE PUBLISHED FISHING SURVIVES IT",
-              open(generated, encoding="utf-8").read() == text)
+              harvest_pack.read_plain(generated) == text)
 
         check("--allow-smaller still writes it",
               run_import(repo, client, "--allow-smaller").returncode == 0)
         check("and the smaller record is what was written",
-              "-- 10 fishing casts." in open(generated, encoding="utf-8").read())
+              "-- 10 fishing casts." in harvest_pack.read_plain(generated))
 
         tests = subprocess.run(
             [sys.executable, os.path.join(repo, "tools", "runtests.py")],
@@ -424,7 +429,7 @@ def main():
         result = run_import(repo, client)
         check("an import with creature types succeeds", result.returncode == 0, result.stderr)
 
-        text = open(generated, encoding="utf-8").read() if os.path.isfile(generated) else ""
+        text = harvest_pack.read_plain(generated) if os.path.isfile(generated) else ""
         check("the types are written", 'DB:CreatureTypes({' in text
               and '["Dalaran Apprentice"] = "Humanoid"' in text, text[-400:])
         check("not for a mob outside the data", "Town Guard" not in text, text[-400:])
@@ -448,7 +453,7 @@ def main():
         check("an import with a herb on a mob succeeds", result.returncode == 0,
               result.stderr)
 
-        text = open(generated, encoding="utf-8").read() if os.path.isfile(generated) else ""
+        text = harvest_pack.read_plain(generated) if os.path.isfile(generated) else ""
 
         check("the herb is not written as a mob's drop",
               'name = "Peacebloom"' not in text, text)
@@ -596,7 +601,7 @@ def main():
         data = os.path.join(repo, "Data", "Data_Harvested.lua")
         first = run_import(repo, client)
         check("keep: the first import works", first.returncode == 0, first.stderr)
-        original = open(data, encoding="utf-8").read()
+        original = harvest_pack.read_plain(data)
         total = int(re.search(r"(\d+) corpses looted", original).group(1))
 
         # A shipped spot this save does not have.
@@ -614,7 +619,7 @@ def main():
 
         kept = run_import(repo, client, "--keep-published")
         check("keep: with the flag it works", kept.returncode == 0, kept.stderr)
-        merged = open(data, encoding="utf-8").read()
+        merged = harvest_pack.read_plain(data)
         check("keep: the shipped spot is still there",
               'name = "Old Wolf"' in merged and "-- 3 of 40 corpses" in side_notes(repo))
         check("keep: the notes leave the data file", "corpses\n" not in merged.replace("corpses looted", ""))
@@ -624,7 +629,7 @@ def main():
 
         again = run_import(repo, client, "--keep-published")
         check("keep: a second run changes nothing",
-              again.returncode == 0 and open(data, encoding="utf-8").read() == merged)
+              again.returncode == 0 and harvest_pack.read_plain(data) == merged)
     finally:
         shutil.rmtree(sandbox, ignore_errors=True)
 

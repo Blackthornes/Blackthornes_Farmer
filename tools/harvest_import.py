@@ -50,6 +50,7 @@ import sys
 from lupa import lua51 as luamod
 
 import harvest_notes
+import harvest_pack
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -292,8 +293,7 @@ def read_published(path):
     if not os.path.isfile(path):
         return None
 
-    with open(path, encoding="utf-8") as handle:
-        lines = handle.read().split("\n")
+    lines = harvest_pack.read_plain(path).split("\n")
 
     records, types, qualities = {}, {}, {}
     item, item_id, source, section = None, None, None, "items"
@@ -647,8 +647,14 @@ def main():
     if notes:
         harvest_notes.write_notes(harvest_notes.notes_path(output), notes)
 
+    # What the game loads is packed: each spot once (tools/harvest_pack.py).
+    plain = text.rstrip("\n") + "\n"
+    packed = harvest_pack.pack(plain)
+    if harvest_pack.unpack(packed) != plain:
+        raise SystemExit("the packed data does not read back the same. Nothing has been written.")
+
     with open(output, "w", encoding="utf-8") as handle:
-        handle.write(text.rstrip("\n") + "\n")
+        handle.write(packed)
 
     print("\nwrote %s" % output)
 

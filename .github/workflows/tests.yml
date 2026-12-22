@@ -43,7 +43,7 @@ jobs:
         run: python tools/check_locale.py
 
       - name: The harvest importer writes what it should
-        run: python tools/test_harvest_import.py
+        run: python tools/test_harvest_pack.py && python tools/test_harvest_import.py
 
       - name: The release check refuses what it should
         run: python tools/test_check_release.py
