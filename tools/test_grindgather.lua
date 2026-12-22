@@ -225,8 +225,8 @@ check("the columns are the node view's", GrindingUI.columns.layout == "nodes"
     and GrindingUI.columns.hour and not GrindingUI.columns.type)
 check("its headings", GrindingUI.headings.hour:IsShown() and not GrindingUI.headings.type:IsShown()
     and GrindingUI.headings.mob:GetText() == "NODE")
-check("no creature types for nodes: greyed in place, not clickable",
-    GrindingUI.typeChips[1]:IsShown() and GrindingUI.typeChips[1].resting)
+check("no creature types for nodes", not GrindingUI.typeChips[1]:IsShown()
+    and not GrindingUI.typeChips[2]:IsShown())
 check("the footer gives your skill", GrindingUI.footer:GetText():find("Your Mining: 87") ~= nil,
     GrindingUI.footer:GetText())
 
@@ -268,7 +268,7 @@ check("/farm grind herbs", Grinding:Gives() == "herbs" and GrindingUI.headings.m
 
 ns.HandleSlash("grind 14-26 leather")
 check("/farm grind leather", Grinding:Gives() == "skinning" and GrindingUI.columns.layout == "leather")
-check("the creature types are back", GrindingUI.typeChips[1]:IsShown() and not GrindingUI.typeChips[1].resting)
+check("the creature types are back", GrindingUI.typeChips[1]:IsShown() and GrindingUI.typeChips[2]:IsShown())
 local wolfRow
 for _, row in ipairs(GrindingUI.list.data) do
     if row.type == "mob" and row.mob.name == "Vale Wolf" then wolfRow = row end
@@ -291,6 +291,7 @@ end
 
 -- One window size for every view, and the Cloth/Leather/Ore/Herbs chips
 -- stay put (2026-10-14: the window moved with each click and Herbs wrapped).
+-- The mob types come after them, so a page without types never needs more rows.
 do
     -- The Route Mode tick adds a chip of its own (it is on unless unticked
     -- now), so this check is of the four plain chips.
@@ -313,12 +314,12 @@ do
     for i = 2, #widths do
         if widths[i] ~= widths[1] then same = false end
         if spots[i] ~= spots[1] then still = false end
-        if lines[i] ~= lines[1] then oneLine = false end
+        if lines[i] > lines[1] then oneLine = false end
     end
     check("the window keeps one width", same, table.concat(widths, " "))
     check("and the window is the grind width", widths[1] == GrindingUI.TargetWidth(), widths[1])
     check("the Cloth chip stays in place", still, table.concat(spots, " "))
-    check("the chips keep their rows", oneLine, table.concat(lines, " "))
+    check("no page needs more rows than Cloth", oneLine, table.concat(lines, " "))
     ns.db.gatherRoute = nil
 end
 

@@ -206,8 +206,13 @@ local hour = TUI:PerHour()
 suite.check("then says what the session earns an hour",
     hour and math.abs(hour - Value:Session()) < 1, hour)
 TUI:Refresh()
-suite.check("on the toolbar", TUI.toolbar.left:GetText():find("Per hour", 1, true) ~= nil,
+suite.check("the run graph says it, so the toolbar doesn't", TUI.toolbar.left:GetText() == "",
     TUI.toolbar.left:GetText())
+ns.db.runGraph = false
+TUI:Refresh()
+suite.check("on the toolbar with the graph off", TUI.toolbar.left:GetText():find("Per hour", 1, true) ~= nil,
+    TUI.toolbar.left:GetText())
+ns.db.runGraph = nil
 _G.GetTime = nil
 
 suite.done()

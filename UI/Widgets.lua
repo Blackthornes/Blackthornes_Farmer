@@ -2975,13 +2975,17 @@ function Widgets.SortableHeadings(labels, tips, onChange, opts)
     for _, label in pairs(labels or {}) do Theme.TitleWords(label) end
 
     -- A list may show which heading its own order follows (`opts.usual`,
-    -- highest first) and colour the sorting heading (`opts.activeColor`)
+    -- highest first, or a function that gives the key and whether lowest
+    -- first) and colour the sorting heading (`opts.activeColor`)
     -- and the rest (`opts.idleColor`) its own way.
     local function Paint()
+        local own, ownAscending = opts.usual, false
+        if type(own) == "function" then own, ownAscending = own() end
         for key, button in pairs(sorter.buttons) do
-            local usual = sorter.key == nil and opts.usual == key
+            local usual = sorter.key == nil and own == key
             local active = sorter.key == key or usual
-            local ascending = not usual and sorter.ascending
+            local ascending = sorter.ascending
+            if usual then ascending = ownAscending end
             local label = button.label
 
             if active then

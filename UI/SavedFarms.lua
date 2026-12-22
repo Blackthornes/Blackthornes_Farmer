@@ -124,6 +124,8 @@ end
 
 -- Each list's columns, left to right: key, heading, width (0 shares what is
 -- left), justify, and whether it sorts.
+-- `fit` measures a width for the words that may stand in it.
+local function WhenFit() return SavedFarmsUI.WhenWidth() end
 SavedFarmsUI.COLUMNS = {
     today = {
         { key = "check", w = 18 }, { key = "icon", w = 18 },
@@ -139,11 +141,11 @@ SavedFarmsUI.COLUMNS = {
         { key = "where", text = L["Where"], w = 0, sort = true },
         { key = "goal", text = L["Goal"], w = 70, justify = "RIGHT", sort = true },
         { key = "hour", text = L["An Hour"], w = 96, justify = "RIGHT", sort = true },
-        { key = "last", text = L["Last Run"], w = 96, justify = "RIGHT", sort = true },
+        { key = "last", text = L["Last Run"], w = 96, fit = WhenFit, justify = "RIGHT", sort = true },
         { key = "action", w = BUTTON_W + 12 },
     },
     runs = {
-        { key = "when", text = L["When"], w = 96, sort = true },
+        { key = "when", text = L["When"], w = 96, fit = WhenFit, sort = true },
         { key = "farm", text = L["Farm"], w = 0, sort = true },
         { key = "time", text = L["Time"], w = 80, justify = "RIGHT", sort = true },
         { key = "got", text = L["Got"], w = 60, justify = "RIGHT", sort = true },
@@ -152,10 +154,25 @@ SavedFarmsUI.COLUMNS = {
     },
 }
 
+--- Room for the longest "how long ago" and the headings over it, with their
+--- sort arrow.
+function SavedFarmsUI.WhenWidth()
+    local wide = 96
+    for _, text in ipairs({ L["Today"], L["Yesterday"], L["Last week"], L["Never"], L["Over a year ago"],
+        L.Format("%d days ago", 6), L.Format("%d weeks ago", 8), L.Format("%d months ago", 12) }) do
+        wide = math.max(wide, math.ceil(Theme.TextWidth("small", text)) + 4)
+    end
+    for _, text in ipairs({ L["When"], L["Last Run"] }) do
+        wide = math.max(wide, math.ceil(Theme.TextWidth("tiny", text)) + 16)
+    end
+    return wide
+end
+
 --- Left edges and widths for `columns` across `width`.
 function SavedFarmsUI.Place(columns, width)
     local fixed, shares = 0, 0
     for _, column in ipairs(columns) do
+        if column.fit then column.w = column.fit() end
         if column.w > 0 then fixed = fixed + column.w else shares = shares + 1 end
         fixed = fixed + 6
     end
@@ -283,7 +300,7 @@ function SavedFarmsUI:CreateRow(section, row)
         elseif key == "action" then
             row.button = Widgets.CreateButton(row, L["Start"], function()
                 SavedFarmsUI:Act(row.data)
-            end, { primary = true, width = BUTTON_W, height = 16 })
+            end, { width = BUTTON_W, height = 16 })
             HoverTip(row.button, function()
                 local farm = row.data and row.data.farm
                 if farm and Farms().run and Farms().run.id == farm.id then return { L["Stop"] } end
@@ -484,15 +501,21 @@ function SavedFarmsUI:Build(frame)
     return view
 end
 
---- How many rows each list shows: today and runs as many as they have, a
---- few at most, and saved farms whatever is left.
-function SavedFarmsUI.Heights(height, todayCount, runCount)
+--- How many rows each list shows: today as many as it has, a few at most;
+--- saved farms as many as they are; and the recent runs what is left. With
+--- more saved farms than fit, the runs keep a few rows and the farms scroll.
+function SavedFarmsUI.Heights(height, todayCount, runCount, savedCount)
     local top = (ns.UI and ns.UI.HEAD_TOP or 26) + 22 + CARD + GAP
     local block = HEAD + COLS
     local todayRows = math.max(1, math.min(todayCount, 4))
     local runRows = math.max(1, math.min(runCount, 4))
     local used = top + 3 * block + (todayRows + runRows) * ROW + 3 * GAP + FOOT
     local savedRows = math.max(3, math.floor((height - used) / ROW))
+    local spare = savedRows - math.max(3, savedCount or savedRows)
+    if spare > 0 then
+        savedRows = savedRows - spare
+        runRows = math.max(1, math.min(runCount, runRows + spare))
+    end
     return todayRows, savedRows, runRows
 end
 
@@ -516,7 +539,7 @@ function SavedFarmsUI:Lay(section, y, rows, width)
 
     -- The rows stop at the list's scrollbar.
     local rowWidth = width - 2 * PADDING - 20
-    local key = math.floor(rowWidth)
+    local key = math.floor(rowWidth) .. ":" .. SavedFarmsUI.WhenWidth()
     if section.placedWidth ~= key then
         section.placedWidth = key
         section.placed = SavedFarmsUI.Place(section.columns, rowWidth - 12)
@@ -607,7 +630,7 @@ function SavedFarmsUI:Render()
     saved = SavedFarmsUI.Sort("saved", saved, self.saved.sortKey, self.saved.ascending)
     runs = SavedFarmsUI.Sort("runs", runs, self.runs.sortKey, self.runs.ascending)
 
-    local todayRows, savedRows, runRows = SavedFarmsUI.Heights(height, #today, #runs)
+    local todayRows, savedRows, runRows = SavedFarmsUI.Heights(height, #today, #runs, #saved)
     local y = headTop + 22 + CARD + GAP
     y = self:Lay(self.today, y, todayRows, width)
     y = self:Lay(self.saved, y, savedRows, width)

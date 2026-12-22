@@ -1358,6 +1358,9 @@ function TrackerUI:DrawToolbar()
     local _, label = self:Sort(tab)
     bar.sort:SetText(L.Format("Sort: %s", label))
 
+    -- The run graph above says the same, larger: the line steps aside.
+    local graph = ns.RunGraph and ns.RunGraph:Shows(self) or false
+
     local text
     if tab == "loot" then
         local _, looted = self:TabCounts()
@@ -1372,6 +1375,7 @@ function TrackerUI:DrawToolbar()
         -- Ahead of your usual pace (Logic/Moments.lua), in green.
         local pace = hour and ns.Moments and ns.Moments:Pace()
         if pace then text = text .. "  " .. Util.Colored("good", L.Format("(up %d%%)", pace)) end
+        if graph then text = "" end
     end
 
     bar.left:SetText(text)
@@ -1382,7 +1386,8 @@ function TrackerUI:DrawToolbar()
         Moments.paceFloat = false
         local FX = ns.TrackerFX
         if FX and FX.Level() == "full" and self.frame and self.frame:IsShown() then
-            pcall(FX.FloatText, FX, Util.Colored("good", L["Ahead of your usual pace!"]), bar.left, 0.3, 14)
+            local from = graph and ns.RunGraph.strip and ns.RunGraph.strip.big or bar.left
+            pcall(FX.FloatText, FX, Util.Colored("good", L["Ahead of your usual pace!"]), from, 0.3, 14)
         end
     end
 

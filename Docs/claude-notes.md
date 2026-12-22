@@ -5654,7 +5654,7 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
   Move On turns it).
 - `UI/LevelUpView.lua`: drawn over the Grind tab's list like RaresView. The
   lead line pieces (`MakeLead`, `FillLead`) are shared with the mini panel.
-  Headings sort (`levelUpSort`; PER KILL is the lead order).
+  Headings sort (`levelUpSort`; none clicked is the lead order).
 - `UI/LevelUpMini.lua`: the mini panel. Gold words "Level Up", round
   See-Through button, fold gem, gold switch that turns it off (no red X).
   Spot `farmer.levelupmini`, fold key `LevelUpMini`, see-through id
@@ -6647,3 +6647,26 @@ restarted since the art came.
   gold eye's pupil, and a faint black edge outside the eye, so it shows on a
   See-Through panel over sand or snow. The edge is in the picture; the tint
   leaves black alone.
+
+## Look fixes from the review (2026-12-21)
+
+- **Search** lists an item's spots by `Search:NearSources`: the nearest
+  level to yours first, your own zone ahead of others at the same distance,
+  then the best drop rate; no known level goes last. While your level
+  can't be read it falls back to `Search:SortedSources` (lowest level first,
+  unknown last), which `Goals:BestSpot` also reads. A clicked heading still
+  sorts.
+- **Grind to 60:** with no heading clicked `LevelUpView.SortFor` is nil and
+  the arrow stands where New Mobs First's own order goes
+  (`LevelUpView.UsualFor`: Distance, nearest first, while a mob is still to
+  measure; then Per Kill). A click on Per Kill sorts by worth.
+  `Widgets.SortableHeadings` takes `usual` as a function (key, ascending).
+- **Grind chips:** the pages come first and never move, then Route Mode,
+  then the mob types, which show only on the pages that use them.
+- **Farms:** only Repeat is the bright button. Saved Farms takes the rows it
+  has, Recent Runs the rest (`SavedFarmsUI.Heights`). When and Last Run are
+  as wide as their longest words in the player's language (`WhenWidth`).
+- **Kills & Loot:** while the run graph shows, the toolbar leaves the hourly
+  number to it, but still asks `Moments:Pace`. The graph has a piece of line
+  for each of its MAX points, and its last dash is cut at the edge.
+- **Tests:** `tools/test_reviewlooks.lua`.

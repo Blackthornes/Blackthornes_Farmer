@@ -268,7 +268,8 @@ function RunGraph:Build(parent)
     strip.plot = plot
 
     strip.lines, strip.wash, strip.dashes, strip.dots = {}, {}, {}, {}
-    for index = 1, RunGraph.MAX - 1 do
+    -- MAX points and the start before them: MAX pieces of line.
+    for index = 1, RunGraph.MAX do
         local line = plot.CreateLine and plot:CreateLine(nil, "ARTWORK", nil, 2)
         if line then
             line:SetColorTexture(Theme.Unpack("accentHi"))
@@ -393,7 +394,7 @@ function RunGraph:Draw(ui, width)
     if #placed == 1 then placed[2] = { x = plotWidth, y = placed[1].y } end
     table.insert(placed, 1, { x = 0, y = placed[1].y })
 
-    for index = 1, math.min(#placed - 1, RunGraph.MAX - 1) do
+    for index = 1, math.min(#placed - 1, RunGraph.MAX) do
         local a, b = placed[index], placed[index + 1]
         local line = strip.lines[index]
         if line then
@@ -413,7 +414,9 @@ function RunGraph:Draw(ui, width)
         local y = Y(usual)
         for index, dash in ipairs(strip.dashes) do
             local x = (index - 1) * 8
-            if x >= plotWidth then break end
+            if x + 1 > plotWidth then break end
+            -- The last one is cut where the graph ends.
+            dash:SetWidth(math.min(4, plotWidth - x))
             dash:ClearAllPoints()
             dash:SetPoint("BOTTOMLEFT", strip.plot, "BOTTOMLEFT", x, y)
             dash:Show()

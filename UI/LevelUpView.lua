@@ -460,14 +460,23 @@ end
 
 --- The sort the headings ask for in `style`: key and ascending. A saved
 --- sort on a column the style lacks reads as the style's own order (nil).
+--- New Mobs First's own order is nearest first while a mob is still to
+--- measure, then best Per Kill first (UsualFor).
 function LevelUpView.SortFor(style)
     local saved = ns.db and ns.db.levelUpSort
     style = style or "newmobs"
-    if type(saved) ~= "table" or not saved.key then
-        return style == "newmobs" and "perkill" or nil, false
-    end
+    if type(saved) ~= "table" or not saved.key then return nil, false end
     if not LevelUpView.HasColumn(style, saved.key) then return nil, false end
     return saved.key, saved.ascending and true or false
+end
+
+--- The column New Mobs First's own order follows at the top of the list,
+--- and whether lowest first. Nil for the other styles.
+function LevelUpView.UsualFor(style, rows)
+    if (style or "newmobs") ~= "newmobs" then return nil, false end
+    local first = rows and rows[1]
+    if first and first.measured then return "perkill", false end
+    return "distance", true
 end
 
 -- Go To's zone list (Logic/LevelUp.lua's view.zones).
@@ -557,8 +566,11 @@ function LevelUpView:Build(panel)
     }, function(key, ascending)
         ns.db.levelUpSort = key and { key = key, ascending = ascending } or nil
         LevelUpView:Draw()
-    end, { startsLow = self.STARTS_LOW, key = saved and saved.key or "perkill",
-        ascending = saved and saved.ascending })
+    end, { startsLow = self.STARTS_LOW, key = saved and saved.key,
+        ascending = saved and saved.ascending,
+        usual = function()
+            return LevelUpView.UsualFor(Style(), LevelUpView.viewShown and LevelUpView.viewShown.rows)
+        end })
 
     -- Go To's headings, in the same spot.
     local zoneHeadings = CreateFrame("Frame", nil, frame)
@@ -647,8 +659,9 @@ function LevelUpView.Columns(width, style)
             x = x + room
         end
     end
-    cols.where = { x = x, w = math.max(60, width - x - 100) }
-    cols.distance = { x = width - 94, w = 86 }
+    -- The rows stop at the list's scroll bar, and so do the yards.
+    cols.where = { x = x, w = math.max(60, width - x - 108) }
+    cols.distance = { x = width - 102, w = 86 }
     return cols
 end
 
@@ -688,8 +701,8 @@ function LevelUpView:PlaceColumns()
             label:SetWidth(w)
         end
     end
-    -- The arrow sits on the column the order follows (none for a style's
-    -- own order, which no heading sorts).
+    -- The arrow sits on the column the order follows (none for the own
+    -- order of a style no heading sorts).
     local key, ascending = LevelUpView.SortFor(style)
     self.sorter.key, self.sorter.ascending = key, ascending
     self.sorter.Paint()
@@ -892,12 +905,7 @@ function LevelUpView.Sorted(rows, key, ascending, style)
     local list = {}
     for i, row in ipairs(rows or {}) do list[i] = row end
     style = style or "newmobs"
-    if not key or (key == "perkill" and style == "newmobs") then
-        if ascending then
-            for i = 1, math.floor(#list / 2) do list[i], list[#list + 1 - i] = list[#list + 1 - i], list[i] end
-        end
-        return list
-    end
+    if not key then return list end
     local function Value(row)
         if key == "mob" then return row.name end
         if key == "level" then return tonumber(row.minLevel) or 0 end
