@@ -3500,7 +3500,7 @@ was split into Map and Goals the same day). `/farm farms [on|off]`,
   unticking, or `PLAYER_LOGOUT`. A /reload carries it on (2026-12-22): the
   client says "logout" for both, so the run is kept as ended and what it
   takes to go on is saved in `farmRunning[guid]` (never rename it: `{ id,
-  at, timed, got, last, kills, banked, timer, kept, oldest }`). When
+  at, timed, got, last, bank, kills, banked, timer, kept, oldest }`). When
   `PLAYER_ENTERING_WORLD` says it was a /reload, `CarryOn` takes the kept
   run off the list, puts back the one it pushed off the end (`oldest`) and
   goes on, with the session timer (`SessionTimer:Carry`) and the arrow's
