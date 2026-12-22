@@ -4,6 +4,25 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.61.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Search:** Search lists the spots nearest your level first, then your own zone, then the best drop. Goals pick a spot with a known level when there is one.
+- **Speed:** Farmer loads faster at login and uses less memory. The Grind tab opens at once after a kill, and Search answers faster.
+- **Grind to 60:** The arrow stands on the heading the list follows. A click on Per Kill puts the best mobs on top.
+- **Grind tab:** The pages come first and stay put. The mob types show only on the pages that use them.
+- **Farms tab:** Recent Runs has more rows, and dates fit in every language.
+- **Fix.** Clear in the middle of a timed run keeps the run's gold in its gold an hour.
+- **Fix.** Saved Farms counts what you looted, even when you mail, sell or bank it before the run ends.
+- **Fix.** A saved farm's run carries on after a `/reload`.
+- **Fix.** Runs older than two weeks say how many weeks or months ago they were. Best day on the Stats tab does the same.
+- **Fix.** Kill cheers show a mob's zone in the usual way, like "Gray Wolf (Westfall)".
+- **Fix.** The Farms tab shows zones in your game's language.
+- **Fix.** The Grind tab and Gather Route price newly found items, the same as Kills & Loot.
+- **Fix.** Kills & Loot shows the hourly number once while the run graph is open, and the graph's line ends at its edge.
+- **Fix.** In the glass look, notes that float at the top of the screen, like "Your bags are full.", have a dark back.
+
 ## 1.60.8
 
 For WoW: Forever (interface 16001). Restart the game fully after updating.
