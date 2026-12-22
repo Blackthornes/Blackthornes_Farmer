@@ -463,13 +463,24 @@ local function BuildMobs(tick)
     tick = tick or function() end
     local all = {}
 
+    -- Dozens of items' rows name the same spot. The words as a row has them
+    -- find it; the key is put together once for each way it is written.
+    local written = {}
     local function Spot(name, zone, location)
+        local zones = written[name]
+        if not zones then zones = {} written[name] = zones end
+        local places = zones[zone]
+        if not places then places = {} zones[zone] = places end
+        local mob = places[location or ""]
+        if mob then return mob end
+
         local key = Key(name, zone, location)
-        local mob = all[key]
+        mob = all[key]
         if not mob then
             mob = { name = name, zone = zone, location = location, drops = {}, leathers = {} }
             all[key] = mob
         end
+        places[location or ""] = mob
         return mob
     end
 
@@ -773,8 +784,10 @@ end
 --- Every mob spot, sorted by zone, place and name, so the camps and their
 --- names come out the same each time. Kept with the Mobs list it was sorted
 --- from: switching tabs or moving a level box sorts nothing again.
-function Grinding:SortedMobs()
-    local mobs = self:Mobs()
+--- With `soon`, a list only kills behind is handed back as it is, and `soon`
+--- is called once the new one is laid out over frames (MobsSoon).
+function Grinding:SortedMobs(soon)
+    local mobs = soon and self:KeptFits() and self:MobsSoon(soon) or self:Mobs()
     if self.sorted and self.sortedFrom == mobs then return self.sorted end
     local list = {}
     for _, mob in pairs(mobs.all) do list[#list + 1] = mob end
@@ -787,8 +800,8 @@ function Grinding:SortedMobs()
     return list
 end
 
---- The camps for a filter: { low, high, type, gives }, each field optional
---- (the saved ones when nil). Returns the camps best first, and how many
+--- The camps for a filter: { low, high, type, gives, soon }, each field
+--- optional (the saved ones when nil; `soon` as SortedMobs has it). Returns the camps best first, and how many
 --- mobs a type filter left out because their type is not known yet.
 --
 -- A camp is one named place in a zone (a subzone), or, for spots with no
@@ -845,7 +858,7 @@ function Grinding:Camps(filter)
         return Camp(Key(mob.zone, "*"), mob.zone, nil)
     end
 
-    local list = self:SortedMobs()
+    local list = self:SortedMobs(filter.soon)
 
     for _, mob in ipairs(list) do
         if Grinding.InRange(mob, low, high) and Grinding.GivesWhat(mob, gives)

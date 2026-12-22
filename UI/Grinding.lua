@@ -1775,6 +1775,19 @@ function GrindingUI:PaintControls(low, high)
     end
 end
 
+-- The pages that draw something other than camps of mobs.
+local NOT_CAMPS = { nodes = true, route = true, rares = true, treasures = true, levelup = true,
+    lockbox = true, fish = true }
+
+function GrindingUI.ListsCamps(layout)
+    return not NOT_CAMPS[layout]
+end
+
+--- The mob spots were laid out again after a kill.
+function GrindingUI.OnMobs()
+    if GrindingUI.ListsCamps(GrindingUI.Layout()) then GrindingUI:Refresh() end
+end
+
 --- Work the camps out again and draw them. Returns the window width it wants.
 function GrindingUI:Render(arrive)
     if not self.view then return end
@@ -1785,7 +1798,14 @@ function GrindingUI:Render(arrive)
     self.skinKept = {}
 
     local layout = GrindingUI.Layout()
-    local camps, unknown, low, high = ns.Grinding:Camps()
+    -- Only the pages that list mobs work the camps out. After a kill they
+    -- draw the last ones at once and again when the new ones are ready.
+    local camps, unknown, low, high
+    if GrindingUI.ListsCamps(layout) then
+        camps, unknown, low, high = ns.Grinding:Camps({ soon = GrindingUI.OnMobs })
+    else
+        low, high = ns.Grinding:Range()
+    end
     local rows
     if layout == "nodes" then
         local zones = ns.GrindGather:Zones(ns.Grinding:Gives(), low, high)

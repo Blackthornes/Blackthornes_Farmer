@@ -117,6 +117,27 @@ function Search:Run(query)
     -- zone or a mob would turn "crates" into Un'Goro Crater.
     local single = Search.Singular(query)
 
+    -- Tens of thousands of rows name a few thousand zones, places and mobs:
+    -- each name is matched once a search and the answer kept.
+    local function Once(matches)
+        local kept = {}
+        return function(name)
+            local hit = kept[name]
+            if hit == nil then
+                hit = matches(name)
+                kept[name] = hit
+            end
+            return hit
+        end
+    end
+    local Matches = Once(function(name) return MatchScore(name:lower(), query) > 0 end)
+    -- The zone as the client names it too ("Wald von Elwynn").
+    local ZoneMatches = Once(function(zone)
+        if Matches(zone) then return true end
+        local shown = ns.Spots and ns.Spots.Show(zone)
+        return shown and shown ~= zone and Matches(shown) or false
+    end)
+
     local function Consider(item)
         local score, why = NameScore(item.name, query, single), "name"
         local matched
@@ -142,18 +163,15 @@ function Search:Run(query)
             for _, source in ipairs(item.sources) do
                 local how
 
-                -- The zone as the client names it too ("Wald von Elwynn").
-                local shown = ns.Spots and ns.Spots.Show(source.zone)
-                if MatchScore(source.zone:lower(), query) > 0
-                    or (shown and shown ~= source.zone and MatchScore(shown:lower(), query) > 0) then
+                if ZoneMatches(source.zone) then
                     how = "zone"
 
                 -- A landmark is how people actually name a farming spot to
                 -- each other: "Durnholde", "Raven Hill". Worth matching.
-                elseif source.location and MatchScore(source.location:lower(), query) > 0 then
+                elseif source.location and Matches(source.location) then
                     how = "location"
 
-                elseif source.name and MatchScore(source.name:lower(), query) > 0 then
+                elseif source.name and Matches(source.name) then
                     how = "source"
                 end
 

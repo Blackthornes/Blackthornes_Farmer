@@ -6670,3 +6670,19 @@ restarted since the art came.
   number to it, but still asks `Moments:Pace`. The graph has a piece of line
   for each of its MAX points, and its last dash is cut at the edge.
 - **Tests:** `tools/test_reviewlooks.lua`.
+
+## Faster Search and Grind tab (2026-12-22)
+
+- **Grind tab after a kill:** the pages that list mobs draw the last camps
+  at once (`Grinding:Camps({ soon = fn })`, kept while only kills are behind:
+  `KeptFits`) and draw once more when `MobsSoon` has laid the new ones out
+  over frames (`GrindingUI.OnMobs`). A change to the hide list, the data or
+  the mob types still lays them out at once. Pages with no mobs of their own
+  (`GrindingUI.ListsCamps`) never ask for camps.
+- **Laying the spots out** puts a spot's key together once, not once for
+  each of the dozens of rows that name it.
+- **Search** matches each zone, place and mob name once a search.
+- Timed in the fake game with the shipped data: Cloth after a kill 281 ms to
+  17 ms and one 30 ms redraw; Fish 279 ms to 1 ms; a letter in Search 49 to
+  74 ms, now 29 to 44 ms, with the same results in the same order.
+- **Tests:** `tools/test_hitches.lua`.
