@@ -360,9 +360,6 @@ DB:RegisterItem({ name = "Sickle Axe", id = 1602, sources = {
 DB:RegisterItem({ name = "Silk Wizard Hat", id = 3345, sources = {
     { name = "Syndicate Magus", zone = "Arathi Highlands", coords = { 26.5, 64.5 }, minLevel = 37, maxLevel = 38, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Silver Defias Belt", id = 832, sources = {
-    { name = "Defias Pathstalker", zone = "Westfall", location = "Demont's Place", coords = { 37.4, 75.8 }, minLevel = 15, maxLevel = 16, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Silver Totem of Aquementas", id = 11522, sources = {
     { name = "Aquementas", zone = "Tanaris", coords = { 71.8, 50.1 }, minLevel = 54, maxLevel = 54, searchOnly = true },
 } })
