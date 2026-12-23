@@ -6385,6 +6385,14 @@ Lua sets `_G.BINDING_CATEGORY_BLACKTHORNESFARMER` to the addon's name beside
 `tools/test_keysections.lua` builds the page as the client does and checks
 it. The same in all five addons; Blackthornes UI has no keys.
 
+### The Kills & Loot key (2026-12-23)
+
+`BLACKTHORNESFARMER_KILLSLOOT`, "Open or Close Kills & Loot", runs
+`TrackerUI:TogglePanel()` and writes `trackerHidden`, as the close gem does,
+with no chat line. A panel folded into its round button counts as closed, so
+the key opens it. It works in a fight because nothing protected is on the
+panel then (`UI/OpenButton.lua`). `tools/test_killslootkey.lua`.
+
 ## Stays shut after a close on leaving (2026-12-17)
 
 A player's video: the one window up on Butler, a vendor opened, Tradeskills
