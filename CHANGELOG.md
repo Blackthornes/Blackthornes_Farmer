@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.62.0
+
+For WoW: Forever (interface 16001). Restart the game fully after updating.
+
+- **Gather Route:** With another gathering addon running, Gather Route also uses the herb and ore spots it saved. Your own spots come first. Spots From Other Addons, on the Settings Map page, is on to start.
+- **Fix.** A Gather Route with more than 40 spots, picked from another map, picks its stops again by what is near once you arrive.
+- **Fix.** Take Their Data reads a whole part on the first paste.
+
 ## 1.61.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
