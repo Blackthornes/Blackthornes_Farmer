@@ -232,7 +232,7 @@ SettingsUI.SETTING_KEYS = {
     "fishingPanel", "gatherRoute", "gatherRouteDraw", "gatherRouteOtherSpots", "gatherRouteZoneOnly",
     "goalSpotsDockMap", "goalSpotsSeeThrough", "goalsSeeThrough", "grindPins",
     "harvestPaused", "heatLevel", "heatMinimap", "heatWorld", "hideSkinning",
-    "itemTooltip", "itemTooltipCraft", "keepPanel", "killPlates",
+    "itemTooltip", "itemTooltipCraft", "keepPanel", "killGoalWindow", "killPlates",
     "killPlatesSide", "killPlatesWorth", "killTimeTooltip", "killTooltip", "killTooltipDrops",
     "lastFarmOnSearch", "levelUpAllZones", "levelUpMini", "levelUpMiniSeeThrough", "levelUpMoveOnAlert", "levelUpStyle", "levelUpTab", "lockedPanels", "lootBeacon", "lootBeaconColor", "lootBeaconHeight",
     "lootBeaconWidth", "lootFeed", "lootFeedHold", "lootFeedHoldPicked",
@@ -257,7 +257,7 @@ SettingsUI.SETTING_KEYS = {
     "treasurePins", "tsmGearPriceSource", "tsmPriceSource", "useTomTom",
     "windowScale", "worldDrops", "xpBar", "xpBarCheer", "xpBarChime",
     "xpBarHideGame", "xpBarSeeThrough", "zoneBoard", "zoneBoardAlertChat",
-    "zoneBoardAlertSound", "zoneBoardBanner", "zoneBoardFaces", "zoneBoardPing", "zoneBoardSeeThrough", "zoneBoardSkull", "zoneBoardTarget",
+    "zoneBoardAlertSound", "zoneBoardBanner", "zoneBoardFaces", "zoneBoardPing", "zoneBoardSeeThrough", "zoneBoardSkull", "zoneBoardTarget", "zoneBoardUnlocked",
     "zoneHuntSeeThrough",
 }
 
@@ -1111,6 +1111,8 @@ end
 function OnePage.zoneboard(kit)
     local Board, Target = ns.ZoneBoard, ns.ZoneBoardTarget
     kit:Section(L["Zone Board"])
+    local _, unlocked = kit:Switch(L["Mob Unlocked Banner:"], nil,
+        function() return Board.UnlockedOn() end, function(on) Board:SetUnlocked(on) end)
     local _, banner = kit:Switch(L["Zone Done Banner:"], nil,
         function() return Board.BannerOn() end, function(on) Board:SetBanner(on) end)
     if ns.MobFaces then
@@ -1121,7 +1123,10 @@ function OnePage.zoneboard(kit)
     local words = Theme.CreateLabel(leftOut, "small", "muted")
     words:SetText(L["Rare mobs, bosses, town guards, critters"])
     kit:Place(leftOut, words)
-    kit:OnSync(function() banner:SetDisabled(not Board.IsOn()) end)
+    kit:OnSync(function()
+        banner:SetDisabled(not Board.IsOn())
+        unlocked:SetDisabled(not Board.IsOn())
+    end)
 
     if not Target then return end
     kit:Section(L["Clicking a Mob"])
@@ -1152,6 +1157,8 @@ function OnePage.goals(kit)
         function(on) if ns.MapDock then ns.MapDock:SetOn(on) end end)
     local killRow = kit:Button(L["Kill Goal:"], nil, L["Open"], function() ns.HandleSlash("killgoal") end)
     SideButton(killRow, L["Summary"], "killgoal summary")
+    kit:Switch(L["Goal Done Window:"], nil,
+        function() return ns.KillGoal.WindowOn() end, function(on) ns.KillGoal:SetWindow(on) end)
     kit:Switch(L["Count the Bank:"], nil,
         function()
             local ok, bank = pcall(function() return ns.Goals:CountsBank() end)

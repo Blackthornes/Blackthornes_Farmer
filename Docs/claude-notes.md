@@ -6750,3 +6750,15 @@ commits and PRs never name it; the code names only its globals.
   the next one (`GatherRoute.Strays`, `SavedSpots.stoodHere`), and forty stops picked from another
   map are picked again on arrival (`order.near`).
 - **Test:** `tools/test_savedspots.lua`.
+
+## An off switch for every window that opens by itself (2026-12-23)
+
+Anything that comes up by itself has a switch in Settings, on to start with
+so nothing changed for players. A new pop-up needs one too.
+
+- `killGoalWindow` (nil on, false off): the Goal Done! window after a kill
+  goal. Off, the chat line and the sound still come, and the Summary button
+  and `/farm killgoal summary` still open it.
+- `zoneBoardUnlocked` (nil on, false off): Zone Board's Unlocked! banner,
+  the new best line and its sound with it. Off, the BEST rows still slide.
+- The one-time "A New Look" card has no switch: any answer ends it for good.

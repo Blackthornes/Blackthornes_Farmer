@@ -2585,3 +2585,7 @@ L["%s, %s"] = "%s，%s"
 -- Spots another gathering addon saved, in Gather Route (2026-12-23)
 L["Spots From Other Addons:"] = "其他插件的采集点："
 L["Adds the herb and ore spots your other gathering addon saved."] = "加入你的另一个采集插件保存的草药和矿石采集点。"
+
+-- An off switch for every window that opens by itself (2026-12-23)
+L["Mob Unlocked Banner:"] = "怪物解锁横幅："
+L["Goal Done Window:"] = "目标完成窗口："
