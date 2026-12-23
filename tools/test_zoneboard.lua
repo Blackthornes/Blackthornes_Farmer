@@ -359,7 +359,7 @@ ZoneBoard:CheckDone(ZONE)
 check("no banner while unticked", not FX.showing and #FX.queue == 0)
 ZoneBoard:SetBanner(true)
 
--- Unlocked Banner off: no placard for an unlock or a new best, and the BEST
+-- Mob Unlocked Banner off: no placard for an unlock or a new best, and the BEST
 -- rows still slide.
 do
     local first = { entry = { name = "Wolf" } }
