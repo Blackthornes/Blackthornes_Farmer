@@ -2594,4 +2594,4 @@ L["%s, %s"] = "%s, %s"
 
 -- Spots another gathering addon saved, in Gather Route (2026-12-23)
 L["Spots From Other Addons:"] = "Точки из других аддонов:"
-L["Adds the herb and ore spots your other gathering addon saved."] = "Добавляет точки трав и руды, которые сохранил другой твой аддон для сбора."
+L["Adds the herb and ore spots your other gathering addon saved."] = "Добавляет точки трав и руды, которые сохранил твой другой аддон для сбора."

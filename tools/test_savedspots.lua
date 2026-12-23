@@ -102,6 +102,7 @@ check("and the loop follows back down", #Route:Plan().stops == 7)
 ns.DB.IsHiddenSource = (function(was)
     return function(db, name) if name == "Copper Vein" then return true end return was(db, name) end
 end)(ns.DB.IsHiddenSource)
+ns.DB.hiddenVersion = (ns.DB.hiddenVersion or 0) + 1
 Route:Changed()
 check("a hidden node stays out", #Route:Plan().stops == 6)
 
@@ -212,6 +213,71 @@ Route.Yards = function(...) yards = yards + 1; return was(...) end
 local all = Saved:For(1, { herb = true }, {})
 Route.Yards = was
 check("2,000 places, few looked at twice", #all == 2000 and yards < 20000, #all .. " spots, " .. yards)
+
+-- Crossing another zone: the route stays with your best zone. ---------------
+do
+    local g = Setup()
+    local R = g.ns.GatherRoute
+    g.ns.GatherRoute.ZoneHour = function() return nil end
+    Install({ [1] = Herbs() })
+    for i = 1, 5 do g.spots[i] = { kind = "herb", map = 2, x = 0.1 * i, y = 0.5, node = "Peacebloom" } end
+    R:SetZoneOnly(false)
+    g.here[1] = 3
+    check("the route is for your best zone", R:Plan().map == 2)
+    g.here[1] = 1
+    check("and stays so in a zone full of saved spots", R:Plan().map == 2)
+end
+
+-- A long list picked from afar is picked again, by what is near, on arrival.
+do
+    local g = Setup()
+    local R = g.ns.GatherRoute
+    local wide = {}
+    for i = 0, 299 do wide[Pack(0.02 + (i % 30) * 0.032, 0.05 + math.floor(i / 30) * 0.09)] = 1 end
+    Install({ [2] = wide })
+    for i = 1, 5 do g.spots[i] = { kind = "herb", map = 2, x = 0.9, y = 0.15 * i, node = "Peacebloom" } end
+    R:SetZoneOnly(false)
+    g.here[1] = 3
+    check("forty stops from afar", R:Plan().map == 2 and #R:Plan().stops == R.MAX_STOPS)
+    g.here[1], g.here[2], g.here[3] = 2, 0.9, 0.5
+    g.clock = g.clock + 2
+    local furthest = 0
+    for _, stop in ipairs(R:Plan().stops) do furthest = math.max(furthest, stop.yards) end
+    check("near ones on arrival", furthest < 400, furthest)
+    local kept = R.order.list
+    g.here[1] = 3
+    g.clock = g.clock + 2
+    R:Plan()
+    check("a step over the border keeps them", R.order.list == kept)
+end
+
+-- Stops close together: a gather at one never checks off the next. ----------
+do
+    local g = Setup()
+    local R = g.ns.GatherRoute
+    local row = {}
+    for i = 0, 5 do row[Pack(0.2 + i * 0.06, 0.5)] = 1 end
+    Install({ [1] = row })
+    g.ns.Arrow.Grind = function(arrow, camp) arrow.grind = camp; return true end
+    g.here[2] = 0.05
+    R:Start()
+    local gathered = R.run.aimed
+    R:Look()
+    -- Within reach of it, it is checked and the next is aimed at.
+    g.here[2] = gathered.x - 0.05
+    g.clock = g.clock + 5
+    R:Look()
+    local after = R.run.aimed
+    check("the next is aimed at", after ~= gathered and math.abs(after.x - 0.26) < 0.001, after.x)
+    -- Then you gather the first one.
+    g.here[2] = gathered.x
+    g.clock = g.clock + 5
+    g.spots[1] = { kind = "herb", map = 1, x = gathered.x, y = 0.5, node = "Peacebloom", last = g.clock, gathers = 1 }
+    g.ns.Gathering.spotsVersion = (g.ns.Gathering.spotsVersion or 0) + 1
+    R:Plan()
+    R:Look()
+    check("a gather leaves the next stop alone, and the arrow on it", R.run.aimed == after and not R.run.visited[after])
+end
 
 -- The switch, on a page built while the addon runs.
 do

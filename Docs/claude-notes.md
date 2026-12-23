@@ -6722,3 +6722,31 @@ the chance after a colon (`DB:HarvestItem("Linen Cloth", 2589, "1:4 2:29 3")`).
   18 MB of memory, was 34 MB; it is 2.2 MB on disk, was 10.8 MB. Every item
   and row was dumped before and after and came out the same.
 - **Tests:** `tools/test_harvestpack.lua`, `tools/test_harvest_pack.py`.
+
+## Spots another gathering addon saved, in Gather Route (2026-12-23)
+
+`Logic/SavedSpots.lua` (Settings, Map, "Spots From Other Addons:", on unless
+switched off, `gatherRouteOtherSpots` saved false; never rename it). The
+switch shows only while that addon runs (`SavedSpots.Present`). Player words,
+commits and PRs never name it; the code names only its globals.
+
+- **Its data:** one table a kind, then by the game's map ID, then packed
+  place = node ID. Its addon object unpacks a place (`DecodeLoc`), names a
+  node in the client's language (`GetNameForNode`) and finds each table
+  (`gmdbs`); the saved globals are the fallback. Nothing of its code or data
+  is copied here, and a missing or changed piece gives no spots.
+- **Kept apart:** read while the game runs and held for the session only.
+  Never in `gathering.spots`, the map marks, counts, worth an hour, the save
+  or anything shared.
+- **Which spots:** herb and ore on the map you stand on and the one the
+  route is for, at nodes your skill can gather now. A node whose need
+  Farmer's data doesn't know counts once you gathered one. Your own spot wins
+  within `JOIN` yards. Zones are ranked before these spots join, so a route
+  to your best zone stays put as you cross another.
+- **Spot tables stay the same** for the same place (`SavedSpots.kept`): a run
+  knows its stops by table. The read list holds until the skills, the hide
+  list or the number of places change.
+- **Dense stops:** a gather that stands at a stop of its own never checks off
+  the next one (`GatherRoute.Strays`), and forty stops picked from another
+  map are picked again on arrival (`order.near`).
+- **Test:** `tools/test_savedspots.lua`.

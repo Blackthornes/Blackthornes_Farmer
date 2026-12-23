@@ -29,8 +29,15 @@ SavedSpots.version = 0
 -- The same place is the same table each time: a running route knows its
 -- stops by table.
 SavedSpots.kept = {}
+SavedSpots.reads = {}
 
 local function Number(value) return ns.Harvest.ReadableNumber(value) end
+
+local function Count(list)
+    local count = 0
+    for _ in pairs(list) do count = count + 1 end
+    return count
+end
 
 --- The addon's own table, or nil while it isn't running or lacks what we
 --- call.
@@ -104,6 +111,43 @@ local function InReach(name, kind, known)
     return needs == ns.GatherRoute.KINDS[kind].skill and need <= skill, need
 end
 
+--- `sorted` without the spots that stand within JOIN yards of one of the same
+--- kind before them, and a call that hands each kept spot that close to a
+--- place to `found`. Spots are kept in squares JOIN yards wide, so a place is
+--- held against the few around it and not the whole map.
+local function Spread(map, sorted)
+    local width, height = ns.Gathering.MapSize(map)
+    -- Without the map's size, GatherRoute.Yards counts it as 1000 across.
+    width, height = width or 1000, height or 1000
+    local join, squares, list = SavedSpots.JOIN, {}, {}
+    local function Near(spot, found)
+        local column, row = math.floor(spot.x * width / join), math.floor(spot.y * height / join)
+        for c = column - 1, column + 1 do
+            for r = row - 1, row + 1 do
+                for _, other in ipairs(squares[c * 100000 + r] or {}) do
+                    if other.kind == spot.kind
+                        and ns.GatherRoute.Yards(map, spot.x, spot.y, other.x, other.y) <= join then
+                        found(other)
+                    end
+                end
+            end
+        end
+        return column * 100000 + row
+    end
+    local taken
+    local function Found() taken = true end
+    for _, spot in ipairs(sorted) do
+        taken = false
+        local square = Near(spot, Found)
+        if not taken then
+            squares[square] = squares[square] or {}
+            table.insert(squares[square], spot)
+            list[#list + 1] = spot
+        end
+    end
+    return list, Near
+end
+
 --- What the spots hang on besides Gather Route's own settings: whether they
 --- are in use, and your skills.
 function SavedSpots.Stamp()
@@ -112,19 +156,31 @@ function SavedSpots.Stamp()
 end
 
 --- Every spot of `kinds` on `map` you can gather, one table a place, in a
---- set order.
+--- set order, and the call that finds those near a place (Spread).
 function SavedSpots:Read(map, kinds)
     local addon = SavedSpots.Addon()
-    if not addon then return {} end
+    if not addon then return {}, function() end end
     local known = {}
     for _, spot in ipairs(ns.Gathering:Spots()) do
         if type(spot) == "table" and type(spot.node) == "string" then known[spot.node] = true end
     end
+    -- The list from last time holds while the places, your skills, the hide
+    -- list and the nodes you know are as many as they were: unpacking a big
+    -- imported map at every gather would be felt.
+    local lists, parts = {}, { SavedSpots.Stamp(), tostring(ns.DB.hiddenVersion or 0), Count(known) }
+    for _, kind in ipairs({ "herb", "ore" }) do
+        lists[kind] = kinds[kind] and Places(addon, SavedSpots.SOURCES[kind], map) or {}
+        parts[#parts + 1] = tostring(lists[kind]) .. Count(lists[kind])
+    end
+    local key = table.concat(parts, "|")
+    local read = self.reads[map]
+    if read and read.key == key then return read.list, read.near end
+
     local old, now, list = self.kept[map] or {}, {}, {}
     for kind, source in pairs(SavedSpots.SOURCES) do
-        local places = kinds[kind] and Places(addon, source, map)
+        local places = lists[kind]
         local nodes = {}
-        for place, id in pairs(places or {}) do
+        for place, id in pairs(places) do
             local node = nodes[id]
             if node == nil then
                 local ok, name = pcall(addon.GetNameForNode, addon, source.type, id)
@@ -157,55 +213,32 @@ function SavedSpots:Read(map, kinds)
         return a.key < b.key
     end)
     for index, entry in ipairs(list) do list[index] = entry.spot end
-    return list
+    local near
+    list, near = Spread(map, list)
+    self.reads[map] = { key = key, list = list, near = near }
+    return list, near
 end
 
-local lists = {}
+local last = {}
 
 --- The saved spots to add on `map` beside `own` (your spots there): none
 --- within JOIN yards of a spot of the same kind already in.
 function SavedSpots:For(map, kinds, own)
     if not (map and SavedSpots.IsOn() and SavedSpots.Present()) then return {} end
-    local width, height = ns.Gathering.MapSize(map)
-    -- Without the map's size, GatherRoute.Yards counts it as 1000 across.
-    width, height = width or 1000, height or 1000
-    -- Taken places in squares JOIN yards wide, so each spot is held against
-    -- the few around it and not the whole map.
-    local squares, join = {}, SavedSpots.JOIN
-    local function Square(spot) return math.floor(spot.x * width / join), math.floor(spot.y * height / join) end
-    local function Take(spot)
-        local column, row = Square(spot)
-        local key = column * 100000 + row
-        squares[key] = squares[key] or {}
-        table.insert(squares[key], spot)
+    local spots, near = self:Read(map, kinds)
+    local taken = {}
+    for _, spot in ipairs(own or {}) do
+        near(spot, function(other) taken[other] = true end)
     end
-    local function Taken(spot)
-        local column, row = Square(spot)
-        for c = column - 1, column + 1 do
-            for r = row - 1, row + 1 do
-                for _, other in ipairs(squares[c * 100000 + r] or {}) do
-                    if other.kind == spot.kind and ns.GatherRoute.Yards(map, spot.x, spot.y, other.x, other.y) <= join then
-                        return true
-                    end
-                end
-            end
-        end
-        return false
-    end
-
-    for _, spot in ipairs(own or {}) do Take(spot) end
     local list = {}
-    for _, spot in ipairs(self:Read(map, kinds)) do
-        if not Taken(spot) then
-            Take(spot)
-            list[#list + 1] = spot
-        end
+    for _, spot in ipairs(spots) do
+        if not taken[spot] then list[#list + 1] = spot end
     end
 
-    local before = lists[map] or {}
+    local before = last[map] or {}
     local same = #before == #list
     for index, spot in ipairs(list) do same = same and before[index] == spot end
     if not same then self.version = self.version + 1 end
-    lists[map] = list
+    last[map] = list
     return list
 end
