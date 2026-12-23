@@ -234,7 +234,7 @@ do
     local R = g.ns.GatherRoute
     local wide = {}
     for i = 0, 299 do wide[Pack(0.02 + (i % 30) * 0.032, 0.05 + math.floor(i / 30) * 0.09)] = 1 end
-    Install({ [2] = wide })
+    Install({ [2] = wide, [3] = { [Pack(0.5, 0.5)] = 1 } })
     for i = 1, 5 do g.spots[i] = { kind = "herb", map = 2, x = 0.9, y = 0.15 * i, node = "Peacebloom" } end
     R:SetZoneOnly(false)
     g.here[1] = 3
@@ -245,7 +245,9 @@ do
     for _, stop in ipairs(R:Plan().stops) do furthest = math.max(furthest, stop.yards) end
     check("near ones on arrival", furthest < 400, furthest)
     local kept = R.order.list
-    g.here[1] = 3
+    g.here[1] = 4
+    g.ns.Spots.MAP_ZONES[4] = "Test Shore"
+    _G.GatherMate2HerbDB[4] = { [Pack(0.5, 0.5)] = 1 }
     g.clock = g.clock + 2
     R:Plan()
     check("a step over the border keeps them", R.order.list == kept)
@@ -272,11 +274,31 @@ do
     -- Then you gather the first one.
     g.here[2] = gathered.x
     g.clock = g.clock + 5
-    g.spots[1] = { kind = "herb", map = 1, x = gathered.x, y = 0.5, node = "Peacebloom", last = g.clock, gathers = 1 }
+    g.spots[1] = { kind = "herb", map = 1, x = gathered.x, y = 0.5, node = "Peacebloom", first = g.clock, last = g.clock, gathers = 1 }
     g.ns.Gathering.spotsVersion = (g.ns.Gathering.spotsVersion or 0) + 1
     R:Plan()
     R:Look()
     check("a gather leaves the next stop alone, and the arrow on it", R.run.aimed == after and not R.run.visited[after])
+end
+
+-- A node the route didn't know, picked near the next stop: that one was taken
+-- or gone, whoever lays the route out first.
+for _, planFirst in ipairs({ true, false }) do
+    local g = Setup()
+    _G.GatherMate2 = nil
+    local R = g.ns.GatherRoute
+    for i = 1, 6 do g.spots[i] = { kind = "herb", map = 1, x = 0.15 * i, y = 0.8, node = "Peacebloom", first = 1, last = 1 } end
+    g.ns.Arrow.Grind = function(arrow, camp) arrow.grind = camp; return true end
+    g.here[2], g.here[3] = 0.1, 0.5
+    R:Start()
+    R:Look()
+    local aimed = R.run.aimed
+    g.clock = g.clock + 5
+    g.spots[7] = { kind = "herb", map = 1, x = aimed.x, y = aimed.y - 0.05, node = "Silverleaf", first = g.clock, last = g.clock }
+    g.ns.Gathering.spotsVersion = (g.ns.Gathering.spotsVersion or 0) + 1
+    if planFirst then R:Plan() end
+    R:Look()
+    check("an unknown node near the stop moves on, " .. tostring(planFirst), R.run.visited[aimed] == true)
 end
 
 -- The switch, on a page built while the addon runs.

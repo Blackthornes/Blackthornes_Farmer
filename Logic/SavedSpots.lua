@@ -23,8 +23,11 @@ SavedSpots.SOURCES = {
 -- close to a stop counts for it (GatherRoute.PICK_NEAR).
 SavedSpots.JOIN = 15
 
--- Goes up when the spots a map gives change, so a kept loop is laid out again.
-SavedSpots.version = 0
+-- By map: goes up when the spots that map gives change, so the loop kept for
+-- it is laid out again.
+SavedSpots.versions = {}
+-- Your own spots that stand where a saved one does, by spot table.
+SavedSpots.stoodHere = setmetatable({}, { __mode = "k" })
 
 -- The same place is the same table each time: a running route knows its
 -- stops by table.
@@ -228,7 +231,10 @@ function SavedSpots:For(map, kinds, own)
     local spots, near = self:Read(map, kinds)
     local taken = {}
     for _, spot in ipairs(own or {}) do
-        near(spot, function(other) taken[other] = true end)
+        near(spot, function(other)
+            taken[other] = true
+            self.stoodHere[spot] = true
+        end)
     end
     local list = {}
     for _, spot in ipairs(spots) do
@@ -238,7 +244,7 @@ function SavedSpots:For(map, kinds, own)
     local before = last[map] or {}
     local same = #before == #list
     for index, spot in ipairs(list) do same = same and before[index] == spot end
-    if not same then self.version = self.version + 1 end
+    if not same then self.versions[map] = (self.versions[map] or 0) + 1 end
     last[map] = list
     return list
 end

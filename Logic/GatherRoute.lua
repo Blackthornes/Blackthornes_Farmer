@@ -1341,7 +1341,7 @@ end
 --- The order for a map, kept until Redo Route, the spots or the settings
 --- move, so the rows don't jump about as you walk.
 function GatherRoute:Kept(map, spots, x, y, now)
-    local base = table.concat({ tostring(map), Stamp(), tostring(ns.SavedSpots.version) }, "|")
+    local base = table.concat({ tostring(map), Stamp(), tostring(ns.SavedSpots.versions[map] or 0) }, "|")
     local key = base .. "|" .. tostring(GatherRoute.walks.version)
     local kept = self.order
     -- A long list chosen from another map (no place to measure from) is
@@ -1502,13 +1502,15 @@ function GatherRoute.PickedNear(spot, fresh, within)
 end
 
 --- The `fresh` gathers that stand at none of the stops in `list`: a node the
---- route didn't know.
-function GatherRoute.Strays(list, fresh)
+--- route didn't know when it `started`. Your first gather of such a node may
+--- be in the list already, and is still one.
+function GatherRoute.Strays(list, fresh, started)
     local strays = {}
     for _, gathered in ipairs(fresh) do
-        local at = false
-        for _, spot in ipairs(list) do
-            if spot == gathered or GatherRoute.PickedNear(spot, { gathered }) then at = true; break end
+        local first = Number(gathered.first)
+        local at = not (first and first >= started) or ns.SavedSpots.stoodHere[gathered] or false
+        for _, spot in ipairs(at and {} or list) do
+            if spot ~= gathered and GatherRoute.PickedNear(spot, { gathered }) then at = true; break end
         end
         if not at then strays[#strays + 1] = gathered end
     end
@@ -1552,7 +1554,7 @@ function GatherRoute:Look()
                 self:Rest(spot, now, true)
                 moved = true
             elseif spot == aimed and GatherRoute.PickedNear(spot, fresh, GatherRoute.REACH)
-                and GatherRoute.PickedNear(spot, GatherRoute.Strays(self.order.list, fresh), GatherRoute.REACH) then
+                and GatherRoute.PickedNear(spot, GatherRoute.Strays(self.order.list, fresh, started), GatherRoute.REACH) then
                 -- You picked another node close by that is no stop of its
                 -- own: this one was taken or gone, so on to the next.
                 run.visited[spot] = true
