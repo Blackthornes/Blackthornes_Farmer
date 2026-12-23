@@ -254,6 +254,24 @@ for _, how in ipairs({ {}, { before = true }, { whole = true } }) do
 end
 UI.ImportTake = take
 
+-- A line with letters of more than one byte copied along with the part: the
+-- box is emptied all the same.
+do
+    local edit = UI.importEdit
+    local held = 0
+    for letter in ("d\195\169j\195\160 \226\128\156vu\226\128\157 " .. long):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        edit._text = edit._text .. letter
+        held = math.max(held, #edit._text)
+        edit:GetScript("OnChar")(edit, letter)
+    end
+    Frame()
+    Frame()
+    suite.check("letters of several bytes don't fill the box", held <= 2 * 256, held)
+    suite.check("and the part after them is read", UI.importSet and UI.importSet.parts[1]
+        and UI.importSet.parts[1].plan ~= nil, Note())
+    UI:ImportClear()
+end
+
 -- Text that was cut before the paste is still turned away.
 Paste(long:sub(1, -9))
 suite.check("a text cut in copying is explained", Note():find("got lost in copying", 1, true) ~= nil, Note())

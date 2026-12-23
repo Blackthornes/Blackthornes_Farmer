@@ -258,7 +258,8 @@ function UI:ImportCatch(letter)
         self.importCaught = caught
         caught[#caught + 1] = letter
         if #caught % UI.CATCH_EVERY == 0 and not self.importFull then
-            if #(self.importEdit:GetText() or "") <= #caught then
+            -- Bytes against bytes: one letter can be several.
+            if #(self.importEdit:GetText() or "") <= #table.concat(caught) then
                 self:ImportEmpty()
                 self.importLate = letter
             else
