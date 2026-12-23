@@ -2581,3 +2581,7 @@ L["My Data Only"] = "只看我的数据"
 L["about 1 minute"] = "大约 1 分钟"
 L["about %d minutes"] = "大约 %d 分钟"
 L["%s, %s"] = "%s，%s"
+
+-- Spots another gathering addon saved, in Gather Route (2026-12-23)
+L["Spots From Other Addons:"] = "其他插件的采集点："
+L["Adds the herb and ore spots your other gathering addon saved."] = "加入你的另一个采集插件保存的草药和矿石采集点。"

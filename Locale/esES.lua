@@ -2590,3 +2590,7 @@ L["My Data Only"] = "Solo mis datos"
 L["about 1 minute"] = "un minuto más o menos"
 L["about %d minutes"] = "unos %d minutos"
 L["%s, %s"] = "%s, %s"
+
+-- Spots another gathering addon saved, in Gather Route (2026-12-23)
+L["Spots From Other Addons:"] = "Puntos de otros addons:"
+L["Adds the herb and ore spots your other gathering addon saved."] = "Añade los puntos de hierbas y mineral que guardó tu otro addon de recolección."

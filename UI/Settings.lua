@@ -229,7 +229,7 @@ end
 SettingsUI.SETTING_KEYS = {
     "arrowBy", "arrowCorpse", "arrowDanger", "arrowRoute", "arrowShown", "arrowSize", "arrowTeleports", "arrowTrail", "arrowTurnedOff", "autoOpen",
     "bagsFullNotice", "farmHud", "farmHudSize", "farmHudTurn", "fishingBar", "fishingBarBare",
-    "fishingPanel", "gatherRoute", "gatherRouteDraw", "gatherRouteZoneOnly",
+    "fishingPanel", "gatherRoute", "gatherRouteDraw", "gatherRouteOtherSpots", "gatherRouteZoneOnly",
     "goalSpotsDockMap", "goalSpotsSeeThrough", "goalsSeeThrough", "grindPins",
     "harvestPaused", "heatLevel", "heatMinimap", "heatWorld", "hideSkinning",
     "itemTooltip", "itemTooltipCraft", "keepPanel", "killPlates",
@@ -1073,9 +1073,15 @@ function OnePage.map(kit)
             function() return Route.ZoneOnly() end, function(on) Route:SetZoneOnly(on) end)
         local _, draw = kit:Switch(L["Draw on Maps:"], L["Gold is ready. Grey dashes are still growing back."],
             function() return Route.DrawsOnMaps() end, function(on) Route:SetDraw(on) end)
+        local others
+        if ns.SavedSpots.Present() then
+            _, others = kit:Switch(L["Spots From Other Addons:"], L["Adds the herb and ore spots your other gathering addon saved."],
+                function() return ns.SavedSpots.IsOn() end, function(on) ns.SavedSpots:SetOn(on) end)
+        end
         kit:OnSync(function()
             zoneOnly:SetDisabled(not Route.IsOn())
             draw:SetDisabled(not Route.IsOn())
+            if others then others:SetDisabled(not Route.IsOn()) end
         end)
     end
 end
