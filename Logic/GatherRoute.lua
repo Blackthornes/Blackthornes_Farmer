@@ -1503,9 +1503,12 @@ end
 
 --- The `fresh` gathers that stand at none of the stops in `list`: a node the
 --- route didn't know when it `started`. Your first gather of such a node may
---- be in the list already, and is still one.
+--- be in the list already, and is still one. Only a loop with saved spots in
+--- it is that close-set: one of your own gathers alone takes every gather.
 function GatherRoute.Strays(list, fresh, started)
-    local strays = {}
+    local strays, saved = {}, false
+    for _, spot in ipairs(list) do saved = saved or spot.saved == true end
+    if not saved then return fresh end
     for _, gathered in ipairs(fresh) do
         local first = Number(gathered.first)
         local at = not (first and first >= started) or ns.SavedSpots.stoodHere[gathered] or false

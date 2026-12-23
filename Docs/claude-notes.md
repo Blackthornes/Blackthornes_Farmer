@@ -6746,7 +6746,7 @@ commits and PRs never name it; the code names only its globals.
 - **Spot tables stay the same** for the same place (`SavedSpots.kept`): a run
   knows its stops by table. The read list holds until the skills, the hide
   list or the number of places change.
-- **Dense stops:** a gather that stands at a stop of its own never checks off
+- **Dense stops:** with saved spots in the loop, a gather that stands at a stop of its own never checks off
   the next one (`GatherRoute.Strays`, `SavedSpots.stoodHere`), and forty stops picked from another
   map are picked again on arrival (`order.near`).
 - **Test:** `tools/test_savedspots.lua`.

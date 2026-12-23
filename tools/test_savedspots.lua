@@ -301,6 +301,25 @@ for _, planFirst in ipairs({ true, false }) do
     check("an unknown node near the stop moves on, " .. tostring(planFirst), R.run.visited[aimed] == true)
 end
 
+-- Without saved spots, a known node picked near the next stop still moves on.
+do
+    local g = Setup()
+    local R = g.ns.GatherRoute
+    for i = 1, 6 do g.spots[i] = { kind = "herb", map = 1, x = 0.07 * i, y = 0.5, node = "Peacebloom", first = 1, last = 1 } end
+    g.ns.Arrow.Grind = function(arrow, camp) arrow.grind = camp; return true end
+    g.here[2] = 0.07
+    R:Start()
+    g.clock = g.clock + 5
+    R:Look()
+    local aimed = R.run.aimed
+    check("the second stop is next", aimed == g.spots[2])
+    g.clock = g.clock + 5
+    g.spots[1].last = g.clock
+    g.ns.Gathering.spotsVersion = (g.ns.Gathering.spotsVersion or 0) + 1
+    R:Look()
+    check("a known node near it moves on, as before", R.run.visited[aimed] == true)
+end
+
 -- The switch, on a page built while the addon runs.
 do
     local g = Setup()
