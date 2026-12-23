@@ -262,12 +262,40 @@ end
 """
 
 
+# Puts names on the sent drops kept as "Creature #<id>", with the addon's own
+# rename (Harvest:NameUnnamed). One player's drops for a mob often came twice,
+# before and after their game had a name for it. The rename finds that in the
+# ledgers it is handed (sharedIn) and keeps the larger. The ledgers stand in
+# for the account sharing ones (shareIn) only while it runs.
+NAME_LUA = r"""
+return function(ns, records, ledgers)
+    local held = setmetatable({ records = records }, { __index = ns.Harvest })
+    local before = ns.db.shareIn
+    ns.db.shareIn = ledgers
+    local ok, err = pcall(function()
+        held:PruneMoney()
+        held:NameUnnamed()
+    end)
+    ns.db.shareIn = before
+    if not ok then error(err, 0) end
+end
+"""
+
+
+def name_shared(lua, ns, shared, ledgers):
+    """Join each sent "Creature #<id>" record to the mob's named one. Only
+    the copy in memory changes."""
+    if shared is not None:
+        lua.execute(NAME_LUA)(ns, shared, ledgers)
+
+
 def fold_shared(lua, records, shared):
     """Add the drops players sent onto the harvest about to be written.
 
     They are kept apart in the save (sharedDrops) so they never touch the
     player's own counts in game; here, only for the shipped data, they join
-    in. Senders' names live only in the ledgers (sharedIn), never read here.
+    in. Senders' names live only in the ledgers (sharedIn), never read here:
+    name_shared reads only the counts there.
     """
     if shared is None:
         return 0
@@ -371,15 +399,9 @@ def to_lua(lua, value):
     return value
 
 
-def keep_published(lua, saved, records, published):
-    """Keep each spot's larger side. Only the copy in memory changes."""
-    kept = 0
-    for key, record in published["records"].items():
-        own = records[key]
-        if own is None or (own["corpses"] or 0) < record["corpses"]:
-            records[key] = to_lua(lua, record)
-            kept += 1
-
+def keep_types(lua, saved, published):
+    """Keep the creature types only the file knows. Only the copy in memory
+    changes."""
     if published["types"]:
         types = saved["creatureTypes"]
         if types is None:
@@ -388,6 +410,20 @@ def keep_published(lua, saved, records, published):
         for name, kind in published["types"].items():
             if types[name] is None:
                 types[name] = kind
+
+
+def keep_published(lua, records, published):
+    """Keep each spot's larger side. Only the copy in memory changes.
+
+    `records` must already be under the mobs' names, as the file is: a record
+    named only after this would be added to the file's count on every run.
+    """
+    kept = 0
+    for key, record in published["records"].items():
+        own = records[key]
+        if own is None or (own["corpses"] or 0) < record["corpses"]:
+            records[key] = to_lua(lua, record)
+            kept += 1
 
     return kept
 
@@ -571,28 +607,35 @@ def main():
             "nothing harvested in that file yet.\n"
             "Loot some corpses, log out, and run this again.")
 
-    if args.shared:
-        added = fold_shared(lua, records, saved["sharedDrops"])
-        print("folded in %d records players sent" % added)
-
     published = read_published(os.path.abspath(args.output)) if args.keep_published else None
 
     if published:
-        print("kept %d spots from the file being replaced"
-              % keep_published(lua, saved, records, published))
-
-    dropped = drop_node_items(records)
-    if dropped:
-        print("left out %d herb or ore entries that were not mob drops" % dropped)
+        keep_types(lua, saved, published)
 
     ns, restored = load_addon(lua, records, saved["fishing"], saved["creatureTypes"],
                               saved["tracker"])
 
-    if published:
-        know_qualities(lua, published["qualities"])
-
     if restored == 0:
         raise SystemExit("the saved harvest holds no usable records.")
+
+    # Every side is under its mobs' names before they meet. A record still
+    # called "Creature #<id>" when the file was compared was added to the
+    # file's own count again on every run (found 2026-12-23).
+    records = ns.Harvest.records
+
+    if args.shared:
+        name_shared(lua, ns, saved["sharedDrops"], saved["sharedIn"])
+        added = fold_shared(lua, records, saved["sharedDrops"])
+        print("folded in %d records players sent" % added)
+
+    if published:
+        print("kept %d spots from the file being replaced"
+              % keep_published(lua, records, published))
+        know_qualities(lua, published["qualities"])
+
+    dropped = drop_node_items(records)
+    if dropped:
+        print("left out %d herb or ore entries that were not mob drops" % dropped)
 
     print(describe(ns))
 

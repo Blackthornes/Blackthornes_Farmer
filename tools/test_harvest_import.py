@@ -633,6 +633,78 @@ def main():
     finally:
         shutil.rmtree(sandbox, ignore_errors=True)
 
+    # -- A mob sent by number and by name ---------------------------------------
+    #
+    # In a dungeon the game names no mob, so players' drops for one mob come
+    # as "Creature #<id>" and, once their game knows it, by name. Each run
+    # added the "Creature #" record to the file's own count again
+    # (2026-12-23: 372 corpses became 1768).
+    names = open(os.path.join(ROOT, "Data", "NpcNames.lua"), encoding="utf-8").read()
+    number, mob = re.search(r'\[(\d+)\]\s*=\s*"([A-Za-z ]+)"', names).groups()
+    unnamed = "Creature #" + number
+
+    def drops(name, corpses, cloth):
+        return ('\t\t["%s|Uldaman|"] = { ["mob"] = "%s", ["zone"] = "Uldaman", ["npc"] = %s, '
+                '["corpses"] = %d, ["items"] = { ["Silk Cloth"] = { ["name"] = "Silk Cloth", '
+                '["id"] = 4306, ["count"] = %d, ["corpses"] = %d } } },\n'
+                % (name, name, number, corpses, cloth, cloth))
+
+    def sent(total, *ledgers):
+        """A save with `total` in sharedDrops, and what each sender gave."""
+        text = '\t["sharedDrops"] = {\n%s\t},\n\t["sharedIn"] = {\n' % "".join(
+            drops(*row) for row in total)
+        for at, ledger in enumerate(ledgers):
+            text += ('\t["player:%d"] = { ["name"] = "Zed Sender", ["credit"] = { ["h"] = {\n%s\t} } },\n'
+                     % (at, "".join(drops(*row) for row in ledger)))
+        return stamped(SAVED.rstrip().rstrip("}") + text + "\t},\n}\n")
+
+    # One player sent the same 10 corpses under both. Another sent 30 more by
+    # name and a third 5 by number: 45 corpses in all, 9 with cloth.
+    both = sent([(mob, 40, 8), (unnamed, 15, 3)],
+                [(mob, 10, 2), (unnamed, 10, 2)], [(mob, 30, 6)], [(unnamed, 5, 1)])
+    sandbox, repo, client = build_sandbox(both)
+    try:
+        data = os.path.join(repo, "Data", "Data_Harvested.lua")
+        first = run_import(repo, client, "--shared")
+        check("unnamed: the first run works", first.returncode == 0, first.stderr)
+        original = harvest_pack.read_plain(data)
+        check("unnamed: what one player sent under both counts once",
+              "-- 9 of 45 corpses" in side_notes(repo), side_notes(repo))
+        check("unnamed: the number is gone from the data", unnamed not in original)
+        check("unnamed: no sender's name reaches the data", "Zed Sender" not in original)
+        for turn in ("second", "third"):
+            again = run_import(repo, client, "--shared", "--keep-published")
+            check("unnamed: a %s run of the same save changes nothing" % turn,
+                  again.returncode == 0 and harvest_pack.read_plain(data) == original
+                  and "-- 9 of 45 corpses" in side_notes(repo), again.stderr + side_notes(repo))
+    finally:
+        shutil.rmtree(sandbox, ignore_errors=True)
+
+    # A mob nobody could name is left out of the file; named since, its
+    # corpses go in once.
+    sandbox, repo, client = build_sandbox(sent([(unnamed, 25, 5)], [(unnamed, 25, 5)]))
+    try:
+        data = os.path.join(repo, "Data", "Data_Harvested.lua")
+        listed = [os.path.join(repo, "Data", f) for f in ("NpcNames.lua", "ForeverNpcNames.lua")]
+        kept = [open(f, encoding="utf-8").read() for f in listed]
+        for f, text in zip(listed, kept):
+            with open(f, "w", encoding="utf-8") as handle:
+                handle.write(re.sub(r'\[%s\]\s*=\s*"[^"]*",?' % number, "", text))
+        first = run_import(repo, client, "--shared")
+        check("named since: with no name it is left out",
+              first.returncode == 0 and "Silk Cloth" not in harvest_pack.read_plain(data), first.stderr)
+        for f, text in zip(listed, kept):
+            with open(f, "w", encoding="utf-8") as handle:
+                handle.write(text)
+        for turn in ("first", "second"):
+            again = run_import(repo, client, "--shared", "--keep-published")
+            text = harvest_pack.read_plain(data)
+            check("named since: the %s run after has it by name, counted once" % turn,
+                  again.returncode == 0 and unnamed not in text and 'name = "%s"' % mob in text
+                  and "-- 5 of 25 corpses" in side_notes(repo), again.stderr + side_notes(repo))
+    finally:
+        shutil.rmtree(sandbox, ignore_errors=True)
+
     for failure in failures:
         print("FAIL -- %s" % failure, file=sys.stderr)
 

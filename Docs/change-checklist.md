@@ -150,7 +150,9 @@ Why: The two copies drifted and shared data stopped reading.
 Files: ^Data/Data_Harvested\.lua$|^tools/Data_Harvested_corpses\.txt$
 Check: Commit Data_Harvested.lua and Data_Harvested_corpses.txt together,
   made by tools/harvest_import.py with --keep-published, from the live save only.
-Why: A release must never lose drops, and the corpse notes live beside the data.
+  A second run on the same save changes no corpse count.
+Why: A release must never lose drops or count them twice, and the corpse notes
+  live beside the data.
 
 ## A harvested row (Farmer)
 Lines: pairs\((source|row|src|spot)\)|getmetatable
