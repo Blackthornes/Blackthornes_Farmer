@@ -3174,6 +3174,10 @@ and beasts read `Data/Data_Harvested.lua`:
   drops were merged in once and that is not repeated). The shipped file still
   holds them, so it is bigger than the save; `--keep-published` lets each mob
   at each spot keep the larger of the two, so a release never loses drops.
+  Every record is put under its mob's name before the two are compared, and
+  what one player sent both as "Creature #<id>" and by name counts once
+  (2026-12-23). Until then 88 dungeon spots grew on every run; they were
+  counted again from the save. The same save can be folded in twice safely.
   The "-- N of M corpses" notes under each row live beside the data in
   `tools/Data_Harvested_corpses.txt` (written by the import, never shipped,
   2026-11-14), so the game reads a smaller file; `--keep-published` reads
