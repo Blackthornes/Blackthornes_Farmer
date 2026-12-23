@@ -409,15 +409,21 @@ counts. Guarded by `tools/test_deepaudit.lua`.
 Paste without the freeze (the owner said build it, 2026-11-28, from the
 mockup `farmer-paste-no-freeze`). Farmer's own reading was never the
 freeze (about 60 ms a part, spread over frames); the multi-line box laying
-out about 190,000 letters was. Now the box (`UI.importEdit`) is one line
-and holds at most `UI.CATCH_LIMIT` (256) letters: its OnChar keeps every
-letter aside (`UI:ImportCatch`), and the next frame's update on
-`UI.importCatcher` takes the paste (`UI:ImportCaught`) and empties the box.
-If the box filled and no more letters were caught than it holds, the game
-stopped handing letters over at the limit: the paste is called cut ("Part
-of the text got lost in copying") and the box takes the whole line from then
-on (`UI.importWide`, session only). Not yet seen in game: which of the two
-Forever does is the in-game check, so note it here once seen.
+out about 190,000 letters was. Now the box (`UI.importEdit`) is one line.
+Its OnChar keeps every letter aside (`UI:ImportCatch`) and the box is emptied
+every `UI.CATCH_EVERY` (256) letters (`UI:ImportEmpty`), so it never lays the
+long text out. `UI.importCatcher` takes the paste (`UI:ImportCaught`) once a
+frame goes by with nothing new.
+The box must have no limit of its own (2026-12-23). It held at most 256
+letters before, and a game that stops calling OnChar at the limit made a
+whole paste look cut: the first one of each session failed, or every one if
+OnChar hears one letter past the limit. A paste spread over several frames
+failed every time too. Not yet seen in game: which of these Forever does, and
+that a paste is still quick when the game fills the box before it calls
+OnChar (then the box holds the whole line until the next frame). Note it here
+once seen. The same words ("Part of the text got lost in copying") now come
+only from the checksum in `Transfer:Parse`, so they mean the text really
+differs from what was given.
 Every part pasted in a row is taken (`Transfer.Split` cuts at each
 "BFR1:", `Transfer.Header` reads id, part and parts from the front): a part
 twice counts once, another id (or another part count) is left out with its

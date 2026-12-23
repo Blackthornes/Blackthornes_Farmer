@@ -38,6 +38,8 @@ local function Stub(fields)
     function frame:SetText(value) self._text = tostring(value or "") end
     function frame:SetTextColor(r, g, b) self._color = { r, g, b } end
     function frame:GetText() return self._text end
+    -- Recorded, 0 for no limit; a test that pastes keeps to it.
+    function frame:SetMaxLetters(value) self._maxLetters = value end
     -- Recorded; the game's labels wrap unless told not to.
     function frame:SetWordWrap(value) self._wrap = value and true or false end
     function frame:GetWordWrap() return rawget(self, "_wrap") ~= false end
