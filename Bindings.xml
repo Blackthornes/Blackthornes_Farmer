@@ -1,7 +1,8 @@
 <!-- The game loads this file by itself; it is not listed in the TOC.
      One Key Fishing's key (UI/OneKeyFishing.lua) clicks a hidden secure
      button, named on the Key Bindings page as Fish. The Farm HUD's key
-     (UI/FarmHUD.lua) shows or hides it. -->
+     (UI/FarmHUD.lua) shows or hides it. The Kills & Loot key
+     (UI/Tracker.lua) opens or closes the panel, in a fight too. -->
 <Bindings>
     <Binding name="BLACKTHORNESFARMER_TOGGLE" category="BINDING_CATEGORY_BLACKTHORNESFARMER">
         if BlackthornesFarmer and BlackthornesFarmer.UI then BlackthornesFarmer.UI:Toggle() end
@@ -9,5 +10,8 @@
     <Binding name="CLICK BlackthornesFarmerFishKey:LeftButton" category="BINDING_CATEGORY_BLACKTHORNESFARMER"/>
     <Binding name="BLACKTHORNESFARMER_HUD" category="BINDING_CATEGORY_BLACKTHORNESFARMER">
         if BlackthornesFarmer and BlackthornesFarmer.FarmHUD then BlackthornesFarmer.FarmHUD:Toggle() end
+    </Binding>
+    <Binding name="BLACKTHORNESFARMER_KILLSLOOT" category="BINDING_CATEGORY_BLACKTHORNESFARMER">
+        if BlackthornesFarmer and BlackthornesFarmer.TrackerUI then BlackthornesFarmer.TrackerUI:TogglePanel() end
     </Binding>
 </Bindings>
