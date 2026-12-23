@@ -26,20 +26,50 @@ ns.db.exportId = "bbbbbbbbbbbb"
 ns.db.tracker.mobs = {}
 suite.check("a string to paste", text ~= nil)
 
--- The game's box as Forever has it, as far as we know: it holds at most its
--- limit of letters, and OnChar hears every letter of a paste (or, with
--- `stops`, only those the box takes). The paste ends on the next frame.
-local function Paste(body, stops)
-    local edit = UI.importEdit
-    local limit = UI.importWide and #body or UI.CATCH_LIMIT
-    local onChar = edit:GetScript("OnChar")
-    local heard = stops and math.min(#body, limit) or #body
-    for i = 1, heard do onChar(edit, body:sub(i, i)) end
-    edit._text = body:sub(1, limit)
-    suite.check("the box never holds more than its limit", UI.importWide or #edit._text <= UI.CATCH_LIMIT)
-    edit:GetScript("OnTextChanged")(edit, true)
+-- One paste, by the ways the game may do it. By default it puts the letters
+-- in one at a time and OnChar hears each one, even past the box's limit.
+--   stops:  OnChar goes quiet once the box holds its limit
+--   at:     the limit counts one letter off (-1 or 1), with `stops`
+--   whole:  the box gets all it can hold first, then OnChar hears it
+--   before: OnChar hears a letter before the box gets it
+--   silent: OnChar is never called
+--   frames: the letters come in over this many frames
+-- `most` is the most letters the box held while they came in one at a time.
+local most = 0
+local function Frame()
     local update = UI.importCatcher:GetScript("OnUpdate")
     if update then update(UI.importCatcher, 0) end
+end
+local function Paste(body, how)
+    how = how or {}
+    local edit = UI.importEdit
+    local onChar = how.silent and function() end or edit:GetScript("OnChar")
+    local limit = rawget(edit, "_maxLetters") or 0
+    if limit == 0 then limit = math.huge end
+    local hears = limit + (how.at or 0)
+    most = 0
+    local per = math.ceil(#body / (how.frames or 1))
+    for from = 1, #body, per do
+        local slice = body:sub(from, from + per - 1)
+        if how.whole or how.silent then
+            slice = slice:sub(1, math.min(#slice, limit))
+            edit._text = edit._text .. slice
+            for i = 1, #slice do onChar(edit, slice:sub(i, i)) end
+        else
+            for i = 1, #slice do
+                if how.before then onChar(edit, slice:sub(i, i)) end
+                local fits = #edit._text < limit
+                if fits then edit._text = edit._text .. slice:sub(i, i) end
+                most = math.max(most, #edit._text)
+                if not how.before and (not how.stops or i <= hears) then onChar(edit, slice:sub(i, i)) end
+            end
+        end
+        edit:GetScript("OnTextChanged")(edit, true)
+        Frame()
+    end
+    -- The paste is over once a frame brings nothing new.
+    Frame()
+    Frame()
 end
 local function Preview() return UI.importPreview:GetText() or "" end
 local function Note() return UI.importNote:GetText() or "" end
@@ -86,12 +116,12 @@ local function Beasts(count)
     end
     return mobs
 end
-local function Handout(id, count)
+local function Handout(id, count, raw)
     local keep, keepId = ns.db.tracker.mobs, ns.db.exportId
     ns.db.exportId = id
     ns.db.tracker.mobs = Beasts(count)
     local saved = Transfer.PART_RAW
-    Transfer.PART_RAW = 300
+    Transfer.PART_RAW = raw or 300
     local parts
     Transfer:Make(function(p) parts = p end)
     Transfer.PART_RAW = saved
@@ -177,14 +207,87 @@ UI:ImportClear()
 Transfer:Remove("cccccccccccc", function() end)
 ns.db.tracker.mobs = {}
 
--- A game that stops handing letters over at the box's limit: the paste was
--- cut, so the box takes the whole line from then on.
-Paste(parts[1], true)
-suite.check("a cut paste is caught", Note():find("got lost in copying", 1, true) ~= nil and UI.importWide == true, Note())
-suite.check("and nothing was read", UI.importSet == nil)
-Paste(parts[1], true)
-suite.check("the next paste goes in whole", UI.importSet and UI.importSet.parts[1] and UI.importSet.parts[1].plan ~= nil)
-UI.importWide = nil
+-- A whole part goes in the first time, whichever way the game pastes.
+local long = Handout("eeeeeeeeeeee", 40, 3000)[1]
+suite.check("a part longer than the box is meant to hold", #long > 2 * 256, #long)
+for _, case in ipairs({
+    { "every letter is heard", {} },
+    { "letters stop at the box's limit", { stops = true } },
+    { "letters stop one short of the limit", { stops = true, at = -1 } },
+    { "letters stop one past the limit", { stops = true, at = 1 } },
+    { "the box fills first", { whole = true } },
+    { "a letter is heard before the box gets it", { before = true } },
+    { "no letter is heard", { silent = true } },
+    { "the paste takes three frames", { frames = 3 } },
+    { "the box fills over three frames", { frames = 3, whole = true } },
+}) do
+    local name, how = case[1], case[2]
+    local reads, getText = 0, UI.importEdit.GetText
+    UI.importEdit.GetText = function(self)
+        if #self._text > 256 then reads = reads + 1 end
+        return getText(self)
+    end
+    Paste(long, how)
+    UI.importEdit.GetText = getText
+    suite.check("a long text in the box is read only twice a frame: " .. name, reads <= 2 * (how.frames or 1), reads)
+    local part = UI.importSet and UI.importSet.parts[1]
+    suite.check("first paste is read: " .. name, part and part.plan ~= nil, Note())
+    suite.check("with no complaint: " .. name, not Note():find("got lost in copying", 1, true), Note())
+    suite.check("and the box is empty after: " .. name, UI.importEdit:GetText() == "")
+    if not (how.whole or how.silent) then
+        -- The long text in the box is what froze the game.
+        suite.check("the box never fills up: " .. name, most <= 256, most)
+    end
+    UI:ImportClear()
+end
+
+-- However many letters there are, each one is kept once.
+local take, taken = UI.ImportTake, nil
+UI.ImportTake = function(_, body) taken = body end
+for _, how in ipairs({ {}, { before = true }, { whole = true } }) do
+    for _, count in ipairs({ 1, 255, 256, 257, 511, 512, 513 }) do
+        local body = long:sub(1, count)
+        taken = nil
+        Paste(body, how)
+        suite.check("every letter is kept once", taken == body, count .. " " .. #(taken or ""))
+    end
+end
+UI.ImportTake = take
+
+-- A line with letters of more than one byte copied along with the part: the
+-- box is emptied all the same.
+do
+    local edit = UI.importEdit
+    local held = 0
+    for letter in ("d\195\169j\195\160 \226\128\156vu\226\128\157 " .. long):gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        edit._text = edit._text .. letter
+        held = math.max(held, #edit._text)
+        edit:GetScript("OnChar")(edit, letter)
+    end
+    Frame()
+    Frame()
+    suite.check("letters of several bytes don't fill the box", held <= 2 * 256, held)
+    suite.check("and the part after them is read", UI.importSet and UI.importSet.parts[1]
+        and UI.importSet.parts[1].plan ~= nil, Note())
+    UI:ImportClear()
+end
+
+-- Text that was cut before the paste is still turned away.
+Paste(long:sub(1, -9))
+suite.check("a text cut in copying is explained", Note():find("got lost in copying", 1, true) ~= nil, Note())
+suite.check("and not counted", UI.importSet == nil)
+Frame()
+UI.importEdit:GetScript("OnTextChanged")(UI.importEdit, true)
+Frame()
+Frame()
+suite.check("the line stays when the box only empties", Note():find("got lost in copying", 1, true) ~= nil, Note())
+
+-- Clear drops a paste that is still coming in.
+UI.importEdit:GetScript("OnChar")(UI.importEdit, "B")
+UI:ImportClear()
+Paste(long)
+suite.check("nothing is left over for the next paste", UI.importSet and UI.importSet.parts[1]
+    and UI.importSet.parts[1].plan ~= nil, Note())
 UI:ImportClear()
 
 -- A handout in parts.

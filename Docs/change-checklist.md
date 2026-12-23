@@ -400,3 +400,11 @@ Check: Each line of a row stops short of what is drawn at its own right end.
   When a value moves or goes away, look at every line that kept clear of it.
 Why: The Loot tab's count moved onto the icon, and the places under an
   item's name then ran under its price (2026-12-21, `tools/test_textfit.lua`).
+
+## A box that catches a long paste
+Lines: SetMaxLetters|SetMaxBytes|"OnChar"|ImportCatch|ImportEmpty|CATCH_EVERY
+Check: A box that reads a paste through OnChar has no letter limit and is
+  emptied as the letters come in. Don't count on one way the game pastes:
+  `tools/test_importwindow.lua` acts out several.
+Why: The Take data box held 256 letters at most, so a whole paste could look
+  cut and be turned away (2026-12-23).

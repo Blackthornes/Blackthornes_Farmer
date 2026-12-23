@@ -20,11 +20,11 @@ local BOX_HEIGHT = 32
 local CHIP_ROW = 24
 local CHECK = [[|TInterface\AddOns\Blackthornes_Farmer\Media\Arrow\Check:12:12|t]]
 
--- Letters the box itself may hold. A paste is caught letter by letter
--- (OnChar) before the box lays it out; if the game turns out not to hand
--- every letter over that way, the box takes the whole line instead
--- (UI.importWide, for the session), one line that never wraps.
-UI.CATCH_LIMIT = 256
+-- A paste is caught letter by letter (OnChar), and the box is emptied each
+-- time this many have come in, so it never lays the long text out. The box
+-- has no limit of its own: with one, the game may stop handing letters over
+-- once the box is full, and a whole text looks cut.
+UI.CATCH_EVERY = 256
 
 function UI:BuildImport()
     if self.importFrame then return self.importFrame end
@@ -90,8 +90,8 @@ function UI:BuildImport()
 
     -- The paste box. It never holds the big text: a part is about 190,000
     -- letters, and the game froze for seconds laying them out. The letters
-    -- are caught as they come in (OnChar) and kept aside; the box holds at
-    -- most CATCH_LIMIT and is emptied once the paste is in.
+    -- are caught as they come in (OnChar) and kept aside, and the box is
+    -- emptied as they do (UI:ImportEmpty).
     local panel = Theme.CreatePanel(frame, "panel", "border")
     panel:SetPoint("TOPLEFT", PADDING, -76 - down)
     panel:SetPoint("TOPRIGHT", -PADDING, -76 - down)
@@ -106,7 +106,7 @@ function UI:BuildImport()
     local edit = CreateFrame("EditBox", nil, panel)
     edit:SetMultiLine(false)
     edit:SetAutoFocus(false)
-    edit:SetMaxLetters(UI.importWide and 0 or UI.CATCH_LIMIT)
+    edit:SetMaxLetters(0)
     edit:SetFont(Theme.FONT, Theme.sizes.small, "")
     edit:SetTextColor(Theme.Unpack("text"))
     edit:SetPoint("TOPLEFT", status, "TOPRIGHT", 4, 4)
@@ -121,8 +121,7 @@ function UI:BuildImport()
     panel:SetScript("OnMouseDown", function() edit:SetFocus() end)
     self.importEdit = edit
 
-    -- Ends a paste: the game hands every letter of one paste over in the
-    -- same frame, so the next frame's update has all of it.
+    -- Ends a paste: it is over once a frame goes by with nothing new.
     local catcher = CreateFrame("Frame", nil, frame)
     self.importCatcher = catcher
 
@@ -252,12 +251,23 @@ local function Got(set)
 end
 
 --- One letter came into the box, or (no letter) its text changed. Either
---- way the paste is taken on the next frame, when all of it is in.
+--- way the paste is taken once a frame goes by with nothing new.
 function UI:ImportCatch(letter)
     if letter then
         local caught = self.importCaught or {}
         self.importCaught = caught
         caught[#caught + 1] = letter
+        if #caught % UI.CATCH_EVERY == 0 and not self.importFull then
+            -- Bytes against bytes: one letter can be several.
+            if #(self.importEdit:GetText() or "") <= #table.concat(caught) then
+                self:ImportEmpty()
+                self.importLate = letter
+            else
+                -- The box got the text before OnChar did. Leave it for the
+                -- next frame, and don't read its long text again and again.
+                self.importFull = true
+            end
+        end
     end
     if not self.importCatching then
         self.importCatching = true
@@ -265,26 +275,33 @@ function UI:ImportCatch(letter)
     end
 end
 
---- The paste is in: take it from the letters caught, or from the box when
---- that holds more. The box is emptied either way.
+--- Keep what came in since the box was last empty, and empty it: the letters
+--- caught, or the box's own text when that is longer (letters OnChar never
+--- heard). True when there was anything.
+function UI:ImportEmpty()
+    local caught = table.concat(self.importCaught or {})
+    local boxed = self.importEdit:GetText() or ""
+    -- When OnChar hears a letter before the box gets it, the last letter
+    -- kept lands in the box after it was emptied. It counts once.
+    if self.importLate and boxed == self.importLate .. caught then boxed = caught end
+    self.importCaught, self.importFull, self.importLate = nil, nil, nil
+    self.importEdit:SetText("")
+    if caught == "" and boxed == "" then return false end
+    local pieces = self.importPieces or {}
+    self.importPieces = pieces
+    pieces[#pieces + 1] = #caught >= #boxed and caught or boxed
+    return true
+end
+
+--- A frame went by. More came in: wait for the next one. Nothing new: the
+--- paste is in.
 function UI:ImportCaught()
+    if self:ImportEmpty() then return end
     self.importCatcher:SetScript("OnUpdate", nil)
     self.importCatching = nil
-    local caught = table.concat(self.importCaught or {})
-    self.importCaught = nil
-    local boxed = self.importEdit:GetText() or ""
-    self.importEdit:SetText("")
-    -- The box is full and no more letters were caught than it holds: the
-    -- game stopped handing letters over at the box's limit, so the paste
-    -- was cut. From now on the box takes the whole line.
-    if not UI.importWide and #boxed >= UI.CATCH_LIMIT and #caught <= #boxed then
-        UI.importWide = true
-        self.importEdit:SetMaxLetters(0)
-        UI:ImportSay(L["Part of the text got lost in copying. Copy the whole line again."])
-        self:ImportShow()
-        return
-    end
-    self:ImportTake(#caught >= #boxed and caught or boxed)
+    local pieces = self.importPieces
+    self.importPieces = nil
+    if pieces then self:ImportTake(table.concat(pieces)) end
 end
 
 --- Take pasted text in: every part in it, checked by its first line.
@@ -429,6 +446,9 @@ function UI:ImportClear()
     self.importReading = nil
     self.importDone = nil
     self.importCaught = nil
+    self.importPieces = nil
+    self.importFull = nil
+    self.importLate = nil
     UI:ImportSay("")
     self.importEdit:SetText("")
     self:ImportShow()
