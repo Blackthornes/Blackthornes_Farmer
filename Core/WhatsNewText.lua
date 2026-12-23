@@ -6,7 +6,7 @@ local _, ns = ...
 
 ns.WHATS_NEW = {
     { version = "1.62.0", lines = {
-        "Gather Route: With another gathering addon running, Gather Route also uses the herb and ore spots it saved. Your own spots come first. You can turn this off on the Settings Map page.",
+        "Gather Route: With another gathering addon running, Gather Route also uses the herb and ore spots it saved that you can gather. Your own spots come first. You can turn this off on the Settings Map page.",
     } },
     { version = "1.61.0", lines = {
         "Search: Search lists the spots nearest your level first, then your own zone, then the best drop. Goals pick a spot with a known level when there is one.",
