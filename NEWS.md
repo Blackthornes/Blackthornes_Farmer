@@ -23,6 +23,14 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.62.0
+
+- Gather Route: With another gathering addon running, Gather Route also uses the herb and ore spots it saved that you can gather. Your own spots come first. You can turn this off on the Settings Map page.
+
+Fixes and changes:
+- A long Gather Route picked from another map picks its stops again by what is near once you arrive.
+- The paste box in Take Their Data no longer has a letter limit.
+
 ## 1.61.0
 
 - Search: Search lists the spots nearest your level first, then your own zone, then the best drop. Goals pick a spot with a known level when there is one.
