@@ -413,7 +413,7 @@ end
 --- When the mob also tops BEST (`zone` and `beaten` given), the crown line
 --- joins it with the rank-up sound, and the BEST rows slide when BEST next
 --- draws. With /farm celebrate off there is no "?" to turn, only the
---- crown placard when there is a new best. Off with "Unlocked Banner:";
+--- crown placard when there is a new best. Off with "Mob Unlocked Banner:";
 --- the BEST rows still slide.
 function ZoneBoardFX:Card(entry, ranked, zone, beaten)
     local celebrate = not (ns.db and ns.db.trackerCelebrate == false)

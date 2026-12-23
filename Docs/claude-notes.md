@@ -6760,5 +6760,5 @@ so nothing changed for players. A new pop-up needs one too.
   goal. Off, the chat line and the sound still come, and the Summary button
   and `/farm killgoal summary` still open it.
 - `zoneBoardUnlocked` (nil on, false off): Zone Board's Unlocked! banner,
-  the new best line with it. Off, the BEST rows still slide.
+  the new best line and its sound with it. Off, the BEST rows still slide.
 - The one-time "A New Look" card has no switch: any answer ends it for good.

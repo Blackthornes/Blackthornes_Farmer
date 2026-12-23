@@ -2596,5 +2596,5 @@ L["Spots From Other Addons:"] = "Puntos de otros addons:"
 L["Adds the herb and ore spots your other gathering addon saved."] = "Añade los puntos de hierbas y mineral que guardó tu otro addon de recolección."
 
 -- An off switch for every window that opens by itself (2026-12-23)
-L["Unlocked Banner:"] = "Cartel de desbloqueo:"
+L["Mob Unlocked Banner:"] = "Cartel de enemigo desbloqueado:"
 L["Goal Done Window:"] = "Ventana de objetivo cumplido:"

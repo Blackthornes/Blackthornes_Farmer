@@ -2597,5 +2597,5 @@ L["Spots From Other Addons:"] = "Fundorte anderer Addons:"
 L["Adds the herb and ore spots your other gathering addon saved."] = "Nimmt die Kräuter- und Erzfundorte dazu, die dein anderes Sammel-Addon gespeichert hat."
 
 -- An off switch for every window that opens by itself (2026-12-23)
-L["Unlocked Banner:"] = "Freigeschaltet-Banner:"
+L["Mob Unlocked Banner:"] = "Gegner-freigeschaltet-Banner:"
 L["Goal Done Window:"] = "Fenster „Ziel erreicht“:"

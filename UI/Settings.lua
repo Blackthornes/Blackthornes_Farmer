@@ -1111,7 +1111,7 @@ end
 function OnePage.zoneboard(kit)
     local Board, Target = ns.ZoneBoard, ns.ZoneBoardTarget
     kit:Section(L["Zone Board"])
-    local _, unlocked = kit:Switch(L["Unlocked Banner:"], nil,
+    local _, unlocked = kit:Switch(L["Mob Unlocked Banner:"], nil,
         function() return Board.UnlockedOn() end, function(on) Board:SetUnlocked(on) end)
     local _, banner = kit:Switch(L["Zone Done Banner:"], nil,
         function() return Board.BannerOn() end, function(on) Board:SetBanner(on) end)

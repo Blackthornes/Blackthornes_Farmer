@@ -2597,5 +2597,5 @@ L["Spots From Other Addons:"] = "Точки из других аддонов:"
 L["Adds the herb and ore spots your other gathering addon saved."] = "Добавляет точки трав и руды, которые сохранил твой другой аддон для сбора."
 
 -- An off switch for every window that opens by itself (2026-12-23)
-L["Unlocked Banner:"] = "Баннер «Открыто»:"
+L["Mob Unlocked Banner:"] = "Баннер «Моб открыт»:"
 L["Goal Done Window:"] = "Окно «Цель выполнена»:"

@@ -27,7 +27,7 @@
 --   zoneBoard          nil off, true on (off until ticked)
 --   zoneBoardHunt      the old Hunt Window: box, left in saves, unread
 --   zoneBoardBanner    nil on, false off (Zone Done Banner:)
---   zoneBoardUnlocked  nil on, false off (Unlocked Banner:)
+--   zoneBoardUnlocked  nil on, false off (Mob Unlocked Banner:)
 --   zoneBoardNear      nil on, false off (Near Me First:)
 --   zoneBoardShowDone  true when Show Finished: is ticked
 --   zoneBoardTab       "finish" or "best"
