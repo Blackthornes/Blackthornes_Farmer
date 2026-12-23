@@ -6,8 +6,8 @@ local _, ns = ...
 
 ns.WHATS_NEW = {
     { version = "1.63.0", lines = {
-        "Two more pop-ups have an off switch in Settings. Goal Done Window is on the Goals page, and Mob Unlocked Banner is on the Zone Board page.",
-        "With the goal window off, you still get the chat line and the sound.",
+        "Two more pop-ups have an off switch in Settings. Goal Done Window, for kill goals, is on the Goals page, and Mob Unlocked Banner is on the Zone Board page.",
+        "With the kill goal window off, you still get the chat line and the sound.",
         "Both are on to start.",
     } },
     { version = "1.62.0", lines = {

@@ -8,7 +8,7 @@ the top; a release is refused if its version has no section here.
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
 
-- **Goal Done Window:** A new switch on the Settings Goals page turns off the window that opens when you finish a goal. The chat line and sound stay, and Summary still opens the window.
+- **Goal Done Window:** A new switch on the Settings Goals page turns off the window that opens when you finish a kill goal. The chat line and sound stay, and Summary still opens the window.
 - **Mob Unlocked Banner:** A new switch on the Settings Zone Board page turns off the banner for a mob you just unlocked, along with its new best line and sound.
 - Both switches are on to start.
 

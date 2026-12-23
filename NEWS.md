@@ -25,8 +25,8 @@ tool prints a note for a shipped line that reads like an advert.
 
 ## 1.63.0
 
-- Two more pop-ups have an off switch in Settings. Goal Done Window is on the Goals page, and Mob Unlocked Banner is on the Zone Board page.
-- With the goal window off, you still get the chat line and the sound.
+- Two more pop-ups have an off switch in Settings. Goal Done Window, for kill goals, is on the Goals page, and Mob Unlocked Banner is on the Zone Board page.
+- With the kill goal window off, you still get the chat line and the sound.
 - Both are on to start.
 
 ## 1.62.0
