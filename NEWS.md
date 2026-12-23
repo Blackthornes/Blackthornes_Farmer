@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.63.0
+
+- Two more pop-ups have an off switch in Settings. Goal Done Window is on the Goals page, and Mob Unlocked Banner is on the Zone Board page.
+- With the goal window off, you still get the chat line and the sound.
+- Both are on to start.
+
 ## 1.62.0
 
 - Gather Route: With another gathering addon running, Gather Route also uses the herb and ore spots it saved that you can gather. Your own spots come first. You can turn this off on the Settings Map page.
