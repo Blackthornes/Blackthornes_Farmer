@@ -459,6 +459,7 @@ local FILES = {
     "Logic/GrindGather.lua",
     "Logic/CampWorth.lua",
     "Logic/GatherToCap.lua",
+    "Logic/SavedSpots.lua",
     "Logic/GatherRoute.lua",
     "Logic/Rares.lua",
     "Logic/Lockboxes.lua",

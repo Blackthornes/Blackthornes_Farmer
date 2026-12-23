@@ -23,6 +23,9 @@ _G.Polestar = {
     API = { version = 1, ReplaceSteps = function() return true end },
 }
 
+-- And a gathering addon with spots of its own, for its Gather Route switch.
+_G.GatherMate2 = { DecodeLoc = function() end, GetNameForNode = function() end }
+
 -- Every control on Farmer's pages of the one Settings window, the ones
 -- inside a row's holder too. The All Addons pages as well: a row there
 -- that Farmer keeps in its own save (the Every Arrow rows) is a Farmer
@@ -247,4 +250,5 @@ suite.check("armed again", button.label:GetText() == "Confirm")
 -- Suites share one Lua state: TomTom and Polestar go again.
 _G.TomTom, _G.Polestar = nil, nil
 
+_G.GatherMate2 = nil
 suite.done()
