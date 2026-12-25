@@ -784,7 +784,8 @@ function ZoneBoard:Watch()
         -- The Level Up view's Per Kill asks again too (Logic/LevelUp.lua).
         ZoneBoard.worthVersion = (ZoneBoard.worthVersion or 0) + 1
         if ns.LevelUp then ns.LevelUp.kept = nil end
-        if not Fighting() then Redraw() end
+        -- In a fight Redraw waits for its end.
+        Redraw()
     end)
     self.watching = ok and watching and true or false
     return self.watching

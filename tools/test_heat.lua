@@ -587,6 +587,12 @@ suite.check("and both show on the continent", #wide == 2)
 C_Map.GetWorldPosFromMapPos, _G.CreateVector2D = realWorld, realVector
 Heat:SetMob(nil)
 
+-- /farm heat says what the glow is for: an item followed from a search row.
+Heat:SetItem("Lead Band")
+suite.check("an item's glow is said to be for the item", Heat.ForWhat() == "Lead Band", Heat.ForWhat())
+Heat:SetItem(nil)
+suite.check("with nothing picked it is every mob", Heat.ForWhat() == ns.L["all mobs"], Heat.ForWhat())
+
 -- The minimap: the same wash and edge, cut at its rim.
 do
     local x1, y1, x2, y2 = HeatUI.ClipToMinimap(-200, 0, 200, 0, 50, false)

@@ -225,7 +225,7 @@ end
 
 function RouteMap:ClearWorld()
     Trim(self.world, 0, 0)
-    if self.key then self.key:Hide() end
+    if self.keyCard then self.keyCard:Hide() end
     self.worldKey = nil
 end
 

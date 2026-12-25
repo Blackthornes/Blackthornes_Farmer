@@ -419,3 +419,17 @@ Check: A guessed length (a ship's loop, a respawn) is never run forward for
   sign for its ship) is checked against where the thing itself is.
 Why: A zeppelin's loop was guessed at 270 seconds for 356, so its wait was
   wrong within the hour and sent a player the long way round (2026-12-23).
+
+## A window shown again while it fades out
+Lines: "fade"|FadeOut|FadeCheer|SetAlpha\(1\)
+Check: Showing a window stops its own "fade" first (`Motion:Stop(frame,
+  "fade")`). The end of the old fade hides the window, whatever it shows now.
+Why: A run's card and a level's banner that came up while the last one was
+  fading went away with it (2026-12-25, `tools/test_recapchoice.lua`).
+
+## A gem or button added to the Kills & Loot title bar
+Lines: gems\.\w+\s*=|openAnchor|WidthFor
+Check: Slim Bar's `WidthFor` counts it. The words on the bar end where the
+  last gem starts.
+Why: The see-through gem and the Open button came later, and the clock ran up
+  against one and under the other (2026-12-25, `tools/test_slimbar.lua`).

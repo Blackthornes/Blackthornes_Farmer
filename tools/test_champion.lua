@@ -120,6 +120,10 @@ suite.check("plurals", FX.Plural("Witchwing Slayer") == "Witchwing Slayers"
     and FX.Plural("Murloc Fisherman") == "Murloc Fishermen"
     and FX.Plural("Kobold Miner") == "Kobold Miners", FX.Plural("Defias Thief"))
 -- A shaman is not a man: the title read "FROSTMANE SHAMEN".
+suite.check("plural deer and sheep", FX.Plural("Infected Deer") == "Infected Deer"
+    and FX.Plural("Sheep") == "Sheep", FX.Plural("Infected Deer"))
+suite.check("plural giraffe", FX.Plural("Barrens Giraffe") == "Barrens Giraffes", FX.Plural("Barrens Giraffe"))
+suite.check("plural hoof", FX.Plural("Haren Swifthoof") == "Haren Swifthooves", FX.Plural("Haren Swifthoof"))
 suite.check("plural shaman", FX.Plural("Frostmane Shaman") == "Frostmane Shamans"
     and FX.Plural("Human") == "Humans", FX.Plural("Frostmane Shaman"))
 
@@ -134,5 +138,27 @@ suite.check("and colours the panel's first mob", TUI.banePreview ~= nil
 suite.check("counting no kill", Tracker:Store()[OTHER].kills == kills)
 suite.check("saving nothing", before == nil or Snapshot() == before)
 suite.check("its help keeps quiet too", not tostring(help):lower():find("bane", 1, true))
+
+-- One kill that is this zone's 20th and the mob's 100th in all: the bigger
+-- show plays, and the chat still says the rates are unlocked.
+do
+    local calls, chat = {}, {}
+    local FX, unlocked, raw = ns.TrackerFX, ns.TrackerFX.Unlocked, ns.PrintRaw
+    FX.Unlocked = function(_, info) calls[#calls + 1] = info end
+    ns.PrintRaw = function(text) chat[#chat + 1] = ns.Util.StripColor(text) end
+    local realZone = env.world.zone
+    env.world.zone = "Duskwood"
+    for _ = 1, 80 do Loot("Split Ghoul") end
+    env.world.zone = "Western Plaguelands"
+    for _ = 1, 19 do Loot("Split Ghoul") end
+    calls, chat = {}, {}
+    Loot("Split Ghoul")
+    suite.check("the 100th in all is the show", #calls == 1 and calls[1].champion == true,
+        #calls .. " " .. tostring(calls[1] and calls[1].title))
+    local text = table.concat(chat, "\n")
+    suite.check("and the chat says the rates are unlocked too",
+        text:find("Drop rates unlocked for", 1, true) ~= nil and text:find("You're its champion now", 1, true) ~= nil, text)
+    FX.Unlocked, ns.PrintRaw, env.world.zone = unlocked, raw, realZone
+end
 
 suite.done()

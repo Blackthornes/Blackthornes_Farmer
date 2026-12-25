@@ -1147,6 +1147,8 @@ function XPBarUI:Cheer(info)
     local ok, height = pcall(UIParent.GetHeight, UIParent)
     if not ok or type(height) ~= "number" or height <= 0 then height = 1080 end
     cheer:SetPoint("TOP", UIParent, "TOP", 0, -math.floor(height * 0.3))
+    -- The last level's may still be fading out, and its end would hide this one.
+    if ns.Motion then ns.Motion:Stop(cheer, "fade") end
     cheer:SetAlpha(1)
     cheer:Show()
     if ns.Motion then ns.Motion:Open(cheer, 12) end

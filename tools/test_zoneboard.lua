@@ -435,6 +435,53 @@ _G.InCombatLockdown = nil
 ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "PLAYER_REGEN_ENABLED")
 check("after the fight it catches up", ZoneBoard.waiting == nil)
 
+-- An auction scan that ends in a fight is drawn when the fight ends.
+do
+    local onScan
+    local prices = _G.BlackthornesTS.Prices
+    prices.WatchScans = function(_, fn) onScan = fn; return true end
+    ZoneBoard.watching = nil
+    ZoneBoard:Watch()
+    _G.InCombatLockdown = function() return true end
+    ZoneBoard.waiting = nil
+    onScan()
+    check("a scan in a fight waits for its end", ZoneBoard.waiting == true)
+    _G.InCombatLockdown = nil
+    ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "PLAYER_REGEN_ENABLED")
+    prices.WatchScans = nil
+end
+
+-- In a fight the FINISH rows keep the order they had.
+do
+    local Names = function(rows)
+        local out = {}
+        for _, d in ipairs(rows) do out[#out + 1] = (d.item.entry or d.item).name end
+        return table.concat(out, ", ")
+    end
+    local E = function(name, kills) return { name = name, kills = kills, zone = ZONE, spots = {} } end
+    local list = { zone = "Order Vale", stamp = 1, ready = true, entries = { E("Bear"), E("Spider"), E("Wolf") } }
+    local kills = { Bear = 1, Spider = 9, Wolf = 5, Asp = 0 }
+    local real = ZoneBoard.Kills
+    ZoneBoard.Kills = function(name) return kills[name] or 0, name end
+    UI.order = nil
+    check("calm: closest to 20 first", Names(UI:Data("finish", list)) == "Spider, Wolf, Bear", Names(UI:Data("finish", list)))
+    _G.InCombatLockdown = function() return true end
+    kills.Bear = 12
+    check("a fight holds the rows still", Names(UI:Data("finish", list)) == "Spider, Wolf, Bear",
+        Names(UI:Data("finish", list)))
+    table.insert(list.entries, 1, E("Asp"))
+    check("a new mob goes last", Names(UI:Data("finish", list)) == "Spider, Wolf, Bear, Asp",
+        Names(UI:Data("finish", list)))
+    local other = { zone = "Next Vale", stamp = 1, ready = true, entries = { E("Bear"), E("Spider"), E("Wolf") } }
+    check("another zone's rows are put in order", Names(UI:Data("finish", other)) == "Bear, Spider, Wolf",
+        Names(UI:Data("finish", other)))
+    kills.Wolf = 15
+    check("then hold still too", Names(UI:Data("finish", other)) == "Bear, Spider, Wolf",
+        Names(UI:Data("finish", other)))
+    _G.InCombatLockdown = nil
+    ZoneBoard.Kills, UI.order = real, nil
+end
+
 -- Turning it off -----------------------------------------------------------------------
 ZoneBoard:StartHunt("Test Bear")
 ZoneBoard:SetOn(false)

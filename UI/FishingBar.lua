@@ -139,7 +139,7 @@ local function ItemName(id, fallback)
         if ok and type(name) == "string" and name ~= "" then return name end
     end
     if type(GetItemInfo) == "function" then
-        local ok, name = pcall(GetItemInfo, id)
+        local ok, name = pcall(GetItemInfo, id) -- bug-pattern-ok: bare-item-info (C_Item was asked first)
         if ok and type(name) == "string" and name ~= "" then return name end
     end
     return fallback

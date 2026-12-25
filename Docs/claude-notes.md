@@ -501,7 +501,10 @@ is WHAT YOU CAUGHT, a click aims the arrow where you fished
 through the usual hide list.
 
 AN HOUR is new: one saved key, account wide, never renamed,
-`fishing.pace[spot key]` = `{ seconds, casts }`. `Fishing:NotePace` counts
+`fishing.pace[spot key]` = `{ seconds, casts, timed, timedSeconds }` (the
+last two since 2026-12-25: only the casts that had a gap to time, and their
+seconds, which the pace is read from once they reach `MIN_SECONDS`; until then
+an older save is read as before). `Fishing:NotePace` counts
 the gap between two casts at the same spot only while it is under
 `Fishing.BREAK` (300), so a walk away, a flight or a night off never count;
 `Fishing:SecondsPerCast` answers nothing until `Fishing.MIN_SECONDS` (600)

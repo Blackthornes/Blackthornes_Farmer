@@ -360,6 +360,8 @@ function RecapUI:Show(summary, title)
     frame:SetHeight(top + footHeight + 6 + FOOT)
 
     self:Place()
+    -- The last card may still be fading out, and its end would hide this one.
+    if ns.Motion then ns.Motion:Stop(frame, "fade") end
     frame:SetAlpha(1)
     frame:Show()
     if ns.Motion then ns.Motion:Open(frame, 10) end

@@ -21,6 +21,7 @@ ns.Tracker:OnEnable()
 TUI:OnEnable()
 
 local seconds, copper = nil, 0
+local keptRead = Graph.Read
 Graph.Read = function()
     if not seconds then return nil end
     return seconds, copper
@@ -120,6 +121,52 @@ suite.check("and under", over == "50% under your usual here" and color == "muted
 zone = "Elwynn Forest"
 suite.check("another zone has its own", Graph.UsualIn(zone) == nil)
 zone = "Duskwood"
+
+-- The session timer stops: the graph goes back to the panel's own clock,
+-- whose time and gold the timer's run already added.
+do
+    local realRead, realTimer, realNow = Graph.Read, ns.SessionTimer, _G.GetTime
+    local realStarted, realSession = TUI.startedAt, ns.Value.Session
+    zone = "Duskwood"
+    ns.db.zonePace = {}
+    Graph.session = {}
+    Graph:Forget()
+    Graph.Read = keptRead
+    local now, gold, timing, began = 1000, 0, false, 0
+    _G.GetTime = function() return now end
+    TUI.startedAt = 1000
+    ns.Value.Session = function() return gold end
+    ns.SessionTimer = { On = function() return timing end, state = "running",
+        Seconds = function() return now - began end, Gained = function() return gold - 500 end }
+    local function Play(seconds)
+        for _ = 1, seconds / 10 do
+            now, gold = now + 10, gold + 100 / 6
+            Graph:Note()
+        end
+    end
+    gold = 0
+    Play(300)
+    gold, timing, began = 500, true, now
+    Play(360)
+    timing = false
+    Play(20)
+    local saved = ns.db.zonePace.Duskwood
+    suite.check("time already counted is not counted again", saved.s <= 680, saved.s)
+    suite.check("nor is the gold", saved.c <= 1140, saved.c)
+    Play(300)
+    suite.check("and play after it still counts", ns.db.zonePace.Duskwood.s >= 900, ns.db.zonePace.Duskwood.s)
+    -- A /reload with the panel kept: the clock goes on where it stopped, and
+    -- that play was counted before it.
+    Graph:Forget()
+    local before = ns.db.zonePace.Duskwood.s
+    Graph:Note()
+    suite.check("play from before a /reload is not counted again",
+        ns.db.zonePace.Duskwood.s == before, ns.db.zonePace.Duskwood.s - before)
+    Graph.Read, ns.SessionTimer, _G.GetTime = realRead, realTimer, realNow
+    TUI.startedAt, ns.Value.Session = realStarted, realSession
+    ns.db.zonePace, Graph.session = nil, {}
+    Graph:Forget()
+end
 
 --------------------------------------------------------------------------------
 -- Drop dots take the item's colour: a blue drop is a blue dot

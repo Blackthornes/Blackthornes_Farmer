@@ -188,4 +188,16 @@ do
     Panel:StartOver()
 end
 
+-- Junk is told from fish on a client that keeps the call in C_Item alone.
+do
+    local plain, api = rawget(_G, "GetItemInfoInstant"), rawget(_G, "C_Item")
+    _G.GetItemInfoInstant = nil
+    _G.C_Item = { GetItemInfoInstant = function(id)
+        return id, "", "", "", 1, id == 99501 and 15 or 0
+    end }
+    suite.check("junk is not a fish", Panel.IsFish(99501) == false)
+    suite.check("a fish is", Panel.IsFish(99502) == true)
+    _G.GetItemInfoInstant, _G.C_Item = plain, api
+end
+
 suite.done()

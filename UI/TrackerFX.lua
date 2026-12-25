@@ -1014,16 +1014,24 @@ local SPARKS = {
     { 0.8, 0.12 }, { 0.95, 0.75 }, { 0.5, 0.05 }, { 0.2, 0.5 },
 }
 
+-- Over the top of the column, under the tabs, the session timer and the run
+-- graph as they are now.
+local function PlaceBanner(banner)
+    local panel, top = ns.TrackerUI.frame, ns.TrackerUI:Top() + 4
+    banner:ClearAllPoints()
+    banner:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -top)
+    banner:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -4, -top)
+end
+
 function TrackerFX:Banner()
-    if self.banner then return self.banner end
+    if self.banner then
+        PlaceBanner(self.banner)
+        return self.banner
+    end
 
     local panel = ns.TrackerUI.frame
-    -- Over the top of the column, under the tabs.
-    local header = ns.TrackerUI.TOP or ns.TrackerUI.HEADER
-
     local banner = CreateFrame("Frame", nil, panel)
-    banner:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -(header + 4))
-    banner:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -4, -(header + 4))
+    PlaceBanner(banner)
     banner:SetHeight(BANNER_HEIGHT)
     banner:SetFrameLevel(panel:GetFrameLevel() + 12)
 
@@ -1143,8 +1151,9 @@ function TrackerFX:Unlocked(info)
 
     -- Subtle keeps the long gold pulse on the band and the flare round the
     -- panel, as it keeps the goals panel's flares and every window's; the
-    -- banner, sparkles and shine are Full's.
-    if level ~= "full" then
+    -- banner, sparkles and shine are Full's. The Slim Bar folded to its one
+    -- line has no room for them, so it gets Subtle's.
+    if level ~= "full" or (ns.SlimBar and ns.SlimBar:Folded()) then
         self:Flare()
         self:PulseUnlocked(info)
         return
@@ -1559,16 +1568,7 @@ end
 --- needs, English only. Another language's client keeps the name.
 function TrackerFX.Plural(name)
     if type(name) ~= "string" or name == "" then return "" end
-    if not (Util.EnglishClient and Util.EnglishClient()) then return name end
-    if name:find("[^aeiou]y$") then return name:sub(1, -2) .. "ies" end
-    -- A shaman, a human and a talisman are not men: they take a plain "s".
-    local low = name:lower()
-    if low:find("shaman$") or low:find("human$") or low:find("talisman$") then return name .. "s" end
-    if name:find("man$") then return name:sub(1, -4) .. "men" end
-    if name:find("fe$") then return name:sub(1, -3) .. "ves" end
-    if name:find("[^f]f$") then return name:sub(1, -2) .. "ves" end
-    if name:find("[sxz]$") or name:find("[cs]h$") then return name .. "es" end
-    return name .. "s"
+    return ns.CampWorth and ns.CampWorth.Plural(name) or name
 end
 
 --- The screen the 1000th kill takes over: its own frame over everything,

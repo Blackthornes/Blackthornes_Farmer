@@ -266,11 +266,32 @@ function SlimBar:BarText()
     return self:Flashing() or self:Text()
 end
 
+-- The panel's gems (UI/Tracker.lua), right to left.
+local GEMS = { "close", "fold", "lock", "see" }
+
 --- How wide the panel must be for `text` on its title line, with the gems
---- (the lock, fold and close gems).
+--- and the Open button (UI/OpenButton.lua) while it shows.
 function SlimBar.WidthFor(text)
     local plain = ns.Util.StripColor(text):gsub("|T.-|t", "XXX")
-    return 8 + 4 + Theme.TextWidth("normal", plain) + 8 + 6 + 18 + 4 + 18 + 4 + 18 + 6
+    local width = 12 + Theme.TextWidth("normal", plain) + 8 + 6
+    local gems = ns.TrackerUI and ns.TrackerUI.gems or {}
+    for index, key in ipairs(GEMS) do
+        local gem = gems[key]
+        if gem then width = width + (tonumber(gem:GetWidth()) or 16) + (index > 1 and 4 or 0) end
+    end
+    local open = ns.OpenButton and ns.OpenButton.button
+    if open and open:IsShown() then width = width + ns.OpenButton.SIZE + 6 end
+    return width
+end
+
+--- Make the bar wide enough again: the Open button just came up.
+function SlimBar:Fit()
+    local ui = ns.TrackerUI
+    if self.shape ~= "bar" or not (ui and ui.frame and self.shown) then return end
+    local needs = SlimBar.WidthFor(self.shown)
+    if needs <= (self.wide or 0) then return end
+    self.wide = needs
+    ui.frame:SetWidth(needs)
 end
 
 --- Fold the panel to the bar: only the title line shows, with the bar's
@@ -298,6 +319,8 @@ function SlimBar:Draw(ui)
     self.wide = math.max(self.wide or 0, SlimBar.WidthFor(text))
     frame:SetWidth(self.wide)
     frame:SetHeight(SlimBar.HEIGHT)
+    -- With Grow Upward on, the bar sits on the panel's bottom edge.
+    ui:KeepBottom()
     self:Tip(ui, false)
     self.shape = "bar"
     self.shown = text
@@ -409,6 +432,18 @@ local function CursorOnTitleLine(frame)
     return not ok or on == true
 end
 
+--- With Grow Upward the list opens up from the bar, so the mouse that
+--- opened it is on the list's bottom line, where the bar was.
+local function CursorWhereBarWas(frame)
+    local ui = ns.TrackerUI
+    if SlimBar.pinned or not (ui and ui:GrowUpOn()) or ui.grouped then return false end
+    local ok, on = pcall(function()
+        local _, y = GetCursorPosition()
+        return y / frame:GetEffectiveScale() - frame:GetBottom() <= SlimBar.HEIGHT
+    end)
+    return ok and on == true
+end
+
 --- A left click on the bar keeps the list open, or lets it fold again.
 function SlimBar:Click()
     if not SlimBar.On() then return end
@@ -449,7 +484,7 @@ function SlimBar:Watch(ui)
             if button == "RightButton" then
                 SlimBar:OpenMenu()
             elseif button == "LeftButton" or button == nil then
-                if SlimBar:IsOpen() and not CursorOnTitleLine(f) then return end
+                if SlimBar:IsOpen() and not (CursorOnTitleLine(f) or CursorWhereBarWas(f)) then return end
                 SlimBar:Click()
             end
         end)

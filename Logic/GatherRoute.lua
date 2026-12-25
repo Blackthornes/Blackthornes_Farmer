@@ -1077,11 +1077,16 @@ function GatherRoute:Plan()
     plan.leveling = tiers ~= nil or nil
 
     local run = self.run
+    if run and run.map ~= routeMap then
+        -- You walked into another zone and the route came along. What was
+        -- done is kept by spot, so the zone behind you stays as it was.
+        run.map, run.freshStamp = routeMap, nil
+    end
     local dist = GatherRoute.WalkDist(routeMap)
     local walked, previous = 0, fromX and { x = fromX, y = fromY } or nil
     for n, spot in ipairs(order) do
         local stop = { spot = spot, n = n, tier = tiers and tiers[spot] or nil }
-        stop.done = run and run.map == routeMap and run.visited[spot] or false
+        stop.done = run and run.visited[spot] or false
         if stop.done and run.picked[spot] then stop.picked = true end
         local back, at = GatherRoute.IsBack(spot, now)
         local resting = GatherRoute.Resting(spot, now)

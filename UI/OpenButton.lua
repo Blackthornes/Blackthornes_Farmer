@@ -425,6 +425,7 @@ function OpenButton:Draw()
     button.icon:SetTexture(first and first.icon or 134400)
     button.count:SetText(self.total > 1 and tostring(self.total) or "")
     button:Show()
+    if ns.SlimBar then ns.SlimBar:Fit() end
 end
 
 --------------------------------------------------------------------------------
