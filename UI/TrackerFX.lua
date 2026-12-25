@@ -391,21 +391,23 @@ end
 -- The first redraw after login, or after the panel was hidden, only takes
 -- note: that is where the counts start, not something that just happened.
 function TrackerFX:Prepare(all, shown)
+    -- What each key counted (`count`, `bar`, `progress`, `milestone`): the
+    -- line, icon or folded entry itself, since a redraw makes new ones and
+    -- never changes the old. A copy of each was a hundred tables and more a
+    -- kill.
     local seen = {}
     for _, line in ipairs(all) do
         if line.key and line.count then
-            seen[line.key] = { count = line.count, bar = line.bar,
-                progress = line.progress, milestone = line.milestone }
+            seen[line.key] = line
         end
         -- A card's loot icons are counted one by one.
         for _, icon in ipairs(line.icons or {}) do
-            if icon.key and icon.count then seen[icon.key] = { count = icon.count } end
+            if icon.key and icon.count then seen[icon.key] = icon end
         end
         -- A folded card counts its bar and icons too, though they are not
         -- drawn: the kill that opens it must find where they were.
         for _, hidden in ipairs(line.hidden or {}) do
-            seen[hidden.key] = { count = hidden.count, progress = hidden.progress,
-                milestone = hidden.milestone }
+            seen[hidden.key] = hidden
         end
     end
 

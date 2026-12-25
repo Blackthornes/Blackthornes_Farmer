@@ -1924,8 +1924,9 @@ function TrackerUI:Lines()
         return line
     end
 
-    -- The ranks the cards show, so a rank check that moved none of them
-    -- draws nothing (RanksStand). The Loot tab shows none.
+    -- The ranks the open cards show, so a rank check that moved none of
+    -- them draws nothing (RanksStand). A folded card and the Loot tab show
+    -- none.
     self.rankDrawn = {}
 
     if self:Tab() == "loot" then
@@ -2029,6 +2030,36 @@ function TrackerUI:ProgressLines(Add, key, have, target, more)
         tipColor = final and "good" or nil })
 end
 
+--- What a folded card shows and counts of its loot: `minis`, the names of
+--- its small icons, and `hidden`, what its progress bar and icons would
+--- count, open. A kill on this mob opens the card in the same redraw, and
+--- the effects need the counts from before it to slide the bar from where it
+--- was, cheer the marks it passes and flash the icon that went up. Read by
+--- the effects, never changed.
+function TrackerUI.FoldOf(card)
+    local minis, hidden = {}, {}
+    for index = 1, math.min(#card.items, MINIS) do minis[index] = card.items[index].name end
+    if not card.rated then
+        local have, fraction, milestone = TrackerUI.ProgressOf(card.total, card.target)
+        hidden[1] = { key = card.key .. ":progress", count = have,
+            progress = fraction, milestone = milestone }
+    end
+    for _, item in ipairs(card.items) do
+        hidden[#hidden + 1] = { key = ("%s:%s"):format(card.key, item.name), count = item.n }
+    end
+    TrackerUI.foldsMade = TrackerUI.foldsMade + 1
+    return { minis = minis, hidden = hidden }
+end
+
+-- Folds worked out, so a test can count them.
+TrackerUI.foldsMade = 0
+
+--- FoldOf for a mob's summary, kept as long as the summary is the same one
+--- (Tracker:KeptSummary makes a new one when anything in it moves), so a
+--- kill lays out its own card and not every folded one (smooth play). The
+--- summary is a weak key: a fold goes with it.
+local foldKept = setmetatable({}, { __mode = "k" })
+
 --- One card: a mob, a fishing spot or a node (2026-09-28: every
 --- item it has given as bag icons, not just the top three).
 --
@@ -2037,7 +2068,8 @@ end
 -- icons, so a long session still fits. `card` is:
 -- { key, name, mob, total, session, rated, target, more, place, placeMore,
 --   worth, worthLabel, rank, ranked, items = { { name, n, chance } }, noun,
---   open, default, live }
+--   open, default, live }, or for a folded one no more than the band needs,
+-- with `fold` (FoldOf) in place of `items`.
 function TrackerUI:CardLines(Add, card)
     local open = self:IsOpen(card.key, card.default)
 
@@ -2077,25 +2109,8 @@ function TrackerUI:CardLines(Add, card)
             band.bar = card.target > 0 and card.total / card.target or 0
             band.barColor = TrackerUI.Final(card.total, card.target) and "good" or "accent"
         end
-        band.minis = {}
-        for index = 1, math.min(#card.items, MINIS) do
-            band.minis[index] = card.items[index].name
-        end
-
-        -- What its progress bar and icons would count, open. A kill on this
-        -- mob opens the card in the same redraw, and the effects need the
-        -- counts from before it to slide the bar from where it was, cheer
-        -- the marks it passes and flash the icon that went up.
-        band.hidden = {}
-        if not card.rated then
-            local have, fraction, milestone = TrackerUI.ProgressOf(card.total, card.target)
-            band.hidden[1] = { key = card.key .. ":progress", count = have,
-                progress = fraction, milestone = milestone }
-        end
-        for _, item in ipairs(card.items) do
-            band.hidden[#band.hidden + 1] = { key = ("%s:%s"):format(card.key, item.name),
-                count = item.n }
-        end
+        local fold = card.fold or TrackerUI.FoldOf(card)
+        band.minis, band.hidden = fold.minis, fold.hidden
         return
     end
 
@@ -2197,7 +2212,7 @@ function TrackerUI:SortMobs(mobs)
         if sort == "kills" then
             value = summary.session
         elseif sort == "worth" then
-            value = ns.Value and ns.Value:ForMob(summary.mob) or 0
+            value = ns.Value and ns.Value:KillWorth(summary.mob) or 0
         elseif sort == "value" then
             value = self:MobLootValue(ns.Tracker.NameOf(summary.mob))
         end
@@ -2273,38 +2288,64 @@ function TrackerUI:KillLines(Add, mobs, first)
     if #ordered > 0 then self:ColumnLine(Add) end
 
     for _, summary in ipairs(ordered) do
-        local worth, details
-        if ns.Value then worth, details = ns.Value:ForMob(summary.mob) end
-
-        local top = summary.places[1]
-        local items = {}
-        for _, item in ipairs(summary.items) do
-            items[#items + 1] = { name = item.name, n = item.corpses, chance = item.chance }
-        end
-
-        -- Your board only: a mob is ranked from its own kills, never an
-        -- estimate.
-        local rank, ranked
-        if ns.RankUp and summary.rated and details and details.basis == "tally" then
-            rank, ranked = ns.RankUp:RankOf(summary.mob)
-            self.rankDrawn[summary.mob] = { rank or false, ranked or false }
-        end
-
         local isCurrent = summary.mob == current
-        self:CardLines(Add, {
-            key = "mob:" .. summary.mob, name = summary.mob, mob = summary.mob,
+        local card = { key = "mob:" .. summary.mob, name = summary.mob, mob = summary.mob,
             total = summary.kills, session = summary.session,
             rated = summary.rated, target = Tracker.MIN_KILLS,
-            more = summary.needed == 1 and L["%d more kill for drop rates"] or L["%d more kills for drop rates"],
-            place = top and top.name,
-            placeMore = top and #summary.places > 1 and L.Format("+%d more", #summary.places - 1) or nil,
-            worth = worth,
-            worthLabel = details and details.basis == "tally" and L["Worth per kill"] or L["Worth per kill (est.)"],
-            rank = rank, ranked = ranked,
-            items = items, noun = L["kills"],
-            default = isCurrent, live = isCurrent and first,
-        })
+            default = isCurrent, live = isCurrent and first }
+        if self:IsOpen(card.key, isCurrent) then
+            self:OpenCard(card, summary)
+        else
+            self:FoldedCard(card, summary)
+        end
+        self:CardLines(Add, card)
     end
+end
+
+--- A mob's drops as a card lists them.
+local function CardItems(summary)
+    local items = {}
+    for _, item in ipairs(summary.items) do
+        items[#items + 1] = { name = item.name, n = item.corpses, chance = item.chance }
+    end
+    return items
+end
+
+--- What an open card says beyond its band: where, what a kill is worth and
+--- its place on your board.
+function TrackerUI:OpenCard(card, summary)
+    local worth, basis
+    if ns.Value then worth, basis = ns.Value:KillWorth(summary.mob) end
+
+    -- Your board only: a mob is ranked from its own kills, never an
+    -- estimate.
+    if ns.RankUp and summary.rated and basis == "tally" then
+        card.rank, card.ranked = ns.RankUp:RankOf(summary.mob)
+        self.rankDrawn[summary.mob] = { card.rank or false, card.ranked or false }
+    end
+
+    local top = summary.places[1]
+    card.more = summary.needed == 1 and L["%d more kill for drop rates"] or L["%d more kills for drop rates"]
+    card.place = top and top.name
+    card.placeMore = top and #summary.places > 1 and L.Format("+%d more", #summary.places - 1) or nil
+    card.worth = worth
+    card.worthLabel = basis == "tally" and L["Worth per kill"] or L["Worth per kill (est.)"]
+    card.items, card.noun = CardItems(summary), L["kills"]
+end
+
+--- A folded card shows neither its worth nor its rank, so neither is worked
+--- out for it: pricing every card's drops was most of a kill's redraw.
+function TrackerUI:FoldedCard(card, summary)
+    local fold = foldKept[summary]
+    if not fold then
+        card.items = CardItems(summary)
+        fold = TrackerUI.FoldOf(card)
+        foldKept[summary] = fold
+        -- Its drops are still priced once, which has the client load the
+        -- ones it has not yet: opened, the card has its number at once.
+        if ns.Value then ns.Value:KillWorth(summary.mob) end
+    end
+    card.fold = fold
 end
 
 --- What everything gathered this session is worth (2026-09-25): coin,

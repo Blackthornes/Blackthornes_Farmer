@@ -1505,6 +1505,8 @@ end
 --- it is left out: skinning hidden, or on the hide list (DB:HidesItem).
 --- The session's counts keep it either way.
 function Tracker.Counts(name)
+    local Value = ns.Value
+    if Value and Value.Hides then return not Value:Hides(name) end
     local DB = ns.DB
     return not (DB and DB.HidesItem and DB:HidesItem(name))
 end
