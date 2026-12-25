@@ -1563,6 +1563,9 @@ function TrackerUI:CreateLine(parent, index)
 
     -- A folded card's loot, as small icons before its kills.
     row.minis = {}
+    -- How many small icons and slots are out, and whether the bar is (not
+    -- known yet: a new texture shows), so a redraw hides only those.
+    row.minisOut, row.slotsOut, row.barShown = 0, 0, "new"
 
     -- An open card's loot, as bag slots (made as needed).
     row.slots = {}
@@ -2611,10 +2614,27 @@ function TrackerUI:SlotsPerRow(width)
     return math.max(1, math.floor((width - 2 - PADDING * 2 - 4 + SLOT_GAP) / (SLOT + SLOT_GAP)))
 end
 
+--- The parts of a row's progress bar, shown or hidden. Every line drawn asks,
+--- and only a "progress" one has a bar, so what already is so is left alone.
+local function ShowBar(row, shown)
+    if row.barShown == shown then return end
+    row.barShown = shown
+    for _, part in ipairs(row.progress.parts) do part:SetShown(shown) end
+end
+
+--- Put away a folded card's small icons past the first `keep`, of those out.
+local function HideMinis(row, keep)
+    for index = keep + 1, row.minisOut do row.minis[index]:Hide() end
+    row.minisOut = math.min(row.minisOut, keep)
+end
+
 --- Hide everything a line style may have shown, before drawing another.
-local function ClearExtras(row)
-    for _, slot in ipairs(row.slots) do slot:Hide() end
-    for _, mini in ipairs(row.minis) do mini:Hide() end
+--- Icons already put away are not hidden again, and the small ones the line
+--- shows too stay out.
+local function ClearExtras(row, line)
+    for index = 1, row.slotsOut do row.slots[index]:Hide() end
+    row.slotsOut = 0
+    HideMinis(row, line.style ~= "icons" and line.minis and #line.minis or 0)
     row.sub:Hide()
     row.below:Hide()
     row.medal:Hide()
@@ -2635,7 +2655,7 @@ local function ItemColor(name)
 end
 
 function TrackerUI:DrawLine(row, line)
-    ClearExtras(row)
+    ClearExtras(row, line)
     row.line = line
 
     -- A line measured before any Stripe (Needs) takes plain glass.
@@ -2788,11 +2808,11 @@ function TrackerUI:DrawLine(row, line)
         bar.track:ClearAllPoints()
         bar.track:SetPoint("LEFT", indent, 0)
         bar.track:SetPoint("RIGHT", -stop, 0)
-        for _, part in ipairs(bar.parts) do part:Show() end
+        ShowBar(row, true)
         -- Drawn at its real width once the panel's width is settled.
         self:SetProgress(row, line.progress, line.final)
     else
-        for _, part in ipairs(bar.parts) do part:Hide() end
+        ShowBar(row, false)
     end
 
     row.right:ClearAllPoints()
@@ -2919,14 +2939,26 @@ function TrackerUI:DrawMinis(row, names, stop)
             mini = row:CreateTexture(nil, "ARTWORK")
             mini:SetSize(MINI, MINI)
             mini:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            mini.at, mini.art = false, false
             row.minis[index] = mini
         end
 
-        mini:ClearAllPoints()
-        mini:SetPoint("RIGHT", row, "RIGHT", -(stop + 2 + (#names - index) * (MINI + 2)), 0)
-        mini:SetTexture(ns.Tracker:LookOf(name).icon or FALLBACK_ICON)
-        mini:Show()
+        -- Moved, painted and shown only when that differs from last time: a
+        -- redraw asks this of every folded card, and one or two changed.
+        local at = stop + 2 + (#names - index) * (MINI + 2)
+        if mini.at ~= at then
+            mini.at = at
+            mini:ClearAllPoints()
+            mini:SetPoint("RIGHT", row, "RIGHT", -at, 0)
+        end
+        local icon = ns.Tracker:LookOf(name).icon or FALLBACK_ICON
+        if mini.art ~= icon then
+            mini.art = icon
+            mini:SetTexture(icon)
+        end
+        if index > row.minisOut then mini:Show() end
     end
+    row.minisOut = #names
 
     return #names * (MINI + 2) + 4
 end
@@ -2941,7 +2973,7 @@ function TrackerUI:DrawIcons(row, line)
     row.badge:Hide()
     row.track:Hide()
     row.fill:Hide()
-    for _, part in ipairs(row.progress.parts) do part:Hide() end
+    ShowBar(row, false)
 
     row.needs = PADDING * 2 + SLOT + 8
     row:EnableMouse(false)
@@ -2977,7 +3009,7 @@ function TrackerUI:DrawIcons(row, line)
         slot:Show()
     end
 
-    for index = #line.icons + 1, #row.slots do row.slots[index]:Hide() end
+    row.slotsOut = #line.icons
 
     row:Show()
 end
@@ -3487,7 +3519,6 @@ function TrackerUI:Needs(line)
     self:DrawLine(row, line)
     TrackerUI.linesMeasured = TrackerUI.linesMeasured + 1
     row:Hide()
-    for _, slot in ipairs(row.slots) do slot:Hide() end
     local needs = row.needs or 0
     -- A font the client has yet to load measures nothing: asked again.
     if needs > 0 and Theme.TextWidth("small", "W") > 0 then
