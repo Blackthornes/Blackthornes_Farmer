@@ -6957,7 +6957,10 @@ each sender's hash list, as a line of text: 54 MB less memory, the save file
 - **A record is a table or a line.** Read one through `DropPack.Open`, never
   straight. `Share:Accept` and `Share:Held` open what they touch;
   `Contribute:PackSoon` packs again when a sync ends and 20 seconds after
-  login, 2 ms a frame, never in a fight or while a sync runs.
+  login, 2 ms a frame, never in a fight. It runs beside a sync and leaves
+  only that sender's ledger for the end: waiting for a quiet moment, it never
+  ran on an account whose senders follow one another. `sharedPacked` in the
+  save says how the last run went.
 - **Nothing is lost by guess.** `Pack` opens its own line and compares; a
   table the line can't hold stays a table. A line that can't be read is left
   as it is and takes no new counts.
