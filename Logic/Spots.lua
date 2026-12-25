@@ -1,7 +1,6 @@
 -- Blackthornes Farmer -- Logic/Spots.lua
--- The best places near you to farm something (2026-09-27: "a button
--- to the goal that allows the player to click and find the best place to farm
--- each goal near me").
+-- The best places near you to farm something, behind a goal's Where button
+-- (2026-09-27).
 --
 -- Every place the addon knows for the item is ranked:
 --

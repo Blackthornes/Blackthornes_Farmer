@@ -2557,7 +2557,7 @@ own, and like the other kill marks it is never announced.
 ## Damage numbers (taken out)
 
 The owner had big damage numbers built (2026-10-19) and took them out
-again (2026-10-20: "just take damage numbers out of farmer"); never add
+again (2026-10-20); never add
 them back unasked. While ticked they had set the game's own numbers to 0,
 so `Logic/GameNumbers.lua` puts back any value kept in
 `damageNumbersCVars` at login, never in a fight. `damageNumbers`,
@@ -5860,8 +5860,7 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
 
 ### All Zones (2026-12-07)
 
-- The owner asked for it ("an option to include All Zones, not just your
-  current in the list"); words "All Zones:" and the hover "Adds mobs from
+- The owner asked for it, so the list isn't tied to the zone you are in; words "All Zones:" and the hover "Adds mobs from
   every zone to the list." Saved per account as `levelUpAllZones` (nil
   off, true on; part of Set Default). Off by default.
 - On, `LevelUp:View` adds `LevelUp:Others` to the rows here: every other

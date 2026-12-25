@@ -1,6 +1,6 @@
 -- Data given by a player on another language's client (a German player's
--- report, 2026-11-28: "I now have English and German data in my farmer stats
--- ... separately").
+-- report, 2026-11-28: the English and German data stayed apart in the
+-- stats).
 --
 -- A German client keeps its gathers under the names it sees: "Brachland",
 -- "Kupfervorkommen", "Kupfererz". Given to a player on an English client,

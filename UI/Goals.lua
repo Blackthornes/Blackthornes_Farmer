@@ -1,7 +1,7 @@
 -- Blackthornes Farmer -- UI/Goals.lua
 -- The Goals panel, and the picker that sets a goal from a search result
--- (2026-09-27: "an onscreen UI element that shows how many you have
--- and how many left to gather with dopamine built in").
+-- (2026-09-27). It shows how many you have and how many are left to
+-- gather, with a small cheer as you go.
 --
 -- The panel hangs under the Kills & Loot panel until you drag it somewhere
 -- else. Each goal is a card: icon, name, "23 / 40", a bar with marks at a

@@ -1,7 +1,6 @@
 -- Blackthornes Farmer -- Logic/Arrow.lua
 -- The goal arrow: which way to walk to the nearest place to gather a goal
--- (2026-10-08: "point someone to the nearest place to gather something they
--- have set as a goal").
+-- (2026-10-08).
 --
 -- Where it points, best first:
 --

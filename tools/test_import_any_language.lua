@@ -1,5 +1,5 @@
 -- Data given between clients in any two languages (a player's report,
--- 2026-12-08: "English to French works but not the opposite").
+-- 2026-12-08: English to French worked, French to English did not).
 --
 -- Only German zone names were shipped, so a French client's "Les Tarides"
 -- taken on an English client stayed a zone of its own beside The Barrens.

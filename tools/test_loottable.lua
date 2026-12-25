@@ -61,7 +61,7 @@ local band = Line(WOLF)
 suite.check("the mob's band opens its table", band and band.mob == WOLF)
 
 -- Every item the mob has dropped sits under its band as an icon, most
--- common first (2026-09-28: three was "limiting").
+-- common first (2026-09-28: three was too few).
 local icons, iconsIndex
 for index = select(2, Line(WOLF)) + 1, #TUI.shown do
     local line = TUI.shown[index]
