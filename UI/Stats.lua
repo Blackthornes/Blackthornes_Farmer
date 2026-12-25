@@ -256,8 +256,10 @@ function StatsUI:Build(frame)
     -- shares it: the charts are laid out at that width when they are made,
     -- on a canvas kept in the middle, so a window that grows later only
     -- adds a little room either side.
-    local layoutWidth = math.max(StatsUI.WIDTH,
-        ns.UI and ns.UI.WindowWidth and ns.UI:WindowWidth() or 0)
+    -- The charts are made when the tab is first picked, at the width the
+    -- window had before any tab grew it.
+    local layoutWidth = math.max(StatsUI.WIDTH, ns.UI and (ns.UI.firstWidth
+        or ns.UI.WindowWidth and ns.UI:WindowWidth()) or 0)
     -- The charts keep their own height; on a short screen the window is
     -- capped and the wheel scrolls them instead.
     local scroll = CreateFrame("ScrollFrame", nil, view)
@@ -1455,7 +1457,8 @@ function StatsUI:Render(arrive)
 
     local view = ns.Stats:View()
     if not self.switchPlaced then self:PlaceSwitch() end
-    if self.switch.selected ~= view then self.switch:Select(view) end
+    -- Silent: this is the draw it would ask for.
+    if self.switch.selected ~= view then self.switch:Select(view, true) end
     if self.killGoalButton then
         self.killGoalButton:SetShown(ns.KillGoal ~= nil and ns.KillGoal:Last() ~= nil)
     end
@@ -1479,10 +1482,14 @@ function StatsUI:Render(arrive)
         function() self:DrawDays(self.daysCard, arrive) end,
         function() self:DrawLevels(self.levelsCard, arrive) end,
     }
+    -- One pass: each item is priced once for all the cards.
+    local Value = ns.Value
+    local mine = Value and Value.BeginPass and Value:BeginPass()
     for _, step in ipairs(steps) do
         local ok, err = pcall(step)
         if not ok and ns.Debug then ns.Debug("stats: " .. tostring(err)) end
     end
+    if mine then Value:EndPass() end
     self.drawnVersion = ns.Stats.version
 
     if ns.UI and ns.UI.frame and ns.UI.tab == "stats" then ns.UI:ApplySize() end

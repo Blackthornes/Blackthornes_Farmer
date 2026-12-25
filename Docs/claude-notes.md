@@ -6783,6 +6783,38 @@ restarted since the art came.
   74 ms, now 29 to 44 ms, with the same results in the same order.
 - **Tests:** `tools/test_hitches.lua`.
 
+## Windows and tabs made when first opened (2026-12-24)
+
+- **The main window** is made the first time it is shown (`UI:Build`), not at
+  login, and each tab's page the first time it is picked (`UI:TabView`). Code
+  outside a tab must bear with its page not being there: `GrindingUI.view`,
+  `StatsUI.view` and `UI.frame` are nil until then. A window kept folded
+  comes back as its round button after a /reload without being made; before,
+  making it at login lost the button.
+- **Search** asks each mob spot once (`Search:SpotList`), then the items. The
+  next letter looks only through what the last one matched
+  (`lastRun.from`), dropped when the data, the hide list, your finds or the
+  names moved. A result's `sources` are picked when first read, so read the
+  field and never walk a result with `pairs`.
+- **Names as you type** keeps the names in a few flat lists; a kill does not
+  lay them out again, the data and the hide list do.
+- **The Stats tab** draws once when it opens. Your pace over every mob
+  (`Stats.sharedPace`) is added up once and dropped by the next timed kill.
+- **The Level Up page** checks a mob's levels before the skip and hide lists.
+- **Search, Stats and Level Up** each draw in one `Value:BeginPass`, always
+  ended, so a drop shared by many mobs is priced once.
+- Timed in the fake game with a large save: the window at login 9.5 ms and
+  2.7 MB, now 0.1 ms; its first opening 61 to 33 ms; searching "s" 219 to
+  81 ms, "linen" 41 to 18 ms and 0 ms when typed on from "line"; the names
+  85 to 54 ms the first time, 12 to 4 ms a letter, and 5.5 to 1.4 MB kept;
+  Stats' first opening about 270 to 120 ms; Level Up with All Zones 106 to
+  68 ms. Every screen and search was written out before and after and came
+  out the same.
+- **Tried and left alone:** one list of items by ID for the item tooltip (the
+  names that share an ID need a walk through all items on each new hover).
+  The mob tooltip and the map pins cost too little to change.
+- **Tests:** `tools/test_windowspeed.lua`.
+
 ## The packed drop list (2026-12-22)
 
 `Data/Data_Harvested.lua` named each mob's zone, place, spot and levels in

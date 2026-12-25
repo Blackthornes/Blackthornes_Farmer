@@ -27,7 +27,7 @@ suite.check("it starts visible", button:IsShown())
 local click = button:GetScript("OnClick")
 suite.check("it has a click handler", type(click) == "function")
 
-suite.check("the window starts closed", not UI.frame:IsShown())
+suite.check("the window starts closed, and is not made yet", UI.frame == nil)
 
 click(button)
 suite.check("clicking opens the window", UI.frame:IsShown())

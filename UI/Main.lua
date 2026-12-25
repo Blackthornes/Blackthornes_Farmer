@@ -295,6 +295,8 @@ UI.DropColor = DropColor
 -- Construction
 --------------------------------------------------------------------------------
 
+--- The window, made the first time it is asked for: most sessions never
+--- open it, and logging in paid for every tab's widgets.
 function UI:Build()
     if self.frame then return self.frame end
 
@@ -402,17 +404,11 @@ function UI:Build()
     self:BuildHeader()
     self:BuildBody()
 
-    if ns.RankingsUI then
-        self.rankingsView = ns.RankingsUI:Build(frame)
-    end
-    if ns.GrindingUI then
-        self.grindView = ns.GrindingUI:Build(frame)
-    end
-    if ns.StatsUI then
-        self.statsView = ns.StatsUI:Build(frame)
-    end
+    -- The width before any tab has asked for more: what Stats lays its
+    -- charts out at (UI/Stats.lua). The other tabs are made when they are
+    -- first picked (UI:TabView).
+    self.firstWidth = self:WindowWidth()
     if ns.SavedFarmsUI then
-        self.farmsView = ns.SavedFarmsUI:Build(frame)
         -- The Last Farm strip over the Search results, when it shows.
         pcall(ns.SavedFarmsUI.PlaceSearchStrip, ns.SavedFarmsUI)
     end
@@ -1454,7 +1450,18 @@ function UI:RefreshActive()
     if ns.GoalsUI and ns.GoalsUI.RedrawSearch then ns.GoalsUI:RedrawSearch() end
 end
 
+--- Draw the search. Every row's mob is priced, and the same drops come up
+--- under hundreds of them, so it is one pass (Value:BeginPass), always ended.
 function UI:Render()
+    local Value = ns.Value
+    local mine = Value and Value.BeginPass and Value:BeginPass()
+    local ok, problem = pcall(self.RenderNow, self)
+    if mine then Value:EndPass() end
+    if not ok then error(problem, 0) end
+end
+
+--- Render, done now.
+function UI:RenderNow()
     local query = self.lastQuery or ""
     -- Drawn now, so whatever went stale out of sight is caught up.
     self.searchStale = nil
@@ -1667,6 +1674,25 @@ function UI:ShowTab(key)
     if not ok then error(problem, 0) end
 end
 
+-- Each other tab: who draws it, and the field its view is kept in.
+local TAB_VIEWS = {
+    rankings = { ui = "RankingsUI", view = "rankingsView" },
+    grind = { ui = "GrindingUI", view = "grindView" },
+    stats = { ui = "StatsUI", view = "statsView" },
+    farms = { ui = "SavedFarmsUI", view = "farmsView" },
+}
+
+--- The view of tab `key`, made the first time it is picked; nil for Search
+--- and for a tab this copy does not have.
+function UI:TabView(key)
+    local tab = TAB_VIEWS[key]
+    if not tab then return nil end
+    if not self[tab.view] and ns[tab.ui] then
+        self[tab.view] = ns[tab.ui]:Build(self.frame)
+    end
+    return self[tab.view]
+end
+
 --- ShowTab, done now.
 function UI:ShowTabNow(key)
     self:Build()
@@ -1675,10 +1701,8 @@ function UI:ShowTabNow(key)
         ns.SettingsUI:Show()
         return
     end
-    local views = { rankings = self.rankingsView, grind = self.grindView, stats = self.statsView,
-        farms = self.farmsView }
     if key == "farms" and not (ns.SavedFarms and ns.SavedFarms.On()) then key = "search" end
-    if not views[key] then key = "search" end
+    if not self:TabView(key) then key = "search" end
 
     self.tab = key
     if ns.db then ns.db.lastTab = key end
@@ -1853,7 +1877,7 @@ function UI:Toggle()
 end
 
 function UI:OnEnable()
-    self:Build()
+    -- The window itself waits until it is opened (UI:Build).
     self:BuildMinimapButton()
 
     -- The minimap's final size is not always settled at login, and other addons
