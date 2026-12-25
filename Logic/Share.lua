@@ -840,6 +840,12 @@ function Share:Held(state)
     if type(held.hashes) ~= "table" then held.hashes = {} end
     if type(held.credit) ~= "table" then held.credit = {} end
     for _, section in ipairs(SECTIONS) do
+        -- Kept as a line of text between syncs (Logic/DropPack.lua). One
+        -- that can't be read is asked for again: the credit stands apart, so
+        -- nothing counts twice.
+        if type(held.hashes[section.key]) == "string" then
+            held.hashes[section.key] = ns.DropPack.Open(held.hashes[section.key])
+        end
         if type(held.hashes[section.key]) ~= "table" then held.hashes[section.key] = {} end
         if type(held.credit[section.key]) ~= "table" then held.credit[section.key] = {} end
     end
@@ -1146,6 +1152,13 @@ function Share:Accept(state, entry)
         for _ in pairs(credit) do count = count + 1 end
         if count >= Share.MAX_HELD then return nil, "too many" end
     end
+    -- Kept as text between syncs (Logic/DropPack.lua). A line that can't be
+    -- read is left alone: started again, its counts would be lost or doubled.
+    if type(credit[key]) == "string" or type(store[key]) == "string" then
+        local taken, kept = ns.DropPack.Open(credit[key]), ns.DropPack.Open(store[key])
+        if (credit[key] ~= nil and not taken) or (store[key] ~= nil and not kept) then return nil, "unreadable text" end
+        credit[key], store[key] = taken, kept
+    end
     if type(credit[key]) ~= "table" then credit[key] = {} end
 
     local own = OwnRecord(section, store, key, record)
@@ -1413,6 +1426,7 @@ ns.RegisterCommand("share", L["share kills, drop rates and gathering with your o
         elseif word == "drops" then
             local choice = (rest or ""):lower()
             if choice == "log" then return ns.Contribute:PrintLog() end
+            if choice == "unpack" or choice == "pack" then return ns.Contribute:SetPacked(choice == "pack") end
             if choice == "on" or choice == "off" then ns.Contribute:SetOn(choice == "on") end
             ns.Print(ns.Contribute:Describe())
         else

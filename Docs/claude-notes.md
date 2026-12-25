@@ -6939,3 +6939,27 @@ login's own frame 17 ms to 10 ms.
   nil when a mob gives none.
 - **Rankings** keeps the names of the rated mobs (`Rankings.rated`) until
   the drop list moves; reading every row took 20 ms each time the tab opened.
+
+## Drops players sent, kept as text (2026-12-25)
+
+The owner said yes. `sharedDrops` and `sharedIn` were 66 MB of a 154 MB
+Farmer on the receiving account. `Logic/DropPack.lua` keeps each record, and
+each sender's hash list, as a line of text: 54 MB less memory, the save file
+32 MB to 17 MB. The keys are the same.
+
+- **A record is a table or a line.** Read one through `DropPack.Open`, never
+  straight. `Share:Accept` and `Share:Held` open what they touch;
+  `Contribute:PackSoon` packs again when a sync ends and 20 seconds after
+  login, 2 ms a frame, never in a fight or while a sync runs.
+- **Nothing is lost by guess.** `Pack` opens its own line and compares; a
+  table the line can't hold stays a table. A line that can't be read is left
+  as it is and takes no new counts.
+- **A new field** in a drop record or an item (Share's "h" spec) needs a place in the line,
+  or every record with it stays a table.
+- **An older Farmer can't read the lines.** `/farm share drops unpack` (typed
+  only) puts the tables back and keeps them (`sharedUnpacked`, never rename);
+  `/farm share drops pack` packs again.
+- `tools/harvest_import.py --shared` opens both forms (`open_shared`). A real
+  save folded both ways writes the same file, byte for byte. For that the
+  world drop rows are now sorted by count and quality too, so the first fold
+  after this moves about 60 of those lines without changing them.

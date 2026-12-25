@@ -466,6 +466,7 @@ local FILES = {
     "Logic/Share.lua",
     "Logic/Transfer.lua",
     "Logic/GuildShare.lua",
+    "Logic/DropPack.lua",
     "Logic/Contribute.lua",
     "Logic/CSV.lua",
     "Logic/SavedFarms.lua",

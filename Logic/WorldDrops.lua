@@ -612,7 +612,11 @@ function WorldDrops:ExportBlock()
     table.sort(drops, function(a, b)
         if a[1] ~= b[1] then return a[1] < b[1] end
         if a[5] ~= b[5] then return a[5] < b[5] end
-        return a[2] < b[2]
+        if a[2] ~= b[2] then return a[2] < b[2] end
+        -- The same drop at two spots: settled too, so the same save always
+        -- writes the same file.
+        if a[4] ~= b[4] then return a[4] < b[4] end
+        return a[3] < b[3]
     end)
 
     -- Guarded, because Equipment's and Pets' tools read this file with a DB

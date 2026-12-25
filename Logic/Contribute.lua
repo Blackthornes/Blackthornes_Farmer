@@ -35,6 +35,8 @@
 -- Saved, account wide, never renamed: `shareDrops` (the player's choice),
 -- `sharedDrops`, `sharedIn` and `sharedLog` (only on a receiving character's
 -- account; the log is each finished share, for `/farm share drops log`).
+-- The first two hold their records as lines of text (Logic/DropPack.lua);
+-- `sharedUnpacked` is true once `/farm share drops unpack` was typed.
 
 local _, ns = ...
 local L = ns.L
@@ -260,6 +262,7 @@ function Contribute:Finish(state)
         ns.Print(line)
         self:Alert(line)
     end
+    self:PackSoon()
 end
 
 --- A sound and a note on screen as the chat line goes out (the owner,
@@ -318,6 +321,89 @@ function Contribute:PrintLog()
         return
     end
     for _, line in ipairs(lines) do ns.Print(line) end
+end
+
+--------------------------------------------------------------------------------
+-- The drops kept as text
+--------------------------------------------------------------------------------
+
+Contribute.PACK_MS = 2         -- how long a frame's packing may run
+Contribute.PACK_COUNT = 40     -- records a frame on a client with no clock
+Contribute.PACK_FIRST = 20     -- seconds after login
+
+local function Clock()
+    if type(debugprofilestop) ~= "function" then return nil end
+    local ok, now = pcall(debugprofilestop)
+    return ok and tonumber(now) or nil
+end
+
+--- Run `work(tick)` a little a frame, out of fights, until it is done or
+--- `stop()` says so; `done` is called only when it finished.
+local function OverFrames(work, stop, done)
+    local started, count
+    local job = coroutine.create(function()
+        work(function()
+            count = count + 1
+            if started then
+                -- Asking the time costs as much as looking at a packed line.
+                if count % 10 ~= 0 then return end
+                local now = Clock()
+                if now and now - started < Contribute.PACK_MS then return end
+            elseif count < Contribute.PACK_COUNT then
+                return
+            end
+            coroutine.yield()
+        end)
+    end)
+    local function Step()
+        if stop() then Contribute.packing = nil return end
+        local asked, fighting = pcall(InCombatLockdown)
+        if asked and fighting then C_Timer.After(5, Step) return end
+        started, count = Clock(), 0
+        local ok, err = coroutine.resume(job)
+        if not ok then ns.Debug("packing sent drops:", tostring(err)) end
+        if not ok or coroutine.status(job) == "dead" then
+            Contribute.packing = nil
+            if ok and done then done() end
+            return
+        end
+        C_Timer.After(0, Step)
+    end
+    C_Timer.After(0, Step)
+end
+
+--- Pack what is still in tables. Waits for a sync under way to end: Finish
+--- asks again.
+function Contribute:PackSoon()
+    local db = ns.db
+    if self.packing or self.current or not ns.DropPack or type(db) ~= "table" or db.sharedUnpacked
+        or type(db.sharedDrops) ~= "table" or type(C_Timer) ~= "table" then return end
+    self.packing = true
+    OverFrames(function(tick) ns.DropPack.PackAll(db, tick) end,
+        function() return self.current or db.sharedUnpacked or ns.db ~= db end)
+end
+
+--- `/farm share drops unpack` puts the tables back, for an older Farmer to
+--- read, and keeps them so; `pack` lets them be packed again. The line that
+--- says they are back comes only once every one is.
+function Contribute:SetPacked(on)
+    local db = ns.db
+    if type(db) ~= "table" or type(db.sharedDrops) ~= "table" or not ns.DropPack then return self:PrintLog() end
+    if on then
+        db.sharedUnpacked = nil
+        self:PackSoon()
+        ns.Print(L["The drops players sent you will be stored in less space."])
+        return
+    end
+    db.sharedUnpacked = true
+    local failed
+    OverFrames(function(tick)
+        local _
+        _, failed = ns.DropPack.OpenAll(db, tick)
+    end, function() return not db.sharedUnpacked or ns.db ~= db end, function()
+        ns.Print(failed == 0 and L["The drops players sent you are stored the old way again."]
+            or L.Format("%d of the drops players sent you could not be read. They were left as they are.", failed))
+    end)
 end
 
 function Contribute:Next()
@@ -430,4 +516,7 @@ function Contribute:OnEnable()
     Comm:On("Q", function(...) Contribute:OnHello(...) end)
     -- Share:OnEnable ran first (the TOC's order); this starts the hellos.
     Share:Apply()
+    if ns.db and type(ns.db.sharedDrops) == "table" and type(C_Timer) == "table" then
+        C_Timer.After(self.PACK_FIRST, function() Contribute:PackSoon() end)
+    end
 end
