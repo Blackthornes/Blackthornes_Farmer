@@ -1430,6 +1430,14 @@ end
 -- [line key] = { summary and what it was worked out from }. In memory only.
 Tracker.summaryKept = {}
 
+--- What every line's summary hangs on beside its own tally: the hide list
+--- with Hide Skinning, and the items' looks and icons.
+local function SummaryStamp()
+    local DB = ns.DB
+    return (DB and DB.hiddenVersion or 0) .. (ns.db and ns.db.hideSkinning == false and "s" or ""),
+        Tracker.looksVersion or 0, Tracker.iconsVersion or 0
+end
+
 --- One line's summary, kept until its tally changes or something every line
 --- reads does: the hide list (with Hide Skinning), or an item's look (its ID
 --- decides what a random suffix counts as, its icon which suffix stands in).
@@ -1468,8 +1476,7 @@ end
 function Tracker:SessionMobs()
     local mobs = {}
     local DB = ns.DB
-    local hidden = (DB and DB.hiddenVersion or 0) .. (ns.db and ns.db.hideSkinning == false and "s" or "")
-    local looks, icons = self.looksVersion or 0, self.iconsVersion or 0
+    local hidden, looks, icons = SummaryStamp()
 
     for name in pairs(self.session) do
         -- A mob on the hide list is not on the panel (DB:IsHiddenSource).
@@ -1992,7 +1999,8 @@ end
 
 --- The one line a kill reports, or nil if the mob has no tally.
 function Tracker:ReportLine(mobName)
-    local summary = self:Summary(mobName)
+    -- The one the panel's redraw of this kill then reads too.
+    local summary = self:KeptSummary(mobName, SummaryStamp())
     if not summary then return nil end
 
     local line = L.Format("%s: kill %d (%d this session)",
