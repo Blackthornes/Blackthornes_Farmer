@@ -371,8 +371,8 @@ def main():
     # The same drops kept as a line of text (Logic/DropPack.lua) write the
     # very same file; a line that can't be read stops the run.
     start = shared_text.index('\t["sharedDrops"]')
-    for line, reads in (("1|c12|mRot Hide Gnoll|zSilverpine Forest|a19|b22|i|5:7:2592:=Wool Cloth", True),
-                        ("1|cbroken", False)):
+    for line, reads in (("1|c12|mRot Hide Gnoll|zSilverpine Forest|a19|b22|i|5:7:2592:=Wool Cloth|;", True),
+                        ("1|cbroken|;", False)):
         packed_text = shared_text[:start] + """\t["sharedDrops"] = {
 \t\t["Rot Hide Gnoll|Silverpine Forest|"] = "%s",
 \t},

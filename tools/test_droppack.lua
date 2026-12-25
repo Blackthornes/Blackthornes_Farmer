@@ -53,12 +53,21 @@ for name, value in pairs({
     ["an item with more in it"] = { corpses = 3, items = { Pelt = { corpses = 1, count = 1, quality = 2 } } },
     ["an item with no count"] = { corpses = 3, items = { Pelt = { corpses = 1 } } },
     ["an item with no name"] = { corpses = 3, items = { [""] = { corpses = 1, count = 1, name = 4 } } },
+    ["a zero byte in a name"] = { corpses = 3, items = { ["a\0b"] = { corpses = 1, count = 1 } } },
     ["not a number"] = { corpses = 0 / 0, items = {} },
 }) do
     check(name .. " stays a table", Pack.Pack(value) == value)
 end
 check("odd hashes stay a table", type(Pack.Pack({ a = 5 }, true)) == "table" and type(Pack.Pack({ ["a=b"] = "c|d" }, true)) == "table")
-for _, bad in ipairs({ "", "0", "junk", "3|c4", "1|cfour", "1|x", "1|i|?q:1:2:Pelt", "1|12:1:2:Pelt", "2|abc" }) do
+check("odd hash text stays a table", type(Pack.Pack({ ["a\0"] = "b" }, true)) == "table")
+do
+    local text, cut = Pack.Pack(Wolf(30, 12)), 0
+    for length = 0, #text - 1 do
+        if Pack.Open(text:sub(1, length)) ~= nil then cut = cut + 1 end
+    end
+    check("a line cut short anywhere can't be read", cut == 0, cut)
+end
+for _, bad in ipairs({ "", "0", ";", "junk", "1", "1|;x", "3|c4|;", "1|cfour|;", "1|x|;", "1|c4;", "1|i|?q:1:2:Pelt|;", "1|12:1:2:Pelt|;", "2|abc|;" }) do
     check("unreadable: " .. bad, Pack.Open(bad) == nil)
 end
 
@@ -76,9 +85,9 @@ check("the sender's own fields stay", db.sharedIn["player:0a"].name == "Ana Smit
 check("a second pass changes nothing", Pack.PackAll(db) == 0)
 local opened, failed = Pack.OpenAll(db)
 check("and opens to what it was", opened == 3 and failed == 0 and Same(db, Save()))
-db.sharedDrops[KEY] = "1|cbroken"
+db.sharedDrops[KEY] = "1|cbroken|;"
 opened, failed = Pack.OpenAll(db)
-check("a broken line is counted and left", failed == 1 and db.sharedDrops[KEY] == "1|cbroken")
+check("a broken line is counted and left", failed == 1 and db.sharedDrops[KEY] == "1|cbroken|;")
 
 -- New counts on a packed record -----------------------------------------------
 local function State(save)
@@ -99,11 +108,11 @@ check("with the same sums", Same(tables, texts) and texts.sharedDrops[KEY].corps
 for _, where in ipairs({ "drops", "ledger" }) do
     local save = Save()
     Pack.PackAll(save)
-    if where == "drops" then save.sharedDrops[KEY] = "1|cbroken" else save.sharedIn["player:0a"].credit.h[KEY] = "1|cbroken" end
+    if where == "drops" then save.sharedDrops[KEY] = "1|cbroken|;" else save.sharedIn["player:0a"].credit.h[KEY] = "1|cbroken|;" end
     local before = Copy(save.sharedDrops)
     check("an unreadable line in the " .. where .. " takes nothing", not Share:Accept(State(save), More()))
     check("and stays as it was", save.sharedDrops[KEY] == before[KEY]
-        and (where == "drops" or save.sharedIn["player:0a"].credit.h[KEY] == "1|cbroken"))
+        and (where == "drops" or save.sharedIn["player:0a"].credit.h[KEY] == "1|cbroken|;"))
 end
 
 -- Over frames, and back again -------------------------------------------------
@@ -139,6 +148,9 @@ check("and it goes on after", type(ns.db.sharedDrops[KEY]) == "string" and type(
     and not Contribute.packing)
 
 ns.HandleSlash("share drops unpack")
+Run(2)
+check("unpacking takes frames too, and says nothing yet", #said == 0)
+Run()
 check("typing unpack puts the tables back", Same(ns.db.sharedDrops, Save().sharedDrops) and Same(ns.db.sharedIn, Save().sharedIn))
 check("and says so", said[#said] == "The drops players sent you are stored the old way again.", said[#said])
 Contribute:PackSoon()

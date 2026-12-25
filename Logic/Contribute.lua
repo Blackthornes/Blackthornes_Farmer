@@ -337,55 +337,73 @@ local function Clock()
     return ok and tonumber(now) or nil
 end
 
---- Pack what is still in tables, a little a frame, out of fights. Waits for
---- a sync under way to end: Finish asks again.
-function Contribute:PackSoon()
-    local db = ns.db
-    if self.packing or self.current or not ns.DropPack or type(db) ~= "table" or db.sharedUnpacked
-        or type(db.sharedDrops) ~= "table" or type(C_Timer) ~= "table" then return end
-    self.packing = true
+--- Run `work(tick)` a little a frame, out of fights, until it is done or
+--- `stop()` says so; `done` is called only when it finished.
+local function OverFrames(work, stop, done)
     local started, count
-    local work = coroutine.create(function()
-        ns.DropPack.PackAll(db, function()
+    local job = coroutine.create(function()
+        work(function()
             count = count + 1
             if started then
                 -- Asking the time costs as much as looking at a packed line.
                 if count % 10 ~= 0 then return end
                 local now = Clock()
-                if now and now - started < self.PACK_MS then return end
-            elseif count < self.PACK_COUNT then
+                if now and now - started < Contribute.PACK_MS then return end
+            elseif count < Contribute.PACK_COUNT then
                 return
             end
             coroutine.yield()
         end)
     end)
     local function Step()
-        if self.current or db.sharedUnpacked or ns.db ~= db then self.packing = nil return end
-        local fighting, answer = pcall(InCombatLockdown)
-        if fighting and answer then C_Timer.After(5, Step) return end
+        if stop() then Contribute.packing = nil return end
+        local asked, fighting = pcall(InCombatLockdown)
+        if asked and fighting then C_Timer.After(5, Step) return end
         started, count = Clock(), 0
-        local ok, err = coroutine.resume(work)
+        local ok, err = coroutine.resume(job)
         if not ok then ns.Debug("packing sent drops:", tostring(err)) end
-        if not ok or coroutine.status(work) == "dead" then self.packing = nil return end
+        if not ok or coroutine.status(job) == "dead" then
+            Contribute.packing = nil
+            if ok and done then done() end
+            return
+        end
         C_Timer.After(0, Step)
     end
     C_Timer.After(0, Step)
 end
 
+--- Pack what is still in tables. Waits for a sync under way to end: Finish
+--- asks again.
+function Contribute:PackSoon()
+    local db = ns.db
+    if self.packing or self.current or not ns.DropPack or type(db) ~= "table" or db.sharedUnpacked
+        or type(db.sharedDrops) ~= "table" or type(C_Timer) ~= "table" then return end
+    self.packing = true
+    OverFrames(function(tick) ns.DropPack.PackAll(db, tick) end,
+        function() return self.current or db.sharedUnpacked or ns.db ~= db end)
+end
+
 --- `/farm share drops unpack` puts the tables back, for an older Farmer to
---- read, and keeps them so; `pack` lets them be packed again.
+--- read, and keeps them so; `pack` lets them be packed again. The line that
+--- says they are back comes only once every one is.
 function Contribute:SetPacked(on)
-    if type(ns.db) ~= "table" or type(ns.db.sharedDrops) ~= "table" or not ns.DropPack then return self:PrintLog() end
+    local db = ns.db
+    if type(db) ~= "table" or type(db.sharedDrops) ~= "table" or not ns.DropPack then return self:PrintLog() end
     if on then
-        ns.db.sharedUnpacked = nil
+        db.sharedUnpacked = nil
         self:PackSoon()
         ns.Print(L["The drops players sent you will be stored in less space."])
         return
     end
-    ns.db.sharedUnpacked = true
-    local _, failed = ns.DropPack.OpenAll(ns.db)
-    ns.Print(failed == 0 and L["The drops players sent you are stored the old way again."]
-        or L.Format("%d of the drops players sent you could not be read. They were left as they are.", failed))
+    db.sharedUnpacked = true
+    local failed
+    OverFrames(function(tick)
+        local _
+        _, failed = ns.DropPack.OpenAll(db, tick)
+    end, function() return not db.sharedUnpacked or ns.db ~= db end, function()
+        ns.Print(failed == 0 and L["The drops players sent you are stored the old way again."]
+            or L.Format("%d of the drops players sent you could not be read. They were left as they are.", failed))
+    end)
 end
 
 function Contribute:Next()

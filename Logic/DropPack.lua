@@ -12,10 +12,12 @@
 -- it gives back the very same table. Anything else stays a table. A line
 -- that can't be opened is left as it is and nothing is added to it.
 --
--- A record:  1|c30|mGray Wolf|zElwynn Forest|n299|12:14:2589:Linen Cloth
+-- A record:  1|c30|mGray Wolf|zElwynn Forest|n299|i|12:14:2589:=Linen Cloth|;
 --   A field is a letter and its value. An item is corpses:count:id:name,
---   the count left out when it is the same, the id when there is none.
--- A ledger's hashes:  2|short=hash|short=hash
+--   the count left out when it is the same, the id when there is none, and
+--   "=" before the name when the item holds its name itself.
+-- A ledger's hashes:  2|short=hash|short=hash|;
+-- Every line ends in ";", so one that was cut short can't be read.
 --
 -- `tools/harvest_import.py` opens both kinds with OpenAll, so this file must
 -- load with nothing but its namespace.
@@ -88,7 +90,7 @@ end
 
 local function OpenRecord(text)
     local record = {}
-    for part in text:sub(3):gmatch("[^|]+") do
+    for part in text:gmatch("[^|]+") do
         local letter = part:sub(1, 1)
         local field = BY_LETTER[letter]
         if field then
@@ -131,7 +133,7 @@ end
 
 local function OpenHashes(text)
     local hashes = {}
-    for part in text:sub(3):gmatch("[^|]+") do
+    for part in text:gmatch("[^|]+") do
         local short, hash = part:match("^([^=]*)=(.*)$")
         if not short then return nil end
         hashes[short] = hash
@@ -143,10 +145,9 @@ end
 --- Nil when the line can't be read.
 function DropPack.Open(value)
     if type(value) ~= "string" then return value end
-    local kind = value:sub(1, 2)
-    local ok, opened
-    if value == "1" or kind == "1|" then ok, opened = pcall(OpenRecord, value)
-    elseif value == "2" or kind == "2|" then ok, opened = pcall(OpenHashes, value) end
+    local kind, inside = value:match("^([12])|(.*);$")
+    if not kind or (inside ~= "" and inside:sub(-1) ~= "|") then return nil end
+    local ok, opened = pcall(kind == "1" and OpenRecord or OpenHashes, inside)
     return ok and opened or nil
 end
 
@@ -155,7 +156,10 @@ end
 function DropPack.Pack(value, hashes)
     if type(value) ~= "table" then return value end
     local ok, text = pcall(hashes and PackHashes or PackRecord, value)
-    if not ok or type(text) ~= "string" then return value end
+    -- A control character (a zero byte could cut the line in the save file)
+    -- is no part of a real name: the table stays.
+    if not ok or type(text) ~= "string" or text:find("[%c%z]") then return value end
+    text = text .. "|;"
     return Same(value, DropPack.Open(text)) and text or value
 end
 
