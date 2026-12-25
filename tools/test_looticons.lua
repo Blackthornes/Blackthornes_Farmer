@@ -24,7 +24,6 @@ local savedInstant = _G.GetItemInfoInstant
 _G.GetItemInfoInstant = nil
 
 local now = 500
-local savedTime = _G.GetTime
 _G.GetTime = function() return now end
 
 local looks = Tracker:Looks()
@@ -91,8 +90,6 @@ suite.check("the mob's tally reads", type(summary) == "table")
 suite.check("the suffix with an icon stands in",
     Tracker:LookOf("Tin Band").icon == "Interface\\Icons\\Band", Tracker.rollLooks["Tin Band"])
 
-C_Item = savedItem
 _G.GetItemInfoInstant = savedInstant
-_G.GetTime = savedTime
 
 suite.done()

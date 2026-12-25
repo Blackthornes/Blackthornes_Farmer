@@ -170,7 +170,4 @@ DB.namesWatchers.search()
 suite.check("an empty search box is left alone", rendered == 1, rendered)
 UI.Render, UI.BuildChips, UI.frame.IsShown = render, chips, shown
 
--- Back to an English client for the suites after this one.
-_G.GetLocale = nil
-
 suite.done()

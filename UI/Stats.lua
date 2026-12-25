@@ -1,9 +1,7 @@
 -- Blackthornes Farmer -- UI/Stats.lua
 -- The Stats tab of the main window: your farming in charts (Logic/Stats.lua).
 --
--- The owner asked (2026-10-13) for a
--- tab that is only charts, in the house look, and picked the mockup with a
--- row of numbers across the top and six cards under it:
+-- A row of numbers across the top and six cards under it:
 --
 --   1. Gold an hour over your last sessions, against your usual pace
 --   2. Where your gold came from this week
@@ -40,9 +38,8 @@ StatsUI.WIDTH = 920
 StatsUI.HEIGHT = 620
 StatsUI.REDRAW = 3
 
--- The numbers across the top are one line now (2026-12-04): Gold an Hour
--- big, the other three as Label: Value beside it. Card heads hold the name
--- only, and the footer note is Gold an Hour's hover.
+-- The numbers across the top: Gold an Hour big, the other three as
+-- Label: Value beside it.
 local KPI_HEIGHT = 28
 local CARD_HEAD = 26
 local FOOT = 10
@@ -132,7 +129,6 @@ function StatsUI:Card(parent, x, y, width, height, title, subtitle)
     local card = Theme.CreatePanel(parent, "glassAlt", "border")
     card:SetPoint("TOPLEFT", x, -y)
     card:SetSize(width, height)
-    card.width, card.height = width, height
 
     local head = CreateFrame("Frame", nil, card)
     head:SetPoint("TOPLEFT", 1, -1)
@@ -153,7 +149,7 @@ function StatsUI:Card(parent, x, y, width, height, title, subtitle)
     head:EnableMouse(true)
     head:SetScript("OnEnter", function(self)
         local lines = { card.subtitle:GetText() }
-        if card.sameTag and card.sameTag.shown then lines[#lines + 1] = card.sameTag.why end
+        if card.sameInBoth then lines[#lines + 1] = L["The same in both views."] end
         Tip(self, card.title:GetText(), lines)
     end)
     head:SetScript("OnLeave", HideTip)
@@ -243,14 +239,14 @@ function StatsUI:Build(frame)
     switch:SetPoint("TOPLEFT", left, -(top + 2))
     self.switch = switch
 
-    -- The last kill goal's summary (UI/KillGoal.lua), left of the switch,
-    -- once one is finished.
+    -- The last kill goal's summary (UI/KillGoal.lua), once one is
+    -- finished: at the right, on the view tabs' line.
     local killGoal = ns.Widgets.CreateButton(view, L["Kill Goal"], function()
         if ns.KillGoalUI then ns.KillGoalUI:ShowSummary() end
     end, { height = 20 })
     killGoal:Hide()
     self.killGoalButton = killGoal
-    self:PlaceSwitch()
+    killGoal:SetPoint("TOPRIGHT", view, "TOPRIGHT", -PADDING, -(ns.UI.HEAD_TOP or 26))
 
     -- The window is as wide as the widest tab has needed, and every tab
     -- shares it: the charts are laid out at that width when they are made,
@@ -339,13 +335,6 @@ function StatsUI:Build(frame)
     self.levelsCard = self:Card(canvas, xs[3], y2, ws[3], rowHeight,
         L["How Long Each Level Took"], L["This character, in played time"])
 
-    -- Days and levels are not kept by session, so these two show the same
-    -- in both views and say so while This session is picked.
-    self:SameInBoth(self.daysCard, L["Every day"],
-        L["The same in both views."])
-    self:SameInBoth(self.levelsCard, L["Every level"],
-        L["The same in both views."])
-
     self:BuildSessions(self.sessionsCard)
     self:BuildSources(self.sourcesCard)
     self:BuildMobs(self.mobsCard)
@@ -353,35 +342,16 @@ function StatsUI:Build(frame)
     self:BuildDays(self.daysCard)
     self:BuildLevels(self.levelsCard)
 
-    -- The break note is Gold an Hour's hover now, so no footer line.
-    local footer = Theme.CreateLabel(view, "tiny", "dim")
-    footer:SetPoint("BOTTOMLEFT", PADDING, 8)
-    footer:SetText("")
-    footer:Hide()
-    self.footer = footer
-
     view:Hide()
     return view
 end
 
---- The view tabs sit top left over the charts; the last kill goal's
---- button on the same line, at the right.
-function StatsUI:PlaceSwitch()
-    local killGoal = self.killGoalButton
-    if not killGoal then return end
-    killGoal:ClearAllPoints()
-    killGoal:SetPoint("TOPRIGHT", self.view, "TOPRIGHT", -PADDING, -(ns.UI.HEAD_TOP or 26))
-    self.switchPlaced = true
-end
-
---- A dim tag on a card's header, shown in the This session view, whose
---- tooltip says why the card does not change with it.
-function StatsUI:SameInBoth(card, text, why)
-    -- No tag on the card (2026-12-04): "The same in both views." joins the
-    -- card head's hover while This Session shows.
-    card.sameTag = { text = text, why = why, shown = false,
-        SetShown = function(self, on) self.shown = on and true or false end,
-        IsShown = function(self) return self.shown end }
+--- Draw a chart by `Draw(0 to 1)`: over `seconds` as it arrives, else at
+--- once.
+local function Play(card, seconds, Draw, arrive, opts)
+    if arrive then return ns.Motion:Run(card, "draw", seconds, Draw, opts) end
+    ns.Motion:Stop(card, "draw")
+    Draw(1)
 end
 
 --------------------------------------------------------------------------------
@@ -660,12 +630,7 @@ function StatsUI:DrawSessions(card, arrive, view)
         card.nowDot:SetShown(landed and series[count].current and bestIndex ~= count or false)
     end
 
-    if arrive then
-        ns.Motion:Run(card, "draw", 0.9, Draw, { ease = false })
-    else
-        ns.Motion:Stop(card, "draw")
-        Draw(1)
-    end
+    Play(card, 0.9, Draw, arrive, { ease = false })
 end
 
 --------------------------------------------------------------------------------
@@ -713,7 +678,6 @@ function StatsUI:BuildSources(card)
         row.name:SetText(StatsUI.SOURCE_LABELS[key])
         row.value = Theme.CreateLabel(row, "small", "text", "RIGHT")
         row.value:SetPoint("RIGHT", -8, 0)
-        row.key = key
         row.onEnter = function(self)
             local share = card.total > 0 and math.floor(self.copper / card.total * 100 + 0.5) or 0
             Tip(self, StatsUI.SOURCE_LABELS[key], {
@@ -778,12 +742,7 @@ function StatsUI:DrawSources(card, arrive, view)
         end
     end
 
-    if arrive then
-        ns.Motion:Run(card, "draw", 0.8, Draw, { ease = false })
-    else
-        ns.Motion:Stop(card, "draw")
-        Draw(1)
-    end
+    Play(card, 0.8, Draw, arrive, { ease = false })
 end
 
 --------------------------------------------------------------------------------
@@ -844,7 +803,6 @@ end
 
 function StatsUI:DrawMobs(card, arrive, view)
     local list, byKill = ns.Stats:BestMobs(MOB_ROWS, view)
-    card.byKill = byKill
     if byKill then
         card.subtitle:SetText(L["Worth per kill until your kill speed is known"])
     else
@@ -891,12 +849,7 @@ function StatsUI:DrawMobs(card, arrive, view)
         end
     end
 
-    if arrive then
-        ns.Motion:Run(card, "draw", 0.7, Draw)
-    else
-        ns.Motion:Stop(card, "draw")
-        Draw(1)
-    end
+    Play(card, 0.7, Draw, arrive)
 end
 
 --------------------------------------------------------------------------------
@@ -976,16 +929,12 @@ end
 function StatsUI:DrawLuck(card, arrive, view)
     local luck = ns.Stats:Luck(view)
     card.title:SetText(view == "session" and L["Your Luck This Session"] or L["Your Luck"])
-    card.subtitle:SetText(L["Your drops vs. the usual drop rates"])
     local parts = { card.headline, card.sub, card.meter, card.lowLabel, card.highLabel }
     for _, part in ipairs(parts) do part:SetShown(luck ~= nil) end
     if not luck then
         for _, row in ipairs(card.rows) do row:Hide() end
-        Empty(card, view == "session"
-            and L.Format("Loot %d kills from mobs with known drop rates and you'll see if luck is on your side.",
-                ns.Stats.LUCK_MIN_KILLS)
-            or L.Format("Loot %d kills from mobs with known drop rates and you'll see if luck is on your side.",
-                ns.Stats.LUCK_MIN_KILLS))
+        Empty(card, L.Format("Loot %d kills from mobs with known drop rates and you'll see if luck is on your side.", -- house-ok
+            ns.Stats.LUCK_MIN_KILLS))
         return
     end
     Empty(card, nil)
@@ -1028,12 +977,7 @@ function StatsUI:DrawLuck(card, arrive, view)
         card.needleLight:ClearAllPoints()
         card.needleLight:SetPoint("CENTER", card.meter, "LEFT", x, 0)
     end
-    if arrive then
-        ns.Motion:Run(card, "draw", 0.9, Draw, { ease = ns.Motion.EaseOutBack })
-    else
-        ns.Motion:Stop(card, "draw")
-        Draw(1)
-    end
+    Play(card, 0.9, Draw, arrive, { ease = ns.Motion.EaseOutBack })
 end
 
 --------------------------------------------------------------------------------
@@ -1112,7 +1056,6 @@ function StatsUI:BuildDays(card)
     card.bestDay:SetPoint("TOP", card.longest, "BOTTOM", 0, -3)
 
     -- Less to more, under the grid.
-    card.legend = {}
     local less = Theme.CreateLabel(body, "tiny", "dim")
     less:SetPoint("TOPLEFT", grid, "BOTTOMLEFT", 0, -6)
     less:SetText(L["Less"])
@@ -1159,7 +1102,6 @@ function StatsUI:DrawDays(card, arrive)
         cell.entry = entry
         local level = entry and StatsUI.DayLevel(entry.copper, most) or 0
         if level == 0 and entry and entry.kills > 0 then level = 1 end
-        cell.level = level
         local c = CELL_COLORS[level]
         cell.fill:SetColorTexture(c[1], c[2], c[3], 1)
         cell.light:SetShown(level == 4)
@@ -1271,7 +1213,6 @@ function StatsUI:DrawLevels(card, arrive)
         bar.label:SetShown(entry ~= nil)
         if entry then
             local x = offset + (index - 1) * slot + (slot - barWidth) / 2
-            bar.x = x
             bar.target = math.max(2, entry.seconds / most * card.chartHeight)
             bar:ClearAllPoints()
             bar:SetPoint("BOTTOMLEFT", card.chart, "BOTTOMLEFT", x, 0)
@@ -1295,12 +1236,7 @@ function StatsUI:DrawLevels(card, arrive)
             end
         end
     end
-    if arrive then
-        ns.Motion:Run(card, "draw", 0.7, Draw, { ease = ns.Motion.EaseOutBack })
-    else
-        ns.Motion:Stop(card, "draw")
-        Draw(1)
-    end
+    Play(card, 0.7, Draw, arrive, { ease = ns.Motion.EaseOutBack })
 end
 
 --------------------------------------------------------------------------------
@@ -1456,14 +1392,13 @@ function StatsUI:Render(arrive)
     self.rendering = nil
 
     local view = ns.Stats:View()
-    if not self.switchPlaced then self:PlaceSwitch() end
     -- Silent: this is the draw it would ask for.
     if self.switch.selected ~= view then self.switch:Select(view, true) end
-    if self.killGoalButton then
-        self.killGoalButton:SetShown(ns.KillGoal ~= nil and ns.KillGoal:Last() ~= nil)
-    end
-    self.daysCard.sameTag:SetShown(view == "session")
-    self.levelsCard.sameTag:SetShown(view == "session")
+    self.killGoalButton:SetShown(ns.KillGoal ~= nil and ns.KillGoal:Last() ~= nil)
+    -- Days and levels are not kept by session, so these two show the same
+    -- in both views and say so while This Session is picked.
+    self.daysCard.sameInBoth = view == "session"
+    self.levelsCard.sameInBoth = view == "session"
     local sessions = self.sessionsCard
     if view == "session" then
         sessions.title:SetText(L["Gold This Session"])

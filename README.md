@@ -540,8 +540,7 @@ your harvest is sitting in a real file on disk:
 WTF/Account/<ACCOUNT>/SavedVariables/Blackthornes_Farmer.lua
 ```
 
-`tools/harvest_import.py` reads that file and writes `Data/Data_Harvested.lua`,
-adding it to the `.toc` the first time:
+`tools/harvest_import.py` reads that file and writes `Data/Data_Harvested.lua`:
 
 ```bash
 python tools/harvest_import.py

@@ -30,8 +30,6 @@ local MAX_GAP = 2 * 60 * 60
 local MAX_GAPS = 20
 local MIN_RETURNS = 3
 
-Respawn.MIN_GAP = MIN_GAP
-Respawn.MAX_GAP = MAX_GAP
 Respawn.MAX_GAPS = MAX_GAPS
 Respawn.MIN_RETURNS = MIN_RETURNS
 

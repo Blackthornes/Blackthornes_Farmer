@@ -36,14 +36,7 @@ local function Barrens(locale)
     return NAMES[locale].zone
 end
 
-local function Player()
-    local db = {}
-    for key, value in pairs(ns.DEFAULTS) do db[key] = value end
-    db.tracker = { mobs = {} }
-    db.gathering = { nodes = {}, spots = {} }
-    db.fishing = { spots = {} }
-    return { db = db, records = {} }
-end
+local function Player() return env.Player(ns) end
 local function Switch(p, locale)
     ns.Share.ownNames, ns.Share.learned = nil, nil
     ns.db = p.db
@@ -99,6 +92,8 @@ local function Pass(from, to)
     local vein = taker.db.gathering.nodes[toZone .. "||" .. n.node]
     check(label .. "the veins join under this client's zone", vein ~= nil and vein.gathers == 187,
         "gathers " .. tostring(vein and vein.gathers))
+    check(label .. "the ore has this client's name", vein ~= nil and vein.items[n.ore].count == 374,
+        "count " .. tostring(vein and vein.items[n.ore] and vein.items[n.ore].count))
     local stray
     for key, node in pairs(taker.db.gathering.nodes) do
         if node.zone ~= toZone then stray = key end
@@ -143,6 +138,7 @@ Pass("zhCN", "enUS")
 -- Out of English.
 Pass("enUS", "frFR")
 Pass("enUS", "ruRU")
+Pass("enUS", "deDE")
 -- Between two languages, neither English.
 Pass("frFR", "deDE")
 Pass("ruRU", "frFR")

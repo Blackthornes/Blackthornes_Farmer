@@ -36,16 +36,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_package import PRIVATE  # noqa: E402
+from make_zones import lua_string, unescape  # noqa: E402
 
 OUT = Path("Data/ForeverNpcNames.lua")
 BY_HAND = Path(__file__).resolve().parent / "forever_npc_names_by_hand.txt"
 CLASSIC = Path("Data/NpcNames.lua")
 NAME_MOST = 60
 ENTRY = re.compile(r'\[(\d+)\]\s*=\s*"((?:[^"\\]|\\.)*)"')
-
-
-def unescape(text):
-    return re.sub(r"\\(.)", r"\1", text)
 
 
 def clean(text):
@@ -80,20 +77,9 @@ def read(path):
     return {int(k): unescape(v) for k, v in ENTRY.findall(path.read_text(encoding="utf-8"))}
 
 
-def lua_string(text):
-    return text.replace("\\", "\\\\").replace('"', '\\"')
-
-
 def build(save_text, classic, shipped):
-    names = dict(shipped)
-    for npc, raw in ENTRY.findall(block(save_text, "npcNames")):
-        npc = int(npc)
-        if npc in classic or npc in names:
-            continue
-        name = clean(unescape(raw))
-        if name:
-            names[npc] = name
-    return names
+    saved = {int(npc): unescape(raw) for npc, raw in ENTRY.findall(block(save_text, "npcNames"))}
+    return add_cache(dict(shipped), saved, classic)
 
 
 def read_cache(data):
@@ -154,7 +140,7 @@ def write(names):
         "",
         "ns.FOREVER_NPC_NAMES = {",
     ]
-    out += ['    [%d] = "%s",' % (npc, lua_string(names[npc])) for npc in sorted(names)]
+    out += ['    [%d] = %s,' % (npc, lua_string(names[npc])) for npc in sorted(names)]
     out += ["}", ""]
     OUT.write_text("\n".join(out), encoding="utf-8", newline="\n")
 

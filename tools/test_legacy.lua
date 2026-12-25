@@ -104,7 +104,6 @@ _G.Enum.TraitSystem = { ClassTalents = 1, LegacySystem = 9 }
 Legacy:Find()
 suite.check("Bountiful Harvest's rank is read", Legacy:Rank("harvest") == 2, Legacy:Rank("harvest"))
 suite.check("Luremaster's rank is read", Legacy:Rank("lure") == 1, Legacy:Rank("lure"))
-suite.check("other perks are left alone", Legacy.ranks.something == nil)
 suite.check("only the config's own trees were looked at", #Legacy.configs[1].nodes == 3)
 
 -- A perk not taken reads 0, and 0 boosts nothing.

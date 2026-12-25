@@ -16,55 +16,18 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("windowgrips")
 
 local ns = env.Load({ ui = true })
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local SCREEN_W, SCREEN_H = 1280, 720
 local function near(a, b) return type(a) == "number" and math.abs(a - b) < 0.001 end
 
-UIParent.GetWidth = function() return SCREEN_W end
-UIParent.GetHeight = function() return SCREEN_H end
-UIParent.GetEffectiveScale = function() return 1 end
-
-local cursorX, cursorY = 0, 0
-_G.GetCursorPosition = function() return cursorX, cursorY end
-GameTooltip.IsOwned = function(self, frame) return self._owner == frame end
-GameTooltip.SetOwner = function(self, owner) self._owner, self._lines = owner, {} end
-GameTooltip.SetText = function(self, text) self._lines = { text } end
+local Cursor, Geometry = env.SizeRig(SCREEN_W, SCREEN_H)
 
 -- Saved sizes set before the windows are built, to see them opened at it.
 ns.db.windowScale = 100
 ns.db.lootTableScale = 90
 ns.db.exportScale = 120
 ns.db.importScale = 110
-
--- A window that works out its edges from its one point, as the game does.
-local function Geometry(frame, width, height)
-    frame._scale = frame._scale or 1
-    frame._width, frame._height = width, height
-    frame.SetScale = function(self, s) self._scale = s end
-    frame.GetScale = function(self) return self._scale end
-    frame.GetWidth = function(self) return self._width end
-    frame.GetHeight = function(self) return self._height end
-    frame.ClearAllPoints = function(self) self._point = nil end
-    frame.SetPoint = function(self, point, relativeTo, relativePoint, x, y)
-        self._point = { point, relativeTo, relativePoint, x or 0, y or 0 }
-    end
-    frame.GetPoint = function(self)
-        local p = self._point or {}
-        return p[1], p[2], p[3], p[4], p[5]
-    end
-    frame.GetLeft = function(self)
-        local p = self._point
-        return p and p[4]
-    end
-    frame.GetTop = function(self)
-        local p = self._point
-        return p and p[5]
-    end
-    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 100 / frame._scale, 600 / frame._scale)
-end
 
 local windows = {
     { name = "search window", key = "windowScale",
@@ -116,10 +79,10 @@ for _, w in ipairs(windows) do
         renders = 0
 
         -- Pressed 10 right of and 15 below the corner, dragged to 80%.
-        cursorX, cursorY = 100 + 400 + 10, 600 - 300 - 15
+        Cursor(100 + 400 + 10, 600 - 300 - 15)
         grip._scripts.OnMouseDown(grip, "LeftButton")
         suite.check(w.name .. ": sizing", grip.sizing == true)
-        cursorX, cursorY = 100 + 400 * 0.8 + 10, 600 - 300 * 0.8 - 15
+        Cursor(100 + 400 * 0.8 + 10, 600 - 300 * 0.8 - 15)
         grip._scripts.OnUpdate(grip)
         suite.check(w.name .. ": 80% while dragging", near(frame._scale, 0.8), frame._scale)
         suite.check(w.name .. ": top left stays put",
@@ -127,13 +90,13 @@ for _, w in ipairs(windows) do
         grip._scripts.OnUpdate(grip)
         suite.check(w.name .. ": nothing drawn again while dragging", renders == 0, renders)
 
-        cursorX, cursorY = 100 + 400 * 0.2, 600 - 300 * 0.2
+        Cursor(100 + 400 * 0.2, 600 - 300 * 0.2)
         grip._scripts.OnUpdate(grip)
         suite.check(w.name .. ": never under 50%", near(frame._scale, 0.5), frame._scale)
-        cursorX, cursorY = 100 + 400 * 3, 600 - 300 * 3
+        Cursor(100 + 400 * 3, 600 - 300 * 3)
         grip._scripts.OnUpdate(grip)
         suite.check(w.name .. ": never over 150%", frame._scale <= 1.5 + 1e-9, frame._scale)
-        cursorX, cursorY = 100 + 400 * 0.8 + 10, 600 - 300 * 0.8 - 15
+        Cursor(100 + 400 * 0.8 + 10, 600 - 300 * 0.8 - 15)
         grip._scripts.OnUpdate(grip)
         grip._scripts.OnMouseUp(grip, "LeftButton")
         suite.check(w.name .. ": saved on release", ns.db[w.key] == 80, ns.db[w.key])

@@ -33,20 +33,18 @@ toc:close()
 
 for _, file in ipairs(files) do
     local handle = io.open(lfs_cwd .. "/" .. file, "r")
-    if handle then
-        read = read + 1
-        local n = 0
-        for line in handle:lines() do
-            n = n + 1
-            local code = line:gsub("^%s*%-%-.*$", "")
-            -- Strings only: "...Forever..." or '...Forever...'.
-            if (code:find('"[^"]*Forever[^"]*"') or code:find("'[^']*Forever[^']*'"))
-                and not Allowed(file, line) then
-                found[#found + 1] = file .. ":" .. n
-            end
+    read = read + 1
+    local n = 0
+    for line in handle:lines() do
+        n = n + 1
+        local code = line:gsub("^%s*%-%-.*$", "")
+        -- Strings only: "...Forever..." or '...Forever...'.
+        if (code:find('"[^"]*Forever[^"]*"') or code:find("'[^']*Forever[^']*'"))
+            and not Allowed(file, line) then
+            found[#found + 1] = file .. ":" .. n
         end
-        handle:close()
     end
+    handle:close()
 end
 
 suite.check("every code file was read", read > 50, read)

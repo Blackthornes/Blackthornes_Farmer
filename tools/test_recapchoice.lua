@@ -145,7 +145,5 @@ ns.db.recapShow = "chat"
 Timer:Start()
 Timer:Stop()
 suite.check("Stop follows Chat Line once it is picked", Said("Your run:") ~= nil and not Recap:IsShown())
-ns.db.recapShow = nil
-ns.db.trackerCelebrate = nil
 
 suite.done()

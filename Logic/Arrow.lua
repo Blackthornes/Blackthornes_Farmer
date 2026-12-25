@@ -66,11 +66,8 @@ Arrow.SWEEP = 0.5
 Arrow.checked = {}
 
 Arrow.ARRIVED_NODE = ARRIVED_NODE
-Arrow.ARRIVED_MOB = ARRIVED_MOB
-Arrow.RESTING = RESTING
 
 -- Map types, as the client numbers them (Enum.UIMapType).
-local CONTINENT = 2
 local ZONE = 3
 
 local Readable = function(value) return ns.Harvest.Readable(value) end
@@ -339,25 +336,6 @@ function Arrow:GrindTargets(camp, here)
     return list
 end
 
---- The next open goal along.
-function Arrow:NextGoal()
-    -- Following a camp: back to the goals.
-    if self:StopGrind() then return self:Goal() end
-
-    local open = self:OpenGoals()
-    if #open == 0 then return nil end
-
-    local current = self:Goal()
-    local at = 1
-    for index, goal in ipairs(open) do
-        if goal == current then at = index end
-    end
-
-    local nextGoal = open[at % #open + 1]
-    self:Follow(nextGoal.item)
-    return nextGoal
-end
-
 --- The next place for the same goal.
 function Arrow:NextSpot()
     local count = #(self.targets or {})
@@ -463,26 +441,9 @@ local function MapInfo(mapID)
     return { name = Readable(name), mapType = Number(kind), parent = Number(parent) }
 end
 
-Arrow.MapInfo = MapInfo
-
---- A point on a map as world coordinates: continent, north, west (yards).
---- Nil when the client will not say.
+--- A point on a map as world coordinates (Logic/Travel.lua).
 function Arrow.WorldPos(mapID, x, y)
-    local map = Map()
-    if not (map and mapID and x and y) then return nil end
-    if type(map.GetWorldPosFromMapPos) ~= "function" or type(CreateVector2D) ~= "function" then
-        return nil
-    end
-
-    local ok, continent, position = pcall(map.GetWorldPosFromMapPos, mapID, CreateVector2D(x, y))
-    if not ok or type(position) ~= "table" then return nil end
-
-    local read, north, west = pcall(position.GetXY, position)
-    if not read then return nil end
-
-    continent, north, west = Number(continent), Number(north), Number(west)
-    if not (continent and north and west) then return nil end
-    return continent, north, west
+    return ns.Travel.WorldPos(mapID, x, y)
 end
 
 --- Which way you face, radians anticlockwise from north. Nil if not read.
@@ -510,18 +471,6 @@ end
 
 Arrow.zoneMaps = {}
 
---- The continent map the map `mapID` sits on, or nil.
-function Arrow.ContinentOf(mapID)
-    for _ = 1, 8 do
-        local info = MapInfo(mapID)
-        if not info then return nil end
-        if info.mapType == CONTINENT then return mapID end
-        if not info.parent or info.parent <= 0 then return nil end
-        mapID = info.parent
-    end
-    return nil
-end
-
 --- The map ID of the zone named `zone`, looked up on the continent you are
 --- on: the client's own map list, never a table typed here, so a map
 --- Forever numbers differently still works. Nil when it is not on this
@@ -537,7 +486,7 @@ function Arrow:ZoneMap(zone, here)
     local info = MapInfo(here.map)
     if info and (info.name == zone or (byID and here.map == byID)) then return here.map end
 
-    local continent = Arrow.ContinentOf(here.map)
+    local continent = ns.Travel.ContinentOf(here.map)
     if not continent then return nil end
 
     local key = continent .. "|" .. zone
@@ -997,7 +946,6 @@ function Arrow:State(clock)
     state.bearing = bearing
     local facing = Arrow.Facing()
     state.turn = Arrow.Turn(bearing, facing)
-    state.facing = facing ~= nil
 
     local reach = NODE_KINDS[target.kind or ""] and ARRIVED_NODE or ARRIVED_MOB
     if not target.area and yards <= reach then
@@ -1015,21 +963,6 @@ function Arrow:State(clock)
     return state
 end
 
---- A world point as a spot on the map it lies on: { map, x, y }, or nil.
-function Arrow.MapPos(continent, north, west)
-    local map = Map()
-    if not (map and continent and north and west) then return nil end
-    if type(map.GetMapPosFromWorldPos) ~= "function" or type(CreateVector2D) ~= "function" then return nil end
-    local ok, mapID, position = pcall(map.GetMapPosFromWorldPos, continent, CreateVector2D(north, west))
-    if not ok or type(position) ~= "table" then return nil end
-    local read, x, y = pcall(position.GetXY, position)
-    mapID = Number(mapID)
-    if not (read and mapID) then return nil end
-    x, y = Number(x), Number(y)
-    if not (x and y) then return nil end
-    return { map = mapID, x = x, y = y }
-end
-
 --- The dial's words and turn for a step of a trip.
 function Arrow:TripState(state, trip, here)
     state.trip = trip
@@ -1042,9 +975,8 @@ function Arrow:TripState(state, trip, here)
         state.yards, state.bearing = yards, bearing
         local facing = Arrow.Facing()
         state.turn = Arrow.Turn(bearing, facing)
-        state.facing = facing ~= nil
         state.mode = "point"
-        trip.point = Arrow.MapPos(trip.continent, trip.north, trip.west)
+        trip.point = ns.Travel.MapPos(trip.continent, trip.north, trip.west)
         -- The corpse run: "Your body" and how far.
         if trip.corpse then state.distance = Arrow.Yards(yards) end
         if not trip.atStop then
@@ -1085,7 +1017,7 @@ function Arrow:Check()
     ns.PrintRaw(("  map size: %s%s"):format(YesNo(width),
         width and (" (%.0f by %.0f yards)"):format(width, height) or ""))
 
-    local continentMap = mapID and Arrow.ContinentOf(mapID)
+    local continentMap = mapID and ns.Travel.ContinentOf(mapID)
     ns.PrintRaw(("  continent map: %s%s"):format(YesNo(continentMap),
         continentMap and (" (map %d)"):format(continentMap) or ", so zones elsewhere cannot be found"))
 

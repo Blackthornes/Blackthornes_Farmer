@@ -194,7 +194,6 @@ end
 local OTHER = "Young Wolf"
 Loot(OTHER)
 TUI:Refresh()
-local help = tostring(ns.commandHelp and ns.commandHelp.celebrate or ""):lower()
 
 for word, kills in pairs(Tracker.PREVIEWS) do
     FX:Forget()
@@ -206,7 +205,6 @@ for word, kills in pairs(Tracker.PREVIEWS) do
     suite.check(word .. ": says its line", #env.chat > mark, word)
     suite.check(word .. ": counts no kill", Tracker:Store()[OTHER].kills == count, word)
     suite.check(word .. ": saves nothing", before == nil or Snapshot() == before, word)
-    suite.check(word .. ": keeps quiet in the help", not help:find(word, 1, true), word)
     if kills >= Tracker.LAUREL_KILLS and kills ~= Tracker.BEAST_KILLS then
         local band = BandOf(TUI.markPreview and TUI.markPreview.mob)
         suite.check(word .. ": marks the panel's first mob", band

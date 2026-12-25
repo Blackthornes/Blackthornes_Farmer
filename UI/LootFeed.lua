@@ -107,13 +107,7 @@ end
 -- What came in
 --------------------------------------------------------------------------------
 
-local function Readable(value)
-    return ns.Harvest and ns.Harvest.Readable and ns.Harvest.Readable(value) or nil
-end
-
-local function ReadableNumber(value)
-    return ns.Harvest and ns.Harvest.ReadableNumber and ns.Harvest.ReadableNumber(value) or nil
-end
+local Readable, ReadableNumber = ns.Harvest.Readable, ns.Harvest.ReadableNumber
 
 local function IsTrue(value)
     local ok, yes = pcall(function() return value == true or value == 1 end)
@@ -347,11 +341,9 @@ local function MakeLine(frame, index)
     icon:SetPoint("LEFT", line, "LEFT", PAD, 0)
     line.icon = icon
 
-    line.count = Theme.CreateLabel(line, "normal", "text", "RIGHT")
-    line.count:SetPoint("RIGHT", line, "RIGHT", -PAD, 0)
     line.name = Theme.CreateLabel(line, "normal", "text", "LEFT")
     line.name:SetPoint("LEFT", icon, "RIGHT", 6, 0)
-    line.name:SetPoint("RIGHT", line.count, "LEFT", -6, 0)
+    line.name:SetPoint("RIGHT", line, "RIGHT", -PAD - 6, 0)
     line.name:SetWordWrap(true)
 
     if type(line.SetMouseMotionEnabled) == "function" then
@@ -514,17 +506,11 @@ function LootFeed:Layout()
             -- The quality ring and the stack count sit on the icon
             -- (UI/ItemLook.lua), as the bags show them.
             local look = ns.ItemLook
-            if look then
-                if row.sample then look.SetQuality(line.icon, nil)
-                else Theme.RingItem(line.icon, row.name, row.id) end
-                look.SetCount(line.icon, not row.sample and row.count or nil)
-                line.count:SetText("")
-            else
-                line.count:SetText(row.sample and "" or ("x" .. row.count))
-            end
+            if row.sample then look.SetQuality(line.icon, nil)
+            else Theme.RingItem(line.icon, row.name, row.id) end
+            look.SetCount(line.icon, not row.sample and row.count or nil)
             line.edge:SetShown(index == 1 and not row.sample)
             local wide = PAD * 2 + ICON + 12 + (tonumber(Theme.TextWidth("normal", row.name)) or 120)
-                + (look and 0 or (tonumber(Theme.TextWidth("normal", "x" .. tostring(row.count or ""))) or 20))
             width = math.max(width, wide)
             line:ClearAllPoints()
             line:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -(index - 1) * ROW)

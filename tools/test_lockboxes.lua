@@ -35,9 +35,7 @@ _G.GetSkillLineInfo = function(index)
     return line[1], false, nil, line[2]
 end
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local fire = ns.eventFrame:GetScript("OnEvent")
 
@@ -238,7 +236,6 @@ suite.check("a chest shows at any level", ownChests == 1 and mobRows == 0, ownCh
 
 -- A mob row with no level (one inside an instance, where the game hides
 -- levels) stays out of every level band, as on the rest of the Grind tab.
--- It showed at 23 to 27 before (2026-12-17). A chest still shows.
 do
     local keptRecords = Harvest.records
     Harvest.records = {

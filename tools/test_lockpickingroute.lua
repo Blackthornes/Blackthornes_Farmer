@@ -173,7 +173,6 @@ check("your pin takes the spawn's Lockpicking", Route.Need(mine) == 110, Route.N
 
 -- A chest you opened far from any spawn: what its tooltip said.
 local far = Pin("chest", ASH, 0.8, 0.8, "Waterlogged Footlocker")
-ns.db.lockSkill = ns.db.lockSkill or {}
 check("a pin far from a spawn takes the name's number", Route.Need(far) == 70, Route.Need(far))
 
 --------------------------------------------------------------------------------
@@ -186,7 +185,6 @@ Route:Changed()
 plan = Route:Plan()
 check("Leveling Mode colors the stops", plan.leveling == true)
 -- At 130: the 110s are orange (20 past), the 70s green (60 past).
-plan = Route:Plan()
 local tiers = {}
 for _, stop in ipairs(plan.stops) do tiers[#tiers + 1] = stop.tier end
 check("orange first, then green", tiers[1] == 1 and tiers[#tiers] == 3, table.concat(tiers, ","))
@@ -212,7 +210,6 @@ local allGrey = true
 for _, stop in ipairs(plan.stops) do if stop.tier ~= 4 then allGrey = false end end
 check("at the skill's top, every chest is grey", allGrey and Box.AtCap())
 -- A client that says no top: five a level.
-level = 30
 Rogue(150, nil)
 check("five a level when the client says no top", Box.Cap() == 150 and Box.AtCap())
 level = 31
@@ -368,9 +365,6 @@ check("no lockboxes in the shipped list", (function()
     return true
 end)())
 
-Route:SetRouteMode("lockbox", false)
-ns.db.grindGives = nil
 for _, name in ipairs(SET) do _G[name] = kept[name] end
-Box.ForgetSkill()
 
 suite.done()

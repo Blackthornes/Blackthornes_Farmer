@@ -6,9 +6,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("onesettings")
 
 local ns = env.Load({ ui = true })
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local One = ns.OneSettings
 suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 9)
@@ -102,7 +100,6 @@ local rare = Control("all", "sounds", "Rare Seen:")
 ns.db.trackerRareSound = false
 ns.Rares:SetSound(true)
 Window:ShowPage("all", "sounds")
--- The old page kept one control under two names; here each row reads its own.
 suite.check("Green or Better Drop reads the drop chime", green:GetChecked() == false)
 suite.check("Rare Seen reads the rare sound", rare:GetChecked() == true)
 green:Click()
@@ -248,8 +245,5 @@ if newsButton then
 else
     suite.check("the What's New Open button was found", false)
 end
-
-Window:ShowPage("farmer", "panels")
-suite.check("the Panels table has its See-Through heading", Window:Content("farmer", "panels").content ~= nil)
 
 suite.done()

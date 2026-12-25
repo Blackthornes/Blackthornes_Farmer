@@ -1,6 +1,6 @@
 """Draw Media/Frame/*.tga, the Titanforged window art: the corner pieces with
 their gems, the round portrait and the light that runs round it, the addon's
-emblem, the title plate, the close gem and a soft glow.
+emblem, the close gem and a soft glow.
 
     python tools/make_frame_art.py
 
@@ -11,7 +11,7 @@ gradient cannot make live here.
 Uncompressed 32-bit TGA with power-of-two sides, supersampled 4x4 per pixel.
 Every shape is a polygon, a circle or a band, so the whole set can be
 adjusted by changing a number and rebuilt. Copied from Blackthornes
-Tradeskills, as Equipment and Pets copy it: only EMBLEM differs.
+Tradeskills, as Equipment and Pets copy it: only the emblem differs.
 """
 
 import math
@@ -19,9 +19,6 @@ import os
 import struct
 
 SAMPLES = 4
-
-# Which of the four emblems this addon wears in its portrait.
-EMBLEM = "pick"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "Media", "Frame")
@@ -63,14 +60,10 @@ def ramp(stops, t):
 
 def over(top, bottom):
     """Paint (r, g, b, a) `top` over `bottom`."""
-    if top is None:
-        return bottom
     if bottom is None:
         return top
     ta, ba = top[3], bottom[3]
     a = ta + ba * (1 - ta)
-    if a <= 0:
-        return (0.0, 0.0, 0.0, 0.0)
     rgb = tuple((top[i] * ta + bottom[i] * ba * (1 - ta)) / a for i in range(3))
     return rgb + (a,)
 
@@ -266,61 +259,31 @@ def turned_blob(blob, degrees):
     return (x, y, rx, ry, own + degrees)
 
 
-EMBLEMS = {
-    "anvil": [
-        [(10, 30), (46, 30), (44, 35.5), (36, 40), (36, 45), (42, 45), (42, 51),
-         (16, 51), (16, 45), (22, 45), (22, 40), (14, 36.5)],
-        [(46, 30), (55, 30), (51.5, 33), (46, 34)],
-        rotated_rect(43, 10.5, 18, 9, -25),
-        rotated_rect(28.5, 22, 5, 18, -25),
-    ],
-    # Drawn upright and then leant over, as the mining icon holds it.
-    "pick": [turned(shape, PICK_LEAN) for shape in (
-        # The head: a crescent drooping to a point at each end.
-        [(32 + 26 * t, 12 + 14 * t * t) for t in (i / 12.0 for i in range(-12, 13))]
-        + [(32 + 26 * t, 19 + 8 * t * t) for t in (i / 12.0 for i in range(12, -13, -1))],
-        # The collar the handle is wedged into.
-        [(27, 14), (37, 14), (37, 24), (27, 24)],
-        # The handle, the same width all the way down.
-        [(29.5, 22), (34.5, 22), (34.5, 55), (29.5, 55)],
-    )],
-    "shield": [
-        [(32, 4), (54, 12), (54, 30), (50, 42), (42, 52), (32, 60), (22, 52), (14, 42), (10, 30), (10, 12)],
-    ],
-    "paw": [],
-}
-# The cut-outs drawn in the dark of the portrait over an emblem.
-EMBLEM_HOLES = {
-    "shield": [[(32, 17), (44, 31), (37, 31), (37, 46), (27, 46), (27, 31), (20, 31)]],
-}
-EMBLEM_BLOBS = {
-    # (cx, cy, rx, ry, degrees)
-    # The pick's rounded butt, at the foot of its handle.
-    "pick": [turned_blob((32, 55, 3.6, 2.6, 0), PICK_LEAN)],
-    "paw": [(32, 42, 14, 12, 0), (16, 28, 6, 8, -20), (26, 17, 6, 8.5, 0),
-            (38, 17, 6, 8.5, 0), (48, 28, 6, 8, 20)],
-}
+# The pick, drawn upright and then leant over, as the mining icon holds it.
+PICK = [turned(shape, PICK_LEAN) for shape in (
+    # The head: a crescent drooping to a point at each end.
+    [(32 + 26 * t, 12 + 14 * t * t) for t in (i / 12.0 for i in range(-12, 13))]
+    + [(32 + 26 * t, 19 + 8 * t * t) for t in (i / 12.0 for i in range(12, -13, -1))],
+    # The collar the handle is wedged into.
+    [(27, 14), (37, 14), (37, 24), (27, 24)],
+    # The handle, the same width all the way down.
+    [(29.5, 22), (34.5, 22), (34.5, 55), (29.5, 55)],
+)]
+# Its rounded butt, at the foot of the handle: (cx, cy, rx, ry, degrees).
+PICK_BUTT = turned_blob((32, 55, 3.6, 2.6, 0), PICK_LEAN)
 
 
 def emblem():
     """The addon's own sign in flat gold, as on its CurseForge logo, lit from
     above, with a soft gold light round it."""
-    shapes = EMBLEMS[EMBLEM]
-    holes = EMBLEM_HOLES.get(EMBLEM, [])
-    blobs = EMBLEM_BLOBS.get(EMBLEM, [])
-
     def covered(x, y):
-        if any(inside(hole, x, y) for hole in holes):
-            return False
-        if any(inside(shape, x, y) for shape in shapes):
+        if any(inside(shape, x, y) for shape in PICK):
             return True
-        for cx, cy, rx, ry, degrees in blobs:
-            a = math.radians(-degrees)
-            px, py = x - cx, y - cy
-            px, py = px * math.cos(a) - py * math.sin(a), px * math.sin(a) + py * math.cos(a)
-            if (px / rx) ** 2 + (py / ry) ** 2 <= 1:
-                return True
-        return False
+        cx, cy, rx, ry, degrees = PICK_BUTT
+        a = math.radians(-degrees)
+        px, py = x - cx, y - cy
+        px, py = px * math.cos(a) - py * math.sin(a), px * math.sin(a) + py * math.cos(a)
+        return (px / rx) ** 2 + (py / ry) ** 2 <= 1
 
     def shade(x, y):
         if covered(x, y):
@@ -328,27 +291,6 @@ def emblem():
         return None
 
     render("Emblem", 64, 64, shade)
-
-
-def title_plate():
-    """The plate the window's name sits on: a long hexagon, metal edged, dark
-    inside. The window stretches its middle and keeps its ends."""
-    outer = [(22, 4), (234, 4), (254, 32), (234, 60), (22, 60), (2, 32)]
-    inner = [(23, 7), (233, 7), (250.5, 32), (233, 57), (23, 57), (5.5, 32)]
-
-    def shade(x, y):
-        if not inside(outer, x, y):
-            return None
-        if edge_distance(outer, x, y) < 1.0:
-            return EDGE + (1.0,)
-        if not inside(inner, x, y):
-            return ramp([(0, hexrgb("#f6dc8e")), (0.5, METAL_MID), (1, METAL_LO)], (y - 4) / 56.0) + (1.0,)
-        fill = mix(hexrgb("#1d2230"), hexrgb("#0b0d12"), (y - 7) / 50.0)
-        if edge_distance(inner, x, y) < 1.0:
-            return mix(fill, GOLD, 0.6) + (1.0,)
-        return fill + (1.0,)
-
-    render("TitlePlate", 256, 64, shade)
 
 
 def close_gem():
@@ -411,7 +353,6 @@ def main():
     portrait()
     sweep()
     emblem()
-    title_plate()
     close_gem()
     glow()
     sort_arrow()

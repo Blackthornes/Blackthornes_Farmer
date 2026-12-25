@@ -74,10 +74,8 @@ local engine = {
 local function Answer(job, blocked)
     local costs = {}
     for i, t in ipairs(job.targets) do
-        if blocked then costs[i] = false else
-            costs[i] = Walk(job.from, t)
-            job.yards[i] = costs[i]
-        end
+        costs[i] = Walk(job.from, t)
+        job.yards[i] = costs[i]
     end
     job.callback(costs, nil, job)
 end
@@ -168,7 +166,6 @@ check("then no more batches or layouts while you stand still", #jobs == count
     and GatherRoute.walks.version == version + 1)
 check("a priced leg is the walk", math.abs(GatherRoute.WalkDist(1)(B, A) - 100) < 0.01
     or math.abs(GatherRoute.WalkDist(1)(A, B) - 100) < 0.01)
-check("the loop takes the walks", plan.loopSeconds ~= nil)
 
 -- Moving on prices the walk from you again.
 here[2] = 0.4

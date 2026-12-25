@@ -48,10 +48,8 @@ local Theme = ns.Theme
 local Util = ns.Util
 
 local LEVELS = { "off", "subtle", "full" }
-TrackerFX.LEVELS = LEVELS
 
 local LEVEL_NAMES = { off = L["Off"], subtle = L["Subtle"], full = L["Full"] }
-TrackerFX.LEVEL_NAMES = LEVEL_NAMES
 
 -- How long each effect runs, in seconds, and how strong it starts.
 local GLOW_TIME = 1.2
@@ -102,7 +100,6 @@ local BURN_FADE = 1.5
 local BURN_SPREAD = 26
 local BURN_INNER = 10
 local EMBERS = 16
-TrackerFX.BURN_TIME = BURN_TIME
 
 -- The 1000th kill takes the screen for TAKEOVER seconds: a flash, the
 -- screen dimmed to DIM, gold rays turning behind the title, motes rising.
@@ -111,7 +108,6 @@ local DIM = 0.6
 local RAYS = 12
 local MOTES = 36
 local GLOW_ART = ([[Interface\AddOns\%s\Media\Frame\Glow]]):format(ADDON or "Blackthornes_Farmer")
-TrackerFX.TAKEOVER = TAKEOVER
 
 -- Kill milestones between the 100th and the 1000th (2026-10-15): hearts
 -- floating up the panel at 200, the Slayer sweep across the screen at 500
@@ -128,8 +124,6 @@ local SLAYER_TIME = 4.2
 local SLAYER_DIM = 0.3
 local EDGE_TIME = 1.2
 local EDGE_SIZE = 180
-TrackerFX.SLAYER_TIME = SLAYER_TIME
-TrackerFX.EDGE_TIME = EDGE_TIME
 
 -- What the banner says when its whole title will not fit a narrow panel.
 local SHORT_TITLE = L["RATES UNLOCKED"]
@@ -142,8 +136,13 @@ local FLARE_TIME = 1.4
 -- A streak floats a cheer at every this many kills.
 local STREAK_CHEER = 5
 
--- The soft glow art on a texture of `parent`; defined below, with the takeover.
-local Glow
+-- The soft glow art on a texture of `parent`.
+local function Glow(parent, layer)
+    local texture = parent:CreateTexture(nil, layer or "ARTWORK")
+    texture:SetTexture(GLOW_ART)
+    pcall(texture.SetBlendMode, texture, "ADD")
+    return texture
+end
 
 -- What a float says ahead of a drop's name, by quality.
 local CHEERS = { [2] = L["Nice!"], [3] = L["Rare!"], [4] = L["Epic!"], [5] = L["Legendary!"] }
@@ -176,7 +175,6 @@ local outlines = setmetatable({}, { __mode = "k" })
 TrackerFX.effects = {}
 TrackerFX.clock = 0
 TrackerFX.chips = {}
-TrackerFX.rareAt = nil
 TrackerFX.saidAt = {}
 
 --------------------------------------------------------------------------------
@@ -1470,9 +1468,7 @@ local RIM_PIECES = {
 local function Rim(frame, spread, r, g, b)
     local pieces = {}
     for index, piece in ipairs(RIM_PIECES) do
-        local texture = frame:CreateTexture(nil, "ARTWORK")
-        texture:SetTexture(GLOW_ART)
-        pcall(texture.SetBlendMode, texture, "ADD")
+        local texture = Glow(frame)
         pcall(texture.SetTexCoord, texture, piece[3], piece[4], piece[5], piece[6])
         pcall(texture.SetVertexColor, texture, r, g, b)
         texture:SetPoint(piece[1], frame, piece[2], 0, 0)
@@ -1510,9 +1506,7 @@ function TrackerFX:Burn()
         burn.inner = Rim(burn, BURN_INNER, 1, 0.72, 0.28)
         burn.embers = {}
         for index = 1, EMBERS do
-            local ember = burn:CreateTexture(nil, "OVERLAY")
-            ember:SetTexture(GLOW_ART)
-            pcall(ember.SetBlendMode, ember, "ADD")
+            local ember = Glow(burn, "OVERLAY")
             pcall(ember.SetVertexColor, ember, 1, 0.45 + 0.3 * (index % 3) / 2, 0.12)
             burn.embers[index] = ember
         end
@@ -1575,13 +1569,6 @@ function TrackerFX.Plural(name)
     if name:find("[^f]f$") then return name:sub(1, -2) .. "ves" end
     if name:find("[sxz]$") or name:find("[cs]h$") then return name .. "es" end
     return name .. "s"
-end
-
-Glow = function(parent, layer)
-    local texture = parent:CreateTexture(nil, layer or "ARTWORK")
-    texture:SetTexture(GLOW_ART)
-    pcall(texture.SetBlendMode, texture, "ADD")
-    return texture
 end
 
 --- The screen the 1000th kill takes over: its own frame over everything,
@@ -1827,16 +1814,15 @@ ns.RegisterCommand("effects", L["how much the panels and windows move: full, sub
     ns.Print(lines[argument])
 end)
 
-ns.RegisterCommand("voice", L["spoken lines for a blue drop or a goal reached (on/off)"], function(rest)
+-- What "on", "off" or a bare command makes of a switch now `on`.
+local function OnOff(rest, on)
     local argument = Util.Trim(rest):lower()
+    if argument == "on" then return true end
+    return argument ~= "off" and not on
+end
 
-    if argument == "on" then
-        ns.db.trackerVoice = true
-    elseif argument == "off" then
-        ns.db.trackerVoice = false
-    else
-        ns.db.trackerVoice = ns.db.trackerVoice == false
-    end
+ns.RegisterCommand("voice", L["spoken lines for a blue drop or a goal reached (on/off)"], function(rest)
+    ns.db.trackerVoice = OnOff(rest, ns.db.trackerVoice ~= false)
 
     ns.Print(TrackerFX.VoiceOn()
         and L["voice lines on: a goblin cheers a blue or better drop, and a peon says \"Work complete!\" when a goal is done. /farm voice off to stop."]
@@ -1846,15 +1832,7 @@ ns.RegisterCommand("voice", L["spoken lines for a blue drop or a goal reached (o
 end)
 
 ns.RegisterCommand("raresound", L["a sound when something green or better drops (on/off)"], function(rest)
-    local argument = Util.Trim(rest):lower()
-
-    if argument == "on" then
-        ns.db.trackerRareSound = true
-    elseif argument == "off" then
-        ns.db.trackerRareSound = false
-    else
-        ns.db.trackerRareSound = ns.db.trackerRareSound == false
-    end
+    ns.db.trackerRareSound = OnOff(rest, ns.db.trackerRareSound ~= false)
 
     ns.Print(TrackerFX.RareSoundOn()
         and L["a sound plays when something green or better drops. /farm raresound off to stop."]

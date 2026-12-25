@@ -98,12 +98,9 @@ end
 
 -- 2. The one window.
 do
-    _G.BlackthornesWindow = nil
     local ns = Load(true, nil, 724)
     local UI, Tabs, SW = ns.UI, ns.FarmerTabs, ns.SharedWindow
-    for _, module in ipairs(ns.moduleOrder) do
-        if module.OnEnable then module:OnEnable() end
-    end
+    env.Enable(ns)
     UI:JoinSharedMinimap()
     SW.SetOn(true)
     UI:Show()
@@ -137,8 +134,6 @@ do
     check("its own place again: the version back under the window", version[2] == UI.frame
         and version[3] == "BOTTOMRIGHT" and version[5] == -1)
 end
-
-UIParent._width = nil
 
 -- 4. The house look: as before.
 do

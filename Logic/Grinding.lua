@@ -422,15 +422,6 @@ function Grinding.SortLabel(key)
     return entry and entry.label or ""
 end
 
---- Nearest camps first, rather than the busiest.
-function Grinding.NearFirst()
-    return Grinding.Sort() == "nearest"
-end
-
-function Grinding:SetNearFirst(on)
-    self:SetSort(on and "nearest" or "busiest")
-end
-
 --------------------------------------------------------------------------------
 -- The mobs
 --------------------------------------------------------------------------------
@@ -681,13 +672,11 @@ end
 
 -- How many rows MobsSoon reads a frame, and who waits for it.
 Grinding.SLICE = 600
-Grinding.builds = 0
 local waiters = {}
 
 local function Built(self, cache, stamp, shape)
     self.cache, self.cacheStamp, self.cacheShape = cache, stamp, shape
     self.job = nil
-    self.builds = (self.builds or 0) + 1
     local waiting = waiters
     waiters = {}
     for done in pairs(waiting) do
@@ -726,9 +715,6 @@ end
 function Grinding:MobsSoon(done)
     local stamp, shape = Stamp()
     if self.cache and self.cacheStamp == stamp then return self.cache end
-    if type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" or type(coroutine) ~= "table" then
-        return self:Mobs()
-    end
     if type(done) == "function" then waiters[done] = true end
 
     if not self.job then
@@ -1069,6 +1055,5 @@ function Grinding:Command(rest)
 end
 
 ns.RegisterCommand("grind", L["where mobs of a level and type gather, or ore and herbs: /farm grind 15-20 humanoid, /farm grind ore"], function(rest)
-
     Grinding:Command(rest)
 end)

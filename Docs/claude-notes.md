@@ -1298,13 +1298,12 @@ first). It's the game's own window shape with the light turned up: a gold
 metal rim with corner gems, a round portrait with the addon's emblem, the
 name on a plate across the top edge, a red close gem, and tabs hanging below
 the window. Buttons are raised metal with gold labels; the main action is
-solid gold with dark "ink" lettering, and only a gold face gets ink (a
-button given its own dark `baseColor` keeps a gold label).
+solid gold with dark "ink" lettering, and only a gold face gets ink.
 
 `UI/Titanforged.lua` (`Titanforged:Dress(frame, opts)`, `:Opened(frame)`)
 is Tradeskills' file with the plate measuring by size, since Farmer's
 `Theme.TextWidth(size, text)` differs. The art is `Media/Frame/*.tga`, drawn
-by `tools/make_frame_art.py` with `EMBLEM = "pick"`; rerun it, never edit the
+by `tools/make_frame_art.py`; rerun it, never edit the
 TGAs. Hanging tabs are `Widgets.CreateTabStrip(..., { hanging = true })`,
 ported from Tradeskills. Glows and glints follow the Window effects setting
 (`Motion.Level()`). The search window wears the whole frame; settings,
@@ -1544,7 +1543,7 @@ glow, Off still). The game's pin is still tried and counts only when
 `C_Map.HasUserWaypoint` says it stuck; with it the marker goes with the
 pin, without it when you stand within `Arrow.ARRIVED_NODE` of the spot.
 "(pinned on your map)" is said only when one of them shows. Listed in
-`tools/testenv.lua`'s `UI_FILES`. Tested in `tools/test_spots.lua`. Not
+the TOC. Tested in `tools/test_spots.lua`. Not
 yet seen in game.
 
 ## The way there (arrows across zones and the sea)
@@ -1839,8 +1838,7 @@ bank, a mailbox, the auction house or a trade shows nothing. Its own frame
 on UIParent, no mouse, no sound, independent of Butler. "Bags full
 notice" on the Loot page (`bagsFullNotice`, on unless unticked, never
 rename it) with Try it, and `/farm bagsfull [on|off|test]`. Tested in
-`tools/test_bagsfull.lua` (also listed in `tools/testenv.lua`'s
-`UI_FILES`).
+`tools/test_bagsfull.lua`.
 
 ## The loot feed
 
@@ -1951,7 +1949,7 @@ Loot page; `/farm openbutton [on|off|test|auto on|off]`. Tested in
 The owner said build it (2026-10-16, from a mockup in
 `previews/kills-loot-transparent/` in the project files): the Kills & Loot
 panel's dark glass thins out so the world shows through, every word gets
-a black shadow (`TrackerUI.ShadeAll`) so it reads over a busy scene, and
+a black shadow (`SeeThrough.ShadeAll`) so it reads over a busy scene, and
 the glass comes back while the mouse is on the panel (a watcher looks
 every `SEE_THROUGH_LOOK` seconds, only while ticked and shown). Only the
 panel's own fills are faded (`TrackerUI:AddGlass`, texture SetAlpha,
@@ -2773,7 +2771,7 @@ which the game splits. While grouped, the session's gold and Stats' coin
 skip the window's coin (`Tracker:CoinYours`) and take the game's own money
 line instead (`CHAT_MSG_MONEY`, `Tracker:OnMoneyChat`; patterns from
 `LOOT_MONEY_SPLIT`, `LOOT_MONEY_SPLIT_GUILD`, `YOU_LOOT_MONEY` and
-`YOU_LOOT_MONEY_GUILD`, coin words from `Harvest.CoinValue`,
+`YOU_LOOT_MONEY_GUILD`, coin words from `Harvest.ReadCoins`,
 `Tracker.ParseMoneyLine`). A share line with no window of yours counts
 too: it is coin in your bags. The mob's own copper tally still reads the
 window. Not yet seen in game.
@@ -2899,7 +2897,7 @@ goal set by the client's name keeps that name (`Goals:ResolveItem`;
 `C_TradeSkillUI.GetProfessionInfoBySkillLineID`). Zones: see "Zone names from
 the client" below. Creature types are kept in English (`Grinding.EnglishType`,
 `C_CreatureInfo.GetCreatureTypeInfo`), and coin words come from
-`COPPER_AMOUNT` and the like (`Harvest.CoinValue`; `Harvest.ReadCoins`
+`COPPER_AMOUNT` and the like (`Harvest.ReadCoins`
 reads a coin text by plain match, since Lua's `%a` knows only A to Z and
 Russian and Chinese coin words were never read, bug pass 2026-12-01: a
 word may hold a dot or a space, follow its number with no space, or come
@@ -2988,7 +2986,7 @@ anyone else's file (the owner turned down a player's zip for safety).
 `Locale/zhCN.lua`, `Locale/frFR.lua` ("tu"), `Locale/esES.lua` (one
 Spanish for both Spanish clients: it loads on "esES" and "esMX", neutral
 words, "tú") and `Locale/ruRU.lua` ("ты"), each in the game's own words,
-listed in the TOC and in `tools/testenv.lua`'s `FILES` after deDE. Yards
+listed in the TOC after deDE. Yards
 show as metres as in German, except Chinese keeps 码. Talk to the owner
 about "Simplified Chinese", "French" and so on, never the codes. Every new
 string gets a line in all five files; `tools/check_locale.py` checks them
@@ -3182,7 +3180,6 @@ and beasts read `Data/Data_Harvested.lua`:
   `tools/Data_Harvested_corpses.txt` (written by the import, never shipped,
   2026-11-14), so the game reads a smaller file; `--keep-published` reads
   them from there, or inline from an older file. Commit both together.
-  `tools/harvest_notes.py` moves inline notes out of an older file.
 - `tools/forever_npc_names.py <save> <creaturecache.wdb>`
   (`Data/ForeverNpcNames.lua`).
 - `tools/make_travel_paths.py <save> [<save> ...]` (`Data/TravelPaths.lua`,
@@ -4955,7 +4952,7 @@ No words, looks, settings or saved keys changed. Tested in
   (`TrackerFX:ChipDue`).
 - **The rank check reads only mobs whose kills moved.**
   `RankUp:ChangedLines` walks every line again for a new order, another
-  store, a mob gone or a new `zonesVersion`. `RankUp:KeepFresh` has the
+  store, or a mob gone. `RankUp:KeepFresh` has the
   order built again after a hide, since folded cards no longer ask for it.
 - **Icons and bars.** A row hides and places only those that change
   (`minisOut`, `slotsOut`, `barShown`).
@@ -5509,7 +5506,6 @@ every addon.
 - Held: the face drops a step darker (`Theme.PLATE_PRESSED`) and the words
   move down 1 px. Disabled words stay in their dim key.
 - Danger buttons keep `loss` words and edge on the plain plate.
-- A button with `opts.baseColor` (over the game world) keeps its flat face.
 - The Blizzard window style still dresses buttons in the game's red with a
   gold label; nothing there changed.
 - A button's words keep their own look on a see-through panel
@@ -6397,8 +6393,7 @@ clicked and the rarer colours show. Built from the approved mockup:
 - `WorldDrops` bands now keep `items[quality][id]` (corpses) and
   `values`/`pricedBy` per colour beside the old green `value`/`priced`.
   `WorldDrops.Items(entry, quality)` sorts once and keeps the list on the
-  band, which is summed again after a kill. `WorldDrops.Worth(entry, q)`;
-  `GreenWorth` is `Worth(entry, 2)`.
+  band, which is summed again after a kill. `WorldDrops.Worth(entry, q)`.
 - "RARE" was already the Rares tab's word for a rare mob (German keeps
   "RARE"), so the drops heading's key is `L["RARE (drops)"]`, cut back to
   "RARE" in English.

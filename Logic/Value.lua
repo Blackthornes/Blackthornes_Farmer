@@ -174,16 +174,20 @@ function Value:TSMSourceRefused()
     return text ~= nil and TSMCall() ~= nil and not self:TSMSourceValid(text)
 end
 
---- Save the TSM source (nil or empty for DBRecent) and forget kept prices.
-function Value:SetTSMSource(text)
+-- Save a typed TSM source under `key` (nil or empty for none) and forget
+-- kept prices.
+local function SaveSource(key, text)
     if not ns.db then return end
     if type(text) == "string" then text = text:match("^%s*(.-)%s*$") end
     if text == "" then text = nil end
-    ns.db.tsmPriceSource = text
+    ns.db[key] = text
     otherCache = {}
     Value.version = Value.version + 1
     sourceValid = {}
 end
+
+--- Save the TSM source (nil or empty for DBRecent) and forget kept prices.
+function Value:SetTSMSource(text) SaveSource("tsmPriceSource", text) end
 
 --- True while a typed gear source is one TSM says it doesn't know.
 function Value:TSMGearSourceRefused()
@@ -201,15 +205,7 @@ end
 
 --- Save the TSM gear source (nil or empty for the TSM Price Source) and
 --- forget kept prices.
-function Value:SetTSMGearSource(text)
-    if not ns.db then return end
-    if type(text) == "string" then text = text:match("^%s*(.-)%s*$") end
-    if text == "" then text = nil end
-    ns.db.tsmGearPriceSource = text
-    otherCache = {}
-    Value.version = Value.version + 1
-    sourceValid = {}
-end
+function Value:SetTSMGearSource(text) SaveSource("tsmGearPriceSource", text) end
 
 --- true for gear that binds when worn, false for anything else, nil while
 --- the client hasn't loaded the item's bind type.
@@ -322,12 +318,6 @@ local tooltipSellPrice = {}
 local waiting = {}
 local WAIT = 5
 
-local function Now()
-    if type(GetTime) ~= "function" then return 0 end
-    local ok, now = pcall(GetTime)
-    return ok and tonumber(now) or 0
-end
-
 --- The item arrived: its tooltip can be read now.
 function Value:ItemArrived(itemID)
     local id = ns.Harvest.ReadableNumber(itemID)
@@ -350,7 +340,7 @@ function Value:TooltipSellPrice(itemID)
     if type(getTooltip) ~= "function" then return nil end
 
     local asked = itemID and waiting[itemID]
-    local now = Now()
+    local now = Clock()
     if asked and now - asked < WAIT and now >= asked then return nil end
 
     local ok, price, read = pcall(function()
@@ -718,20 +708,17 @@ function Value:FromTally(mobName)
     -- Skinning left out ("Hide skinning") and items on the hide list
     -- (DB:HidesItem) are left out of the worth.
     for name, corpses in pairs(type(mob.items) == "table" and mob.items or {}) do
-        if ns.DB and ns.DB:HidesItem(name) then corpses = nil end
-        local perCorpse = corpses and Tracker:StackSize(mobName, name)
-        local unit, from
-        if corpses then unit, from = self:WorthOf(name) end
-
-        if not corpses then
-            -- Left out: neither priced nor listed as unpriced.
-        elseif unit then
-            local perKill = (tonumber(corpses) or 0) / kills * perCorpse * unit
-            total = total + perKill
-            details.priced[#details.priced + 1] = { name = name, perKill = perKill, unit = unit,
-                from = from, chance = (tonumber(corpses) or 0) / kills * 100 }
-        else
-            details.unpriced[#details.unpriced + 1] = name
+        if not ns.DB:HidesItem(name) then
+            local perCorpse = Tracker:StackSize(mobName, name)
+            local unit, from = self:WorthOf(name)
+            if unit then
+                local perKill = (tonumber(corpses) or 0) / kills * perCorpse * unit
+                total = total + perKill
+                details.priced[#details.priced + 1] = { name = name, perKill = perKill, unit = unit,
+                    from = from, chance = (tonumber(corpses) or 0) / kills * 100 }
+            else
+                details.unpriced[#details.unpriced + 1] = name
+            end
         end
     end
 
@@ -1045,7 +1032,6 @@ end
 -- The game's own coin colours (2026-09-28): gold for g, silver for s,
 -- copper for c.
 local COIN_COLORS = { g = "ffffd700", s = "ffc7c7cf", c = "ffeda55f" }
-Value.COIN_COLORS = COIN_COLORS
 
 --- Value.Money, each part in its coin's colour: "|cffffd7001g|r ...". For
 --- anything drawn on screen; Money stays plain for sums and tests.

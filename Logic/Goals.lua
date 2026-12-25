@@ -288,8 +288,6 @@ local function ClientKnowsName(text)
     return ok and type(id) == "number" and id > 0
 end
 
-Goals.ClientKnowsName = ClientKnowsName
-
 --- The item a typed name means: the database's own spelling when it knows
 --- it, else what you typed, as long as it looks like a name.
 --- An item ID gives that item's name.
@@ -811,7 +809,6 @@ ns.RegisterCommand("goal", L["set a gathering goal: /farm goal Copper Ore 40 (re
     end
 
     ns.Print(L.Format("goal set: %s %s. You have %d, %d to go.",
-
         Util.Colored("good", tostring(goal.target)), Util.ColorItemOr("accent", goal.item),
         goal.have, Goals.Left(goal)))
     if ns.GoalsUI then ns.GoalsUI:Show() end

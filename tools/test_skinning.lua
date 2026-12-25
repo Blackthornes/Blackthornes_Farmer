@@ -21,7 +21,6 @@ TUI:OnEnable()
 
 -- Gathering's answer, while the window is from your own Skinning cast.
 local skinningNow = false
-local realIsSkinning = rawget(ns.Gathering, "IsSkinning")
 ns.Gathering.IsSkinning = function() return skinningNow end
 
 local function Open(mob, guid, loot, skinning)
@@ -160,8 +159,6 @@ suite.check("your corpse from before a /reload, skinned, is no kill",
 -- The harvest reads the same window first (its loot reader is earlier in
 -- the TOC) and counts the same corpses.
 local Harvest = ns.Harvest
-local wasEnabled = Harvest.enabled
-Harvest.enabled = true
 local function Harvested(guid)
     skinningNow = true
     env.world.target = { name = HUNTRESS, level = 8, dead = true, guid = guid }
@@ -178,7 +175,6 @@ Fought("Creature-0-1-2-3-300-1")
 Harvested("Creature-0-1-2-3-300-1")
 suite.check("your empty kill, skinned, is a corpse the harvest records, so its rates count it",
     Harvest:CountCorpses() == corpsesBefore + 1, Harvest:CountCorpses() .. " from " .. corpsesBefore)
-Harvest.enabled = wasEnabled
 
 suite.check("your empty kill, skinned, is a kill",
     Open(HUNTRESS, "Creature-0-1-2-3-300-1", { Item("Light Leather") }, true) == true)
@@ -216,9 +212,5 @@ kills = Tracker:SessionKills()
 Open(WOLF, "Creature-0-1-2-3-200-100", { Item("Light Leather") }, true)
 suite.check("without it, a window is a kill as before", Tracker:SessionKills() == kills + 1,
     Tracker:SessionKills())
-
-ns.Gathering.IsSkinning = realIsSkinning
-_G.GetTime = nil
-_G.C_Item = nil
 
 suite.done()

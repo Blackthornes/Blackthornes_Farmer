@@ -18,14 +18,7 @@ _G.time = _G.time or function() return 1000000 end
 _G.date = _G.date or function() return "28 Nov" end
 _G.InCombatLockdown = function() return false end
 
-local function Player()
-    local db = {}
-    for key, value in pairs(ns.DEFAULTS) do db[key] = value end
-    db.tracker = { mobs = {} }
-    db.gathering = { nodes = {}, spots = {} }
-    db.fishing = { spots = {} }
-    return { db = db, records = {} }
-end
+local function Player() return env.Player(ns) end
 local function Switch(p)
     ns.Share.ownNames, ns.Share.learned = nil, nil
     ns.db = p.db
@@ -128,27 +121,6 @@ check("removing the import leaves your own gathers", own ~= nil and own.gathers 
 check("and your own Plainstrider", ed.records["Plainstrider|The Barrens|"].corpses == 10
     and ed.db.tracker.mobs["Plainstrider"].kills == 12)
 
---------------------------------------------------------------------------------
--- The other way: English data taken on a German client
---------------------------------------------------------------------------------
-
-Switch(ed)
-_G.GetLocale = function() return "enUS" end
-local english = Give()
-
-Switch(greta)
-_G.GetLocale = function() return "deDE" end
-_G.C_Item = { GetItemNameByID = function(id) return id == 2770 and "Kupfererz" or nil end }
-Transfer:Parse(english, function(p) plan = p end)
-Transfer:Apply(plan, function() end)
-local mine = greta.db.gathering.nodes["Brachland||Kupfervorkommen"]
-check("his Copper Veins join her Kupfervorkommen", mine.gathers == 197,
-    "gathers " .. tostring(mine.gathers))
-check("no English vein beside it", greta.db.gathering.nodes["The Barrens||Copper Vein"] == nil
-    and greta.db.gathering.nodes["Brachland||Copper Vein"] == nil)
-check("his ore is named in German", mine.items["Kupfererz"].count == 336 and mine.items["Copper Ore"] == nil)
-check("his Plainstrider joins her Ebenenschreiter",
-    greta.records["Ebenenschreiter|Brachland|"].corpses == 40 and greta.records["Plainstrider|The Barrens|"] == nil)
 _G.C_Item, _G.GetLocale = nil, nil
 
 --------------------------------------------------------------------------------

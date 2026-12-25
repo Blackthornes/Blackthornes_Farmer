@@ -13,16 +13,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("fishingoptions")
 
 local ns = env.Load({ ui = true })
-local realCreate = _G.CreateFrame
-_G.CreateFrame = function(kind, name, parent, template)
-    local frame = realCreate(kind, name, parent, template)
-    if type(name) == "string" and name:find("^BlackthornesFarmerFishing") then
-        frame._attrs = {}
-        frame.SetAttribute = function(self, key, value) self._attrs[key] = value end
-        frame.GetAttribute = function(self, key) return self._attrs[key] end
-    end
-    return frame
-end
+env.RecordAttributes()
 
 local held = 6256
 local lure = { false }
@@ -44,9 +35,7 @@ _G.GetSkillLineInfo = function(index)
     if index == 1 then return "Fishing", false, false, 150, 0, bonus, 300 end
 end
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 local handler = _G.BlackthornesFarmerEventFrame:GetScript("OnEvent")
 local function Fire(event, ...) handler(_G.BlackthornesFarmerEventFrame, event, ...) end
 

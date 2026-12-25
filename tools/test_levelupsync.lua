@@ -36,16 +36,6 @@ end
 Mob("Lu Pelt", 99301, "Lu Wolf", ZONE, "North Tide", 18, 19, { 40, 30 })
 Mob("Lu Silk", 99302, "Lu Spider", ZONE, "Fenris Isle", 20, 21, { 60, 70 })
 Mob("Lu Claw", 99303, "Lu Bear", ZONE, "Olsen's Farthing", 21, 22, { 50, 50 })
-Mob("Lu Low", 99304, "Lu Kobold", ZONE, "The Mine", 10, 11, { 30, 30 })
-Mob("Lu High", 99305, "Lu Ogre", ZONE, "Ogre Hill", 23, 24, { 70, 20 })
-Mob("Lu Rabbit", 99306, "Lu Rabbit", ZONE, "North Tide", 19, 19, { 41, 31 })
-Mob("Lu Rare", 99307, "Lu Gorefang", ZONE, "Fenris Isle", 20, 20, { 61, 71 })
-Mob("Lu Badge", 99308, "Deathguard Lutester", ZONE, "The Sepulcher", 20, 20, { 45, 42 })
-Mob("Lu Rag", 99309, "Lu Ghoul", ZONE, "Shadowfang Keep", 20, 20, { 44, 67 })
-Mob("Lu Boar", 99310, "Lu Boar", "Elwynn Forest", "Goldshire", 20, 20, { 40, 60 })
-Mob("Lu Hide", 99311, "Lu Elite Brute", ZONE, "North Tide", 20, 20, { 42, 32 })
-ns.db.creatureTypes = { ["Lu Rabbit"] = "Critter" }
-ns.db.zoneBoardLeftOut = { ["Lu Gorefang"] = "rare" }
 
 -- Yards and the way, as the arrow would measure them.
 local YARDS = { ["Lu Wolf"] = 300, ["Lu Spider"] = 120, ["Lu Bear"] = 500, ["Lu Ogre"] = 90 }
@@ -63,16 +53,7 @@ local function Kill(mob, count)
     end
 end
 
-local function Names(rows)
-    local out = {}
-    for _, row in ipairs(rows or {}) do out[#out + 1] = row.name end
-    return table.concat(out, ",")
-end
-
 Board:List(ZONE, true)
-_G.UnitClassification = function() return "elite" end
-LevelUp:Learn("target", "Lu Elite Brute")
-_G.UnitClassification = nil
 _G.PlaySound = function() end
 
 local function Row(name)

@@ -142,7 +142,6 @@ ns.db.gathering.nodes = {
     ["Test Vale|Elsewhere|Test Weed"] = { zone = ZONE, node = "Test Weed", kind = "herb", gathers = 2,
         items = { ["Test Weed"] = { gathers = 2, count = 2, id = 900005 } } },
 }
-local mapID = ns.Spots.ZONE_MAPS["Elwynn Forest"]
 ns.Spots.MAP_ZONES[99901] = ZONE
 ns.db.gathering.spots = {
     { map = 99901, x = 0.5, y = 0.4, node = "Test Vein", kind = "ore", gathers = 3 },

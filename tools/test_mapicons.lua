@@ -27,9 +27,7 @@ _G.C_Item = {
     GetItemNameByID = function(id) return NAME[id] end,
 }
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 --------------------------------------------------------------------------------
 -- Round icons
@@ -46,7 +44,6 @@ do
 
     local plain, plainIcon, seen = {}, env.Stub(), {}
     plainIcon.SetMask = function(_, value) seen.mask = value end
-    plainIcon.AddMaskTexture = nil
     rawset(plainIcon, "AddMaskTexture", false)
     MapMarkers.RoundIcon(setmetatable(plain, {}), plainIcon)
     suite.check("SetMask only where there are no mask textures", type(seen.mask) == "string")

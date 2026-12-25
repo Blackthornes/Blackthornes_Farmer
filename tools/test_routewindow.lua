@@ -20,18 +20,15 @@ local RouteWindow, GatherRoute = ns.RouteWindow, ns.GatherRoute
 check("the module loads", RouteWindow ~= nil and GatherRoute ~= nil)
 check("the command is there", type(ns.commands.routewindow) == "table" and type(ns.commands.routewindow.fn) == "function")
 
--- Off unless ticked ----------------------------------------------------------
 ns.db.routeWindow = nil
 check("on by default", RouteWindow.IsOn() == true)
 RouteWindow:SetOn(true)
 check("ticking saves nothing", ns.db.routeWindow == nil and RouteWindow.IsOn())
 RouteWindow:SetOn(false)
 check("unticking saves false", ns.db.routeWindow == false and RouteWindow.IsOn() == false)
-check("unticking saves false", ns.db.routeWindow == false and RouteWindow.IsOn() == false)
 RouteWindow:SetOn(true)
 
 -- When it shows ----------------------------------------------------------------
-local realRunning = GatherRoute.Running
 local running = false
 GatherRoute.Running = function() return running end
 GatherRoute.page = nil
@@ -182,11 +179,5 @@ do
     check("house frame: the first row starts below the gems",
         cp and rp and -rp[#rp] >= -cp[#cp] + close:GetHeight() / 2)
 end
-running = false
-RouteWindow:Refresh()
 _G.InCombatLockdown = realCombat
-RouteWindow:SetOn(false)
-
-GatherRoute.Running = realRunning
-GatherRoute.page = nil
 suite.done()

@@ -55,7 +55,6 @@ local function Ratio(frame)
     if not (ok and type(scale) == "number" and scale > 0) then return 1 end
     return scale / UIScale()
 end
-MoveWindows.Ratio = Ratio
 
 --- A frame's top left and size in UI units, or nil before it is laid out.
 local function FrameRect(frame)
@@ -298,16 +297,6 @@ end
 -- Snapping
 --------------------------------------------------------------------------------
 
---- The nearest of `targets` to `value` within SNAP, else nil.
-local function Nearest(value, targets)
-    local best, gap
-    for _, target in ipairs(targets) do
-        local d = math.abs(value - target)
-        if d <= MoveWindows.SNAP and (not gap or d < gap) then best, gap = target, d end
-    end
-    return best, gap
-end
-
 --- A dropped box's top left, snapped to the screen's middle lines and to
 --- the other boxes' edges, and kept on screen. `others` holds { left, top,
 --- width, height } for each other box.
@@ -328,19 +317,17 @@ function MoveWindows.Snap(left, top, w, h, others)
         AddY(ot, 0) AddY(ot - oh, 0) AddY(ot, -h) AddY(ot - oh, -h)
     end
 
-    local bestX, gapX
-    for _, line in ipairs(xs) do
-        local candidate = line[1] - line[2]
-        local hit, gap = Nearest(left, { candidate })
-        if hit and (not gapX or gap < gapX) then bestX, gapX = hit, gap end
+    -- The nearest of `lines` within SNAP, else `value` as it is.
+    local function Snapped(value, lines)
+        local best, gap
+        for _, line in ipairs(lines) do
+            local target = line[1] - line[2]
+            local d = math.abs(value - target)
+            if d <= MoveWindows.SNAP and (not gap or d < gap) then best, gap = target, d end
+        end
+        return best or value
     end
-    local bestY, gapY
-    for _, line in ipairs(ys) do
-        local candidate = line[1] - line[2]
-        local hit, gap = Nearest(top, { candidate })
-        if hit and (not gapY or gap < gapY) then bestY, gapY = hit, gap end
-    end
-    left, top = bestX or left, bestY or top
+    left, top = Snapped(left, xs), Snapped(top, ys)
 
     -- On screen.
     left = math.max(0, math.min(left, sw - w))
@@ -351,13 +338,6 @@ end
 --------------------------------------------------------------------------------
 -- The screen
 --------------------------------------------------------------------------------
-
-local function InFight()
-    local fn = rawget(_G, "InCombatLockdown")
-    if type(fn) ~= "function" then return false end
-    local ok, fighting = pcall(fn)
-    return ok and fighting == true
-end
 
 local function Box(parent, piece)
     local Theme = ns.Theme
@@ -447,18 +427,10 @@ function MoveWindows:Build()
 
     local backText = L["Put Everything Back"]
     local backWidth = math.max(Theme.TextWidth("normal", backText), Theme.TextWidth("normal", L["Confirm"])) + 28
-    local back
-    local function PutBack()
-        if ns.SettingsUI and ns.SettingsUI.ResetAllWindows then
-            ns.SettingsUI:ResetAllWindows()
-        end
+    local back = ns.SettingsUI.ConfirmButton(bar, backText, function()
+        ns.SettingsUI:ResetAllWindows()
         MoveWindows:LayAll()
-    end
-    if ns.SettingsUI and ns.SettingsUI.ConfirmButton then
-        back = ns.SettingsUI.ConfirmButton(bar, backText, PutBack, backWidth)
-    else
-        back = Widgets.CreateButton(bar, backText, PutBack, { width = backWidth, height = 24 })
-    end
+    end, backWidth)
     back:SetPoint("RIGHT", done, "LEFT", -10, 0)
     self.backButton = back
 
@@ -518,7 +490,7 @@ function MoveWindows:Dropped(box)
 end
 
 function MoveWindows:Open()
-    if InFight() then
+    if ns.Util.InCombat() then
         ns.Print(L["You can move windows after the fight."])
         return false
     end
@@ -531,7 +503,6 @@ end
 
 function MoveWindows:Close()
     if self.frame then self.frame:Hide() end
-    self.open = false
 end
 
 function MoveWindows:IsOpen()

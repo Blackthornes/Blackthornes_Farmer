@@ -85,7 +85,6 @@ check("the row names the mob to kill first", hills.name == "Aw Hill Wolf", hills
 check("and how many mobs there fit", hills.count == 2, hills.count)
 check("its levels are the fitting mobs' levels", hills.minLevel == 29 and hills.maxLevel == 32)
 check("and how far", hills.yards == 900)
-check("too high is left out", hills.count == 2)
 check("the far continent has no yards", view.zones[3].yards == nil)
 
 -- 4. Take Me There and Skip

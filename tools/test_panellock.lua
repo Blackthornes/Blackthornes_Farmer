@@ -18,9 +18,7 @@ local check = suite.check
 local ns = env.Load({ ui = true })
 local Lock, L = ns.PanelLock, ns.L
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 -- 1. Free by default ---------------------------------------------------------
 check("the lock loads", Lock ~= nil)
@@ -45,11 +43,9 @@ local panels = {
 
 -- On screen, as the client would place them.
 for index, panel in ipairs(panels) do
-    if panel.frame then
-        panel.frame._left, panel.frame._top = 100 * index, 800
-        panel.frame._width, panel.frame._height = 300, 200
-        panel.frame._shown = true
-    end
+    panel.frame._left, panel.frame._top = 100 * index, 800
+    panel.frame._width, panel.frame._height = 300, 200
+    panel.frame._shown = true
 end
 
 local function Dragged(frame, from)
@@ -70,41 +66,37 @@ _G.GameTooltip.SetText = function(_, text) tips[#tips + 1] = text end
 for _, panel in ipairs(panels) do
     local gem, frame = panel.gem, panel.frame
     check(panel.name .. " has a lock gem", gem ~= nil and frame ~= nil)
-    if gem and frame then
-        check(panel.name .. " drags while free", Dragged(frame))
-        gem:GetScript("OnEnter")(gem)
-        check(panel.name .. ": the free hover says a click locks it",
-            tips[#tips] == L["Click to lock it in place."], tostring(tips[#tips]))
-        gem:GetScript("OnLeave")(gem)
-        env.Click(gem)
-        check(panel.name .. ": a click locks it", Lock.IsLocked(panel.id)
-            and ns.db.lockedPanels[panel.id] == true)
-        for _, other in ipairs(panels) do
-            if other.id ~= panel.id then
-                check(panel.name .. ": and leaves " .. other.name .. " free", not Lock.IsLocked(other.id))
-            end
+    check(panel.name .. " drags while free", Dragged(frame))
+    gem:GetScript("OnEnter")(gem)
+    check(panel.name .. ": the free hover says a click locks it",
+        tips[#tips] == L["Click to lock it in place."], tostring(tips[#tips]))
+    gem:GetScript("OnLeave")(gem)
+    env.Click(gem)
+    check(panel.name .. ": a click locks it", Lock.IsLocked(panel.id)
+        and ns.db.lockedPanels[panel.id] == true)
+    for _, other in ipairs(panels) do
+        if other.id ~= panel.id then
+            check(panel.name .. ": and leaves " .. other.name .. " free", not Lock.IsLocked(other.id))
         end
-        check(panel.name .. " won't drag while locked", not Dragged(frame))
-        gem:GetScript("OnEnter")(gem)
-        check(panel.name .. ": the locked hover says a click frees it",
-            tips[#tips] == L["Click to let it move again."], tostring(tips[#tips]))
-        gem:GetScript("OnLeave")(gem)
-        env.Click(gem)
-        check(panel.name .. ": a second click frees it", not Lock.IsLocked(panel.id)
-            and ns.db.lockedPanels == nil)
-        check(panel.name .. " drags again", Dragged(frame))
     end
+    check(panel.name .. " won't drag while locked", not Dragged(frame))
+    gem:GetScript("OnEnter")(gem)
+    check(panel.name .. ": the locked hover says a click frees it",
+        tips[#tips] == L["Click to let it move again."], tostring(tips[#tips]))
+    gem:GetScript("OnLeave")(gem)
+    env.Click(gem)
+    check(panel.name .. ": a second click frees it", not Lock.IsLocked(panel.id)
+        and ns.db.lockedPanels == nil)
+    check(panel.name .. " drags again", Dragged(frame))
 end
 
 -- The shackle is shut when locked and lifted when free.
 local gem = panels[1].gem
-if gem then
-    local function LeftLeg() return gem.glyph.left:GetHeight() end
-    local free = LeftLeg()
-    Lock:Set("tracker", true)
-    check("the shackle changes when locked", LeftLeg() ~= free)
-    Lock:Set("tracker", false)
-end
+local function LeftLeg() return gem.glyph.left:GetHeight() end
+local free = LeftLeg()
+Lock:Set("tracker", true)
+check("the shackle changes when locked", LeftLeg() ~= free)
+Lock:Set("tracker", false)
 
 -- A drag passed up from a Kills & Loot row or the total line is held too.
 Lock:Set("tracker", true)

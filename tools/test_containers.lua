@@ -213,14 +213,14 @@ end
 if ns.WorldDrops.ForgetGear then ns.WorldDrops.ForgetGear() end
 local old = { id = 15000, opens = 12, items = { ["Strange Dust"] = { opens = 12, count = 20, id = 10940 } } }
 Containers:Store()["Lead Band"] = old
-suite.check("an old disenchant is kept in the save", Containers:Store()["Lead Band"] == old)
-suite.check("but has no worth from inside", ns.Value:Contents("Lead Band") == nil)
+suite.check("an old disenchant has no worth from inside", ns.Value:Contents("Lead Band") == nil)
 suite.check("and no loot table lines", #ns.LootTableUI:ContentsLines("Lead Band") == 0)
 local fromRing = false
 for _, held in ipairs(Containers:Holding("Strange Dust")) do
     if held.name == "Lead Band" then fromRing = true end
 end
 suite.check("and Where? leaves it out", not fromRing)
+suite.check("an old disenchant is kept in the save", Containers:Store()["Lead Band"] == old)
 Containers:Store()["Lead Band"] = nil
 
 SLOTS[2], _G.GetItemInfoInstant = realSlot2, realInstant
@@ -230,7 +230,6 @@ clock = clock + 10
 
 _G.C_Item, _G.ItemLocation = realCItem, realLocation
 C_Container.GetContainerNumSlots = nil
-clock = clock + 10
 
 --------------------------------------------------------------------------------
 -- A Giant Clam underwater

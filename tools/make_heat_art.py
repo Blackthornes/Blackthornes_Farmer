@@ -30,6 +30,7 @@ import os
 import struct
 
 SIZE = 32
+DOT = 64
 SAMPLES = 8
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -59,15 +60,14 @@ def cover(col, row):
     return inside / (SAMPLES * SAMPLES)
 
 
-def write(name, alpha_of, sample=None):
-    sample = sample or cover
+def write(name, alpha_of, sample=cover, size=SIZE):
     pixels = []
     # Rows bottom up, as a plain TGA declares (like the other art tools).
-    for row in reversed(range(SIZE)):
-        for col in range(SIZE):
+    for row in reversed(range(size)):
+        for col in range(size):
             alpha = int(round(255 * alpha_of(sample(col, row))))
             pixels.append(struct.pack("<BBBB", 255, 255, 255, alpha))
-    header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, SIZE, SIZE, 32, 8)
+    header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, size, size, 32, 8)
     path = os.path.join(OUT, name)
     os.makedirs(OUT, exist_ok=True)
     with open(path, "wb") as handle:
@@ -76,27 +76,14 @@ def write(name, alpha_of, sample=None):
     print("wrote", path)
 
 
-def dot():
-    """The Zone Board's soft dot, 64 x 64, as it has always been drawn."""
-    size = 64
-    pixels = []
-    for row in range(size):
-        for col in range(size):
-            x = (col + 0.5) / size * 2 - 1
-            y = (row + 0.5) / size * 2 - 1
-            r = math.hypot(x, y)
-            light = 0.0 if r >= 1 else (1 - r * r) ** 2.2
-            pixels.append(struct.pack("<BBBB", 255, 255, 255, int(round(255 * light))))
-    header = struct.pack("<BBBHHBHHHHBB", 0, 0, 2, 0, 0, 0, 0, 0, size, size, 32, 8)
-    path = os.path.join(OUT, "HeatDot.tga")
-    with open(path, "wb") as handle:
-        handle.write(header)
-        handle.write(b"".join(pixels))
-    print("wrote", path)
+def dot(col, row):
+    """The Zone Board's soft dot, DOT across."""
+    r = math.hypot((col + 0.5) / DOT * 2 - 1, (row + 0.5) / DOT * 2 - 1)
+    return 0.0 if r >= 1 else (1 - r * r) ** 2.2
 
 
 def main():
-    dot()
+    write("HeatDot.tga", lambda light: light, dot, DOT)
     write("HeatCorner.tga", lambda inside: inside)
     write("HeatFillet.tga", lambda inside: 1 - inside)
     write("HeatSoft.tga", lambda strength: strength, soft)

@@ -77,13 +77,13 @@ suite.check("the test has a board worth slicing", mobs > 100 and #whole.estimate
 
 local soon
 Rankings:BuildSoon(function(board) soon = board end)
-suite.check("a long board is not ready in the first frame", soon == nil and Rankings:Building())
+suite.check("a long board is not ready in the first frame", soon == nil and (Rankings.job ~= nil))
 suite.check("the first slice stopped when its time was up",
     Rankings.job.at <= Rankings.SLICE_MS + 2, Rankings.job.at)
 local frames = Settle()
 suite.check("it took many frames", frames > 10, frames)
 suite.check("and came out the board built in one go", soon and Shape(soon) == Shape(whole))
-suite.check("nothing is left building", not Rankings:Building())
+suite.check("nothing is left building", not (Rankings.job ~= nil))
 
 -- Only the newest build calls back.
 local first, second
@@ -111,7 +111,7 @@ local setData = RankingsUI.list.SetData
 RankingsUI.list.SetData = function(...) draws = draws + 1 return setData(...) end
 
 suite.check("the first opening holds nothing up: the board is still building",
-    Rankings:Building() and RankingsUI.board == nil)
+    (Rankings.job ~= nil) and RankingsUI.board == nil)
 Settle()
 suite.check("and is drawn when it is ready", draws == 1 and RankingsUI.board ~= nil, draws)
 local firstBoard = RankingsUI.board
@@ -120,7 +120,7 @@ local firstBoard = RankingsUI.board
 UI:ShowTab("search")
 draws = 0
 UI:ShowTab("rankings")
-suite.check("opening it again draws the board kept, at once", draws == 1 and Rankings:Building(), draws)
+suite.check("opening it again draws the board kept, at once", draws == 1 and (Rankings.job ~= nil), draws)
 suite.check("with the rows it had", #RankingsUI.list.data > 20, #RankingsUI.list.data)
 Settle()
 suite.check("the same board built again is not drawn twice", draws == 1, draws)

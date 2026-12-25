@@ -439,6 +439,15 @@ function GrindingUI:BuildSortMenu(view)
     view:HookScript("OnHide", function() menu:Hide() end)
 end
 
+--- A label's width: Theme.TextWidth's guess, or what the game draws when
+--- that is wider.
+local function DrawnWidth(label, size)
+    local width = Theme.TextWidth(size, label:GetText() or "")
+    local ok, drawn = pcall(label.GetStringWidth, label)
+    if ok and type(drawn) == "number" and drawn > width then width = drawn end
+    return width
+end
+
 function GrindingUI:ToggleSortMenu()
     local menu = self.sortMenu
     if menu:IsShown() then
@@ -448,11 +457,7 @@ function GrindingUI:ToggleSortMenu()
 
     local width = 0
     for _, item in ipairs(menu.items) do
-        local text = item.label:GetText() or ""
-        local w = Theme.TextWidth("tiny", text)
-        local ok, drawn = pcall(item.label.GetStringWidth, item.label)
-        if ok and type(drawn) == "number" and drawn > w then w = drawn end
-        width = math.max(width, math.ceil(w) + 24)
+        width = math.max(width, math.ceil(DrawnWidth(item.label, "tiny")) + 24)
         item:SetSelected(item.sortKey == ns.Grinding.Sort())
     end
     menu:SetWidth(math.max(width, self.sortChip:GetWidth()))
@@ -470,14 +475,9 @@ local GROUP_GAP = 12
 local TYPE_GAP = 36     -- before the creature types, a choice of their own
 local CHIP_LINE = 22
 
---- A chip's width from its words as the game draws them: the font runs
---- wider than Theme.TextWidth's guess, which let chips overlap.
+--- A chip's width from its words.
 local function ChipWidth(chip)
-    local text = chip.label:GetText() or ""
-    local width = Theme.TextWidth("tiny", text)
-    local ok, drawn = pcall(chip.label.GetStringWidth, chip.label)
-    if ok and type(drawn) == "number" and drawn > width then width = drawn end
-    return math.max(34, math.ceil(width) + 16)
+    return math.max(34, math.ceil(DrawnWidth(chip.label, "tiny")) + 16)
 end
 
 --- Size the chips to their words and lay them along the row, wrapping onto
@@ -544,10 +544,7 @@ function GrindingUI:LayoutChips()
     -- Level Up and Lockboxes have no Sort: their headings sort them.
     local headed = ns.Grinding.IsLevelUpView(gives) or ns.Grinding.IsLockboxView(gives)
     sort:SetShown(not headed)
-    if headed then
-        sort:SetParent(self.band)
-        sort:SetPoint("LEFT", self.mineButton, "RIGHT", 10, 0)
-    elseif self:TopRowRoom() >= sortWidth + 10 then
+    if headed or self:TopRowRoom() >= sortWidth + 10 then
         sort:SetParent(self.band)
         sort:SetPoint("LEFT", self.mineButton, "RIGHT", 10, 0)
     else
@@ -575,15 +572,8 @@ end
 
 --- How much of the top row is left after My level, before Settings.
 function GrindingUI:TopRowRoom()
-    local function Width(label)
-        local text = label:GetText() or ""
-        local width = Theme.TextWidth("small", text)
-        local ok, drawn = pcall(label.GetStringWidth, label)
-        if ok and type(drawn) == "number" and drawn > width then width = drawn end
-        return width
-    end
-
-    local used = Width(self.levelLabel) + 8 + self.low:GetWidth() + 6 + Width(self.toLabel)
+    local used = DrawnWidth(self.levelLabel, "small") + 8 + self.low:GetWidth() + 6
+        + DrawnWidth(self.toLabel, "small")
         + 6 + self.high:GetWidth() + 10 + self.mineButton:GetWidth()
     local frameWidth = ns.UI.frame and ns.UI.frame:GetWidth()
     if type(frameWidth) ~= "number" or frameWidth <= 0 then frameWidth = ns.UI.BASE_WIDTH or 724 end
@@ -603,23 +593,18 @@ function GrindingUI:PlaceHeadings()
         label:SetShown(shown)
         local button = self.sorter and self.sorter.buttons[key]
         if button then button:SetShown(shown) end
-    end
-    for key, label in pairs(self.headings) do
-        local column = columns[key]
-        if not column then
-            -- Not in this view.
-        else
-        label:SetText(GrindingUI.HeadingText(columns.layout, key))
-        local x, w = column.x, column.w
-        if key == "level" then
-            -- Centred over its column by width, so the sort arrow, placed
-            -- after the words, stays clear of them.
-            local text = math.ceil(Theme.TextWidth("tiny", label:GetText() or "")) + 2
-            x, w = x + math.max(0, math.floor((w - text) / 2)), math.min(w, text)
-        end
-        label:ClearAllPoints()
-        label:SetPoint("TOPLEFT", 8 + x, -8 - (self.pathRoom or 0))
-        label:SetWidth(w)
+        if column then
+            label:SetText(GrindingUI.HeadingText(columns.layout, key))
+            local x, w = column.x, column.w
+            if key == "level" then
+                -- Centred over its column by width, so the sort arrow, placed
+                -- after the words, stays clear of them.
+                local text = math.ceil(Theme.TextWidth("tiny", label:GetText() or "")) + 2
+                x, w = x + math.max(0, math.floor((w - text) / 2)), math.min(w, text)
+            end
+            label:ClearAllPoints()
+            label:SetPoint("TOPLEFT", 8 + x, -8 - (self.pathRoom or 0))
+            label:SetWidth(w)
         end
     end
     if self.sorter then self.sorter.Paint() end
@@ -1333,7 +1318,6 @@ local function Rule()
     return ("|TInterface\\Buttons\\WHITE8X8:1:180:0:0:8:8:0:8:0:8:%d:%d:%d|t"):format(
         math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
 end
-GrindingUI.Rule = Rule
 
 --- The lines of a camp's AN HOUR HERE card: { left, right, kind }, kind
 --- "head", "line", "rule", "total" or "note". Empty until the camp has
@@ -1501,43 +1485,35 @@ function GrindingUI:FishSortValue(spot, key)
     return 0
 end
 
---- A zone's spots in the order the headings ask for (a copy).
-function GrindingUI:SortedSpots(spots)
+--- `rows` in the order the headings ask for (a copy), ties by the `tie`
+--- field. Only the headings in `keys` count when it is given.
+function GrindingUI:SortedRows(rows, tie, valueOf, keys)
     local saved = ns.db.grindColumns
     local key = type(saved) == "table" and saved.key
-    if not (key and self.columns.shown[key]) then return spots end
+    if not (key and self.columns.shown[key] and (not keys or keys[key])) then return rows end
     local up = saved.ascending and true or false
     local sorted = {}
-    for index, spot in ipairs(spots) do sorted[index] = spot end
+    for index, row in ipairs(rows) do sorted[index] = row end
     table.sort(sorted, function(a, b)
-        local va, vb = self:FishSortValue(a, key), self:FishSortValue(b, key)
+        local va, vb = valueOf(a, key), valueOf(b, key)
         if type(va) ~= type(vb) then return tostring(va) < tostring(vb) end
         if va ~= vb then
             if up then return va < vb end
             return va > vb
         end
-        return a.shown < b.shown
+        return a[tie] < b[tie]
     end)
     return sorted
 end
 
---- A zone's nodes in the order the headings ask for (a copy).
+--- A zone's spots, sorted.
+function GrindingUI:SortedSpots(spots)
+    return self:SortedRows(spots, "shown", function(spot, key) return self:FishSortValue(spot, key) end)
+end
+
+--- A zone's nodes, sorted.
 function GrindingUI:SortedNodes(nodes)
-    local saved = ns.db.grindColumns
-    local key = type(saved) == "table" and saved.key
-    if not (key and self.columns.shown[key]) then return nodes end
-    local up = saved.ascending and true or false
-    local sorted = {}
-    for index, node in ipairs(nodes) do sorted[index] = node end
-    table.sort(sorted, function(a, b)
-        local va, vb = self:NodeSortValue(a, key), self:NodeSortValue(b, key)
-        if va ~= vb then
-            if up then return va < vb end
-            return va > vb
-        end
-        return a.name < b.name
-    end)
-    return sorted
+    return self:SortedRows(nodes, "name", function(node, key) return self:NodeSortValue(node, key) end)
 end
 
 --- What a mob sorts by under heading `key`; mobs with nothing go last.
@@ -1566,25 +1542,10 @@ function GrindingUI:SortValue(mob, key, camp)
     return copper or -1
 end
 
---- A camp's mobs in the order the headings ask for (a copy; the camp keeps
---- its own order).
+--- A camp's mobs, sorted; the camp keeps its own order.
 function GrindingUI:SortedMobs(mobs, camp)
-    local saved = ns.db.grindColumns
-    local key = type(saved) == "table" and saved.key
-    if not (GrindingUI.MOB_KEYS[key or ""] and self.columns.shown[key]) then return mobs end
-
-    local up = saved.ascending and true or false
-    local sorted = {}
-    for index, mob in ipairs(mobs) do sorted[index] = mob end
-    table.sort(sorted, function(a, b)
-        local va, vb = self:SortValue(a, key, camp), self:SortValue(b, key, camp)
-        if va ~= vb then
-            if up then return va < vb end
-            return va > vb
-        end
-        return a.name < b.name
-    end)
-    return sorted
+    return self:SortedRows(mobs, "name", function(mob, key) return self:SortValue(mob, key, camp) end,
+        GrindingUI.MOB_KEYS)
 end
 
 --- The camps as list rows: a band per camp, its mobs under it.
@@ -1767,7 +1728,6 @@ function GrindingUI:PaintControls(low, high)
     if self.sorter then
         local saved = ns.db.grindColumns
         local key = type(saved) == "table" and GrindingUI.MOB_KEYS[saved.key or ""] and saved.key or nil
-        if key and not GrindingUI.LAYOUTS[GrindingUI.Layout()] then key = nil end
         local shown = false
         for _, each in ipairs(GrindingUI.LAYOUTS[GrindingUI.Layout()]) do if each == key then shown = true end end
         if not shown then key = nil end
@@ -1841,11 +1801,12 @@ function GrindingUI:Render(arrive)
     end
 
     local width = self:FitColumns(rows, layout)
-    self:ShowRoute(layout == "route")
-    self:ShowRares(layout)
+    self:ShowOver(ns.GatherRouteUI, "routeShown", layout == "route", ns.GatherRouteUI.Update, "gather route")
+    self:ShowOver(ns.RaresView, "raresShown", (layout == "rares" or layout == "treasures") and layout or nil,
+        ns.RaresView.Update, "rares view")
     self:ShowLevelUp(layout == "levelup")
     -- Last, so the list stays hidden under whichever view shows.
-    self:ShowLockboxes(layout == "lockbox")
+    self:ShowOver(ns.LockboxView, "lockboxShown", layout == "lockbox", ns.LockboxView.Update, "lockbox view")
 
     self.list:SetData(rows, not arrive)
     if arrive then self.list:Arrive() end
@@ -1859,50 +1820,26 @@ function GrindingUI:Render(arrive)
     return width
 end
 
---- Show the Gather Route's view over the list, or put the list back.
-function GrindingUI:ShowRoute(on)
-    local routeUI = ns.GatherRouteUI
-    if not routeUI or not routeUI.frame then return end
-    local was = self.routeShown
-    self.routeShown = on
-    routeUI:Toggle(self, on)
-    if on then
-        local ok, words = pcall(routeUI.Update, routeUI)
-        if ok and type(words) == "string" then self.footer:SetText(words) end
-        if not ok and ns.Debug then ns.Debug("gather route: " .. tostring(words)) end
-    elseif was then
-        self:PlaceHeadings()
-    end
+--- For a view over the list: the list and its rule show while `listOn`, and
+--- `on` puts the headings and sort buttons away.
+function GrindingUI:CoverList(on, listOn)
+    for _, piece in ipairs({ self.list, self.rule }) do piece:SetShown(listOn) end
+    if not on then return end
+    for _, label in pairs(self.headings or {}) do label:Hide() end
+    for _, button in pairs(self.sorter and self.sorter.buttons or {}) do button:Hide() end
 end
 
---- Show the Rares or Treasures view over the list, or put the list back.
-function GrindingUI:ShowRares(layout)
-    local view = ns.RaresView
+--- Show a view over the list, or put the list back. `flag` says on self
+--- whether it shows; `draw` draws it and may give the footer's words.
+function GrindingUI:ShowOver(view, flag, on, draw, name)
     if not view or not view.frame then return end
-    local on = layout == "rares" or layout == "treasures"
-    local was = self.raresShown
-    self.raresShown = on
-    view:Toggle(self, on and layout or nil)
-    if on then
-        local ok, words = pcall(view.Update, view)
-        if ok and type(words) == "string" then self.footer:SetText(words) end
-        if not ok and ns.Debug then ns.Debug("rares view: " .. tostring(words)) end
-    elseif was then
-        self:PlaceHeadings()
-    end
-end
-
---- Show the Lockboxes view over the list, or put the list back.
-function GrindingUI:ShowLockboxes(on)
-    local view = ns.LockboxView
-    if not view or not view.frame then return end
-    local was = self.lockboxShown
-    self.lockboxShown = on
+    local was = self[flag]
+    self[flag] = on and true or false
     view:Toggle(self, on)
     if on then
-        local ok, words = pcall(view.Update, view)
+        local ok, words = pcall(draw, view)
         if ok and type(words) == "string" then self.footer:SetText(words) end
-        if not ok and ns.Debug then ns.Debug("lockbox view: " .. tostring(words)) end
+        if not ok and ns.Debug then ns.Debug(name .. ": " .. tostring(words)) end
     elseif was then
         self:PlaceHeadings()
     end
@@ -1923,16 +1860,7 @@ function GrindingUI:ShowLevelUp(on)
         self.styleLabel:SetShown(on)
         if not on and self.styleMenu.menu then self.styleMenu.menu:Hide() end
     end
-    if not view or not view.frame then return end
-    local was = self.levelUpShown
-    self.levelUpShown = on
-    view:Toggle(self, on)
-    if on then
-        local ok, err = pcall(view.Draw, view)
-        if not ok and ns.Debug then ns.Debug("level up view: " .. tostring(err)) end
-    elseif was then
-        self:PlaceHeadings()
-    end
+    self:ShowOver(view, "levelUpShown", on, view.Draw, "level up view")
 end
 
 --- Level Up's top row: the zone and the band, and the Mini Panel switch

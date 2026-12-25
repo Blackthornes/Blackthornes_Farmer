@@ -925,22 +925,6 @@ end
 -- Minimap
 --------------------------------------------------------------------------------
 
---- Which way you face when the minimap turns with you, else nil.
-local function Facing()
-    if type(GetCVar) ~= "function" then return nil end
-    local ok, rotate = pcall(GetCVar, "rotateMinimap")
-    if not (ok and rotate == "1") then return nil end
-    if type(GetPlayerFacing) ~= "function" then return nil end
-    local gotFacing, facing = pcall(GetPlayerFacing)
-    return gotFacing and ns.Harvest.ReadableNumber(facing) or nil
-end
-
-local function IsSquare()
-    if type(GetMinimapShape) ~= "function" then return false end
-    local ok, shape = pcall(GetMinimapShape)
-    return ok and shape == "SQUARE"
-end
-
 function HeatUI:ClearMinimap()
     self.minimapKey = nil
     if self.minimap then
@@ -1026,7 +1010,7 @@ function HeatUI:DrawMinimap()
         return
     end
 
-    local facing, square = Facing(), IsSquare()
+    local facing, square = ns.MapMarkers.Facing(), ns.MapMarkers.IsSquare()
 
     -- A few yards of walking is not worth drawing again.
     local key = ("%d|%.3f|%.3f|%s|%s|%s|%s|%d|%d|%s"):format(mapID, px, py,
@@ -1224,10 +1208,7 @@ HeatUI.CARD_SIZE = 70
 
 --- The card's size in percent: the one dragged to, else the first size.
 function HeatUI.CardSize()
-    local Widgets = ns.Widgets
-    local saved = ns.db and ns.db.heatCardScale
-    if Widgets and Widgets.ClampSize then return Widgets.ClampSize(saved or HeatUI.CARD_SIZE) end
-    return tonumber(saved) or HeatUI.CARD_SIZE
+    return ns.Widgets.ClampSize(ns.db and ns.db.heatCardScale or HeatUI.CARD_SIZE)
 end
 
 -- How much smaller or bigger the card is drawn than the map area it sits
@@ -1286,11 +1267,7 @@ local function Card(map)
         HeatUI:KeepCardPlace()
     end)
 
-    if ns.Titanforged then
-        card.trim = ns.Titanforged:Dress(card, { title = L["Kill Heat"], unnamed = true, level = 10 })
-    else
-        Theme.Border(card, "borderLit")
-    end
+    card.trim = ns.Titanforged:Dress(card, { title = L["Kill Heat"], unnamed = true, level = 10 })
     card.grip = Grip(card)
 
     card.icon = Theme.CreateItemIcon(card, ICON)

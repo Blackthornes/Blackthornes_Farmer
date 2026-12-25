@@ -34,9 +34,7 @@ function MapDock:SetOn(on)
     self:Follow()
 end
 
-local function Fighting()
-    return type(InCombatLockdown) == "function" and InCombatLockdown() and true or false
-end
+local Fighting = ns.Util.InCombat
 
 --- A number the client gave, or nil (a secret value raises when compared).
 local function Number(value)
@@ -113,12 +111,7 @@ function MapDock:Follow()
     if goals.PlaceSpots then goals:PlaceSpots() end
 end
 
-function MapDock:MapShown()
-    self.loose = nil
-    self:Follow()
-end
-
-function MapDock:MapHidden()
+function MapDock:MapMoved()
     self.loose = nil
     self:Follow()
 end
@@ -127,6 +120,6 @@ function MapDock:OnEnable()
     local map = _G.WorldMapFrame
     if type(map) ~= "table" or type(map.HookScript) ~= "function" then return end
     -- Hooks only listen; the map's own scripts run as before.
-    pcall(map.HookScript, map, "OnShow", function() pcall(MapDock.MapShown, MapDock) end)
-    pcall(map.HookScript, map, "OnHide", function() pcall(MapDock.MapHidden, MapDock) end)
+    pcall(map.HookScript, map, "OnShow", function() pcall(MapDock.MapMoved, MapDock) end)
+    pcall(map.HookScript, map, "OnHide", function() pcall(MapDock.MapMoved, MapDock) end)
 end

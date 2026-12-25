@@ -37,7 +37,6 @@ local _, ns = ...
 local L = ns.L
 
 local LevelUpMini = ns.NewModule("LevelUpMini")
-ns.LevelUpMini = LevelUpMini
 
 local Theme = ns.Theme
 local Widgets = ns.Widgets
@@ -55,7 +54,6 @@ LevelUpMini.STRIP_H = 16        -- the Show More / Show Less strip
 LevelUpMini.LEAD_MIN = 60       -- the lead line's least height, for its big face
 LevelUpMini.MIN_WIDTH = 230
 LevelUpMini.MAX_WIDTH = 600
-LevelUpMini.SCALE_MIN, LevelUpMini.SCALE_MAX = 50, 150
 LevelUpMini.GRIP = 20
 LevelUpMini.EYE = 20
 LevelUpMini.LOCK = 18
@@ -76,11 +74,6 @@ LevelUpMini.host = {
 -- See-through
 --------------------------------------------------------------------------------
 
---- The round button's level: the last one picked, More unless picked.
-function LevelUpMini.LastLevel()
-    return ns.SeeThrough and ns.SeeThrough:LastLevel("levelup") or 2
-end
-
 --- The round button: off, or back to the last level (UI/SeeThrough.lua).
 function LevelUpMini:FlipSeeThrough()
     if ns.SeeThrough then ns.SeeThrough:Flip("levelup") end
@@ -89,10 +82,6 @@ end
 
 function LevelUpMini:PaintRound()
     if self.round then self.round:Paint() end
-end
-
-local function MakeRound(parent)
-    return ns.SeeThrough.Round(parent, { id = "levelup", flip = function() LevelUpMini:FlipSeeThrough() end })
 end
 
 --------------------------------------------------------------------------------
@@ -299,28 +288,17 @@ function LevelUpMini.Width()
     return math.floor(math.max(LevelUpMini.MIN_WIDTH, math.min(LevelUpMini.MAX_WIDTH, width)) + 0.5)
 end
 
---- A size in percent, kept within bounds and whole.
-function LevelUpMini.ClampPercent(value)
-    value = tonumber(value)
-    if not value or value ~= value then return 100 end
-    return math.floor(math.max(LevelUpMini.SCALE_MIN, math.min(LevelUpMini.SCALE_MAX, value)) + 0.5)
-end
-
 --- The saved size in percent.
 function LevelUpMini.Percent()
-    return LevelUpMini.ClampPercent(ns.db and ns.db.levelUpMiniScale or 100)
+    return Widgets.ClampSize(ns.db and ns.db.levelUpMiniScale or 100)
 end
 
-local function ScaleOf(frame)
-    local ok, scale = pcall(function() return frame:GetScale() end)
-    if ok and type(scale) == "number" and scale > 0 then return scale end
-    return 1
-end
+local ScaleOf = Widgets.ScaleOf
 
 --- Draw at `percent`, the top left corner staying where it is on screen,
 --- and save it.
 function LevelUpMini:SetPercent(percent)
-    percent = LevelUpMini.ClampPercent(percent)
+    percent = Widgets.ClampSize(percent)
     if ns.db then ns.db.levelUpMiniScale = percent ~= 100 and percent or nil end
     local frame = self.frame
     if not frame then return percent end
@@ -421,7 +399,7 @@ function LevelUpMini:BuildSizeGrip(frame)
         cx, cy = cx / uiScale, cy / uiScale
         local width = cx - self.grabX - self.anchorLeft
         local height = self.anchorTop - (cy + self.grabY)
-        local percent = LevelUpMini.ClampPercent((width / self.wide + height / self.tall) / 2 * 100)
+        local percent = Widgets.ClampSize((width / self.wide + height / self.tall) / 2 * 100)
         local scale = percent / 100
         if math.abs(scale - ScaleOf(frame)) < 0.005 then return end
         frame:SetScale(scale)
@@ -437,7 +415,7 @@ function LevelUpMini:BuildSizeGrip(frame)
         if not self.sizing then return end
         self.sizing = false
         self:SetScript("OnUpdate", nil)
-        local percent = LevelUpMini.ClampPercent(ScaleOf(frame) * 100)
+        local percent = Widgets.ClampSize(ScaleOf(frame) * 100)
         if ns.db then ns.db.levelUpMiniScale = percent ~= 100 and percent or nil end
         pcall(frame.StopMovingOrSizing, frame)
     end
@@ -576,7 +554,7 @@ function LevelUpMini:Build()
             gem:SetPoint("RIGHT", switch, "LEFT", -6, 0)
         end
     end
-    self.round = MakeRound(frame)
+    self.round = ns.SeeThrough.Round(frame, { id = "levelup", flip = function() LevelUpMini:FlipSeeThrough() end })
     self.round:SetPoint("RIGHT", gem or switch, "LEFT", -6, 0)
     self:PaintRound()
     -- The lock gem left of See-Through (Lock Panels, 2026-12-08).
@@ -699,19 +677,8 @@ function LevelUpMini:MakeStrip(frame)
     return strip
 end
 
---- Show More's words: the game's yellow while borderless, the house gold
---- boxed; brighter under the mouse.
 function LevelUpMini:PaintStrip(hover)
-    local strip = self.strip
-    if not strip then return end
-    if hover then
-        strip.label:SetTextColor(Theme.Unpack("accentHi"))
-    elseif LevelUpMini.Bare() then
-        local y = ns.PanelStyle.YELLOW
-        strip.label:SetTextColor(y[1], y[2], y[3])
-    else
-        strip.label:SetTextColor(Theme.Unpack("heading"))
-    end
+    ns.PanelStyle.PaintStrip(self.strip, hover, LevelUpMini.Bare())
 end
 
 --- Show More or Show Less, as the panel stands.

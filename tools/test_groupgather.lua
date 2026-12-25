@@ -14,12 +14,10 @@ local clock = 500
 local ns = env.Load({ ui = true })
 local Tracker, Gathering = ns.Tracker, ns.Gathering
 
-local plainTime = _G.GetTime
 _G.GetTime = function() return clock end
 _G.C_Item = { GetItemInfo = function(id)
     return "item", nil, 1, 1, 1, "", "", 1, "", "", id == 2770 and 5 or 0
 end }
-local plainSlotInfo = _G.GetLootSlotInfo
 _G.GetLootSlotInfo = function(slot)
     local item = env.world.loot[slot]
     if not item then return nil end
@@ -117,7 +115,6 @@ suite.check("still none of it the mob's", Tracker.sessionFrom[ORE]["Kobold Miner
     Tracker.sessionFrom[ORE]["Kobold Miner"])
 
 -- The same window read twice sets its lines aside once.
-casts = casts + 1
 fire(ns.eventFrame, "UNIT_SPELLCAST_SENT", "player", "Copper Vein", "Cast-x", MINING)
 fire(ns.eventFrame, "UNIT_SPELLCAST_SUCCEEDED", "player", "Cast-x", MINING)
 env.world.target = nil
@@ -137,9 +134,6 @@ count = Shown()
 suite.check("solo again, as before", count == 12, count)
 
 _G.IsInGroup = plainGroup
-_G.GetTime = plainTime
-_G.GetLootSlotInfo = plainSlotInfo
-_G.C_Item = nil
 _G.LOOT_ITEM_SELF, _G.LOOT_ITEM_SELF_MULTIPLE = nil, nil
 
 suite.done()

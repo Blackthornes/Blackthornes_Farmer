@@ -22,7 +22,6 @@ local _, ns = ...
 local L = ns.L
 
 local LevelUpSkipped = ns.NewModule("LevelUpSkipped")
-ns.LevelUpSkipped = LevelUpSkipped
 
 local Theme = ns.Theme
 local Widgets = ns.Widgets

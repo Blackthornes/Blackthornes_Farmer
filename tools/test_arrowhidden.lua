@@ -29,60 +29,9 @@ _G.IsInInstance = function() return false, "none" end
 local facing = 0
 _G.GetPlayerFacing = function() return facing end
 
--- Two zones of the Eastern Kingdoms side by side, and Durotar across the sea.
--- World coordinates: north runs up the map, west runs left.
-local MAPS = {
-    [37] = { name = "Elwynn Forest", mapType = 3, parentMapID = 13, continent = 0,
-        top = 0, left = 0, width = 3000, height = 2000 },
-    [52] = { name = "Westfall", mapType = 3, parentMapID = 13, continent = 0,
-        top = -1500, left = 2600, width = 2500, height = 1700 },
-    [13] = { name = "Eastern Kingdoms", mapType = 2, parentMapID = 947 },
-    [1] = { name = "Durotar", mapType = 3, parentMapID = 12, continent = 1,
-        top = 0, left = 0, width = 2000, height = 2000 },
-    [12] = { name = "Kalimdor", mapType = 2, parentMapID = 947 },
-    [947] = { name = "Azeroth", mapType = 1 },
-}
+env.InstallMaps()
 
-_G.CreateVector2D = function(x, y) return { x = x, y = y } end
-
-local function WorldPos(mapID, vector)
-    local map = MAPS[mapID]
-    if not (map and map.width) then return nil end
-    local north = map.top - vector.y * map.height
-    local west = map.left - vector.x * map.width
-    return map.continent, { GetXY = function() return north, west end }
-end
-
-local C_Map = _G.C_Map
-C_Map.GetMapInfo = function(mapID)
-    local map = MAPS[mapID]
-    if not map then return nil end
-    return { name = map.name, mapType = map.mapType, parentMapID = map.parentMapID, mapID = mapID }
-end
-C_Map.GetMapChildrenInfo = function(mapID)
-    local children = {}
-    for id, map in pairs(MAPS) do
-        if map.parentMapID == mapID then
-            children[#children + 1] = { name = map.name, mapType = map.mapType, mapID = id }
-        end
-    end
-    return children
-end
-C_Map.GetWorldPosFromMapPos = WorldPos
-C_Map.GetMapWorldSize = function(mapID)
-    local map = MAPS[mapID]
-    if map and map.width then return map.width, map.height end
-    return nil
-end
-
-env.world.zone = "Elwynn Forest"
-env.world.subZone = ""
-env.world.mapID = 37
-env.world.position = { 0.45, 0.50 }
-
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local function near(a, b) return a and b and math.abs(a - b) < 0.01 end
 

@@ -100,7 +100,8 @@ suite.check("a negative number is no price", Value:AuctionPrice(5637) == nil)
 -- TSM Price Source (a player asked, the owner said build it, 2026-11-13).
 local reads, valid = {}, { DBMarket = true, DBMinBuyout = true, ["dbmarket*1.1"] = true }
 local noRecent = {}
-_G.TSM_API = {
+local function Valid(text) return valid[text] == true end
+local fake = {
     GetCustomPriceValue = function(source, item)
         reads[#reads + 1] = source
         if source == "DBRecent" then return not noRecent[item] and 400 or nil end
@@ -108,8 +109,9 @@ _G.TSM_API = {
         if source == "DBMarket" then return 500 end
         return nil
     end,
-    IsCustomPriceValid = function(text) return valid[text] == true end,
+    IsCustomPriceValid = Valid,
 }
+_G.TSM_API = fake
 Value:SetTSMSource(nil)
 suite.check("no source typed reads DBRecent", Value:OtherPrice(6001) == 400 and reads[#reads] == "DBRecent")
 noRecent["i:6002"] = true
@@ -134,7 +136,6 @@ Value:SetTSMSource(nil)
 
 -- TSM BoE Price Source (a player asked, the owner said build it, 2026-11-14).
 local CLASS, BIND = { [7001] = 4, [7002] = 2, [7003] = 7, [7004] = 4 }, { [7001] = 2, [7002] = 1, [7003] = 0 }
-local oldItem = _G.C_Item
 _G.C_Item = {
     GetItemInfoInstant = function(id) return id, "", "", "", 0, CLASS[id] end,
     GetItemInfo = function(id)
@@ -147,16 +148,8 @@ suite.check("bind on pickup is not", Value.IsBoEGear(7002) == false)
 suite.check("a trade good is not", Value.IsBoEGear(7003) == false)
 suite.check("gear not loaded yet can't say", Value.IsBoEGear(7004) == nil)
 reads = {}
-_G.TSM_API = {
-    GetCustomPriceValue = function(source, item)
-        reads[#reads + 1] = source
-        if source == "DBRecent" then return 400 end
-        if source == "DBMinBuyout" then return 777 end
-        if source == "DBMarket" then return 500 end
-        return nil
-    end,
-    IsCustomPriceValid = function(text) return valid[text] == true end,
-}
+fake.IsCustomPriceValid = Valid
+_G.TSM_API = fake
 Value:SetTSMSource(nil)
 Value:SetTSMGearSource("   ")
 suite.check("an empty gear box saves nothing", ns.db.tsmGearPriceSource == nil and Value:TSMGearSource() == nil)
@@ -180,7 +173,6 @@ suite.check("and reads the TSM Price Source", Value:OtherPrice(7001) == 777)
 Value:SetTSMGearSource(nil)
 Value:SetTSMSource(nil)
 suite.check("the main box is never touched by the gear box", ns.db.tsmPriceSource == nil)
-_G.C_Item = oldItem
 
 _G.TSM_API, _G.Auctionator, _G.GetTime = nil, nil, nil
 suite.done()

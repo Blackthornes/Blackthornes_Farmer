@@ -80,5 +80,4 @@ ns = Client("%d Kupfer", "%d Silber", "%d Gold")
 suite.check("German coin reads", ns.Tracker.CoinCopper("1 Gold 2 Silber 3 Kupfer") == 10203)
 suite.check("Kupfererz is an item", not ns.Harvest:NameLooksLikeMoney("Kupfererz"))
 
-_G.COPPER_AMOUNT, _G.SILVER_AMOUNT, _G.GOLD_AMOUNT = nil, nil, nil
 suite.done()

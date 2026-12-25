@@ -42,25 +42,10 @@ suite.check("junk keeps nothing", Harvest:NameByHand(250485, "123") == nil
 suite.check("the panel shows it at once", Harvest.ShowName("Creature #250484") == "Broodling")
 
 -- Shipped names count for everyone.
-ns.FOREVER_NPC_NAMES = ns.FOREVER_NPC_NAMES or {}
 ns.FOREVER_NPC_NAMES[250490] = "Lordaeron Ghoul"
 suite.check("a shipped name names the mob", Harvest.KnownNpcName(250490) == "Lordaeron Ghoul")
 suite.check("and it is not asked for", Harvest:NameByHand(250490, "Other") == nil)
 ns.FOREVER_NPC_NAMES[250490] = nil
-
--- The right-click menu offers it only for a numbered mob nobody names.
-local offered
-local open = ns.HideMenu.Open
-ns.HideMenu.Open = function(_, choices) offered = choices; return true end
-local function Kinds(choices)
-    local kinds = {}
-    for _, choice in ipairs(choices or {}) do kinds[#kinds + 1] = choice.kind end
-    return table.concat(kinds, ",")
-end
-ns.HideMenu:Open({ { kind = "name", name = "Creature #250486", npcID = 250486 },
-    { kind = "source", name = "Creature #250486" } })
-suite.check("the menu gets both lines", Kinds(offered) == "name,source")
-ns.HideMenu.Open = open
 
 -- Picking it opens the box; Save keeps the name.
 ns.HideMenu:Pick({ kind = "name", name = "Creature #250486", npcID = 250486 })

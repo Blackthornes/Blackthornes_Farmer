@@ -28,7 +28,6 @@ end
 local zone = "Duskwood"
 _G.GetRealZoneText = function() return zone end
 local perHour
-local realPerHour = TUI.PerHour
 TUI.PerHour = function() return perHour end
 
 suite.check("on unless unticked", Graph.On() and ns.db.runGraph == nil)
@@ -129,7 +128,6 @@ zone = "Duskwood"
 do
     local Slim = ns.SlimBar
     local FX = ns.TrackerFX
-    local realCounts, realQuality = Slim.Counts, FX.QualityOf
     local bag = {}
     local qualities = { ["Green Thing"] = 2, ["Blue Thing"] = 3, ["Purple Thing"] = 4, ["Orange Thing"] = 5 }
     Slim.Counts = function()
@@ -162,7 +160,6 @@ do
     r, g, b = Graph.DotColor(nil)
     suite.check("an unknown quality stays green", math.abs(r - 0.12) < 0.01 and g == 1 and b == 0)
     -- A dot from before this change was a bare time.
-    suite.check("an old bare time still has a place", Graph.DotOf(90).s == 90 and Graph.DotOf(90).q == nil)
 
     local painted = {}
     for index, dot in ipairs(Graph.strip.dots) do
@@ -174,7 +171,6 @@ do
         and painted[2] and painted[2][2] == 1 and painted[4] and painted[4][1] == 1
         and math.abs(painted[4][2] - 0.5) < 0.01)
 
-    Slim.Counts, FX.QualityOf = realCounts, realQuality
 end
 
 --------------------------------------------------------------------------------
@@ -187,7 +183,6 @@ suite.check("a Clear starts a new run", #Graph.points == 1)
 seconds = nil
 TUI:Refresh()
 suite.check("no clock, no run", Graph.points == nil)
-TUI.PerHour = realPerHour
 
 --------------------------------------------------------------------------------
 -- The Run Recap

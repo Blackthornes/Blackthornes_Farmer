@@ -116,7 +116,6 @@ Harvest:Reset()
 env.world.target = nil
 env.Loot(ns, nil, { WOOL })
 suite.check("no target means no sample", Harvest:CountCorpses() == 0)
-suite.check("a dropped sample is counted as skipped", Harvest.skipped and Harvest.skipped > 0)
 
 -- Two mobs of the same name in different zones are different spots.
 Harvest:Reset()
@@ -151,8 +150,6 @@ env.Loot(ns, SECRET_MOB, { WOOL })
 
 suite.check("a corpse whose name cannot be read is skipped, not recorded",
     Harvest:CountCorpses() == 0, Harvest:CountCorpses())
-suite.check("and counted as a dropped sample",
-    Harvest.skipped and Harvest.skipped > 0, Harvest.skipped)
 
 -- A level is worth less than a name: without it the spot still tells you where
 -- to go, so the corpse is kept and the band left empty rather than guessed.

@@ -45,9 +45,6 @@ local ICON = 22
 local BAR_HEIGHT = 7
 local GAP = 6
 
-GoalsUI.CARD = CARD
-GoalsUI.HEADER = HEADER
-
 local FALLBACK_ICON = [[Interface\Icons\INV_Misc_QuestionMark]]
 
 -- Timings, in seconds.
@@ -56,7 +53,6 @@ local SLIDE_TIME = 0.5
 local SHINE_TIME = 0.8
 local GLOW_TIME = 1.3
 local PULSE_TIME = 2.2
-local POP_TIME = 0.4
 local FLOAT_TIME = 1.8
 local FLOAT_RISE = 30
 local BANNER_TIME = 4
@@ -349,15 +345,7 @@ function GoalsUI:Build()
     footer.next = Widgets.CreateButton(footer, L["Set another"], function()
         -- The New Goal box: Item opens the search, as this did before;
         -- Kills sets a kill goal (UI/KillGoal.lua).
-        if ns.KillGoalUI then
-            ns.KillGoalUI:ShowNew()
-        elseif ns.UI then
-            ns.UI:Show()
-            -- The search box is on the Search tab: focused while the window
-            -- shows Rankings, it would take your keys out of sight.
-            if ns.UI.tab ~= "search" then ns.UI:ShowTab("search") end
-            if ns.UI.searchBox then ns.UI.searchBox:SetFocus() end
-        end
+        ns.KillGoalUI:ShowNew()
     end, { width = 70, height = 16 })
     footer.next:SetPoint("RIGHT", -PADDING + 2, 0)
 
@@ -723,7 +711,6 @@ function GoalsUI:DrawCard(card, goal)
     card.name:SetWidth(wraps and math.max(1, maxName) or 0)
     card.name:SetWordWrap(wraps)
     if card.name.SetMaxLines then pcall(card.name.SetMaxLines, card.name, wraps and 2 or 0) end
-    card.name:SetText(name)
     if kill then
         card.name:SetText(Util.Colored("text", name))
     elseif type(look.color) == "string" and #look.color == 8 then
@@ -1622,15 +1609,7 @@ function GoalsUI:BuildSpots()
     -- The house frame's rim and corner gems, and its red close gem
     -- (UI/Titanforged.lua). Its own title stays inside: it names the item
     -- in two colours and the panel is sized to it.
-    local spotsTrim
-    if ns.Titanforged then
-        spotsTrim = ns.Titanforged:Dress(panel, { close = function() panel:Hide() end })
-    else
-        Theme.Border(panel, "accent")
-        local close = Widgets.CreateButton(panel, "X", function() panel:Hide() end,
-            { width = 16, height = 14, danger = true })
-        close:SetPoint("TOPRIGHT", -6, -6)
-    end
+    local spotsTrim = ns.Titanforged:Dress(panel, { close = function() panel:Hide() end })
     -- The house glow round it, flaring as it opens.
     Theme.Halo(panel, 8, 0.10)
 
@@ -1649,15 +1628,6 @@ function GoalsUI:BuildSpots()
     title:SetPoint("TOPRIGHT", -30, -10)
     panel.title = title
 
-    local from = Theme.CreateLabel(panel, "tiny", "muted")
-    from:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-    -- TOPRIGHT, not RIGHT: a RIGHT point pins the label's middle to the
-    -- panel's, which stretched it down and drew the line mid-panel.
-    from:SetPoint("TOPRIGHT", title, "BOTTOMRIGHT", 20, -4)
-    -- The "Nearest first" line was cut: the numbers already say the order.
-    from:Hide()
-    panel.from = from
-
     local rule = Theme.CreateDivider(panel, "borderLit")
     rule:SetPoint("TOPLEFT", SPOTS_EDGE, -(SPOTS_TOP - 4))
     rule:SetPoint("TOPRIGHT", -SPOTS_EDGE, -(SPOTS_TOP - 4))
@@ -1667,14 +1637,6 @@ function GoalsUI:BuildSpots()
     panel.empty:SetText(L["No places known for this yet."])
 
     panel.rows = {}
-
-    local hint = Theme.CreateLabel(panel, "tiny", "dim")
-    hint:SetPoint("BOTTOMLEFT", 12, 6)
-    hint:SetPoint("BOTTOMRIGHT", -10, 6)
-    -- What a click does sits on the row hover now.
-    hint:SetText("")
-    hint:Hide()
-    panel.hint = hint
 
     if type(UISpecialFrames) == "table" then
         table.insert(UISpecialFrames, "BlackthornesFarmerGoalSpots")
@@ -1809,17 +1771,9 @@ function GoalsUI:OpenSpots(item, anchor)
     end
     self.spotsItem = item
 
-    local spots, player = ns.Spots:For(item)
+    local spots = ns.Spots:For(item)
 
     panel.title:SetText(L.Format("Where to farm |c%s%s|r", Util.ItemHexOr("text", item), item))
-    if player.zone and player.level then
-        panel.from:SetText(L.Format("Nearest first, from %s at level %d", ns.Spots.Show(player.zone), player.level))
-    elseif player.zone then
-        panel.from:SetText(L.Format("Nearest first, from %s", ns.Spots.Show(player.zone)))
-    else
-        panel.from:SetText(L["The game won't say which zone you're in, so these are sorted by level and rate"])
-    end
-
     for index, spot in ipairs(spots) do
         local row = self:SpotRow(index)
         row.spot = spot
@@ -1935,15 +1889,7 @@ function GoalsUI:BuildPicker()
     -- The house frame's rim and corner gems, and its red close gem
     -- (UI/Titanforged.lua). Its own title stays inside: it names the item
     -- in two colours and the picker is sized to it.
-    local pickerTrim
-    if ns.Titanforged then
-        pickerTrim = ns.Titanforged:Dress(picker, { close = function() picker:Hide() end })
-    else
-        Theme.Border(picker, "accent")
-        local close = Widgets.CreateButton(picker, "X", function() picker:Hide() end,
-            { width = 16, height = 14, danger = true })
-        close:SetPoint("TOPRIGHT", -6, -6)
-    end
+    local pickerTrim = ns.Titanforged:Dress(picker, { close = function() picker:Hide() end })
     -- The house glow round it, flaring as it opens.
     Theme.Halo(picker, 8, 0.10)
 

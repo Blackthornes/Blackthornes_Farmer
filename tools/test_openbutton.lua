@@ -70,9 +70,7 @@ _G.C_TooltipInfo = { GetBagItem = function(b, slot)
     return { lines = {} }
 end }
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 local handler = _G.BlackthornesFarmerEventFrame:GetScript("OnEvent")
 local function Fire(event, ...) handler(_G.BlackthornesFarmerEventFrame, event, ...) end
 
@@ -369,7 +367,6 @@ suite.check("Button alone opens nothing by itself", #used == 0)
 _G.C_Container.UseContainerItem = realUse
 
 -- Leave nothing behind for the next suite.
-_G.CreateFrame = realCreate
 _G.C_TooltipInfo, _G.LOCKED, _G.InCombatLockdown = nil, nil, nil
 
 suite.done()

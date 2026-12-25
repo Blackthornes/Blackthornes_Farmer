@@ -59,11 +59,6 @@ local function Day(at)
     local ok, value = pcall(fn, "%Y-%m-%d", at)
     return ok and value or "?"
 end
-SavedFarms.Day = Day
-
-local function Number(value)
-    return ns.Harvest and ns.Harvest.ReadableNumber(value) or tonumber(value)
-end
 
 local function Say(text)
     ns.PrintRaw(("|c%sBlackthornes Farmer:|r %s"):format(ns.COLORS.accent, text))
@@ -74,7 +69,6 @@ local function Changed()
     SavedFarms.rates = nil
     if ns.SavedFarmsUI and ns.SavedFarmsUI.Changed then pcall(ns.SavedFarmsUI.Changed, ns.SavedFarmsUI) end
 end
-SavedFarms.Changed = Changed
 
 --------------------------------------------------------------------------------
 -- Settings
@@ -352,7 +346,6 @@ local function UnitPrice(item)
     local id = ns.Value:ItemID(item)
     return id and ns.Value:UnitPrice(id) or nil
 end
-SavedFarms.UnitPrice = UnitPrice
 
 --- What a run is worth at today's prices: its item repriced, the rest of
 --- what it gathered as it was.

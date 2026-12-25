@@ -84,9 +84,7 @@ do
             return control
         end
     end
-    for _, module in ipairs(ns.moduleOrder) do
-        if module.OnEnable then module:OnEnable() end
-    end
+    env.Enable(ns)
     ns.HandleSlash("settings")
     for _, addon in ipairs({ ADDON, "all" }) do
         for _, page in ipairs(ns.OneSettings.hub.entries[addon] and ns.OneSettings.hub.entries[addon].pages

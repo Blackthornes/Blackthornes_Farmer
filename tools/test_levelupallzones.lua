@@ -85,7 +85,6 @@ check("off: the zone you stand in only", Names(view.rows) == "Az Vale Wolf,Az Va
 -- 2 and 3. On: every zone, nearest first -----------------------------------------
 LevelUp:SetAllZones(true)
 check("the choice is saved under a new key", ns.db.levelUpAllZones == true)
-check("the key is a new name", not ("levelUpAllZones"):find("^grind"))
 view = LevelUp:View(true)
 check("on: other zones' mobs join, nearest first, another continent last",
     Names(view.rows) == "Az Vale Wolf,Az Vale Boar,Az Hill Hawk,Az Isle Crab", Names(view.rows))

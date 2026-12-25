@@ -25,9 +25,7 @@ local function Login(saved, name)
     end
     _G.BlackthornesFarmerDB = saved
     ns.LoadSavedVariables()
-    for _, module in ipairs(ns.moduleOrder) do
-        if module.OnEnable then module:OnEnable() end
-    end
+    env.Enable(ns)
     return ns
 end
 
@@ -172,9 +170,7 @@ _G.GetTime = function() return clock end
 _G.UnitGUID = function(unit) if unit == "player" then return nil end return realGUID(unit) end
 _G.BlackthornesFarmerDB = save
 ns.LoadSavedVariables()
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 suite.check("without a GUID nothing is put back", next(ns.Tracker.session) == nil)
 Loot(ns, "Kobold Vermin", { LINEN })
 Fire(ns, "PLAYER_LOGOUT")
@@ -231,10 +227,6 @@ local wolfKills = Tracker:Store()["Mangy Wolf"].kills
 suite.check("the kept run is shown", Tracker.session["Mangy Wolf"] == 3)
 
 local clear = ns.TrackerUI.toolbar and ns.TrackerUI.toolbar.clear
-if not clear then
-    ns.TrackerUI:Refresh()
-    clear = ns.TrackerUI.toolbar and ns.TrackerUI.toolbar.clear
-end
 suite.check("the panel has a Clear button", clear ~= nil)
 
 clear:GetScript("OnClick")(clear)

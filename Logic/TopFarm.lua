@@ -45,19 +45,6 @@ function TopFarm.On()
     return not (ns.db and ns.db.topFarmAlert == false)
 end
 
---- True when Tradeskills will tell us about each scan.
-function TopFarm:Watching()
-    return self.watching and true or false
-end
-
-local function InCombat()
-    local ok, fighting = pcall(function()
-        return (InCombatLockdown and InCombatLockdown())
-            or (UnitAffectingCombat and UnitAffectingCombat("player"))
-    end)
-    return ok and fighting and true or false
-end
-
 --------------------------------------------------------------------------------
 -- Hearing about a scan
 --------------------------------------------------------------------------------
@@ -88,7 +75,7 @@ end
 --- Value the board again with the new prices, and show what moved.
 function TopFarm:Look()
     if not self.On() then return end
-    if InCombat() then
+    if ns.RankUp.InCombat() then
         self.waiting = true
         return
     end
@@ -154,7 +141,6 @@ function TopFarm.Moves(old, new, now)
             and not (tonumber(told) and (now or time()) - told < TopFarm.QUIET) then
             move.newTop = true
             move.passed = oldLeader.mob
-            move.passedValue = rivalValue
             move.lead = rivalValue > 0 and (leader.value / rivalValue - 1) or nil
         end
     end
@@ -180,7 +166,6 @@ function TopFarm.Moves(old, new, now)
     return move
 end
 
---- The new order is laid out: show what moved.
 --- The new order is laid out. What moved is kept until the auction house
 --- and the game's other windows are closed (the owner, 2026-10-14: the
 --- sound played behind the auction house), then shown, sound and all.
@@ -199,7 +184,7 @@ end
 local PANELS = { "left", "center", "right", "doublewide", "fullscreen" }
 
 function TopFarm:Busy()
-    if self.atAuction or InCombat() then return true end
+    if self.atAuction or ns.RankUp.InCombat() then return true end
 
     for _, name in ipairs({ "AuctionHouseFrame", "AuctionFrame" }) do
         local frame = rawget(_G, name)
@@ -261,11 +246,6 @@ function TopFarm:StopWaiting()
     end
 end
 
---- True while a pop-up waits for the windows to close.
-function TopFarm:Holding()
-    return self.heldNew ~= nil
-end
-
 --- The pop-up as a scan would show it, from the board as it stands: the
 --- second mob rises to the top (`/farm topfarm test`, Settings).
 function TopFarm:Try()
@@ -291,7 +271,6 @@ function TopFarm:Try()
     local move = TopFarm.Moves({ list = before }, { list = list, byMob = byMob }, 0)
     if not move then return end
     move.newTop, move.passed = true, list[2].mob
-    move.passedValue = list[2].value
     move.lead = list[2].value > 0 and (list[1].value / list[2].value - 1) or nil
     move.mob, move.from, move.to, move.new = list[1].mob, 2, 1, false
     move.sound = ns.RankUp.SoundOn()

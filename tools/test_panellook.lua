@@ -32,7 +32,6 @@ end
 
 -- The panel's alpha, and every brightness its glow is set to, in order.
 local frame = TUI:Build()
-frame.SetAlpha = function(self, alpha) self._alpha = alpha end
 local glow = {}
 local SetHalo = Theme.SetHalo
 Theme.SetHalo = function(target, alpha, key)
@@ -115,7 +114,6 @@ Settle()
 local _, band = Shown("mob:Mangy Wolf")
 band.IsVisible = function() return true end
 band.IsMouseOver = function() return true end
-band.hover.SetAlpha = function(self, alpha) self._alpha = alpha end
 
 band:GetScript("OnEnter")(band)
 suite.check("the band under the mouse eases in rather than snapping on",
@@ -224,8 +222,6 @@ suite.check("an open card you are not on has none",
 --------------------------------------------------------------------------------
 
 local farm, loot = TUI.tabs[1], TUI.tabs[2]
-farm.hover.SetAlpha = function(self, alpha) self._alpha = alpha end
-loot.hover.SetAlpha = function(self, alpha) self._alpha = alpha end
 
 suite.check("the tab showing sits in a gold light",
     rawget(farm, "lit") ~= nil and farm.lit:IsShown() and not loot.lit:IsShown())
@@ -374,30 +370,26 @@ for index, line in ipairs(TUI.shown or {}) do
     if line.style == "loot" then item = TUI.lines[index] break end
 end
 suite.check("loot: the Loot tab has an item line", item ~= nil)
-if item then
-    local takes
-    item.EnableMouse = function(_, on) takes = on end
-    TUI:Render()
-    suite.check("loot: an item line takes the mouse", takes == true and TUI.TakesMouse(item.line))
-    item.IsVisible = function() return true end
-    item.IsMouseOver = function() return true end
-    item.hover.SetAlpha = function(self, alpha) self._alpha = alpha end
-    item.hoverEdge.SetAlpha = function(self, alpha) self._alpha = alpha end
-    GameTooltip._lines = {}
-    item:GetScript("OnEnter")(item)
-    Motion:FinishAll()
-    local said = table.concat(GameTooltip._lines, " / ")
-    suite.check("loot: under the mouse it lights, gold edge and wash shown",
-        item.hover._alpha == 1 and item.hoverEdge._alpha == 1
-        and item.hoverWash:IsShown() and item.hoverBleed:IsShown(), said)
-    suite.check("loot: its tooltip says a right-click hides it",
-        said:find("Right-click to hide it.", 1, true) ~= nil, said)
-    item:GetScript("OnLeave")(item)
-    Motion:FinishAll()
-    suite.check("loot: leaving, the wash and bleed are hidden, not faded",
-        item.hover._alpha == 0 and not item.hoverWash:IsShown() and not item.hoverBleed:IsShown())
-    item.IsMouseOver = function() return false end
-end
+local takes
+item.EnableMouse = function(_, on) takes = on end
+TUI:Render()
+suite.check("loot: an item line takes the mouse", takes == true and TUI.TakesMouse(item.line))
+item.IsVisible = function() return true end
+item.IsMouseOver = function() return true end
+GameTooltip._lines = {}
+item:GetScript("OnEnter")(item)
+Motion:FinishAll()
+local said = table.concat(GameTooltip._lines, " / ")
+suite.check("loot: under the mouse it lights, gold edge and wash shown",
+    item.hover._alpha == 1 and item.hoverEdge._alpha == 1
+    and item.hoverWash:IsShown() and item.hoverBleed:IsShown(), said)
+suite.check("loot: its tooltip says a right-click hides it",
+    said:find("Right-click to hide it.", 1, true) ~= nil, said)
+item:GetScript("OnLeave")(item)
+Motion:FinishAll()
+suite.check("loot: leaving, the wash and bleed are hidden, not faded",
+    item.hover._alpha == 0 and not item.hoverWash:IsShown() and not item.hoverBleed:IsShown())
+item.IsMouseOver = function() return false end
 TUI:SetTab("farm")
 
 -- Dark glass lines (the owner, 2026-10-12):
@@ -436,30 +428,22 @@ suite.check("the gem hides the panel", ns.db.trackerHidden == true)
 suite.check("and says how to bring it back", printed and printed:find("Middle-click the minimap button", 1, true) ~= nil, printed)
 ns.db.trackerHidden = nil
 
--- The gold gem left of the red one folds Kills & Loot to its title bar.
+-- The gold gem left of the red one folds Kills & Loot.
 TUI.frame:Show()
 suite.check("Kills & Loot has a fold gem", TUI.gems and TUI.gems.fold ~= nil)
-TUI:SetFolded(true)
-suite.check("folded, its tabs and lines hide",
-    not TUI.tabStrip:IsShown() and not TUI.toolbar:IsShown())
-TUI:SetFolded(false)
-suite.check("opened, they come back", TUI.tabStrip:IsShown() and TUI.toolbar:IsShown())
-if ns.GoalsUI and ns.GoalsUI.Build then
-    ns.GoalsUI:Build()
-    local goalsGem = ns.GoalsUI.closeButton
-    suite.check("Goals closes with the red gem too", goalsGem and goalsGem.glow ~= nil)
-    suite.check("Goals has a fold gem and a count chip",
-        ns.GoalsUI.gems and ns.GoalsUI.gems.fold ~= nil and ns.GoalsUI.countChip ~= nil)
-    printed = nil
-    goalsGem:GetScript("OnClick")(goalsGem)
-    suite.check("the gem hides the goals panel", ns.db.goalsHidden == true)
-    suite.check("and says how to bring it back", printed and printed:find("/farm goals", 1, true) ~= nil, printed)
-    ns.db.goalsHidden = nil
-end
+ns.GoalsUI:Build()
+local goalsGem = ns.GoalsUI.closeButton
+suite.check("Goals closes with the red gem too", goalsGem and goalsGem.glow ~= nil)
+suite.check("Goals has a fold gem and a count chip",
+    ns.GoalsUI.gems and ns.GoalsUI.gems.fold ~= nil and ns.GoalsUI.countChip ~= nil)
+printed = nil
+goalsGem:GetScript("OnClick")(goalsGem)
+suite.check("the gem hides the goals panel", ns.db.goalsHidden == true)
+suite.check("and says how to bring it back", printed and printed:find("/farm goals", 1, true) ~= nil, printed)
+ns.db.goalsHidden = nil
 ns.Print = realPrint
 
 Theme.SetGradientAlpha = SetGradientAlpha
 Theme.SetHalo = SetHalo
-_G.PlaySoundFile = nil
 
 suite.done()

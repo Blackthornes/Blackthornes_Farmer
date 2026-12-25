@@ -284,6 +284,5 @@ ns.db.tracker.mobs["Crowned Boar"].kills = 500
 KillTooltip.ForgetKept()
 local _, laurelLine = Hover({ name = "Crowned Boar" })
 suite.check("and its laurel from 300", (laurelLine or ""):find("Laurel", 1, true) ~= nil, laurelLine)
-ns.db.tracker.mobs["Crowned Boar"] = nil
 
 suite.done()

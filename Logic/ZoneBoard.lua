@@ -158,8 +158,7 @@ end
 --- write only when it is new.
 function ZoneBoard:Learn(unit, name)
     if not ZoneBoard.IsOn() or type(name) ~= "string" or name == "" then return end
-    local Readable = ns.Harvest and ns.Harvest.Readable
-    if not Readable then return end
+    local Readable = ns.Harvest.Readable
     local kind
     if type(UnitClassification) == "function" then
         local ok, value = pcall(UnitClassification, unit)
@@ -371,7 +370,7 @@ function ZoneBoard:List(zone, now)
         local byName = {}
         -- The kept spots do: a list a few kills old names the same mobs,
         -- and laying them all out again here hitched on a 20th kill.
-        local mobs = grind and ((grind.Kept and grind:Kept()) or grind:Mobs())
+        local mobs = grind:Kept() or grind:Mobs()
         for _, mob in pairs(mobs and mobs.all or {}) do Collect(zone, list, byName, mob) end
         self.list = Finish(list)
         self.building = nil
@@ -391,9 +390,7 @@ end
 --- player would see a change (a new zone, the board opening, login), never
 --- on a redraw, so killing does not keep them being laid out.
 function ZoneBoard:Freshen()
-    local grind = ns.Grinding
-    if not (ZoneBoard.IsOn() and grind and grind.MobsSoon) then return end
-    grind:MobsSoon(ZoneBoard.OnMobs)
+    if ZoneBoard.IsOn() then ns.Grinding:MobsSoon(ZoneBoard.OnMobs) end
 end
 
 --- Lay out the zone's list over frames.
@@ -404,21 +401,14 @@ function ZoneBoard:Build(zone, stamp)
     -- The kept spots, however old (Freshen lays them out again over
     -- frames and the board is drawn again then). With none yet the board
     -- waits for them.
-    local mobs = grind and grind.Kept and grind:Kept()
-    if grind and not mobs then
-        if grind.MobsSoon then
-            mobs = grind:MobsSoon(ZoneBoard.OnMobs)
-        else
-            mobs = grind:Mobs()
-        end
-        if not mobs then
-            self.building = nil
-            return
-        end
+    local mobs = grind:Kept() or grind:MobsSoon(ZoneBoard.OnMobs)
+    if not mobs then
+        self.building = nil
+        return
     end
     -- More than kills moved (the hide list, new data): the old spots show
     -- until the new ones are ready.
-    if grind and grind.KeptFits and not grind:KeptFits() then self:Freshen() end
+    if not grind:KeptFits() then self:Freshen() end
     local all = mobs and mobs.all or {}
     -- Laying the spots out may have moved the stamp.
     stamp = Stamp(zone)
@@ -567,12 +557,6 @@ function ZoneBoard:Best(list)
     end)
     self.worth = out
     return out
-end
-
---- Forget the worth: an auction scan finished, or a mob unlocked.
-function ZoneBoard:Reprice()
-    self.worth = nil
-    Redraw()
 end
 
 --------------------------------------------------------------------------------

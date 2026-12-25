@@ -72,9 +72,7 @@ local function Call(fn, ...)
     return unpack(results, 2)
 end
 
-local function InCombat()
-    return Call(rawget(_G, "InCombatLockdown")) and true or false
-end
+local InCombat = ns.Util.InCombat
 
 local function Readable(value)
     -- Harvest.Readable asks the game whether a value is secret: joining a
@@ -191,7 +189,6 @@ function OneKeyFishing:Draw()
         button:SetAttribute("spell", nil)
         button:SetAttribute("macrotext", nil)
     end
-    self.action = action
 end
 
 --- Something moved: look again once, a moment after the burst.

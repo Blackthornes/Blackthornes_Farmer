@@ -241,12 +241,9 @@ function RouteMap:Key(map)
     key:EnableMouse(false)
     key:SetFrameStrata("HIGH")
     key:SetPoint("BOTTOMLEFT", corner, "BOTTOMLEFT", 12, 12)
-    if Theme and Theme.Fill then Theme.Fill(key, "glass") end
-    if Theme and Theme.Border then Theme.Border(key, "borderLit") end
-    local function Label(size, colour)
-        if Theme and Theme.CreateLabel then return Theme.CreateLabel(key, size, colour) end
-        return key:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    end
+    Theme.Fill(key, "glass")
+    Theme.Border(key, "borderLit")
+    local function Label(size, colour) return Theme.CreateLabel(key, size, colour) end
     key.title = Label("tiny", "accent")
     key.title:SetPoint("TOPLEFT", 10, -8)
     key.title:SetText(L["YOUR ROUTE"])
@@ -356,21 +353,6 @@ end
 -- Minimap
 --------------------------------------------------------------------------------
 
-local function Facing()
-    if type(GetCVar) ~= "function" then return nil end
-    local ok, rotate = pcall(GetCVar, "rotateMinimap")
-    if not (ok and rotate == "1") then return nil end
-    if type(GetPlayerFacing) ~= "function" then return nil end
-    local gotFacing, facing = pcall(GetPlayerFacing)
-    return gotFacing and Number(facing) or nil
-end
-
-local function IsSquare()
-    if type(GetMinimapShape) ~= "function" then return false end
-    local ok, shape = pcall(GetMinimapShape)
-    return ok and shape == "SQUARE"
-end
-
 function RouteMap:ClearMinimap()
     Trim(self.mini, 0, 0)
     self.miniKey = nil
@@ -417,12 +399,7 @@ function RouteMap.Ring(cx, cy, radius, count)
 end
 
 --- True when Polestar is the arrow picked: the minimap leaves out our lines.
-function RouteMap.PolestarGuides()
-    local link = rawget(ns, "Polestar")
-    if type(link) ~= "table" or type(link.ArrowBy) ~= "function" then return false end
-    local ok, by = pcall(link.ArrowBy)
-    return ok and by == "polestar"
-end
+RouteMap.PolestarGuides = ns.TravelTrail.PolestarGuides
 
 function RouteMap:DrawMinimap(plan)
     local minimap = _G.Minimap
@@ -439,7 +416,7 @@ function RouteMap:DrawMinimap(plan)
         self:ClearMinimap()
         return
     end
-    local facing, square = Facing(), IsSquare()
+    local facing, square = ns.MapMarkers.Facing(), ns.MapMarkers.IsSquare()
     local ahead = RouteMap.Ahead(plan)
     local noLines = RouteMap.PolestarGuides()
     local parts = { mapID, tostring(noLines), ("%.4f"):format(px), ("%.4f"):format(py),

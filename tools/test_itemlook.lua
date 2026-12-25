@@ -88,16 +88,14 @@ do
     suite.check("0 shows as 0 copper", Coins.Parts(0).copper == 0)
     suite.check("nil is no amount", Coins.Parts(nil) == nil and Coins.Text(nil) == "")
     local parent = env.Stub()
-    local coins = Coins.Create(parent)
+    local coins = Coins.Create(function() return parent:CreateFontString() end)
     suite.check("three columns", coins.gold and coins.silver and coins.copper)
     suite.check("shown for 1s 60c", Coins.Set(coins, 160) and coins.silver:IsShown()
         and coins.copper:IsShown() and not coins.gold:IsShown())
     suite.check("white numbers", coins.silver._color[1] == 1 and coins.silver._color[3] == 1)
     suite.check("each a coin of its own", coins.silver:GetText():find("UI%-SilverIcon") ~= nil
         and coins.copper:GetText():find("^60") ~= nil)
-    suite.check("nil hides them", not Coins.Set(coins, nil) and not coins.copper:IsShown()
-        and not Coins.Shown(coins))
-    suite.check("has a width", Coins.Width(coins) > 0)
+    suite.check("nil hides them", not Coins.Set(coins, nil) and not coins.copper:IsShown())
 end
 
 suite.done()

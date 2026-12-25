@@ -17,9 +17,7 @@ _G.BlackthornesWindow = nil
 local ns = env.Load({ ui = true })
 local UI, SettingsUI, Tabs, SW = ns.UI, ns.SettingsUI, ns.FarmerTabs, ns.SharedWindow
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 UI:JoinSharedMinimap()
 local hub = _G.BlackthornesWindow
 suite.check("Farmer joins with its tabs", hub.entries.farmer and hub.entries.farmer.host == Tabs.host)

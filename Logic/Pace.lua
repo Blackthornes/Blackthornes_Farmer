@@ -84,25 +84,23 @@ function Pace:Build()
     local minimum = Pace.MIN_SAMPLE
 
     -- Kills
-    if Tracker and Stats then
-        for mobName, mob in pairs(Tracker:Store()) do
-            if type(mobName) == "string" and type(mob) == "table" and not Hidden("source", mobName) then
-                local kills = Number(mob.kills) or 0
-                local seconds, own = nil, false
-                if kills >= minimum then seconds, own = Stats:SecondsPerKill(mobName) end
-                if not own then seconds = nil end
-                for itemName, corpses in pairs(type(mob.items) == "table" and mob.items or {}) do
-                    corpses = Number(corpses) or 0
-                    local candidate
-                    if seconds and corpses > 0 then
-                        local perKill = corpses / kills * Tracker:StackSize(mobName, itemName)
-                        if perKill > 0 then
-                            candidate = { seconds = seconds / perKill, kind = "kill", source = mobName,
-                                samples = kills, perAction = perKill }
-                        end
+    for mobName, mob in pairs(Tracker:Store()) do
+        if type(mobName) == "string" and type(mob) == "table" and not Hidden("source", mobName) then
+            local kills = Number(mob.kills) or 0
+            local seconds, own = nil, false
+            if kills >= minimum then seconds, own = Stats:SecondsPerKill(mobName) end
+            if not own then seconds = nil end
+            for itemName, corpses in pairs(type(mob.items) == "table" and mob.items or {}) do
+                corpses = Number(corpses) or 0
+                local candidate
+                if seconds and corpses > 0 then
+                    local perKill = corpses / kills * Tracker:StackSize(mobName, itemName)
+                    if perKill > 0 then
+                        candidate = { seconds = seconds / perKill, kind = "kill", source = mobName,
+                            samples = kills, perAction = perKill }
                     end
-                    Note(itemName, corpses > 0 and kills or 0, candidate)
                 end
+                Note(itemName, corpses > 0 and kills or 0, candidate)
             end
         end
     end

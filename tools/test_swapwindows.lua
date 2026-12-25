@@ -13,13 +13,10 @@
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("swapwindows")
 
-_G.BlackthornesWindow = nil
 local ns = env.Load({ ui = true })
 local UI, SettingsUI, Tabs, SW = ns.UI, ns.SettingsUI, ns.FarmerTabs, ns.SharedWindow
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 UI:JoinSharedMinimap()
 local hub = _G.BlackthornesWindow
 
@@ -68,6 +65,4 @@ oneSwitch = env.SettingsControl(ns, "all", "panels", "All Addons in One Window:"
 suite.check("the One Window switch reads on", oneSwitch and oneSwitch:GetChecked() == true)
 SettingsUI:Hide()
 
-SW.SetOn(false)
-_G.BlackthornesWindow = nil
 suite.done()

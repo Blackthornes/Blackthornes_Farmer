@@ -174,24 +174,7 @@ function TrackerUI.MarkFor(kills)
         .. LaurelSide(false, tint[1], tint[2], tint[3]), legendary
 end
 
---- A rate worth staying for should look different from one that is not.
-local function RateColor(chance)
-    if chance >= 40 then return "good" end
-    if chance >= 15 then return "accent" end
-    return "muted"
-end
-
---- A "ffrrggbb" colour as the four numbers SetTextColor takes.
-local function HexColor(hex)
-    if type(hex) ~= "string" or #hex ~= 8 then return nil end
-
-    local r = tonumber(hex:sub(3, 4), 16)
-    local g = tonumber(hex:sub(5, 6), 16)
-    local b = tonumber(hex:sub(7, 8), 16)
-    if not (r and g and b) then return nil end
-
-    return r / 255, g / 255, b / 255, 1
-end
+local RateColor, HexColor = ns.Util.RateColor, ns.Util.HexColor
 
 --------------------------------------------------------------------------------
 -- Size
@@ -219,11 +202,6 @@ end
 
 function TrackerUI:MaxHeight()
     return Clamp(ns.db and ns.db.trackerHeight, MIN_HEIGHT, MAX_HEIGHT) or HEIGHT
-end
-
---- How many lines fit under the header at a given height.
-function TrackerUI:LinesFor(height)
-    return math.max(2, math.floor((height - HEADER - PADDING * 2) / LINE))
 end
 
 --- Row `index`, made the first time it is needed.
@@ -622,23 +600,6 @@ function TrackerUI:OpenSort()
     if ns.RowMenu then ns.RowMenu:Open(self:SortLines(), { title = L["Sort"] }) end
 end
 
---- The next way of sorting the tab showing.
-function TrackerUI:NextSort()
-    local tab = self:Tab()
-    local current = self:Sort(tab)
-    local list = SORTS[tab]
-    local nextKey = list[1].key
-
-    for index, sort in ipairs(list) do
-        if sort.key == current then nextKey = list[index % #list + 1].key end
-    end
-
-    ns.db[tab == "loot" and "trackerLootSort" or "trackerSort"] = nextKey
-    self.scroll = 0
-    if ns.TrackerFX and ns.TrackerFX.Rebase then ns.TrackerFX:Rebase() end
-    self:Refresh()
-end
-
 --- Whether a card is open. The one you are on is open unless you folded it;
 --- the rest are folded unless you opened them (2026-09-28).
 function TrackerUI:IsOpen(key, default)
@@ -714,7 +675,6 @@ function TrackerUI:Build()
     -- gem. It folds the panel into a round button (UI/FoldWindow.lua,
     -- 2026-11-22) with this session's kills under it.
     local gems = Widgets.CreatePanelGems(header, {
-        onFold = function(folded) TrackerUI:SetFolded(folded) end,
         round = {
             frame = frame, key = "KillsAndLoot", title = L["Kills & Loot"],
             pill = function() return TrackerUI:FoldedCount() end,
@@ -783,7 +743,6 @@ function TrackerUI:Build()
     total.badge:SetPoint("RIGHT", total.right, "LEFT", -4, 0)
 
     self.frame = frame
-    self.glassParts = self.glassParts or {}
     self:AddGlass(back)
     self:AddGlass(header.background)
     self.title = title
@@ -1295,11 +1254,7 @@ TrackerUI.CLEAR_ARMED = 4
 --- the view goes; every tally, rate and ranking stays. Used on the panel and
 --- in Settings.
 function TrackerUI.ClearButton(parent, width, height)
-    local function Now()
-        if type(GetTime) ~= "function" then return nil end
-        local ok, now = pcall(GetTime)
-        return ok and type(now) == "number" and now or nil
-    end
+    local Now = ns.Util.Now
 
     -- When the first click came, kept here rather than on the button.
     -- `button.armed` says whether a second click clears (its tooltip reads it).
@@ -1477,6 +1432,24 @@ local function PlainTexture(texture)
         return
     end
     pcall(texture.SetVertexColor, texture, 1, 1, 1, 1)
+end
+
+--- A frame that takes the mouse would stop the panel dragging and scrolling
+--- from it; hand both on to the panel.
+local function PassDrag(frame)
+    local function Panel(script)
+        local panel = TrackerUI.frame
+        local run = panel and panel:GetScript(script)
+        if run then run(panel) end
+    end
+    frame:SetScript("OnDragStart", function(self)
+        self.dragged = true
+        Panel("OnDragStart")
+    end)
+    frame:SetScript("OnDragStop", function() Panel("OnDragStop") end)
+    frame:SetScript("OnMouseWheel", function(_, delta)
+        TrackerUI:ScrollBy(-(tonumber(delta) or 0) * SCROLL_STEP)
+    end)
 end
 
 --- One row of the column. Every row can be any kind of line; DrawLine
@@ -1720,18 +1693,7 @@ function TrackerUI:CreateLine(parent, index)
     -- A row that takes the mouse would stop the panel dragging from it;
     -- hand the drag on to the panel.
     row:RegisterForDrag("LeftButton")
-    row:SetScript("OnDragStart", function(self)
-        self.dragged = true
-        local start = parent:GetScript("OnDragStart")
-        if start then start(parent) end
-    end)
-    row:SetScript("OnDragStop", function()
-        local stop = parent:GetScript("OnDragStop")
-        if stop then stop(parent) end
-    end)
-    row:SetScript("OnMouseWheel", function(_, delta)
-        TrackerUI:ScrollBy(-(tonumber(delta) or 0) * SCROLL_STEP)
-    end)
+    PassDrag(row)
 
     -- A line made while the panel is see-through gets the shadow under its words.
     if self:SeeThroughOn() or self.glassBare then ShadeAll(row, true) end
@@ -1813,20 +1775,7 @@ function TrackerUI:Slot(row, index)
         if icon and icon.mob and ns.LootTableUI then ns.LootTableUI:Toggle(icon.mob) end
     end)
     slot:RegisterForDrag("LeftButton")
-    slot:SetScript("OnDragStart", function(self)
-        self.dragged = true
-        local panel = TrackerUI.frame
-        local start = panel and panel:GetScript("OnDragStart")
-        if start then start(panel) end
-    end)
-    slot:SetScript("OnDragStop", function()
-        local panel = TrackerUI.frame
-        local stop = panel and panel:GetScript("OnDragStop")
-        if stop then stop(panel) end
-    end)
-    slot:SetScript("OnMouseWheel", function(_, delta)
-        TrackerUI:ScrollBy(-(tonumber(delta) or 0) * SCROLL_STEP)
-    end)
+    PassDrag(slot)
 
     row.slots[index] = slot
     return slot
@@ -2283,13 +2232,10 @@ function TrackerUI:KillLines(Add, mobs, first)
 
     -- The mob you are on leads; the rest follow in the order picked.
     local current = Tracker.currentKey or Tracker.current
-    local ordered = {}
+    local ordered, rest = {}, {}
     for _, summary in ipairs(mobs) do
-        if summary.mob == current then table.insert(ordered, 1, summary) end
-    end
-    local rest = {}
-    for _, summary in ipairs(mobs) do
-        if summary.mob ~= current then rest[#rest + 1] = summary end
+        local list = summary.mob == current and ordered or rest
+        list[#list + 1] = summary
     end
     for _, summary in ipairs(self:SortMobs(rest)) do ordered[#ordered + 1] = summary end
 
@@ -2711,9 +2657,7 @@ function TrackerUI:DrawLine(row, line)
     ClearExtras(row, line)
     row.line = line
 
-    -- A line measured before any Stripe (Needs) takes plain glass.
     local glass = line.glass
-    if glass == nil then glass = line.style == "heading" and "header" or "glass" end
     if glass then
         row.band:SetColorTexture(Theme.Unpack(glass))
         row.band:Show()
@@ -2745,13 +2689,7 @@ function TrackerUI:DrawLine(row, line)
         ns.ItemLook.SetCount(row.icon, nil)
     end
 
-    if line.style == "item" then
-        local look = ns.Tracker:LookOf(line.item)
-        row.icon:SetTexture(look.icon or FALLBACK_ICON)
-        row.icon:Show()
-        indent = PADDING + 6 + ICON + 4
-        row.left:SetTextColor(ItemColor(line.item))
-    elseif line.style == "loot" then
+    if line.style == "loot" then
         indent = self:DrawLootParts(row, line)
     elseif line.style == "place" then
         row.icon:SetTexture(PLACE_ICON)
@@ -2764,9 +2702,6 @@ function TrackerUI:DrawLine(row, line)
         if line.style == "note" or line.style == "value" or line.style == "progress" then
             indent = PADDING + 6
             row.left:SetTextColor(Theme.Unpack(line.leftColor or "muted"))
-        elseif line.style == "link" then
-            indent = PADDING + 6
-            row.left:SetTextColor(Theme.Unpack("accent"))
         elseif line.style == "heading" then
             row.left:SetTextColor(Theme.Unpack("muted"))
         elseif line.live then
@@ -3137,22 +3072,7 @@ function TrackerUI:Card(index)
     card.fill = Theme.Fill(card, "glassAlt")
     self:AddGlass(card.fill)
 
-    card.edges = {}
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local edge = card:CreateTexture(nil, "BORDER")
-
-        if side == "TOP" or side == "BOTTOM" then
-            edge:SetPoint(side .. "LEFT")
-            edge:SetPoint(side .. "RIGHT")
-            edge:SetHeight(1)
-        else
-            edge:SetPoint("TOP" .. side)
-            edge:SetPoint("BOTTOM" .. side)
-            edge:SetWidth(1)
-        end
-
-        card.edges[#card.edges + 1] = edge
-    end
+    Theme.Border(card)
 
     -- The house glow, lit round the card you are on (DrawCard): bright at
     -- its edge and fading out, as round the windows. It was a flat band set
@@ -3172,14 +3092,8 @@ function TrackerUI:DrawCard(index, first, last, live)
 
     -- Borderless: no card round the lines, only the gold left edge.
     local bare = self.glassBare == true
-    for _, edge in ipairs(card.edges) do
-        edge:SetShown(not bare)
-        if live then
-            edge:SetColorTexture(Theme.Unpack("accent", 0.95))
-        else
-            edge:SetColorTexture(Theme.Unpack("border"))
-        end
-    end
+    for _, edge in ipairs(card.borderTextures) do edge:SetShown(not bare) end
+    Theme.SetBorderColor(card, live and "accent" or "border", live and 0.95 or nil)
     Theme.SetHalo(card, (live and not bare) and LIVE_HALO or 0)
 
     card:Show()
@@ -3277,7 +3191,6 @@ function TrackerUI:PlaceTimer(width)
     if Graph then
         if graphShows then Graph:Draw(self, drawWidth) else Graph:Hide() end
     end
-    if self.folded then strip:Hide() return end
     timerUI:Draw(drawWidth)
 end
 
@@ -3460,7 +3373,6 @@ function TrackerUI:Arrange(effects)
     end
 
     self:FitTitleBadge()
-    if self.folded then self:ApplyFold() return end
 
     -- The progress bars again, now that the panel has its width.
     for index, line in ipairs(shown) do
@@ -3505,7 +3417,7 @@ end
 --- shows no lines (folded away, the Slim Bar).
 function TrackerUI:RewriteRanks()
     local arranged, drawn = self.arranged, self.rankDrawn
-    if not (arranged and drawn and ns.RankUp) or ns.db.trackerHidden or self.folded or self.sizing
+    if not (arranged and drawn and ns.RankUp) or ns.db.trackerHidden or self.sizing
         or self:IsFoldedAway() or (ns.SlimBar and ns.SlimBar.On())
         or self:DrawDue() then
         return false
@@ -3704,34 +3616,6 @@ end
 -- On and off
 --------------------------------------------------------------------------------
 
---- Fold the panel to its title bar, or open it again (the fold gem; for
---- the session only). A docked goals panel follows it up.
-function TrackerUI:SetFolded(on)
-    self.folded = on and true or false
-    if self.gems then self.gems:SetFolded(self.folded) end
-    if not self.folded then
-        for _, part in ipairs({ self.tabStrip, self.toolbar, self.rule }) do
-            if part then part:Show() end
-        end
-        -- Borderless keeps the rule hidden: the yellow line is its own.
-        if self.glassBare and self.rule then self.rule:Hide() end
-    end
-    if self.frame and self.frame:IsShown() then self:Refresh() end
-end
-
---- Folded: only the title bar shows.
-function TrackerUI:ApplyFold()
-    local timerUI = ns.SessionTimerUI
-    for _, part in ipairs({ self.tabStrip, self.toolbar, self.rule, self.moreLabel,
-        self.fadeTop, self.fadeBottom, timerUI and timerUI.strip }) do
-        if part then part:Hide() end
-    end
-    for _, line in ipairs(self.lines or {}) do line:Hide() end
-    for _, card in ipairs(self.cards or {}) do card:Hide() end
-    if ns.RunGraph then ns.RunGraph:Hide() end
-    self.frame:SetHeight(HEADER)
-end
-
 --- Folded into its round button: this session's kills under it, and on
 --- its tooltip the kills and what was looted.
 function TrackerUI:FoldedCount()
@@ -3773,18 +3657,13 @@ end
 --- The goals panel hangs under this one until it is dragged, as wide as it
 --- is: follow it when it comes back, changes width or goes, so it never
 --- hangs under empty space.
-local function FollowGoals()
+function TrackerUI:FollowGoals()
     local goals = ns.GoalsUI
     if goals and goals.frame and goals.frame:IsShown() and not ns.db.goalsX
         and not goals.dragging then
         if goals.lastBase ~= goals:Width() then pcall(goals.Render, goals) end
         pcall(goals.Place, goals)
     end
-end
-
---- For a change made elsewhere, such as the panel's size in Settings.
-function TrackerUI:FollowGoals()
-    FollowGoals()
 end
 
 -- "Hide skinning" moved: the panel's drops (Tracker:Summary) and an open
@@ -3843,22 +3722,18 @@ function TrackerUI:Redraw(now)
         self.frame:Hide()
         -- Hidden, nothing plays but the rare-drop chime; shown again, the
         -- counts start from there.
-        if ns.TrackerFX then
-            ns.TrackerFX:Forget()
-            pcall(ns.TrackerFX.HiddenLoot, ns.TrackerFX)
-        end
-        FollowGoals()
+        ns.TrackerFX:Forget()
+        pcall(ns.TrackerFX.HiddenLoot, ns.TrackerFX)
+        self:FollowGoals()
         return
     end
 
     -- Folded into its round button: nothing to draw but the kills under it.
     if self:IsFoldedAway() then
-        if ns.TrackerFX then
-            ns.TrackerFX:Forget()
-            pcall(ns.TrackerFX.HiddenLoot, ns.TrackerFX)
-        end
+        ns.TrackerFX:Forget()
+        pcall(ns.TrackerFX.HiddenLoot, ns.TrackerFX)
         ns.FoldWindow:Refresh(self.frame)
-        FollowGoals()
+        self:FollowGoals()
         return
     end
 
@@ -3866,15 +3741,13 @@ function TrackerUI:Redraw(now)
     -- words are written. The list opens under the mouse or on a click.
     local Slim = ns.SlimBar
     if Slim and Slim:Folded() then
-        if ns.TrackerFX then
-            ns.TrackerFX:Forget()
-            pcall(ns.TrackerFX.HiddenLoot, ns.TrackerFX)
-        end
+        ns.TrackerFX:Forget()
+        pcall(ns.TrackerFX.HiddenLoot, ns.TrackerFX)
         local opening = not self.frame:IsShown()
         Slim:Draw(self)
         self.frame:Show()
         if opening and ns.Motion then ns.Motion:Open(self.frame, 0) end
-        FollowGoals()
+        self:FollowGoals()
         return
     end
     if Slim then
@@ -3894,7 +3767,7 @@ function TrackerUI:Redraw(now)
     -- drag it into place.
     if opening and ns.Motion then ns.Motion:Open(self.frame, 0) end
 
-    FollowGoals()
+    self:FollowGoals()
 end
 
 --- Forget what the panel remembered about the last session's lines: its
@@ -4205,9 +4078,3 @@ function TrackerUI:SetDodgeGroup(on)
     self:Place()
 end
 
---- Forget the spot picked for groups; it goes back beside the group frames.
-function TrackerUI:ResetGroupSpot()
-    if not ns.db then return end
-    ns.db.trackerGroupX = nil
-    ns.db.trackerGroupY = nil
-end

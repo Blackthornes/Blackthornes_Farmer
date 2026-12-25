@@ -25,7 +25,6 @@ local _, ns = ...
 local L = ns.L
 
 local LevelUpView = ns.NewModule("LevelUpView")
-ns.LevelUpView = LevelUpView
 
 local Theme = ns.Theme
 local Widgets = ns.Widgets
@@ -45,7 +44,6 @@ local MEDALS = {
     { 0.78, 0.80, 0.84 },
     { 0.80, 0.52, 0.30 },
 }
-LevelUpView.MEDALS = MEDALS
 
 local function LU() return ns.LevelUp end
 
@@ -363,6 +361,12 @@ function LevelUpView.FillLead(lead, view)
     lead:Show()
     local faced = LevelUpView.Face(lead.holder, row.name)
     lead.tag:SetPoint("TOPLEFT", faced and lead.nameLeft or 16, lead.compact and -8 or -12)
+    lead.yards:SetText(LevelUpView.YardsText(row))
+    if rawget(lead, "first") then
+        local first, second = LevelUpView.ButtonWords(mode)
+        lead.first:SetText(first)
+        lead.second:SetText(second)
+    end
     if mode == "go" then
         -- Go To: the zone, its levels and the mob to kill first; Mobs: how
         -- many fit there.
@@ -379,12 +383,6 @@ function LevelUpView.FillLead(lead, view)
             lead.value:SetText(tostring(row.count or 0))
         else
             lead.value:SetText(LevelUpView.LevelText(row))
-        end
-        lead.yards:SetText(LevelUpView.YardsText(row))
-        if rawget(lead, "first") then
-            local first, second = LevelUpView.ButtonWords(mode)
-            lead.first:SetText(first)
-            lead.second:SetText(second)
         end
         return true
     end
@@ -414,12 +412,6 @@ function LevelUpView.FillLead(lead, view)
         lead.value:SetTextColor(Theme.Unpack("text"))
         lead.bar:SetShare((row.kills or 0) / ns.Tracker.MIN_KILLS)
         lead.bar:Show()
-    end
-    lead.yards:SetText(LevelUpView.YardsText(row))
-    if rawget(lead, "first") then
-        local first, second = LevelUpView.ButtonWords(mode)
-        lead.first:SetText(first)
-        lead.second:SetText(second)
     end
     return true
 end
@@ -901,7 +893,7 @@ function LevelUpView.SortedZones(zones, key, ascending)
 end
 
 --- The rows in the order the headings ask for.
-function LevelUpView.Sorted(rows, key, ascending, style)
+function LevelUpView.Sorted(rows, key, ascending)
     local list = {}
     for i, row in ipairs(rows or {}) do list[i] = row end
     style = style or "newmobs"
@@ -934,18 +926,7 @@ function LevelUpView:Toggle(grinding, on)
     self.frame:SetShown(on)
     if grinding and (on or wasOn) then
         local listOn = not on and not grinding.routeShown and not grinding.raresShown
-        for _, piece in ipairs({ grinding.list, grinding.rule }) do
-            if type(piece) == "table" and piece.SetShown then piece:SetShown(listOn) end
-        end
-        if on then
-            for _, label in pairs(type(grinding.headings) == "table" and grinding.headings or {}) do
-                if type(label) == "table" and label.Hide then label:Hide() end
-            end
-            local buttons = type(grinding.sorter) == "table" and grinding.sorter.buttons
-            for _, button in pairs(type(buttons) == "table" and buttons or {}) do
-                if type(button) == "table" and button.Hide then button:Hide() end
-            end
-        end
+        grinding:CoverList(on, listOn)
     end
     self.key = nil
 end
@@ -975,7 +956,7 @@ function LevelUpView:Draw()
         return view
     end
     local key, ascending = LevelUpView.SortFor(view.style)
-    self.list:SetData(hasRows and LevelUpView.Sorted(rows, key, ascending, view.style) or {}, true)
+    self.list:SetData(hasRows and LevelUpView.Sorted(rows, key, ascending) or {}, true)
     if ns.GrindingUI and ns.GrindingUI.PaintLevelUpTop then pcall(ns.GrindingUI.PaintLevelUpTop, ns.GrindingUI, view) end
     if ns.ZoneBoardTarget then ns.ZoneBoardTarget:Follow() end
     return view

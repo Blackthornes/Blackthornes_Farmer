@@ -98,11 +98,6 @@ function Contribute:Recipients()
     return list
 end
 
---- True when the player has something to send to: names are listed.
-function Contribute:HasRecipients()
-    return #self:Recipients() > 0
-end
-
 --- The player chose to send their drops.
 function Contribute:On()
     return ns.db ~= nil and ns.db.shareDrops == true
@@ -133,18 +128,13 @@ function Contribute:InRegion()
     return false
 end
 
---- Mob and item names are kept as the client gives them, so only an
---- English client's records can join the shipped data.
-local function EnglishClient()
-    return not (ns.Util and ns.Util.EnglishClient) or ns.Util.EnglishClient()
-end
-
+--- Names are kept as the client gives them, so only an English client's
+--- records can join the shipped data.
 function Contribute:Sending()
-    return self:On() and self:HasRecipients() and EnglishClient() and self:InRegion()
+    return self:On() and ns.Util.EnglishClient() and self:InRegion()
         and not self:Receiving()
 end
 
---- Listening is needed while sending or receiving.
 function Contribute:Active()
     return self:Sending() or self:Receiving()
 end

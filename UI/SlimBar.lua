@@ -41,13 +41,6 @@ SlimBar.HEIGHT = 28
 --- The gold coin at the start of the bar.
 SlimBar.COIN = [[Interface\MoneyFrame\UI-GoldIcon]]
 
---- The two sizes, in the order Settings shows them.
-SlimBar.SIZES = { "full", "slim" }
-
-function SlimBar.Names()
-    return { L["Full Panel"], L["Slim Bar"] }
-end
-
 function SlimBar.On()
     return ns.db ~= nil and ns.db.trackerSlimBar == true
 end
@@ -129,8 +122,7 @@ local SEPARATOR = "      "
 function SlimBar:ReadNumbers()
     local Value = ns.Value
     local function Coins(copper)
-        if Value and Value.Coins then return Value.Coins(math.floor(copper + 0.5)) end
-        return tostring(math.floor(copper + 0.5))
+        return ns.Value.Coins(math.floor(copper + 0.5))
     end
 
     local parts = {}
@@ -182,11 +174,7 @@ local function Counts()
     return counts
 end
 
-local function Now()
-    if type(GetTime) ~= "function" then return nil end
-    local ok, now = pcall(GetTime)
-    return ok and type(now) == "number" and now or nil
-end
+local Now = ns.Util.Now
 
 SlimBar.Counts = Counts
 
@@ -209,11 +197,7 @@ function SlimBar.FlashText(name)
     local Util = ns.Util
     local parts = {}
     local id = Util.ItemIDOf and Util.ItemIDOf(name)
-    local icon
-    if id and C_Item and type(C_Item.GetItemIconByID) == "function" then
-        local ok, texture = pcall(C_Item.GetItemIconByID, id)
-        if ok and texture then icon = texture end
-    end
+    local icon = ns.Theme.ItemIcon(id)
     if icon then parts[#parts + 1] = ("|T%s:14:14:0:0|t"):format(tostring(icon)) end
     parts[#parts + 1] = Util.ColorItem and Util.ColorItem(name) or name
     local worth = ns.Value and ns.Value.WorthOf and ns.Value:WorthOf(name)
@@ -337,6 +321,15 @@ function SlimBar:Tip(ui, show)
     end
 end
 
+-- The panel's pieces, all shown and at their full height.
+local function ShowPieces(ui)
+    ui.header:SetHeight(ui.HEADER)
+    for _, key in ipairs({ "titleRow", "grip", "sizeGrip", "tabStrip", "toolbar" }) do
+        if ui[key] then ui[key]:Show() end
+    end
+    if ui.rule and not ui.glassBare then ui.rule:Show() end
+end
+
 --- The list is open: the panel as it always is, with the bar's words on
 --- its title line and, while only the mouse holds it open, how to keep it.
 --- Called before the panel draws, so its width takes the words in.
@@ -346,16 +339,7 @@ function SlimBar:Open(ui)
     -- the bar once it folds.
     self.seen = Counts()
     self.flash = nil
-    ui.header:SetHeight(ui.HEADER)
-    for _, part in ipairs({ ui.titleRow, ui.grip, ui.sizeGrip }) do
-        if part then part:Show() end
-    end
-    if not ui.folded then
-        for _, part in ipairs({ ui.tabStrip, ui.toolbar }) do
-            if part then part:Show() end
-        end
-        if ui.rule and not ui.glassBare then ui.rule:Show() end
-    end
+    ShowPieces(ui)
     self:ReadNumbers()
     local text = self:BarText()
     ui.title:SetText(text)
@@ -374,19 +358,10 @@ end
 --- Full Panel again: its title and its second line as they were.
 function SlimBar:Restore(ui)
     if not (ui and ui.frame) or not self.shape then return end
-    ui.header:SetHeight(ui.HEADER)
+    ShowPieces(ui)
     ui.title:SetText(L["Kills & Loot"])
     ui.titleRow.left:SetText("")
     self:Tip(ui, false)
-    for _, part in ipairs({ ui.titleRow, ui.grip, ui.sizeGrip }) do
-        if part then part:Show() end
-    end
-    if not ui.folded then
-        for _, part in ipairs({ ui.tabStrip, ui.toolbar }) do
-            if part then part:Show() end
-        end
-        if ui.rule and not ui.glassBare then ui.rule:Show() end
-    end
     ui.title:Show()
     self.shape = nil
     self.shown = nil
@@ -458,17 +433,6 @@ function SlimBar:OpenMenu()
     if ns.RowMenu then ns.RowMenu:Open(self:MenuLines(), { title = L["Sort"] }) end
 end
 
---- HookScript where the frame has it (the game's frames all do), else the
---- script wrapped by hand.
-local function Hook(frame, script, fn)
-    if type(frame.HookScript) == "function" then return frame:HookScript(script, fn) end
-    local old = frame:GetScript(script)
-    frame:SetScript(script, function(...)
-        if old then old(...) end
-        fn(...)
-    end)
-end
-
 --- The panel's mouse: clicks on it, and a watcher that opens the list
 --- while the mouse is on it. The watcher runs only while Slim Bar is on and
 --- the panel shows.
@@ -478,9 +442,9 @@ function SlimBar:Watch(ui)
 
     if not self.hooked then
         self.hooked = true
-        Hook(frame, "OnMouseDown", function() SlimBar.dragged = nil end)
-        Hook(frame, "OnDragStart", function() SlimBar.dragged = true end)
-        Hook(frame, "OnMouseUp", function(f, button)
+        frame:HookScript("OnMouseDown", function() SlimBar.dragged = nil end)
+        frame:HookScript("OnDragStart", function() SlimBar.dragged = true end)
+        frame:HookScript("OnMouseUp", function(f, button)
             if not SlimBar.On() or SlimBar.dragged then return end
             if button == "RightButton" then
                 SlimBar:OpenMenu()

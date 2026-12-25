@@ -71,13 +71,11 @@ check("and its gold edge", lead.edge:IsShown())
 -- 3. Rows still light up -----------------------------------------------------------
 local row = Mini.rows and Mini.rows[1]
 check("the mini panel has rows", row ~= nil)
-if row then
-    row.hover = true
-    Mini.host.Stripe(row)
-    check("a row shows its gold edge under the mouse", row.edge:IsShown())
-    row.hover = false -- the fake game turns a nil key into a stub
-    Mini.host.Stripe(row)
-    check("and hides it after", not row.edge:IsShown())
-end
+row.hover = true
+Mini.host.Stripe(row)
+check("a row shows its gold edge under the mouse", row.edge:IsShown())
+row.hover = false -- the fake game turns a nil key into a stub
+Mini.host.Stripe(row)
+check("and hides it after", not row.edge:IsShown())
 
 suite.done()

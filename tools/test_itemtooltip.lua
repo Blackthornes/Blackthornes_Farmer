@@ -34,17 +34,23 @@ ns.DB:RegisterItem({ name = "Gritty Test Meat", id = 9002, sources = {
 
 local function Tooltip()
     local tooltip = {
-        _lines = {},
-        AddLine = function(self, text) self._lines[#self._lines + 1] = text end,
-        NumLines = function(self) return #self._lines end,
-        Show = function() end,
+        _lines = {}, _pairs = {},
     }
     _G.GameTooltip = tooltip
     return tooltip
 end
 
+-- The lines Farmer hands the shared block, written the way the block does:
+-- "added", "quiet" (nothing to say) or "failed".
 local function Hover(tooltip, id)
-    return ItemTooltip:OnTooltip(tooltip, { id = id })
+    local ok, lines = pcall(ItemTooltip.BlockLines, ItemTooltip, tooltip, { id = id })
+    if not ok then return "failed" end
+    if not lines or #lines == 0 then return "quiet" end
+    for _, line in ipairs(lines) do
+        tooltip._lines[#tooltip._lines + 1] = line[1] .. (line[2] and " " .. line[2] or "")
+        tooltip._pairs[#tooltip._pairs + 1] = line
+    end
+    return "added"
 end
 
 env.world.zone = "Westfall"
@@ -56,18 +62,13 @@ env.world.zone = "Westfall"
 local tooltip = Tooltip()
 suite.check("copper ore gets a line", Hover(tooltip, 2770) == "added")
 local line = tooltip._lines[1] or ""
-suite.check("it says farm", line:find("Farm: ", 1, true) ~= nil, line)
+suite.check("it says farm", line:find("Farm At:", 1, true) ~= nil, line)
 suite.check("at the vein in the zone you are in", line:find("Copper Vein (10-20), Westfall", 1, true) ~= nil, line)
 suite.check("and that you are there", line:find("you are here", 1, true) ~= nil, line)
 local best = ns.Spots:For("Copper Ore")[1]
 suite.check("the same pick as Where?", best.zone == "Westfall", best.zone)
 
-suite.check("a redraw does not add it twice", Hover(tooltip, 2770) == "duplicate")
-suite.check("still one line", #tooltip._lines == 1, #tooltip._lines)
-
--- The game clears the tooltip and shows it again.
-tooltip._lines = {}
-suite.check("a fresh showing gets it again", Hover(tooltip, 2770) == "added")
+suite.check("one line", #tooltip._lines == 1, #tooltip._lines)
 
 -- Moving changes the answer once the kept one goes stale.
 env.world.zone = "Durotar"
@@ -94,11 +95,10 @@ tooltip = Tooltip()
 suite.check("an item the database does not know gets nothing", Hover(tooltip, 12345) == "quiet")
 
 tooltip = Tooltip()
-suite.check("an item with no id is no item", ItemTooltip:OnTooltip(tooltip, {}) == "noitem")
+suite.check("an item with no id is no item", Hover(tooltip, nil) == "quiet")
 
 -- Some other tooltip (a comparison one, another addon's) is left alone.
-local other = { _lines = {}, AddLine = function(self, t) self._lines[#self._lines + 1] = t end }
-suite.check("only the game's own tooltips", ItemTooltip:OnTooltip(other, { id = 2770 }) == "quiet")
+suite.check("only the game's own tooltips", Hover({ _lines = {}, _pairs = {} }, 2770) == "quiet")
 
 --------------------------------------------------------------------------------
 -- Trouble
@@ -108,17 +108,7 @@ suite.check("only the game's own tooltips", ItemTooltip:OnTooltip(other, { id = 
 local secret = setmetatable({}, { __add = function() error("secret") end,
     __concat = function() error("secret") end })
 tooltip = Tooltip()
-suite.check("a secret id costs the line, not an error",
-    ItemTooltip:OnTooltip(tooltip, { id = secret }) == "noitem")
-
-local realFor = ns.Spots.For
-ns.Spots.For = function() error("boom") end
-ItemTooltip.ForgetKept()
-tooltip = Tooltip()
-suite.check("a failure while ranking is swallowed", Hover(tooltip, 2770) == "noitem")
-suite.check("and nothing was half written", #tooltip._lines == 0)
-suite.check("nor left marked as writing", not ItemTooltip.writing)
-ns.Spots.For = realFor
+suite.check("a secret id costs the line, not an error", Hover(tooltip, secret) == "quiet")
 
 --------------------------------------------------------------------------------
 -- Switching it off
@@ -148,16 +138,6 @@ ns.SettingsUI:Hide()
 -- Craft or sell, from Tradeskills
 --------------------------------------------------------------------------------
 
-local function Doubles()
-    local tooltip = Tooltip()
-    tooltip._doubles = {}
-    tooltip.AddDoubleLine = function(self, left, right)
-        self._doubles[#self._doubles + 1] = { left, right }
-        self._lines[#self._lines + 1] = left
-    end
-    return tooltip
-end
-
 suite.check("without Tradeskills, no craft lines", ItemTooltip:CraftLines(2770) == nil)
 
 local asked
@@ -168,32 +148,33 @@ _G.BlackthornesTS = { CraftOrFarm = { ForMaterial = function(_, id)
     end
 end } }
 ItemTooltip.ForgetKept()
-tooltip = Doubles()
+tooltip = Tooltip()
 Hover(tooltip, 2770)
 suite.check("Tradeskills is asked by item", asked == 2770)
-suite.check("sold as it is, an hour", tooltip._doubles[1] and tooltip._doubles[1][1] == "Sold As Is:"
-    and tooltip._doubles[1][2]:find("an hour", 1, true) ~= nil, tooltip._doubles[1] and tooltip._doubles[1][2])
-suite.check("then the craft", tooltip._doubles[2] and tooltip._doubles[2][1] == "As Copper Bar:")
-suite.check("under the farming line", (tooltip._lines[1] or ""):find("Farm: ", 1, true) ~= nil)
+local sold, craft = tooltip._pairs[2], tooltip._pairs[3]
+suite.check("sold as it is, an hour", sold and sold[1] == "Sold As Is:" and sold[2]:find("an hour", 1, true) ~= nil,
+    sold and sold[2])
+suite.check("then the craft", craft and craft[1] == "As Copper Bar:")
+suite.check("under the farming line", (tooltip._lines[1] or ""):find("Farm At:", 1, true) ~= nil)
 
 ns.db.itemTooltip = false
-tooltip = Doubles()
+tooltip = Tooltip()
 Hover(tooltip, 2770)
-suite.check("the craft lines show with the farming line off", #tooltip._doubles == 2 and #tooltip._lines == 2)
+suite.check("the craft lines show with the farming line off", #tooltip._lines == 2)
 ns.db.itemTooltip = true
 
 ns.HandleSlash("tooltip craft off")
 suite.check("/farm tooltip craft off", ns.db.itemTooltipCraft == false)
-tooltip = Doubles()
+tooltip = Tooltip()
 Hover(tooltip, 2770)
-suite.check("then no craft lines", #tooltip._doubles == 0)
+suite.check("then no craft lines", #tooltip._lines == 1, #tooltip._lines)
 ns.HandleSlash("tooltip craft")
 suite.check("and on again", ns.db.itemTooltipCraft == true)
 suite.check("on by default too", ns.DEFAULTS.itemTooltipCraft == true)
 
 _G.BlackthornesTS = { CraftOrFarm = { ForMaterial = function() error("boom") end } }
-tooltip = Doubles()
-suite.check("a raising Tradeskills costs only its lines", Hover(tooltip, 2770) == "added" and #tooltip._doubles == 0)
+tooltip = Tooltip()
+suite.check("a raising Tradeskills costs only its lines", Hover(tooltip, 2770) == "added" and #tooltip._lines == 1)
 _G.BlackthornesTS = nil
 
 --------------------------------------------------------------------------------
@@ -202,20 +183,20 @@ _G.BlackthornesTS = nil
 
 suite.check("the block is loaded", ns.TooltipBlock ~= nil)
 ItemTooltip.ForgetKept()
-local blockTip = Doubles()
+local blockTip = Tooltip()
 local got, held = ItemTooltip:BlockLines(blockTip, { id = 2770 })
 suite.check("block names the farming line", got and got[1] and got[1][1] == "Farm At:", got and got[1] and got[1][1])
 suite.check("block answer is the spot, without the old prefix",
-    got and got[1] and (got[1][2] or got[1][1]):find("Farm: ", 1, true) == nil)
+    got and got[1] and (got[1][2] or got[1][1]):find("Farm At:", 1, true) == nil)
 suite.check("nothing held", not held)
 suite.check("block writes nothing itself", #blockTip._lines == 0)
 local saved = ItemTooltip.LONG
 ItemTooltip.LONG = 3
 ItemTooltip.ForgetKept()
-got = ItemTooltip:BlockLines(Doubles(), { id = 2770 })
+got = ItemTooltip:BlockLines(Tooltip(), { id = 2770 })
 suite.check("a long answer is one wrapped line", got and got[1] and got[1].wrap == true and got[1][2] == nil)
 ItemTooltip.LONG = saved
-suite.check("a grey gets no block lines", ItemTooltip:BlockLines(Doubles(), { id = 9001 }) == nil)
+suite.check("a grey gets no block lines", ItemTooltip:BlockLines(Tooltip(), { id = 9001 }) == nil)
 
 -- A line on Shift, with Shift held, goes at the bottom of the block
 -- (2026-11-26); on Always it stays put.
@@ -223,11 +204,11 @@ local savedShiftKey = _G.IsShiftKeyDown
 _G.IsShiftKeyDown = function() return true end
 ns.db.tooltipShift = { whereToFarm = true }
 ItemTooltip.ForgetKept()
-got = ItemTooltip:BlockLines(Doubles(), { id = 2770 })
+got = ItemTooltip:BlockLines(Tooltip(), { id = 2770 })
 suite.check("Shift: the farming line is marked for the bottom", got and got[1] and got[1].shift == true)
 ns.db.tooltipShift = {}
 ItemTooltip.ForgetKept()
-got = ItemTooltip:BlockLines(Doubles(), { id = 2770 })
+got = ItemTooltip:BlockLines(Tooltip(), { id = 2770 })
 suite.check("Always: the farming line stays put", got and got[1] and got[1].shift == nil)
 _G.IsShiftKeyDown = savedShiftKey
 

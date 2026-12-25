@@ -92,9 +92,7 @@ end
 bagWindow.HookScript = function(self, script, fn) self._scripts[script] = fn end
 _G.ContainerFrameCombinedBags = bagWindow
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 local handler = _G.BlackthornesFarmerEventFrame:GetScript("OnEvent")
 local function Fire(event, ...) handler(_G.BlackthornesFarmerEventFrame, event, ...) end
 
@@ -113,7 +111,6 @@ Fire("BAG_UPDATE_DELAYED")
 suite.check("no can while the bags have room", not Showing())
 
 freeSlots = 1
-bagWindow._shown = true
 Fire("BAG_UPDATE_DELAYED")
 suite.check("one free slot is not full, no can", not Showing())
 
@@ -218,14 +215,11 @@ env.Click(box)
 suite.check("switching it on turns it back on", ns.db.trashCan == true and Showing())
 
 -- 8. A grey trade good a little cheaper than the pelt leaves the pelt.
-bagWindow._shown = true
-if bagWindow._scripts.OnShow then bagWindow._scripts.OnShow() end
 local function Put(slot, item)
     bag[slot] = item
     if item then items[item.id] = item end
     Fire("BAG_UPDATE_DELAYED")
 end
-ns.db.trashCan = true
 Put(7, { id = 710, name = "Frayed Cloth", quality = 0, price = 2, count = 2, class = 7 })
 suite.check("cloth worth 4 against a pelt worth 5 leaves the pelt", Trash.pick and Trash.pick.itemID == 702,
     tostring(Trash.pick and Trash.pick.itemID))

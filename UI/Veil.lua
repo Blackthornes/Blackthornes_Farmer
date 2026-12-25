@@ -79,11 +79,6 @@ local function Each(frame, fn)
     Visit(frame, 0)
 end
 
---- Is the frame out of sight through here?
-function Veil:Covers(frame)
-    return covered[frame] ~= nil
-end
-
 --- Make the frame see-through and stop it and what is inside it taking the
 --- mouse. Safe to call again: it then catches pieces the game added since.
 --- True when all of it is done; false when a protected piece has to wait for
@@ -134,9 +129,7 @@ function Veil:Uncover(frame)
     -- (another addon sets it to 0, then fades it up). Putting that back left
     -- it see-through for good: the fade had stopped, and on the next show it
     -- found 0 and did nothing. So it comes back drawn in full.
-    local alpha = state.alpha
-    if alpha < 1 then alpha = 1 end
-    if type(frame.SetAlpha) == "function" then pcall(frame.SetAlpha, frame, alpha) end
+    if type(frame.SetAlpha) == "function" then pcall(frame.SetAlpha, frame, 1) end
     if waiting then return false end
     covered[frame] = nil
     return true

@@ -128,11 +128,7 @@ function SessionTimerUI:Build(frame)
     if self.strip then return self.strip end
     local strip = CreateFrame("Frame", nil, frame)
     strip:SetHeight(1)
-    if ns.TrackerUI and ns.TrackerUI.AddGlass then
         ns.TrackerUI:AddGlass(Theme.Fill(strip, "glassActive", 0.9))
-    else
-        Theme.Fill(strip, "glassActive", 0.9)
-    end
     local top = Theme.CreateDivider(strip, "accent")
     top:SetPoint("TOPLEFT", strip, "TOPLEFT", 0, 0)
     top:SetPoint("TOPRIGHT", strip, "TOPRIGHT", 0, 0)
@@ -205,7 +201,6 @@ function SessionTimerUI:Draw(width)
     local state = timer.state or "ready"
     strip.clockText = nil
     self:Tick()
-    strip.clock:SetText(self.Clock(timer:Seconds()))
     strip.clock:SetTextColor(Theme.Unpack(state == "ready" and "dim" or "accentHi"))
     strip.clock:SetAlpha(state == "paused" and 0.6 or 1)
 

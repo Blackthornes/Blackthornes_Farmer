@@ -96,7 +96,6 @@ function UI:BuildImport()
     panel:SetPoint("TOPLEFT", PADDING, -76 - down)
     panel:SetPoint("TOPRIGHT", -PADDING, -76 - down)
     panel:SetHeight(BOX_HEIGHT)
-    self.importPanel = panel
 
     local status = Theme.CreateLabel(panel, "small", "good")
     status:SetPoint("LEFT", 10, 0)
@@ -128,11 +127,9 @@ function UI:BuildImport()
     -- One chip a part, made as needed (UI:ImportChips).
     self.importChipList = {}
     self.importQueue = self.importQueue or {}
-    self.importStamp = self.importStamp or 0
 
     -- How far along reading or adding is.
     local barLabel = Theme.CreateLabel(frame, "small", "text")
-    barLabel:SetPoint("TOPLEFT", PADDING, -114 - down)
     barLabel:Hide()
     self.importBarLabel = barLabel
 
@@ -158,8 +155,6 @@ function UI:BuildImport()
 
     -- A part pasted twice, or from someone else.
     local note = Theme.CreateLabel(frame, "small", "warn")
-    note:SetPoint("TOPLEFT", PADDING, -114 - down)
-    note:SetPoint("TOPRIGHT", -PADDING, -114 - down)
     note:SetJustifyV("TOP")
     note:SetWordWrap(true)
     note:SetText("")
@@ -167,9 +162,6 @@ function UI:BuildImport()
 
     -- What it would do.
     local preview = Theme.CreateLabel(frame, "small", "text")
-    preview:SetPoint("TOPLEFT", PADDING, -114 - down)
-    preview:SetPoint("TOPRIGHT", -PADDING, -114 - down)
-    preview:SetHeight(100)
     preview:SetJustifyV("TOP")
     preview:SetWordWrap(true)
     self.importPreview = preview
@@ -177,15 +169,11 @@ function UI:BuildImport()
 
     -- Taken in before.
     local heading = Theme.CreateLabel(frame, "small", "accent")
-    heading:SetPoint("TOPLEFT", PADDING, -296 - down)
     self.importHeading = heading
     heading:SetText(L["TAKEN IN BEFORE"])
     self.importRows = {}
     for i = 1, ROWS do
         local row = CreateFrame("Frame", nil, frame)
-        row:SetPoint("TOPLEFT", PADDING, -316 - down - (i - 1) * 26)
-        row:SetPoint("TOPRIGHT", -PADDING, -316 - down - (i - 1) * 26)
-        row.place = i
         row:SetHeight(24)
         row.label = Theme.CreateLabel(row, "small", "text")
         row.label:SetPoint("LEFT", 0, 0)
@@ -198,13 +186,10 @@ function UI:BuildImport()
         self.importRows[i] = row
     end
     local none = Theme.CreateLabel(frame, "small", "dim")
-    none:SetPoint("TOPLEFT", PADDING, -316 - down)
     none:SetText(L["Nothing yet."])
     self.importNone = none
 
     local more = Theme.CreateLabel(frame, "tiny", "dim")
-    more:SetPoint("TOPLEFT", PADDING, -316 - down - ROWS * 26)
-    more:SetPoint("TOPRIGHT", -PADDING, -316 - down - ROWS * 26)
     more:SetWordWrap(true)
     more:SetText(L["Remove takes back exactly what that text added. Your own counts are never touched."])
     self.importMore = more
@@ -219,7 +204,6 @@ function UI:BuildImport()
     local clear = Widgets.CreateButton(frame, L["Clear"], function() UI:ImportClear() end,
         { width = 70, height = 22 })
     clear:SetPoint("LEFT", apply, "RIGHT", 8, 0)
-    self.importClear = clear
 
     local done = Widgets.CreateButton(frame, L["Close"], function() UI:HideImport() end,
         { width = 70, height = 22 })
@@ -549,7 +533,6 @@ function UI:ImportShow()
             canApply = #all.list > 0 and not Transfer.applying
         end
     end
-    self.importNoteLine = note
     self.importPreview:SetText(preview)
     self.importApply:SetShown(canApply)
 
@@ -577,7 +560,6 @@ function UI:ImportLayout(note)
         y = y - 30
     end
 
-    note = note or self.importNoteLine or ""
     self.importNote:SetText(note)
     self.importNote:ClearAllPoints()
     self.importNote:SetPoint("TOPLEFT", PADDING, y)
@@ -609,7 +591,6 @@ function UI:ImportLayout(note)
     self.importMore:SetPoint("TOPLEFT", PADDING, -316 - down - extra - ROWS * 26)
     self.importMore:SetPoint("TOPRIGHT", -PADDING, -316 - down - extra - ROWS * 26)
     self.importFrame:SetHeight((self.importHeight or HEIGHT) + extra)
-    self.importExtra = extra
 end
 
 --- A first click asks; a second, within a few seconds, takes it back out.

@@ -45,18 +45,6 @@ check("nil still means boxed for Kills & Loot and Goals", not Style:IsBare("trac
 for _, texture in ipairs(panel.chrome) do texture._shown = true end
 Style:Apply("route")
 
-local function AllHidden()
-    for _, texture in ipairs(panel.chrome) do
-        if texture:IsShown() then return false end
-    end
-    return #panel.chrome > 0
-end
-local function AllShown()
-    for _, texture in ipairs(panel.chrome) do
-        if not texture:IsShown() then return false end
-    end
-    return true
-end
 local function GlassAt(want)
     for _, part in ipairs(See.states.route.parts) do
         if not part.keepBare and not Near(part.texture:GetAlpha(), want) then return false end
@@ -65,39 +53,29 @@ local function GlassAt(want)
 end
 
 -- 1. Bare -----------------------------------------------------------------------
-check("the box goes", AllHidden())
+check("the box goes", env.AllHidden(panel))
 check("no row glass, lines or gold edge", See.states.route.bare and GlassAt(0))
 check("the words take the look over the world", worded[frame] == true)
 check("no yellow line with no heading", not panel.line:IsShown())
 
 -- 2. Controls under the mouse --------------------------------------------------------
-local function AllAlpha(list, want)
-    for _, button in ipairs(list) do
-        if not Near(button:GetAlpha(), want) then return false end
-    end
-    return #list > 0
-end
-local function Has(list, piece)
-    for _, each in ipairs(list) do if each == piece then return true end end
-    return false
-end
 local function Tick() panel.watch:GetScript("OnUpdate")(panel.watch, 1) end
 
 local buttons = panel.buttons()
 check("the list holds the gems, Leveling Mode, Skip Stop and Stop",
-    Has(buttons, RouteWindow.leveling) and Has(buttons, RouteWindow.skip) and Has(buttons, RouteWindow.stop)
-    and Has(buttons, RouteWindow.lockGem) and Has(buttons, frame.sizeGrip)
-    and (not RouteWindow.trim or Has(buttons, rawget(RouteWindow.trim, "closeButton"))))
-check("they wait for the mouse", AllAlpha(buttons, 0))
+    env.Has(buttons, RouteWindow.leveling) and env.Has(buttons, RouteWindow.skip) and env.Has(buttons, RouteWindow.stop)
+    and env.Has(buttons, RouteWindow.lockGem) and env.Has(buttons, frame.sizeGrip)
+    and (not RouteWindow.trim or env.Has(buttons, rawget(RouteWindow.trim, "closeButton"))))
+check("they wait for the mouse", env.AllAlpha(buttons, 0))
 frame.IsMouseOver = function() return true end
 Tick()
-check("under the mouse they come back", AllAlpha(buttons, 1))
+check("under the mouse they come back", env.AllAlpha(buttons, 1))
 frame.IsMouseOver = function() return false end
 Tick()
-check("and go on leave", AllAlpha(buttons, 0))
+check("and go on leave", env.AllAlpha(buttons, 0))
 frame.sizeGrip.IsMouseOver = function() return true end
 Tick()
-check("the grip past the edge counts as the window", AllAlpha(buttons, 1))
+check("the grip past the edge counts as the window", env.AllAlpha(buttons, 1))
 frame.sizeGrip.IsMouseOver = function() return false end
 Tick()
 
@@ -107,7 +85,7 @@ RouteWindow:Update()
 check("a redraw keeps the rows bare", GlassAt(0))
 
 -- 3. The lock -----------------------------------------------------------------------
-check("Lock Panels holds the route window", Has(Lock.IDS, "routewindow"))
+check("Lock Panels holds the route window", env.Has(Lock.IDS, "routewindow"))
 local moved = false
 frame.StartMoving = function() moved = true end
 Lock:Set("routewindow", true)
@@ -119,18 +97,18 @@ check("free, it drags", moved)
 check("freeing saves nothing", ns.db.lockedPanels == nil)
 
 -- "quest" reads as bare too.
-check("Borderless keeps it bare", Style:Set("quest") and Style:IsBare("route") and AllHidden())
+check("Borderless keeps it bare", Style:Set("quest") and Style:IsBare("route") and env.AllHidden(panel))
 
 -- 4. Boxed ----------------------------------------------------------------------------
 check("Boxed is saved when picked", Style:Set("boxed") and ns.db.panelStyle == "boxed")
-check("the box comes back", AllShown())
+check("the box comes back", env.AllShown(panel))
 check("the glass comes back", not See.states.route.bare and GlassAt(1))
 check("the words get their own look back", worded[frame] == false)
-check("controls always shown", AllAlpha(buttons, 1) and panel.watch:GetScript("OnUpdate") == nil)
+check("controls always shown", env.AllAlpha(buttons, 1) and panel.watch:GetScript("OnUpdate") == nil)
 
 ns.db.panelStyle = nil
 Style:Apply("route")
-check("back to nothing saved: bare again", AllHidden() and ns.db.panelStyle == nil)
+check("back to nothing saved: bare again", env.AllHidden(panel) and ns.db.panelStyle == nil)
 
 RouteWindow:SetOn(false)
 GatherRoute.Running = realRunning

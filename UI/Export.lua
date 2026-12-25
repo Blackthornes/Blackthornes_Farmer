@@ -41,18 +41,13 @@ function UI:BuildExport()
     -- The house frame (UI/Titanforged.lua): the gold rim and corner gems,
     -- what is being handed over on a plate across the top, and a red close
     -- gem.
-    local trim
-    if ns.Titanforged then
-        trim = ns.Titanforged:Dress(frame, {
-            title = L["Export"],
-            close = function() UI:HideExport() end,
-        })
-        local left, right, top, bottom = ns.Titanforged.Reach(trim)
-        if frame.SetClampRectInsets then
-            pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom)
-        end
-    else
-        Theme.Border(frame, "borderLit")
+    local trim = ns.Titanforged:Dress(frame, {
+        title = L["Export"],
+        close = function() UI:HideExport() end,
+    })
+    local left, right, top, bottom = ns.Titanforged.Reach(trim)
+    if frame.SetClampRectInsets then
+        pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom)
     end
     Theme.Halo(frame, 8, 0.10)
 
@@ -74,7 +69,7 @@ function UI:BuildExport()
     -- (Widgets.CreateSizeGrip), saved as `exportScale`.
     Widgets.ApplySize(frame, ns.db and ns.db.exportScale)
     self.exportGrip = Widgets.CreateSizeGrip(frame, {
-        below = trim and select(4, ns.Titanforged.Reach(trim)) or 0,
+        below = bottom,
         get = function() return ns.db and ns.db.exportScale end,
         save = function(percent) if ns.db then ns.db.exportScale = percent end end,
     })
@@ -87,26 +82,14 @@ function UI:BuildExport()
     rule:SetHeight(1)
     Theme.SetGradientAlpha(rule, "HORIZONTAL", "accent", 0.6, 0.05)
 
-    if trim and trim.plate then
-        self.exportPlate = trim.plate
-        self.exportTitle = trim.plate.label
-    else
-        local title = Theme.CreateLabel(frame, "large", "accent")
-        title:SetPoint("TOPLEFT", PADDING, -10)
-        title:SetText(L["Export"])
-        self.exportTitle = title
-    end
+    self.exportPlate = trim.plate
+    self.exportTitle = trim.plate.label
 
     local hint = Theme.CreateLabel(frame, "small", "muted")
-    hint:SetPoint("TOPLEFT", PADDING, -42)
-    hint:SetPoint("TOPRIGHT", -PADDING, -42)
-    hint:SetText(L["Already selected. Press Ctrl+C, then paste it into your editor."])
     self.exportHint = hint
 
     -- The box itself.
     local panel = Theme.CreatePanel(frame, "panel", "border")
-    panel:SetPoint("TOPLEFT", PADDING, -62)
-    panel:SetPoint("BOTTOMRIGHT", -PADDING, 42)
     self.exportPanel = panel
 
     local scroll = CreateFrame("ScrollFrame", nil, panel)
@@ -290,11 +273,7 @@ function UI:ShowExport(text, title, nav, sheets)
     self.exportNav = nav
     self.exportPrev:SetShown(nav ~= nil and nav.index > 1)
     self.exportNext:SetShown(nav ~= nil and nav.index < nav.count)
-    if self.exportPlate then
-        self.exportPlate:SetTitle(title or L["Export"])
-    else
-        self.exportTitle:SetText(title or L["Export"])
-    end
+    self.exportPlate:SetTitle(title or L["Export"])
 
     self.exportEdit:SetText(text)
     self.exportEdit:SetCursorPosition(0)
@@ -329,12 +308,4 @@ function UI:HideExport()
     end
 
     self.exportFrame:Hide()
-end
-
-function UI:ToggleExport(text, title)
-    if self.exportFrame and self.exportFrame:IsShown() then
-        self:HideExport()
-    else
-        self:ShowExport(text, title)
-    end
 end

@@ -44,11 +44,10 @@ local L = ns.L
 -- clicks, and it passes the mouse wheel on to the board.
 --
 -- A click that finds the mob also plays a short sound and writes "Next
--- target:" and its name in chat ("Alert Sound:", "Alert in Chat:"; the
--- owner said build it, 2026-11-29). See ZoneTarget:Alert.
+-- target:" and its name in chat, each with its own setting. See
+-- ZoneTarget:Alert.
 
 local ZoneTarget = ns.NewModule("ZoneBoardTarget")
-ns.ZoneBoardTarget = ZoneTarget
 
 ZoneTarget.BUTTON = "BlackthornesFarmerZoneTarget"
 ZoneTarget.SKULL = 8
@@ -64,12 +63,7 @@ local STRATA_ABOVE = {
     FULLSCREEN_DIALOG = "TOOLTIP", TOOLTIP = "TOOLTIP",
 }
 
-local function Fighting()
-    local fn = rawget(_G, "InCombatLockdown")
-    if type(fn) ~= "function" then return false end
-    local ok, value = pcall(fn)
-    return ok and value and true or false
-end
+local Fighting = ns.Util.InCombat
 
 local function UI() return ns.ZoneBoardUI end
 
@@ -255,30 +249,15 @@ end
 --- again on a corpse, so no target means no living one was close enough.
 --- A value the game will not let us read counts as "can't tell": nil.
 function ZoneTarget.HasTarget()
-    local exists = rawget(_G, "UnitExists")
-    if type(exists) == "function" then return Flag("UnitExists", "target") end
-    local fn = rawget(_G, "UnitName")
-    if type(fn) ~= "function" then return nil end
-    local ok, got = pcall(fn, "target")
-    if not ok then return nil end
-    return got ~= nil
+    return Flag("UnitExists", "target")
 end
 
 -- One "not close enough" line per mob in this long, however fast the clicks.
 ZoneTarget.QUIET = 2
 
-local function Now()
-    local fn = rawget(_G, "GetTime")
-    if type(fn) == "function" then
-        local ok, t = pcall(fn)
-        if ok and type(t) == "number" then return t end
-    end
-    return os.time()
-end
-
 --- Says in chat that `name` was not found, once for a burst of clicks.
 function ZoneTarget:SayMissed(name)
-    local now = Now()
+    local now = GetTime()
     if self.missedName == name and self.missedAt and now - self.missedAt < self.QUIET then return false end
     self.missedName, self.missedAt = name, now
     ns.Print(L.Format("No %s close enough to target.", name))
@@ -324,7 +303,7 @@ end
 --- in a fight, and once per mob in QUIET seconds.
 function ZoneTarget:Alert(name)
     if Fighting() then return false end
-    local now = Now()
+    local now = GetTime()
     if self.alertName == name and self.alertAt and now - self.alertAt < self.QUIET then return false end
     self.alertName, self.alertAt = name, now
 
@@ -424,11 +403,7 @@ end
 --- mouse on it (a fight starting, the list redrawing), and then no OnLeave
 --- comes, so the tooltip stayed up (2026-12-06).
 function ZoneTarget:WatchTip()
-    if not self.watch then
-        local fn = rawget(_G, "CreateFrame")
-        if type(fn) ~= "function" then return end
-        self.watch = fn("Frame")
-    end
+    self.watch = self.watch or CreateFrame("Frame")
     local since = 0
     self.watch:SetScript("OnUpdate", function(_, elapsed)
         since = since + (elapsed or 0)

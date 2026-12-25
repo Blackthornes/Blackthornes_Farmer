@@ -23,14 +23,7 @@ _G.InCombatLockdown = function() return false end
 -- Two players
 --------------------------------------------------------------------------------
 
-local function Player()
-    local db = {}
-    for key, value in pairs(ns.DEFAULTS) do db[key] = value end
-    db.tracker = { mobs = {} }
-    db.gathering = { nodes = {}, spots = {} }
-    db.fishing = { spots = {} }
-    return { db = db, records = {} }
-end
+local function Player() return env.Player(ns) end
 local ana, bob = Player(), Player()
 local function Switch(p)
     ns.db = p.db

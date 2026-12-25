@@ -211,7 +211,6 @@ _G.GatherMate2HerbDB = { [1] = many }
 local yards, was = 0, Route.Yards
 Route.Yards = function(...) yards = yards + 1; return was(...) end
 local all = Saved:For(1, { herb = true }, {})
-Route.Yards = was
 check("2,000 places, few looked at twice", #all == 2000 and yards < 20000, #all .. " spots, " .. yards)
 
 -- Crossing another zone: the route stays with your best zone. ---------------

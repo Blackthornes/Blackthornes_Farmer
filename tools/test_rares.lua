@@ -213,15 +213,6 @@ check("headed RARE", view.nameHeading:GetText() == "RARE")
 
 local row = view.list.rows[1]
 check("a row has its name, level and Show Way", row and row.name:GetText() ~= "" and row.button ~= nil)
-local boahnRow
-for _, each in ipairs(view.list.rows) do
-    if each.data == boahn then boahnRow = each end
-end
-if boahnRow then
-    check("Boahn's row says it was killed", boahnRow.seen:GetText() == "Killed today", boahnRow.seen:GetText())
-    check("and where, with what it drops", boahnRow.sub:GetText():find("49.1, 33.9", 1, true) ~= nil,
-        boahnRow.sub:GetText())
-end
 
 view:ShowWay(boahn)
 check("Show Way points the arrow at it", ns.Arrow.grind and ns.Arrow.grind.rare == boahn)
@@ -331,8 +322,6 @@ local calls = #model._calls
 view.key = nil
 view:Update()
 check("a redraw sets nothing again", #model._calls == calls)
-check("no Settings footer", view.footer == "")
-check("rows have no second line", not first.sub:IsShown())
 check("the top says the zone's name alone where you are",
     view.HeadText("rare", "Elwynn Forest", 10, true) == ns.Spots.Show("Elwynn Forest"))
 
@@ -376,12 +365,6 @@ check("chests have no faces", not chestFace and #Rows() > 0)
 before = asks
 view:LookAgain()
 check("and ask nothing", asks == before)
-
--- The switch stays usable with the Zone Board off.
-local settingsSrc = io.open(lfs_cwd .. "/UI/Settings.lua"):read("*a")
-check("the Mob Faces switch is never greyed",
-    settingsSrc:find('kit:Switch(L["Mob Faces:"]', 1, true) ~= nil
-    and settingsSrc:find("zoneBoardFaces:SetDisabled", 1, true) == nil)
 
 Grinding:SetGives("cloth")
 GrindingUI:Render()

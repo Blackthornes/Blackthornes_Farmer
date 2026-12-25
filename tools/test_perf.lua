@@ -161,7 +161,6 @@ do
     local now = Value.SessionNow
     Value.SessionNow = function(...) worked = worked + 1; return now(...) end
 
-    worked = 0
     TrackerUI:Refresh(true)
     suite.check("a redraw works the session's value out once", worked == 1, worked)
     suite.check("and lets go of it after", Value.pass == nil)

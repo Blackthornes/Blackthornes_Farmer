@@ -380,8 +380,7 @@ end
 function Share.ZoneHere(zone)
     if type(zone) ~= "string" then return zone end
     local english = Share.EnglishZone(zone)
-    if ns.Spots and ns.Spots.Show then return ns.Spots.Show(english) or english end
-    return english
+    return ns.Spots.Show(english) or english
 end
 
 --- A "Lake Nazferiti, Stranglethorn Vale" place with its zone as this
@@ -496,7 +495,6 @@ end
 
 --- Is `name` a node the data knows?
 local function DataNodeName(name)
-    if not ns.DB then return false end
     local changes = ns.DB.changes
     if not Share.dataNodes or Share.dataNodesAt ~= changes then
         local names = {}
@@ -659,7 +657,6 @@ end
 function Share.Canonical(sectionKey, key, record, memo, learned)
     key, record = Share.NamesHere(sectionKey, key, record, memo, learned)
     local harvest = ns.Harvest
-    if not (harvest and harvest.KnownNpcName) then return key, record end
     if sectionKey == "h" and harvest.Unnamed and harvest.Unnamed(record) then
         local npcID = tonumber(record.npc) or tonumber(record.mob:match("%d+"))
         local name = npcID and harvest.KnownNpcName(npcID)
@@ -1106,7 +1103,6 @@ function Share:Serve(state)
         end
         if #batch > 0 then
             Comm:SendTable("C", batch, "WHISPER", state.name)
-            state.sentAt = time()
         end
         C_Timer.After(0.5, Step)
     end
@@ -1180,8 +1176,6 @@ function Share:OnRecords(sender, batch, channel)
         if ok then taken = taken + 1 else ns.Debug("share: a record from", tostring(sender), "was not taken:", tostring(why)) end
     end
     if taken > 0 then
-        state.receivedAt = time()
-        self.taken = (self.taken or 0) + taken
         -- A guildmate's counts are not the player's: only the guild's rates
         -- in the database move (GuildShare:Received).
         if state.owner then state.owner:Received(state, taken) else self:Changed() end

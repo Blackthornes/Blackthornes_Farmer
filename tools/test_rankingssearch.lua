@@ -16,40 +16,7 @@ local RankingsUI = ns.RankingsUI
 local Tracker = ns.Tracker
 local UI = ns.UI
 
-local VENDOR = { [5637] = 10, [2934] = 5 }
-_G.C_Item = {
-    GetItemInfo = function(id)
-        return "item", nil, 1, 1, 1, "", "", 1, "", "", VENDOR[id] or 0
-    end,
-}
-local AUCTION = { [5637] = 50, [2934] = 3, [99001] = 200, [99002] = 20 }
-_G.BlackthornesTS = {
-    Prices = { GetValue = function(_, id) return AUCTION[id] end },
-}
-
-local serial = 0
-local function Loot(mob, items)
-    serial = serial + 1
-    env.world.target = { name = mob, level = 8, dead = true, guid = "S-" .. serial }
-    env.world.loot = items
-    Tracker:OnLoot()
-end
-
-local FANG = { name = "Large Fang", id = 5637 }
-local SCRAPS = { name = "Ruined Leather Scraps", id = 2934, quantity = 2 }
-local COINS = { name = "12 Copper", money = true }
-
-for index = 1, 20 do
-    Loot("Mangy Wolf", { COINS, SCRAPS, index <= 5 and FANG or nil })
-    Loot("Kobold Vermin", { COINS })
-end
-for _ = 1, 7 do Loot("Defias Thug", { COINS }) end
-
-ns.DB:RegisterItem({ name = "Ogre Tooth", id = 99001, category = "misc",
-    sources = { { name = "Test Ogre", zone = "Nowhere", location = "The Hill",
-        minLevel = 30, maxLevel = 32, chance = 40 } } })
-ns.DB:RegisterItem({ name = "Troll Tusk", id = 99002, category = "misc",
-    sources = { { name = "Test Troll", zone = "Elsewhere", minLevel = 20, chance = 10 } } })
+local Loot, COINS = env.RankingsBoard(ns)
 
 UI:Build()
 UI:Show()

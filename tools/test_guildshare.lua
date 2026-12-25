@@ -518,7 +518,7 @@ do
     Check("the item only the guild saw is gone", DB:GetItem("Guild Test Bone") == nil)
     Check("the Forever row was never touched", Row(fang, "Test Murloc").chance == 7)
     Check("the guild's data is kept", bob.db.guildDrops["Test Gnoll|Redridge Mountains|Camp"] ~= nil)
-    Check("and the loot table has no guild rate", GuildShare:RateFor("Test Gnoll", "Guild Test Fang") == nil)
+    Check("and the loot table has no guild rate", GuildShare:LootFor("Test Gnoll") == nil)
     GuildShare:SetOn(true)
     Settle()
     Switch(bob)

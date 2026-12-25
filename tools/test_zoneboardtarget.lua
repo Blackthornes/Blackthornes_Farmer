@@ -47,6 +47,8 @@ for i, name in ipairs(MOBS) do
     Mob(name .. " Bit", 99300 + i, name, "Spot " .. i, 10, { 10 + i * 5, 30 })
 end
 
+if not _G.GetTime then _G.GetTime = function() return os.time() end end
+
 local serial = 0
 local function Loot(mob)
     serial = serial + 1
@@ -95,7 +97,6 @@ end
 _G.C_Ping = nil
 _G.SLASH_TARGET_MARKER1 = "/tm"
 _G.UnitExists = function(unit) return unit == "target" and env.world.target ~= nil end
-_G.GetRaidTargetIndex = function() return env.world.skull end
 _G.UnitIsDead = function(unit)
     if unit ~= "target" then return false end
     return env.world.target ~= nil and env.world.target.dead == true
@@ -182,8 +183,6 @@ check("it is set to target the mob by exact name",
         .. "\n/cleartarget [dead]\n/tm [@target,harm,nodead] !8",
     button:GetAttribute("macrotext1"))
 check("it fires on the release", button:GetAttribute("useOnKeyDown") == false)
-check("the skull is a line of the macro", button:GetAttribute("macrotext1"):find("/tm [@target,harm,nodead] !8", 1, true) ~= nil)
-check("no ping while Ping It is off", not button:GetAttribute("macrotext1"):find("/ping", 1, true))
 check("a name can never add a line of its own",
     Target.Macro("Bad\n/run x"):match("^/cleartarget\n/targetexact Bad /run x\n") ~= nil)
 
@@ -490,17 +489,18 @@ under.data = was
 UI:Draw()
 
 -- 6.
-for _, word in ipairs({ "Click to target it.", "Double-click to go there. Right-click for more.",
-    "No %s close enough to target.", "Click to Target:",
-    "Clicking a mob on the Zone Board targets it, if it's close by.", "Mark With a Skull:",
-    "Puts a skull over the mob you click.", "Ping It:", "Pings the mob you click. Your party sees the ping too." }) do
+local function InEveryLanguage(words)
     for _, code in ipairs({ "deDE", "frFR", "esES", "ruRU", "zhCN" }) do
         local file = io.open(lfs_cwd .. "/Locale/" .. code .. ".lua", "r")
         local text = file and file:read("*a") or ""
         if file then file:close() end
-        check(code .. " has " .. word, text:find('L["' .. word .. '"] =', 1, true) ~= nil)
+        for _, word in ipairs(words) do
+            check(code .. " has " .. word, text:find('L["' .. word .. '"] =', 1, true) ~= nil)
+        end
     end
 end
+InEveryLanguage({ "Click to target it.", "Double-click to go there. Right-click for more.",
+    "No %s close enough to target.", "Click to Target:", "Mark With a Skull:", "Ping It:" })
 
 local source = io.open(lfs_cwd .. "/UI/Settings.lua", "r")
 local settings = source and source:read("*a") or ""
@@ -649,16 +649,7 @@ check("the choices read in order", table.concat(Target.ChatNames(), ",")
     == table.concat({ L["Off"], L["Only Me"], L["My Group"], L["Say"] }, ","))
 
 -- Settings and words.
-for _, word in ipairs({ "Alert Sound:", "Plays a short sound when a click targets a mob.", "Alert in Chat:",
-    'Writes \\"Next target:\\" and the mob\'s name in chat when a click targets it.',
-    "Only Me", "My Group", "Say", "Next target: %s" }) do
-    for _, code in ipairs({ "deDE", "frFR", "esES", "ruRU", "zhCN" }) do
-        local file = io.open(lfs_cwd .. "/Locale/" .. code .. ".lua", "r")
-        local text = file and file:read("*a") or ""
-        if file then file:close() end
-        check(code .. " has " .. word, text:find('L["' .. word .. '"] =', 1, true) ~= nil)
-    end
-end
+InEveryLanguage({ "Plays a short sound when a click targets a mob.", "Only Me", "My Group", "Say", "Next target: %s" })
 check("Settings has the Alert Sound switch",
     settings:find('kit:Switch(L["Zone Board Target:"]', 1, true) ~= nil)
 check("Settings has the Alert in Chat choice",

@@ -95,9 +95,7 @@ suite.check("five options keep the drop-down", not rawget(plain, "isPickBar"))
 -- Settings: switches everywhere, and a row click flips its switch
 --------------------------------------------------------------------------------
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 ns.HandleSlash("settings")
 
 -- Every page Farmer has on the one Settings window, and the All Addons pages.

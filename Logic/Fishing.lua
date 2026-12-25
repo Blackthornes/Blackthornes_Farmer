@@ -44,7 +44,6 @@ local HOVER_SECONDS = 8
 local OPEN_WATER = "open water"
 
 Fishing.MIN_CASTS = MIN_CASTS
-Fishing.OPEN_WATER = OPEN_WATER
 
 -- A gap longer than this between two casts at the same spot is a break, not
 -- fishing, so it never counts toward what an hour is worth.
@@ -160,12 +159,7 @@ function Fishing.IsSchoolObject(guid)
     return id ~= nil and Fishing:SchoolStore()[id] ~= nil
 end
 
---- The client's clock in seconds, or nil if it will not say.
-local function Now()
-    if type(GetTime) ~= "function" then return nil end
-    local ok, now = pcall(GetTime)
-    return ok and ns.Harvest.ReadableNumber(now) or nil
-end
+local Now = ns.Harvest.Now
 
 --- The game tooltip just showed: if it is a school, remember which and when.
 --
@@ -404,7 +398,6 @@ end
 
 --- One cast at `key`: the gap since the one before it there.
 function Fishing:NotePace(key, now)
-    if type(key) ~= "string" then return end
     now = now or Now()
 
     local store = self:PaceStore()
@@ -568,6 +561,7 @@ function Fishing:Summary(key, clean)
 end
 
 --- Every spot fished this session, most recent first, as summaries.
+--- Gathering asks it for its nodes, with itself as `self`.
 function Fishing:SessionSpots()
     local spots = {}
 
@@ -691,12 +685,8 @@ end
 --- Does the loot window name an item in the bags as its source, and no
 --- game object or creature?
 function Fishing.FromBagItem()
-    local Harvest = ns.Harvest
-    if not (Harvest and Harvest.LootSources) then return false end
-    local ok, sources = pcall(Harvest.LootSources, Harvest)
-    if not ok or type(sources) ~= "table" then return false end
     local item, other = false, false
-    for _, guid in ipairs(sources) do
+    for _, guid in ipairs(ns.Harvest:LootSources()) do
         local kind = type(guid) == "string" and guid:match("^(%a+)%-") or nil
         if kind == "Item" then item = true elseif kind then other = true end
     end
@@ -1035,18 +1025,10 @@ ns.RegisterCommand("fishing", L["what you've caught in this zone (all for everyw
     local zone = argument ~= "all" and ns.Harvest:Where() or nil
     local spots = Fishing:Spots(zone)
 
-    if #spots == 0 and zone then
-        local total = Fishing:CountCasts()
-        if total == 0 then
-            ns.Print(L["nothing caught yet. Fish something and try again."])
-        else
-            ns.Print(L.Format("nothing caught in %s yet. /farm fishing all shows everywhere.", zone))
-        end
-        return
-    end
-
     if #spots == 0 then
-        ns.Print(L["nothing caught yet. Fish something and try again."])
+        ns.Print(zone and Fishing:CountCasts() > 0
+            and L.Format("nothing caught in %s yet. /farm fishing all shows everywhere.", zone)
+            or L["nothing caught yet. Fish something and try again."])
         return
     end
 

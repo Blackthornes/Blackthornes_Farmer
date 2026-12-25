@@ -15,12 +15,6 @@ for _, name in ipairs(SET) do kept[name] = _G[name] end
 
 local ns = env.Load({ ui = true })
 local Route, Box = ns.GatherRoute, ns.Lockboxes
-local stubs = {
-    { ns.Harvest, "PlayerMapPosition" }, { ns.Gathering, "MapSize" }, { ns.Gathering, "Clock" },
-    { ns.Respawn, "BackAt" }, { ns.Gathering, "Spots" },
-}
-for _, stub in ipairs(stubs) do stub[3] = stub[1][stub[2]] end
-local keptData, keptZone = ns.FootlockerData, ns.Spots.MAP_ZONES[1440]
 
 local lines = { { "Lockpicking", 150, 150 } }
 _G.GetNumSkillLines = function() return #lines end
@@ -69,14 +63,6 @@ plan = Route:Plan()
 check("after a level up the chests give skill again", Grey(plan) == 0,
     Grey(plan) .. " of " .. #plan.stops .. " still grey")
 
-Route:SetRouteMode("lockbox", false)
-ns.db.grindGives = nil
-ns.db.gatherRoute = nil
-ns.FootlockerData, ns.Spots.MAP_ZONES[ASH] = keptData, keptZone
-Box.shippedSpots, Box.shippedNeeds = nil, nil
-for _, stub in ipairs(stubs) do stub[1][stub[2]] = stub[3] end
 for _, name in ipairs(SET) do _G[name] = kept[name] end
-Box.ForgetSkill()
-Route:Changed()
 
 suite.done()

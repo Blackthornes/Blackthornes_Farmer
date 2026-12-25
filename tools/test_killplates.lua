@@ -29,7 +29,6 @@ _G.UnitCreatureType = function(unit) return units[unit] and (units[unit].kind or
 _G.C_NamePlate = { GetNamePlateForUnit = function(unit) return plates[unit] end }
 
 local reads = 0
-local realForMob = ns.Value.ForMob
 ns.Value.ForMob = function(_, name)
     reads = reads + 1
     if name == "Plainstrider" then return 120, { basis = "tally", priced = {} } end
@@ -217,16 +216,11 @@ castBar.GetObjectType = function() return "StatusBar" end
 namePlate.UnitFrame = { name = nameText, castBar = castBar }
 plates.nameplate1 = namePlate
 Mob("nameplate1", "Plainstrider")
-local function Anchor()
-    for _, entry in pairs({ KillPlates:LabelOf(namePlate) }) do
-        local point = entry.frame._point
-        return point[1], point[2], point[3]
-    end
-end
-local function Full4() return KillPlates:LabelOf(namePlate).frame._point[4] end
+local function Point() return KillPlates:LabelOf(namePlate).frame._point end
+local function Anchor() return unpack(Point(), 1, 3) end
 local p1, to, p2 = Anchor()
 suite.check("left: its right edge by the name's left", p1 == "CENTER" and to == nameText and p2 == "LEFT"
-    and Full4() == -(4 + KillPlates.WIDTH / 2))
+    and Point()[4] == -(4 + KillPlates.WIDTH / 2))
 KillPlates:SetSide("above")
 p1, to, p2 = Anchor()
 suite.check("above: over the name", p1 == "CENTER" and to == nameText and p2 == "TOP")
@@ -286,7 +280,6 @@ KillPlates:SetSide("below")
 suite.check("below: a spell name inside the bar adds no room",
     KillPlates:LabelOf(namePlate).frame._point[5] == plainBelow, KillPlates:LabelOf(namePlate).frame._point[5])
 castBar.Text, castBar.Icon, castBar.GetBottom = nil, nil, nil
-KillPlates:SetSide("below")
 KillPlates:SetSide("right")
 p1, to, p2 = Anchor()
 suite.check("right: past the name", p1 == "CENTER" and to == nameText and p2 == "RIGHT")
@@ -299,7 +292,6 @@ p1, to = Anchor()
 suite.check("and back by the name when it goes", to == nameText)
 -- Both counts on one side never share a spot: the kill count goes past
 -- the quest count, whichever side that is.
-local function Full() return KillPlates:LabelOf(namePlate).frame._point end
 for _, case in ipairs({
     { "left", "CENTER", "LEFT" }, { "right", "CENTER", "RIGHT" },
     { "above", "CENTER", "TOP" }, { "below", "CENTER", "BOTTOM" },
@@ -309,25 +301,25 @@ for _, case in ipairs({
     KillPlates:SetSide(side)
     ns.QuestMobs:Show(namePlate, "0/9")
     quest = ns.QuestMobs:LabelFor(namePlate)
-    local point = Full()
+    local point = Point()
     suite.check(side .. ": the kill count goes past the quest count",
         quest and point[1] == case[2] and point[2] == quest.text and point[3] == case[3], tostring(point[1]))
     ns.QuestMobs:Hide(namePlate)
-    suite.check(side .. ": and back to its own spot when the quest count goes", Full()[2] ~= quest.text)
+    suite.check(side .. ": and back to its own spot when the quest count goes", Point()[2] ~= quest.text)
 end
 -- On different sides each keeps its own spot.
 ns.QuestMobs:SetSide("right")
 KillPlates:SetSide("left")
 ns.QuestMobs:Show(namePlate, "0/9")
 quest = ns.QuestMobs:LabelFor(namePlate)
-suite.check("on different sides the kill count stays by the name", Full()[3] == "LEFT" and Full()[2] == nameText)
+suite.check("on different sides the kill count stays by the name", Point()[3] == "LEFT" and Point()[2] == nameText)
 -- The quest count moving onto the kill count's side pushes it along.
 ns.QuestMobs:SetSide("left")
 ns.QuestMobs:Show(namePlate, "0/9")     -- what reading the plate again does
-suite.check("a quest count moved to its side pushes the kill count past it", Full()[2] == quest.text and Full()[3] == "LEFT")
+suite.check("a quest count moved to its side pushes the kill count past it", Point()[2] == quest.text and Point()[3] == "LEFT")
 ns.QuestMobs:SetSide("right")
 ns.QuestMobs:Show(namePlate, "0/9")
-suite.check("and moved away, it goes back by the name", Full()[2] == nameText)
+suite.check("and moved away, it goes back by the name", Point()[2] == nameText)
 ns.QuestMobs:Hide(namePlate)
 KillPlates:SetSide("right")
 KillPlates:SetSide("sideways")
@@ -447,7 +439,5 @@ do
     suite.check("a count's spot is never cleared", #cleared == 0, table.concat(cleared, " | "))
 end
 
-
-ns.Value.ForMob = realForMob
 _G.C_NamePlate = nil
 suite.done()

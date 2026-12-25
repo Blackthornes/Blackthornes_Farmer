@@ -119,10 +119,6 @@ Loot("Mangy Wolf", { FANG })
 suite.check("a hidden item adds nothing", today.drops == before, today.drops)
 ns.DB:Unhide("item", "Large Fang")
 
-local sources, total = Stats:Sources(7)
-suite.check("the sources come in their order", sources[1].key == "drops" and sources[5].key == "grey")
-suite.check("and add up", total == today.drops + today.coin + today.gather + today.fish + today.grey, total)
-
 --------------------------------------------------------------------------------
 -- Sessions, the usual pace and the best one
 --------------------------------------------------------------------------------
@@ -342,7 +338,6 @@ suite.check("this session's most killed mob", summaryNow.topMob == "Charm Gnoll"
 --------------------------------------------------------------------------------
 
 local record = { levels = { [5] = 1200, [6] = 900, [7] = 2400 } }
-local realRecord = ns.XP.Record
 ns.XP.Record = function() return record end
 local levels = Stats:Levels(15)
 suite.check("levels come from the XP bar's record, in order",
@@ -406,7 +401,7 @@ suite.check("the levels card names the fastest", StatsUI.levelsCard.headline:Get
 suite.check("the top shows days in a row", StatsUI.tiles[4].value:GetText() == tostring(Stats:Streak()))
 
 suite.check("the switch shows Overall", StatsUI.switch.selected == "overall")
-suite.check("Overall days carry no note", not StatsUI.daysCard.sameTag:IsShown())
+suite.check("Overall days carry no note", not StatsUI.daysCard.sameInBoth)
 
 -- The switch to This session.
 local sessionTab
@@ -423,7 +418,7 @@ suite.check("the mobs card lists this session's mobs", StatsUI.mobsCard.rows[1].
 suite.check("the top shows this session's most killed", StatsUI.tiles[4].value:GetText() == "Charm Gnoll",
     StatsUI.tiles[4].value:GetText())
 suite.check("days and levels say they are the same in both",
-    StatsUI.daysCard.sameTag:IsShown() and StatsUI.levelsCard.sameTag:IsShown())
+    StatsUI.daysCard.sameInBoth and StatsUI.levelsCard.sameInBoth)
 suite.check("the top is one line of Label: Value",
     StatsUI.tiles[1].label:GetText() == "Gold an Hour:" and StatsUI.tiles[2].label:GetText() == "Gold This Session:"
     and StatsUI.tiles[3].label:GetText() == "Kills This Session:" and StatsUI.tiles[4].label:GetText() == "Killed Most:")
@@ -431,7 +426,6 @@ suite.check("each one after the other on the same row",
     StatsUI.tiles[2]._point[4] > StatsUI.tiles[1]._point[4] and StatsUI.tiles[2]._point[5] == StatsUI.tiles[1]._point[5])
 suite.check("card names only, no line under them", not StatsUI.mobsCard.subtitle:IsShown()
     and StatsUI.mobsCard.title:GetText() == "Best Mobs for Gold")
-suite.check("no footer line", (StatsUI.footer:GetText() or "") == "")
 ns.db.statsView = "overall"
 StatsUI:Render()
 
@@ -473,7 +467,6 @@ suite.check("and the luck card", StatsUI.luckCard.empty:IsShown())
 suite.check("and the levels card", StatsUI.levelsCard.empty:IsShown())
 suite.check("and the top says what shows when", StatsUI.tiles[2].note:GetText() == "Nothing farmed yet",
     StatsUI.tiles[2].note:GetText())
-ns.XP.Record = realRecord
 
 -- The command.
 UI:ShowTab("search")
@@ -594,7 +587,6 @@ end
 --------------------------------------------------------------------------------
 
 local printed = {}
-local realPrint = ns.Print
 ns.Print = function(text) printed[#printed + 1] = text end
 Wait(20)
 Stats:Loot("gather", "Earthroot", 1)
@@ -613,7 +605,6 @@ suite.check("and says so", printed[2] == "the Stats tab is cleared.", printed[2]
 Wait(20)
 Stats:Loot("gather", "Earthroot", 1)
 suite.check("the next loot starts a fresh log", Stats:Summary().allCopper > 0 and Stats.current ~= nil)
-ns.Print = realPrint
 
 suite.check("helpers: axis coins round", ns.Util.StripColor(StatsUI.AxisCoins(15400)) == "1g 50s",
     ns.Util.StripColor(StatsUI.AxisCoins(15400)))

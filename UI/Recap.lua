@@ -62,8 +62,6 @@ function RecapUI:SetStays(on)
     end
 end
 
-RecapUI.MODES = { "card", "chat", "off" }
-
 --- How a run is summed up: "card", "chat" or "off".
 function RecapUI.Mode()
     local db = ns.db
@@ -179,7 +177,6 @@ function RecapUI:Build()
         GameTooltip:Show()
     end)
     madeHit:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
-    self.madeHit = madeHit
     self.stats = Theme.CreateLabel(frame, "normal", "muted")
     self.stats:SetPoint("TOPLEFT", self.made, "BOTTOMLEFT", 0, -6)
 
@@ -210,8 +207,6 @@ function RecapUI:Build()
     end
 
     local foot = Theme.CreateLabel(frame, "small", "accent")
-    foot:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 4, -(HEAD + SUB + BIG + LINES * ROW + 6))
-    foot:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PADDING, -(HEAD + SUB + BIG + LINES * ROW + 6))
     foot:SetWordWrap(true)
     foot:SetJustifyH("LEFT")
     self.foot = foot
@@ -253,10 +248,6 @@ function RecapUI:Build()
     return frame
 end
 
-local function PaceShow()
-    return ns.Moments and ns.Moments.PACE_SHOW or 5
-end
-
 --- How long and where: "42m in Tirisfal Glades", after the title.
 function RecapUI.Where(summary)
     local long = ns.XP and ns.XP.Duration and ns.XP.Duration(summary.seconds or 0)
@@ -267,7 +258,7 @@ end
 --- How it went against your usual: "+12%", once it is enough to say.
 function RecapUI.Change(summary)
     local change = tonumber(summary.change)
-    if change and change >= PaceShow() then return L.Format("+%d%%", change) end
+    if change and change >= ns.Moments.PACE_SHOW then return L.Format("+%d%%", change) end
     return ""
 end
 
@@ -343,7 +334,6 @@ function RecapUI:Show(summary, title)
         if row then
             line.left:SetText(row[1])
             line.right:SetText(row[2])
-            line.right:SetTextColor(Theme.Unpack(row[3] or "text"))
             width = math.max(width, PADDING * 2 + 8 + 16
                 + Theme.TextWidth("normal", Util.StripColor(row[1])) + Theme.TextWidth("normal", Util.StripColor(row[2])))
         end
@@ -375,6 +365,7 @@ function RecapUI:Show(summary, title)
     if ns.Motion then ns.Motion:Open(frame, 10) end
 
     self.fading = false
+    if ns.SavedFarmsUI then pcall(ns.SavedFarmsUI.DressRecap, ns.SavedFarmsUI) end
     if RecapUI.Stays() then
         -- It stays until you close it.
         self.holding = nil

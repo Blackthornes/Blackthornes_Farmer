@@ -40,11 +40,7 @@ RankUpUI.HOLD = 4
 RankUpUI.FADE = 0.7
 
 -- Gold, silver and bronze, as Rankings' medals.
-local MEDALS = {
-    { 1.00, 0.82, 0.30 },
-    { 0.78, 0.80, 0.84 },
-    { 0.80, 0.52, 0.30 },
-}
+local MEDALS = ns.RankingsUI.MEDALS
 
 local function EaseInOut(p)
     if p < 0.5 then return 4 * p * p * p end

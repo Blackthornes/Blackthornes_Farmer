@@ -60,7 +60,6 @@ suite.check("a second one is not cheered", #cheers == 1)
 
 -- 3. Counts.
 local s = Panel:Session()
-suite.check("the session keeps no cast count", s.casts == nil)
 suite.check("catches counted", s.caught == 2 and s.fish[OTHER] == 2)
 Fishing:Record("Elwynn Forest", "Goldshire", nil, { FISH }, { [FISH] = 3 }, 20)
 suite.check("a stack counts each fish", s.caught == 5 and s.fish[FISH] == 3, s.caught)

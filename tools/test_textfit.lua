@@ -115,10 +115,6 @@ suite.check("a long item name widens the loot table",
 suite.check("to its cap at most",
     LTU:WidthFor({ { name = string.rep("W", 400) } }, "") == 760)
 
--- The status is the Rate heading's hover now (2026-12-04), so it never
--- widens the window.
-local status = string.rep("word ", 40)
-suite.check("a long status leaves the width alone", LTU:WidthFor({}, status) == fixed)
 LTU:Hide()
 
 --------------------------------------------------------------------------------
@@ -176,9 +172,6 @@ suite.check("inside the row", columns.badge.x + columns.badge.w <= RowWidth(),
 
 local badged = env.Stub()
 UI:CreateRow(badged)
-suite.check("a row puts its badge in that slot", badged.badge._point[2] == columns.badge.x,
-    badged.badge._point[2])
-
 -- A note is one line across its row; a long one widens the window.
 local note = string.rep("a long note ", 12)
 UI:FitColumns({ { type = "note", text = note } })

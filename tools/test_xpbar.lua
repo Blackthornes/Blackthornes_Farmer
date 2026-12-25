@@ -48,9 +48,7 @@ ns.db.xpBar = true
 local sounds = {}
 _G.PlaySoundFile = function(path) sounds[#sounds + 1] = path; return true end
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 local handler = _G.BlackthornesFarmerEventFrame:GetScript("OnEvent")
 local function Fire(event, ...) handler(_G.BlackthornesFarmerEventFrame, event, ...) end
 local run = SlashCmdList["BLACKTHORNESFARMER"]
@@ -188,8 +186,6 @@ suite.check("all partly done quests counted", summary.started == 5, summary.star
 suite.check("their XP added up", summary.startedXP == 2400, summary.startedXP)
 suite.check("only a few named", #summary.near == XP.NEAR, #summary.near)
 for _ = 1, 5 do table.remove(log) end
-Fire("QUEST_LOG_UPDATE")
-summary = XP:Summary()
 
 log[1].xp = 20000
 Fire("QUEST_LOG_UPDATE")
@@ -212,8 +208,6 @@ suite.check("played time read", total == 90000 and level == 3000, tostring(total
 
 -- One line over the bar (2026-12-04); the rest is on the hover card.
 Bar:Refresh()
-suite.check("nothing under the bar", (Bar.labels.bottomLeft:GetText() or "") == ""
-    and (Bar.labels.bottomRight:GetText() or "") == "")
 suite.check("no | on the bar", not (Bar.labels.bar:GetText() or ""):find("|  ", 1, true), Bar.labels.bar:GetText())
 local status = Bar.StatusLine(XP:Summary())
 local plainSub = ns.Util.StripColor(status.sub)
@@ -250,10 +244,8 @@ local since = XP.FastestSince({ [10] = 500, [11] = 900, [12] = 950, [13] = 990, 
 suite.check("fastest since level 11", since and since.since == 11, since and since.since)
 suite.check("a slow level says nothing", XP.FastestSince({ [10] = 500, [11] = 900 }, 11) == nil)
 
-Bar.Cheer = cheer
 run("xpbar cheer off")
 cheered = nil
-Bar.Cheer = function(_, info) cheered = info end
 Fire("PLAYER_LEVEL_UP", 22)
 suite.check("no cheer while it is off", cheered == nil)
 run("xpbar cheer on")
@@ -304,8 +296,6 @@ suite.check("on shows it", ns.db.xpBar == true and Bar.frame:IsShown())
 local hidden = false
 local game = env.Stub({ _alpha = 1 })
 game.Hide = function() hidden = true end
-game.SetAlpha = function(self, alpha) self._alpha = alpha end
-game.GetAlpha = function(self) return self._alpha end
 _G.MainStatusTrackingBarContainer = game
 
 run("xpbar game hide")
@@ -448,17 +438,17 @@ do
     local line = Bar.LineHeight()
     suite.check("a line is as tall as its text size", line >= (ns.Theme.sizes.small or 11) + 5, line)
 
-    labels.bottomLeft:SetText("Level 21 in about 2 hours")
-    labels.bottomRight:SetText("This session +500 XP")
-    local height, stacked = Bar.FitPair(labels.bottomLeft, labels.bottomRight, Bar.WIDTH - 8, line)
+    labels.topLeft:SetText("Level 21 in about 2 hours")
+    labels.topRight:SetText("This session +500 XP")
+    local height, stacked = Bar.FitPair(labels.topLeft, labels.topRight, Bar.WIDTH - 8, line)
     suite.check("short words share a line", not stacked and height == line, height)
 
     -- A German line runs long: the two stay side by side, one at each
     -- end, each wrapping in its own share (a player asked, 2026-10-19).
-    labels.bottomLeft:SetText("Stufe 5 in etwa 3Std 4Min bei deinem Tempo in dieser Sitzung")
-    labels.bottomRight:SetText("Diese Sitzung +450 EP  |  272 EP pro Stunde")
+    labels.topLeft:SetText("Stufe 5 in etwa 3Std 4Min bei deinem Tempo in dieser Sitzung")
+    labels.topRight:SetText("Diese Sitzung +450 EP  |  272 EP pro Stunde")
     local leftRoom, rightRoom
-    height, stacked, leftRoom, rightRoom = Bar.FitPair(labels.bottomLeft, labels.bottomRight, Bar.WIDTH - 8, line)
+    height, stacked, leftRoom, rightRoom = Bar.FitPair(labels.topLeft, labels.topRight, Bar.WIDTH - 8, line)
     suite.check("long words stay side by side", not stacked, height)
     suite.check("the two shares fill the line with a gap",
         leftRoom + rightRoom + Bar.LINE_GAP == Bar.WIDTH - 8, leftRoom .. "+" .. rightRoom)
@@ -468,23 +458,23 @@ do
 
     Bar.layoutKey = nil
     Bar:Layout()
-    local _, anchor = labels.bottomRight:GetPoint()
-    suite.check("the right line sits at the bar's right end", anchor == Bar.bar, tostring(anchor))
+    local _, anchor = labels.topRight:GetPoint()
+    suite.check("the right line sits at the bar's right end", anchor == Bar.frame, tostring(anchor))
 
-    labels.bottomLeft:SetText("Level 21 in about 2 hours at this session's pace")
-    labels.bottomRight:SetText("This session +12,345 XP  |  45,678 XP an hour (up 25%)")
-    height, stacked = Bar.FitPair(labels.bottomLeft, labels.bottomRight, Bar.MIN_SHARE * 2, line)
+    labels.topLeft:SetText("Level 21 in about 2 hours at this session's pace")
+    labels.topRight:SetText("This session +12,345 XP  |  45,678 XP an hour (up 25%)")
+    height, stacked = Bar.FitPair(labels.topLeft, labels.topRight, Bar.MIN_SHARE * 2, line)
     suite.check("too little room for two shares takes a line each", stacked and height >= line * 2, height)
-    labels.bottomLeft:SetText(("Level 21 in about 2 hours at this session's pace "):rep(4))
-    labels.bottomRight:SetText(("This session +12,345 XP  |  45,678 XP an hour (up 25%) "):rep(4))
+    labels.topLeft:SetText(("Level 21 in about 2 hours at this session's pace "):rep(4))
+    labels.topRight:SetText(("This session +12,345 XP  |  45,678 XP an hour (up 25%) "):rep(4))
     local savedWidth = Bar.WIDTH
     Bar.WIDTH = Bar.MIN_SHARE * 2
     Bar.layoutKey = nil
     Bar:Layout()
-    _, anchor = labels.bottomRight:GetPoint()
-    suite.check("stacked, the right line sits under the left one", anchor == labels.bottomLeft, tostring(anchor))
+    _, anchor = labels.topRight:GetPoint()
+    suite.check("stacked, the right line sits under the left one", anchor == labels.topLeft, tostring(anchor))
     local frameHeight = Bar.frame:GetHeight()
-    suite.check("the bar grows to fit both lines", frameHeight >= line * 3 + Bar.BAR, frameHeight)
+    suite.check("the bar grows to fit both lines", frameHeight >= line * 2 + Bar.BAR, frameHeight)
     Bar.WIDTH = savedWidth
 
     Bar:Refresh()

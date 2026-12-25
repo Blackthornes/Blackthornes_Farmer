@@ -342,11 +342,6 @@ function LevelUp:SetStyle(style)
     return true
 end
 
-local function Now()
-    local ok, now = pcall(function() return GetTime and GetTime() or 0 end)
-    return ok and tonumber(now) or 0
-end
-
 --- The middle of a level range, or nil.
 local function MidLevel(low, high)
     low = tonumber(low)
@@ -376,7 +371,7 @@ LevelUp.Near = Near
 --- once a minute, and only for the styles that use it.
 function LevelUp:ByLevel()
     local kept = self.byLevel
-    local now = Now()
+    local now = ns.Util.Now() or 0
     if kept and now - kept.at < LevelUp.KEEP then return kept end
     -- Inside My Data Only (Tracker:MineOnly) the tallies are your own kills
     -- alone: keep everyone's, never build from those.
@@ -599,32 +594,16 @@ end
 --- first, then nearest. In those three every ranked row gets its number.
 function LevelUp.Order(rows, style)
     style = style or LevelUp.Style()
-    if style == "newmobs" then
-        table.sort(rows, function(a, b)
+    local newMobs = style == "newmobs"
+    table.sort(rows, function(a, b)
+        if newMobs then
             if a.measured ~= b.measured then return not a.measured end
-            if not a.measured then
-                if (a.yards ~= nil) ~= (b.yards ~= nil) then return a.yards ~= nil end
-                if a.yards and b.yards and a.yards ~= b.yards then return a.yards < b.yards end
-                if a.kills ~= b.kills then return a.kills > b.kills end
+            if a.measured then
+                if (a.perKill ~= nil) ~= (b.perKill ~= nil) then return a.perKill ~= nil end
+                if a.perKill and b.perKill and a.perKill ~= b.perKill then return a.perKill > b.perKill end
                 return a.name < b.name
             end
-            if (a.perKill ~= nil) ~= (b.perKill ~= nil) then return a.perKill ~= nil end
-            if a.perKill and b.perKill and a.perKill ~= b.perKill then return a.perKill > b.perKill end
-            return a.name < b.name
-        end)
-        local rank = 0
-        for _, row in ipairs(rows) do
-            if row.measured and row.perKill then
-                rank = rank + 1
-                row.rank = rank
-            else
-                row.rank = nil
-            end
-        end
-        return rows
-    end
-    table.sort(rows, function(a, b)
-        if style == "easy" then
+        elseif style == "easy" then
             local ka, kb = KillLength(a), KillLength(b)
             if ka ~= kb then return ka < kb end
         else
@@ -633,16 +612,15 @@ function LevelUp.Order(rows, style)
         end
         local nearer = Nearer(a, b)
         if nearer ~= nil then return nearer end
+        if newMobs and a.kills ~= b.kills then return a.kills > b.kills end
         return a.name < b.name
     end)
     local rank = 0
     for _, row in ipairs(rows) do
-        if style == "easy" or row.value then
-            rank = rank + 1
-            row.rank = rank
-        else
-            row.rank = nil
-        end
+        local ranked = style == "easy" or row.value
+        if newMobs then ranked = row.measured and row.perKill end
+        if ranked then rank = rank + 1 end
+        row.rank = ranked and rank or nil
     end
     return rows
 end
@@ -687,21 +665,14 @@ end
 function LevelUp:LayOut(list, stamp, zone, low, high, level, style, now)
     local here = Board().Position()
     local rows = {}
-    local min = Tracker().MIN_KILLS
     local ctx = self:Context(style, level)
     for _, entry in ipairs(list.entries) do
         if LevelUp.InBand(entry, low, high) and not LevelUp.LeftOut(entry.name)
             and not LevelUp.Skipped(zone, entry.name) then
-            local kills, key = Board().Kills(entry.name, zone)
-            local row = {
+            rows[#rows + 1] = self:Fill({
                 name = entry.name, zone = zone, location = entry.location, spots = entry.spots,
-                minLevel = entry.minLevel, maxLevel = entry.maxLevel, kills = kills, key = key,
-                measured = kills >= min,
-            }
-            if row.measured then row.perKill = self:CachedPerKill(key, kills) end
-            row.yards, row.bearing = LevelUp.Measure(row, here)
-            self:Score(row, ctx)
-            rows[#rows + 1] = row
+                minLevel = entry.minLevel, maxLevel = entry.maxLevel,
+            }, here, ctx)
         end
     end
     if LevelUp.AllZones() then
@@ -803,8 +774,8 @@ function LevelUp:Gather(zone, low, high, now)
     return byZone, order
 end
 
---- Fill in an entry from another zone the way a row here is: kills,
---- measured, Per Kill, yards and the style's numbers.
+--- Fill in a row: its kills, whether it is measured, Per Kill, yards and
+--- the style's numbers.
 function LevelUp:Fill(entry, here, ctx)
     local kills, key = Board().Kills(entry.name, entry.zone)
     entry.kills, entry.key, entry.measured = kills, key, kills >= Tracker().MIN_KILLS

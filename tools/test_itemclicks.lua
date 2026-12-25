@@ -101,7 +101,6 @@ end
 do
     Reset()
     local aimed = {}
-    local savedArrow, savedItemID = ns.Arrow, ns.Util.ItemIDOf
     ns.Arrow = { Aim = function(_, item) aimed[#aimed + 1] = item end }
     ns.Util.ItemIDOf = function(name) return name == "Slayer's Gloves" and 2034 or nil end
     _G.IsShiftKeyDown = function() return keys.shift end
@@ -112,7 +111,6 @@ do
     chatOpen = false
     ns.GoalsUI:OnCardClick(card, "LeftButton")
     suite.check("and still aims the arrow with it shut", aimed[1] == "Slayer's Gloves" and #inserted == 1)
-    ns.Arrow, ns.Util.ItemIDOf = savedArrow, savedItemID
     _G.IsShiftKeyDown = nil
 end
 

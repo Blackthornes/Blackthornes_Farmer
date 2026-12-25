@@ -125,6 +125,4 @@ suite.check("the session counts a clam by what's inside",
     sessionWorth and math.abs(sessionWorth - 204) < 0.01, tostring(sessionWorth))
 Tracker.sessionLoot, Tracker.sessionCopper = savedLoot, savedCopper
 
-_G.BlackthornesTS = nil
-_G.C_Item = nil
 suite.done()

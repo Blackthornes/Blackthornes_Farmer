@@ -118,18 +118,17 @@ local function Bands()
 end
 
 suite.check("recent first by default", Bands() == "Kobold Worker,Gnoll Brute,Mangy Wolf", Bands())
-TUI:NextSort()
+TUI:SetSort("worth")
 suite.check("then by worth per kill", TUI:Sort("farm") == "worth", TUI:Sort("farm"))
-TUI:NextSort()
+TUI:SetSort("kills")
 suite.check("then by kills this session", TUI:Sort("farm") == "kills")
 suite.check("the most killed next, the one you are on still first",
     Bands() == "Kobold Worker,Mangy Wolf,Gnoll Brute", Bands())
 suite.check("saved", ns.db.trackerSort == "kills")
 suite.check("and named on the button", TUI.toolbar.sort.label:GetText() == "Sort: Kills",
     TUI.toolbar.sort.label:GetText())
-TUI:NextSort()
-TUI:NextSort()
-suite.check("round to recent again", TUI:Sort("farm") == "recent")
+TUI:SetSort("recent")
+suite.check("back to recent", TUI:Sort("farm") == "recent")
 
 -- The button opens a drop-down of the same orders, the one in use ticked.
 local sortLines = TUI:SortLines()
@@ -182,11 +181,10 @@ local cloak
 for _, line in ipairs(TUI.shown) do if line.item == CLOAK.name then cloak = line end end
 suite.check("a new item goes straight to its place", cloak and cloak.rank == 1, cloak and cloak.rank)
 
-TUI:NextSort()
+TUI:SetSort("count")
 suite.check("the Loot tab sorts by count next", TUI:Sort("loot") == "count")
 suite.check("the Farm tab's order is its own", TUI:Sort("farm") == "recent")
-TUI:NextSort()
-TUI:NextSort()
+TUI:SetSort("value")
 
 TUI:SetTab("farm")
 suite.check("back on Farm", TUI:Tab() == "farm")
@@ -213,6 +211,5 @@ TUI:Refresh()
 suite.check("on the toolbar with the graph off", TUI.toolbar.left:GetText():find("Per hour", 1, true) ~= nil,
     TUI.toolbar.left:GetText())
 ns.db.runGraph = nil
-_G.GetTime = nil
 
 suite.done()

@@ -292,15 +292,13 @@ UI:Tick()
 check("hidden: nothing is asked", asks == 0, asks)
 UI:Show()
 Draw()
-if ns.FoldWindow and ns.FoldWindow.IsFolded then
-    local real = ns.FoldWindow.IsFolded
-    ns.FoldWindow.IsFolded = function() return true end
-    asks = 0
-    UI:Tick()
-    UI:Draw()
-    check("folded: nothing is asked", asks == 0, asks)
-    ns.FoldWindow.IsFolded = real
-end
+local real = ns.FoldWindow.IsFolded
+ns.FoldWindow.IsFolded = function() return true end
+asks = 0
+UI:Tick()
+UI:Draw()
+check("folded: nothing is asked", asks == 0, asks)
+ns.FoldWindow.IsFolded = real
 check("faces make no timer of their own", (function()
     local src = io.open(lfs_cwd .. "/UI/MobFaces.lua"):read("*a")
     return not src:find("C_Timer", 1, true) and not src:find("OnUpdate", 1, true)
@@ -321,23 +319,22 @@ ZoneBoard:SetTab("finish")
 rows = Draw()
 
 -- 9. Click to target still lays its button over a row.
-if ns.ZoneBoardTarget then
-    local row = rows[1]
-    row._left = 100
-    row.GetBottom = function() return 460 end
-    row.GetWidth = function() return 324 end
-    row.GetHeight = function() return UI.FACE_ROW_H end
-    _G.InCombatLockdown = function() return false end
-    row:GetScript("OnEnter")(row)
-    local button = ns.ZoneBoardTarget.button
-    check("click to target still arms over a face row", button ~= nil and ns.ZoneBoardTarget.row == row)
-    row:GetScript("OnLeave")(row)
-end
+local row = rows[1]
+row._left = 100
+row.GetBottom = function() return 460 end
+row.GetWidth = function() return 324 end
+row.GetHeight = function() return UI.FACE_ROW_H end
+_G.InCombatLockdown = function() return false end
+row:GetScript("OnEnter")(row)
+local button = ns.ZoneBoardTarget.button
+check("click to target still arms over a face row", button ~= nil and ns.ZoneBoardTarget.row == row)
+row:GetScript("OnLeave")(row)
 
 -- 1. Settings and words.
 local src = io.open(lfs_cwd .. "/UI/Settings.lua"):read("*a")
-check("Settings has the Mob Faces switch",
-    src:find('kit:Switch(L["Mob Faces:"]', 1, true) ~= nil)
+check("Settings has the Mob Faces switch, never greyed",
+    src:find('kit:Switch(L["Mob Faces:"]', 1, true) ~= nil
+    and src:find("zoneBoardFaces:SetDisabled", 1, true) == nil)
 check("Set Default clears the key", src:find('"zoneBoardFaces"', 1, true) ~= nil)
 for _, lang in ipairs({ "deDE", "frFR", "esES", "ruRU", "zhCN" }) do
     local text = io.open(lfs_cwd .. "/Locale/" .. lang .. ".lua"):read("*a")
@@ -347,5 +344,4 @@ end
 
 UI:Hide()
 _G.C_TooltipInfo, _G.SetPortraitTexture, _G.GetTime, _G.UnitName = nil, nil, nil, nil
-_G.CreateFrame = create
 suite.done()

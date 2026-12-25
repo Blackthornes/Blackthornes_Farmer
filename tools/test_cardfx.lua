@@ -122,7 +122,4 @@ suite.check("a wide one has the count too", FX.banner.subject:GetText() == "Mang
     FX.banner.subject:GetText())
 Settle()
 
-_G.PlaySoundFile = nil
-_G.C_Item = nil
-
 suite.done()

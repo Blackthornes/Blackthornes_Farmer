@@ -34,7 +34,6 @@ local function Scan()
     for _, fn in ipairs(watchers) do fn({ items = 100, at = 0 }) end
 end
 
-
 _G.C_Item = { GetItemInfo = function() return "item", nil, 1, 1, 1, "", "", 1, "", "", 0 end }
 
 local played = {}
@@ -92,7 +91,7 @@ local function ItemOf(mob)
     end
 end
 
-suite.check("Tradeskills is asked to tell us about scans", #watchers == 1 and TopFarm:Watching())
+suite.check("Tradeskills is asked to tell us about scans", #watchers == 1 and TopFarm.watching)
 suite.check("the board is your own kills", #RankUp.snapshot.list == 6)
 
 --------------------------------------------------------------------------------
@@ -221,7 +220,7 @@ events(ns.eventFrame, "AUCTION_HOUSE_SHOW")
 factor[Name(5)] = 20
 Scan()
 RankUp:Step(math.huge)
-suite.check("at the auction house it waits", not RankUpUI:IsShown() and TopFarm:Holding())
+suite.check("at the auction house it waits", not RankUpUI:IsShown() and TopFarm.heldNew ~= nil)
 suite.check("and so does the sound", #played == 0, #played)
 suite.check("looking again while it waits", TopFarm.ticker ~= nil)
 
@@ -232,7 +231,7 @@ RankUp:Step(math.huge)
 suite.check("a second scan still waits", not RankUpUI:IsShown())
 
 events(ns.eventFrame, "AUCTION_HOUSE_CLOSED")
-suite.check("it shows when the auction house closes", RankUpUI:IsShown() and not TopFarm:Holding())
+suite.check("it shows when the auction house closes", RankUpUI:IsShown() and TopFarm.heldNew == nil)
 suite.check("from the order before the first scan to after the last",
     ItemOf(Name(4)) and ItemOf(Name(4)).to == 0 and ItemOf(Name(5)) and ItemOf(Name(5)).to == 1)
 suite.check("no longer looking", TopFarm.ticker == nil)
@@ -246,7 +245,7 @@ _G.GetUIPanel = function(key) return key == "left" and panel or nil end
 factor[Name(2)] = 200
 Scan()
 RankUp:Step(math.huge)
-suite.check("a game window open holds it", not RankUpUI:IsShown() and TopFarm:Holding())
+suite.check("a game window open holds it", not RankUpUI:IsShown() and TopFarm.heldNew ~= nil)
 _G.GetUIPanel = function() return nil end
 TopFarm:TryShow()
 suite.check("and it shows once that closes", RankUpUI:IsShown())
@@ -261,7 +260,7 @@ Scan()
 RankUp:Step(math.huge)
 ns.commands.topfarm.fn("off")
 events(ns.eventFrame, "AUCTION_HOUSE_CLOSED")
-suite.check("off while it waits lets it go", not RankUpUI:IsShown() and not TopFarm:Holding())
+suite.check("off while it waits lets it go", not RankUpUI:IsShown() and TopFarm.heldNew == nil)
 ns.commands.topfarm.fn("on")
 
 -- Try it: the second mob rises to the top.

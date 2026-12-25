@@ -16,16 +16,7 @@ local suite = env.NewSuite("fishingbar")
 
 -- Its secure buttons record their attributes.
 local ns = env.Load({ ui = true })
-local realCreate = _G.CreateFrame
-_G.CreateFrame = function(kind, name, parent, template)
-    local frame = realCreate(kind, name, parent, template)
-    if type(name) == "string" and name:find("^BlackthornesFarmerFishing") then
-        frame._attrs = {}
-        frame.SetAttribute = function(self, key, value) self._attrs[key] = value end
-        frame.GetAttribute = function(self, key) return self._attrs[key] end
-    end
-    return frame
-end
+env.RecordAttributes()
 
 local held = nil              -- item in the main hand
 local bags = {}               -- [itemID] = count
@@ -52,9 +43,7 @@ _G.C_TooltipInfo = { GetItemByID = function(id)
 end }
 ns.GatherToCap.ReadSkill = function() return skill, cap end
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 local handler = _G.BlackthornesFarmerEventFrame:GetScript("OnEvent")
 local function Fire(event, ...) handler(_G.BlackthornesFarmerEventFrame, event, ...) end
 
@@ -131,11 +120,6 @@ Key:SetSkipsLures(true)
 suite.check("Settings turns it off here too", Bar.useLure:GetValue() == false)
 Bar.useLure.segments[1]:GetScript("OnClick")(Bar.useLure.segments[1])
 suite.check("On again: the key lures", ns.db.oneKeyFishingNoLure == false and not Key:SkipsLures())
-local gemShown = false
-for _, button in ipairs({ Bar.cast, Bar.lureButton }) do
-    for _, gem in ipairs(button.gems or {}) do if gem:IsShown() then gemShown = true end end
-end
-suite.check("no red gems on Cast or Add Lure", not gemShown)
 local castNatural = Bar.cast.natural
 Bar.cast.natural = Bar.BUTTON_HEIGHT
 Bar.lureButton.natural = Bar.BUTTON_HEIGHT + 12

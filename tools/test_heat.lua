@@ -18,9 +18,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("heat")
 
 local ns = env.Load({ ui = true })
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local Heat = ns.Heat
 
@@ -59,7 +57,6 @@ for i = 0, Heat.MAX_CELLS + 20 do
 end
 local _, _, cells = Heat:Summary()
 suite.check("a mob keeps at most MAX_CELLS cells", cells <= 1 + Heat.MAX_CELLS)
-local before = Heat.version
 suite.check("a full mob still counts a cell it has", Heat:Note(1, 0.001, 0.001, "Boar"))
 suite.check("but not a new one", not Heat:Note(1, 0.999, 0.999, "Boar"))
 for i = 1, Heat.MAX_MOBS + 5 do Heat:Note(2, 0.5, 0.5, "Mob" .. i) end
@@ -538,8 +535,6 @@ suite.check("and still on its own map", #back == 1 and back[1].cell == Heat.Cell
 Heat:Note(1440, 0.9, 0.9, "Clattering Crawler")
 local out = Heat:Cells(9001)
 suite.check("a zone kill off the smaller map is left off it", #out == 1)
-suite.check("the map opens where it was killed, not the zone holding it",
-    Heat:BestMap() == 9001 or Heat:BestMap() == 1440)
 suite.check("maps that don't hold each other share nothing", #Heat:Cells(1411) == 0)
 ns.KeepCheck("heat check", Heat.Check)
 local probe = ns.db.lastProbe

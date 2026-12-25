@@ -75,14 +75,20 @@ function PanelStyle.Names()
     return { L["Blackthornes"], L["Transparent"] }
 end
 
-function PanelStyle:Style()
-    local style = ns.db and ns.db.panelStyle
-    if style == "quest" then return "quest" end
-    return "boxed"
+--- Show More's words on `strip`: the game's yellow while its panel is
+--- borderless (`bare`), the house gold boxed; brighter under the mouse.
+function PanelStyle.PaintStrip(strip, hover, bare)
+    if not strip then return end
+    if bare and not hover then
+        local y = PanelStyle.YELLOW
+        strip.label:SetTextColor(y[1], y[2], y[3])
+    else
+        strip.label:SetTextColor(ns.Theme.Unpack(hover and "accentHi" or "heading"))
+    end
 end
 
 function PanelStyle:IsQuest()
-    return self:Style() == "quest"
+    return ns.db ~= nil and ns.db.panelStyle == "quest"
 end
 
 --- Whether panel `id` is bare right now: for the BARE_FIRST panels, any

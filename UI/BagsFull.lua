@@ -24,38 +24,18 @@ local L = ns.L
 
 local BagsFull = ns.NewModule("BagsFull")
 
-local Theme = ns.Theme
-
 BagsFull.SETTLE = 0.3
 BagsFull.HOLD = 4
 BagsFull.FADE_IN = 0.25
 BagsFull.FADE_OUT = 0.8
 BagsFull.ICON = [[Interface\Icons\INV_Misc_Bag_08]]
 
-local ICON_SIZE = 22
-local PAD = 10
-local HEIGHT = 36
-
--- Places where the bags fill on purpose: [event that opens] = event that closes.
-local PLACES = {
-    MERCHANT_SHOW = "MERCHANT_CLOSED",
-    BANKFRAME_OPENED = "BANKFRAME_CLOSED",
-    MAIL_SHOW = "MAIL_CLOSED",
-    AUCTION_HOUSE_SHOW = "AUCTION_HOUSE_CLOSED",
-    TRADE_SHOW = "TRADE_CLOSED",
-}
-
 -- nil until the bags were read once, then whether they were full.
 BagsFull.full = nil
 BagsFull.pending = false
 BagsFull.at = {}
 
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    if type(fn) ~= "function" then return false end
-    local ok, fighting = pcall(fn)
-    return ok and fighting and true or false
-end
+local InCombat = ns.Util.InCombat
 
 function BagsFull:Enabled()
     return ns.db ~= nil and ns.db.bagsFullNotice ~= false
@@ -81,95 +61,23 @@ end
 -- The notice
 --------------------------------------------------------------------------------
 
-function BagsFull:Frame()
-    if self.frame then return self.frame end
-
-    local frame = CreateFrame("Frame", nil, UIParent)
-    frame:SetFrameStrata("HIGH")
-    frame:SetHeight(HEIGHT)
-    frame:SetPoint("TOP", UIParent, "TOP", 0, -150)
-    pcall(frame.EnableMouse, frame, false)
-
-    Theme.Fill(frame, "glass", 0.94)
-    Theme.Border(frame, "accent", 0.9)
-    Theme.Halo(frame, 8, 0.18)
-
-    local icon = frame:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(ICON_SIZE, ICON_SIZE)
-    icon:SetPoint("LEFT", PAD, 0)
-    icon:SetTexture(self.ICON)
-    pcall(icon.SetTexCoord, icon, 0.07, 0.93, 0.07, 0.93)
-    frame.icon = icon
-
-    local text = Theme.CreateLabel(frame, "normal", "gilt", "LEFT")
-    text:SetPoint("LEFT", icon, "RIGHT", 8, 0)
-    frame.text = text
-
-    frame:Hide()
-    self.frame = frame
-    return frame
-end
-
 function BagsFull:Hide()
-    if self.card then
-        if self.card.key == "farmer:bagsfull" and ns.Notice and ns.Notice.Remove then
-            ns.Notice.Remove(self.card)
-        end
-        self.card = nil
-        self.shownAt = nil
-    end
-    if not self.frame then return end
-    if ns.Motion then ns.Motion:Stop(self.frame, "fade") end
+    if not self.card then return end
+    if self.card.key == "farmer:bagsfull" then ns.Notice.Remove(self.card) end
+    self.card = nil
     self.shownAt = nil
-    self.frame:Hide()
 end
 
 --- Put the notice up, then let it fade after HOLD seconds.
 function BagsFull:Show()
-    local words = L["Your bags are full."]
     -- The shared note slot (UI/Notice.lua), so it never lands on another
-    -- addon's note; the old card only when the shared one is missing.
-    if ns.Notice and ns.Notice.Show then
-        local ok, card = pcall(ns.Notice.Show, ns.Notice, words,
-            { icon = self.ICON, hold = self.HOLD, key = "farmer:bagsfull" })
-        if ok and card then
-            local shownAt = (rawget(_G, "GetTime") or os.time)()
-            self.shownAt = shownAt
-            self.card = card
-            C_Timer.After(self.HOLD + self.FADE_IN + self.FADE_OUT, function()
-                if BagsFull.shownAt == shownAt then BagsFull:Hide() end
-            end)
-            return
-        end
-    end
-    local frame = self:Frame()
-    frame.text:SetText(words)
-    -- Sized from the measured words, so they never end in "...".
-    local width = Theme.TextWidth("normal", words)
-    frame.text:SetWidth(width + 2)
-    frame:SetWidth(PAD + ICON_SIZE + 8 + width + 2 + PAD + 4)
-
-    local Motion = ns.Motion
-    if Motion then Motion:Stop(frame, "fade") end
-    frame:SetAlpha(1)
-    frame:Show()
-
+    -- addon's note.
+    self.card = ns.Notice:Show(L["Your bags are full."],
+        { icon = self.ICON, hold = self.HOLD, key = "farmer:bagsfull" })
     local shownAt = (rawget(_G, "GetTime") or os.time)()
     self.shownAt = shownAt
-    if Motion then
-        Motion:Run(frame, "fade", self.FADE_IN, function(p) frame:SetAlpha(p) end)
-    end
-
-    C_Timer.After(self.HOLD, function()
-        if BagsFull.shownAt ~= shownAt then return end
-        if Motion then
-            Motion:Run(frame, "fade", BagsFull.FADE_OUT, function(p) frame:SetAlpha(1 - p) end,
-                { done = function()
-                    if BagsFull.shownAt == shownAt then BagsFull:Hide() end
-                end })
-        else
-            BagsFull:Hide()
-        end
+    C_Timer.After(self.HOLD + self.FADE_IN + self.FADE_OUT, function()
+        if BagsFull.shownAt == shownAt then BagsFull:Hide() end
     end)
 end
 
@@ -233,7 +141,7 @@ function BagsFull:OnEnable()
     ns.RegisterEvent(self, "BAG_CONTAINER_UPDATE", function() BagsFull:Changed() end)
     ns.RegisterEvent(self, "PLAYER_ENTERING_WORLD", function() BagsFull:Changed() end)
     ns.RegisterEvent(self, "PLAYER_REGEN_ENABLED", function() BagsFull:FightOver() end)
-    for open, close in pairs(PLACES) do
+    for open, close in pairs(ns.Util.PLACES) do
         ns.RegisterEvent(self, open, function()
             BagsFull.at[open] = true
             BagsFull.pending = false

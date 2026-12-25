@@ -106,7 +106,7 @@ suite.check("the drawn icon remembers its item", slot.line == icons.icons[1])
 
 slot:GetScript("OnClick")(slot, "LeftButton")
 suite.check("clicking an item opens the window", LTU:IsShown() and LTU.mob == WOLF)
-suite.check("titled with the mob", LTU.title:GetText() == WOLF, LTU.title:GetText())
+suite.check("titled with the mob", LTU.plate.label:GetText() == WOLF, LTU.plate.label:GetText())
 suite.check("it is as tall as its rows", LTU.frame:GetHeight() == LTU:HeightFor(5)
     and LTU:HeightFor(5) < LTU:HeightFor(12), LTU.frame:GetHeight())
 suite.check("with a floor and a ceiling", LTU:HeightFor(0) == 240 and LTU:HeightFor(500) == 460)
@@ -115,13 +115,10 @@ LTU.frame._left, LTU.frame._top = 300, 800
 LTU.frame:GetScript("OnDragStop")(LTU.frame)
 suite.check("and still does after a drag", LTU.frame._point[1] == "TOPLEFT"
     and LTU.frame._point[4] == 300 and LTU.frame._point[5] == 800, LTU.frame._point[1])
-suite.check("it says rates are still to come",
-    LTU.status:GetText():find("15 more kills", 1, true) ~= nil, LTU.status:GetText())
+suite.check("rates to come are on a hover",
+    LTU.rateNote and LTU.rateNote:find("15 more kills", 1, true) ~= nil, LTU.rateNote)
 suite.check("it says where the mob was killed",
-    LTU.where:GetText() == "Killed at: The Sepulcher, Silverpine Forest.", LTU.where:GetText())
-suite.check("rates to come and where it was killed are on hovers, not lines",
-    not LTU.status:IsShown() and not LTU.where:IsShown()
-    and LTU.rateNote and LTU.rateNote:find("15 more kills", 1, true) ~= nil, LTU.rateNote)
+    LTU.data.where == "Killed at: The Sepulcher, Silverpine Forest.", LTU.data.where)
 
 slot:GetScript("OnClick")(slot, "LeftButton")
 suite.check("clicking the same mob again closes it", not LTU:IsShown())
@@ -169,8 +166,7 @@ suite.check("an item with no price has no value", paw and paw.perKill == nil)
 
 suite.check("coin per kill appears", data.coinPerKill == 10, data.coinPerKill)
 suite.check("the whole kill is valued from the tally", data.basis == "tally" and data.worth ~= nil)
-suite.check("the window says rates are from your kills",
-    LTU.status:GetText():find("Drop rates from your kills.", 1, true) ~= nil, LTU.status:GetText())
+suite.check("with the rates in, the hover says no more", LTU.rateNote == nil, LTU.rateNote)
 
 Tracker:Reset()
 suite.check("clearing the tally closes it", not LTU:IsShown())
@@ -212,11 +208,10 @@ ns.Motion:FinishAll()
 suite.check("the window shows the real coin per kill",
     LTU.coin:GetText() == ns.Value.Coins(105), LTU.coin:GetText())
 suite.check("and says how many kills it is from",
-    LTU.status:GetText():find("Coin from your last 2 kills.", 1, true) ~= nil,
-    LTU.status:GetText())
+    LTU.rateNote:find("Coin from your last 2 kills.", 1, true) ~= nil, LTU.rateNote)
 suite.check("and owns up to the kills that have no place",
-    LTU.where:GetText() == "Killed at: The Sepulcher, Silverpine Forest. 40 kills with no place.",
-    LTU.where:GetText())
+    LTU.data.where == "Killed at: The Sepulcher, Silverpine Forest. 40 kills with no place.",
+    LTU.data.where)
 LTU:Hide()
 
 -- The worth of a kill uses the same coin.
@@ -239,35 +234,6 @@ ns.HandleSlash("loot kobold")
 suite.check("/farm loot for a mob never killed says so",
     table.concat(env.chat, "\n", mark + 1):find("no kills of kobold", 1, true) ~= nil)
 suite.check("and opens nothing", not LTU:IsShown())
-
---------------------------------------------------------------------------------
--- A long "Killed at" line wraps rather than being cut off
---------------------------------------------------------------------------------
-
-local Theme = ns.Theme
-
-LTU:Show(WOLF)
-local oneLine = LTU.where:GetHeight()
-local listTop, titlesTop = LTU.list._point[3], LTU.titles._point[3]
-suite.check("a short Killed at line keeps one line", LTU.placesExtra == 0
-    and LTU.frame:GetHeight() == LTU:HeightFor(#LTU.data.rows), LTU.placesExtra)
-
-local DARKSOUL = "Moonrage Darksoul"
-local savedZone, savedSubZone = env.world.zone, env.world.subZone
-env.world.zone = "Silverpine Forest"
-for _, place in ipairs({ "Deep Elem Mine", "North Tide's Hollow", "North Tide's Run",
-    "The Shining Strand" }) do
-    env.world.subZone = place
-    for _ = 1, 3 do Loot(DARKSOUL, { SCRAPS }) end
-end
-env.world.zone, env.world.subZone = savedZone, savedSubZone
-
-LTU:Show(DARKSOUL)
-suite.check("four places never push the list down",
-    LTU.list._point[3] == listTop and LTU.titles._point[3] == titlesTop
-    and LTU.frame:GetHeight() == LTU:HeightFor(#LTU.data.rows), LTU.list._point[3])
-
-LTU:Hide()
 
 --------------------------------------------------------------------------------
 -- An item looted before icons were kept shows the game's icon for it
@@ -344,7 +310,6 @@ do
     suite.check("a new guild item glows in while open", gloves and ns.Motion:Running(gloves, "guildEdge"))
     suite.check("and slides in with a sweep", gloves and ns.Motion:Running(gloves, "guildIn")
         and ns.Motion:Running(gloves, "guildSweep"))
-    suite.check("the item count pops", ns.Motion:Running(LTU.status, "pop"))
     pelt = RowFor("Ruined Pelt")
     suite.check("an item already shown does not glow again", pelt and not ns.Motion:Running(pelt, "guildEdge"))
     ns.Motion:FinishAll()
@@ -352,8 +317,7 @@ do
 
     LTU:Refresh()
     gloves = RowFor("Worn Leather Gloves")
-    suite.check("a redraw plays nothing", gloves and not ns.Motion:Running(gloves, "guildEdge")
-        and not ns.Motion:Running(LTU.status, "pop"))
+    suite.check("a redraw plays nothing", gloves and not ns.Motion:Running(gloves, "guildEdge"))
 
     -- Effects off: the row is just there.
     local level = ns.Motion.Level

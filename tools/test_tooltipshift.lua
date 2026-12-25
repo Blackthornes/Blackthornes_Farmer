@@ -35,7 +35,6 @@ local function Tooltip()
     function tooltip:Clear()
         self._lines = {}
         for _, fn in ipairs(self._cleared) do fn(self) end
-        ItemTooltip.Forget(self)
         KillTooltip.Forget(self)
     end
     _G.GameTooltip = tooltip
@@ -132,24 +131,28 @@ _G.C_Item = {
 }
 env.world.zone = "Westfall"
 
-local tip = Tooltip()
-ItemTooltip:OnTooltip(tip, { id = 2770 })
-suite.check("with Shift up the farming line waits", not Has(tip, "Farm: "), tip._lines[1])
-suite.check("and the hint says so", Count(tip, "Hold Shift for more.") == 1)
-ItemTooltip:OnTooltip(tip, { id = 2770 })
-suite.check("a redraw adds no second hint", Count(tip, "Hold Shift for more.") == 1)
+-- The lines Farmer hands the shared block, and whether one waits on Shift.
+local tip, held
+local function Hover()
+    tip = Tooltip()
+    local lines
+    lines, held = ItemTooltip:BlockLines(tip, { id = 2770 })
+    for _, line in ipairs(lines or {}) do tip._lines[#tip._lines + 1] = line[1] end
+end
+
+Hover()
+suite.check("with Shift up the farming line waits", not Has(tip, "Farm At:"), tip._lines[1])
+suite.check("and says it waits", held == true)
 
 shiftDown = true
-tip:Clear()
-ItemTooltip:OnTooltip(tip, { id = 2770 })
-suite.check("rebuilt with Shift down the line comes", Has(tip, "Farm: "), tip._lines[1])
-suite.check("with no hint", not Has(tip, "Hold Shift"))
+Hover()
+suite.check("rebuilt with Shift down the line comes", Has(tip, "Farm At:"), tip._lines[1])
+suite.check("with nothing held back", not held)
 shiftDown = false
 
 ns.db.tooltipShift.whereToFarm = nil
-tip = Tooltip()
-ItemTooltip:OnTooltip(tip, { id = 2770 })
-suite.check("on Always it shows with Shift up", Has(tip, "Farm: ") and not Has(tip, "Hold Shift"))
+Hover()
+suite.check("on Always it shows with Shift up", Has(tip, "Farm At:") and not held)
 
 --------------------------------------------------------------------------------
 -- The mob tooltip
@@ -247,7 +250,6 @@ shared.OnModifier = function() error("the old handler ran") end
 suite.check("an older copy cannot put its handler back", shared.OnModifier == newest)
 suite.check("the newest copy's version is kept", shared.handlers.version == Shift.FILE_VERSION)
 suite.check("nor an older AnyShift", shared.AnyShift ~= nil and shared.AnyShift() == false)
-suite.check("the frame still finds the handler", _G.BlackthornesTooltipShift.OnModifier == newest)
 
 _G.C_TooltipInfo = savedTooltipInfo
 

@@ -52,12 +52,7 @@ end
 Kill("Co Wolf", 20, 20, 47)
 LevelUp.byLevel = nil
 
-local function Find(list, mob)
-    for _, entry in ipairs(list or {}) do
-        if entry.mob == mob then return entry end
-    end
-    return nil
-end
+local Find = env.FindMob
 
 local board = Rankings:Build()
 local golem, drake, wolf = Find(board.estimate, "Co Golem"), Find(board.estimate, "Co Drake"), Find(board.measured, "Co Wolf")

@@ -69,7 +69,6 @@ check("the same word does not ask twice", Search:Suggest("westf") == found)
 
 check("a word in the middle of a name matches", Has(Search:Suggest("cloth"), "item", "Wool Cloth"))
 
-
 ns.DB:Hide("item", "Wool Cloth")
 check("a hidden item is never offered", not Has(Search:Suggest("wool"), "item", "Wool Cloth"))
 ns.DB:Unhide("item", "Wool Cloth")
@@ -157,17 +156,6 @@ check("ticked again it is saved as unset", ns.db.searchNames == nil)
 
 ns = Login(true)
 ns.DB:LearnClientNames()
-for _ = 1, 50 do
-    if not ns.DB.learning then break end
-    ns.DB:LearnClientNames()
-end
--- Names are read a few a frame; read them all now.
-if ns.DB.LearnAllNamesNow then ns.DB:LearnAllNamesNow() end
-local wool = ns.DB:GetItem("Wool Cloth")
-if not ns.DB:ClientName(wool) then
-    ns.DB.clientNameOf[wool] = "Wollstoff"
-    ns.DB.namesVersion = (ns.DB.namesVersion or 0) + 1
-end
 
 found = ns.Search:Suggest("wollst")
 local german = Has(found, "item", "Wollstoff")

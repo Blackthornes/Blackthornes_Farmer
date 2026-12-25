@@ -1,13 +1,10 @@
 -- Blackthornes Farmer -- Logic/Session.lua
 -- What the kills and loot panel shows, kept from one session to the next.
 --
--- The tallies (every mob's kills and drops, every fishing spot and node) have
--- always been saved. The panel's own view was not: the kills, loot, coin and
--- gathered value of "this session" lived in memory, so a /reload or a relog
--- emptied it. The owner asked (2026-10-11) for it to stay, per character,
--- until the player clears it, then (2026-10-13) for the panel to start empty
--- each session again. So the panel starts empty at every login and /reload,
--- and keeping it is a choice: "Keep between sessions" on the Kill tally page
+-- The tallies (every mob's kills and drops, every fishing spot and node) are
+-- always saved. The panel's own view (the kills, loot, coin and gathered
+-- value of "this session") starts empty at every login and /reload, and
+-- keeping it is a choice: "Keep between sessions" on the Kill tally page
 -- (`keepPanel`, account wide, off unless ticked; never rename it) and
 -- `/farm tracker keep`. Unticked, nothing is read or written here, and a run
 -- saved while it was ticked is left in the save untouched; the next logout
@@ -69,19 +66,7 @@ Session.ORDER = ORDER
 
 local LAST_LOOT = { kill = true, fishing = true, gathering = true }
 
---- The client's clock in seconds, or nil.
-local function Now()
-    if type(GetTime) ~= "function" then return nil end
-    local ok, now = pcall(GetTime)
-    return ok and type(now) == "number" and now or nil
-end
-
---- Wall-clock seconds, for when a run was saved.
-local function Clock()
-    if type(time) ~= "function" then return nil end
-    local ok, now = pcall(time)
-    return ok and type(now) == "number" and now or nil
-end
+local Now = ns.Util.Now
 
 --- Whether the panel is kept from one session to the next (off by default).
 function Session.KeepOn()
@@ -123,13 +108,11 @@ function Session:HasAny()
     for _, name in ipairs(ORDER) do
         local module = ns[name]
         local fields = self.FIELDS[name]
-        if module then
-            for _, key in ipairs(fields.counts) do
-                if type(module[key]) == "table" and next(module[key]) then return true end
-            end
-            for _, key in ipairs(fields.numbers) do
-                if (tonumber(module[key]) or 0) > 0 then return true end
-            end
+        for _, key in ipairs(fields.counts) do
+            if type(module[key]) == "table" and next(module[key]) then return true end
+        end
+        for _, key in ipairs(fields.numbers) do
+            if (tonumber(module[key]) or 0) > 0 then return true end
         end
     end
     return false
@@ -150,21 +133,19 @@ end
 
 --- The panel's counts, as they go in the save.
 function Session:Snapshot()
-    local saved = { at = Clock(), played = self:Played(), lastLoot = ns.lastLoot }
+    local saved = { at = ns.Stats.Clock(), played = self:Played(), lastLoot = ns.lastLoot }
 
     for _, name in ipairs(ORDER) do
         local module = ns[name]
         local fields = self.FIELDS[name]
-        if module then
-            local part = { clock = tonumber(module.clock) or 0 }
-            for _, key in ipairs(fields.counts) do part[key] = module[key] end
-            for _, key in ipairs(fields.nested) do part[key] = module[key] end
-            for _, key in ipairs(fields.numbers) do part[key] = tonumber(module[key]) or 0 end
-            part[fields.recent] = module[fields.recent]
-            if fields.best then part[fields.best] = tonumber(module[fields.best]) or 0 end
-            if name == "Tracker" then part.current = module.current end
-            saved[name:lower()] = part
-        end
+        local part = { clock = tonumber(module.clock) or 0 }
+        for _, key in ipairs(fields.counts) do part[key] = module[key] end
+        for _, key in ipairs(fields.nested) do part[key] = module[key] end
+        for _, key in ipairs(fields.numbers) do part[key] = tonumber(module[key]) or 0 end
+        part[fields.recent] = module[fields.recent]
+        if fields.best then part[fields.best] = tonumber(module[fields.best]) or 0 end
+        if name == "Tracker" then part.current = module.current end
+        saved[name:lower()] = part
     end
 
     -- The session timer's clock (Logic/SessionTimer.lua), when one runs.
@@ -299,23 +280,19 @@ function Session:Clear()
     for _, name in ipairs(ORDER) do
         local module = ns[name]
         local fields = self.FIELDS[name]
-        if module then
-            for _, key in ipairs(fields.counts) do module[key] = {} end
-            for _, key in ipairs(fields.nested) do module[key] = {} end
-            for _, key in ipairs(fields.numbers) do module[key] = 0 end
-            module[fields.recent] = {}
-            module.clock = 0
-            if fields.best then module[fields.best] = 0 end
-        end
+        for _, key in ipairs(fields.counts) do module[key] = {} end
+        for _, key in ipairs(fields.nested) do module[key] = {} end
+        for _, key in ipairs(fields.numbers) do module[key] = 0 end
+        module[fields.recent] = {}
+        module.clock = 0
+        if fields.best then module[fields.best] = 0 end
     end
 
     local Tracker = ns.Tracker
-    if Tracker then
-        Tracker.current = nil
-        Tracker.currentKey = nil
-        Tracker.streak = 0
-        Tracker.streakAt = nil
-    end
+    Tracker.current = nil
+    Tracker.currentKey = nil
+    Tracker.streak = 0
+    Tracker.streakAt = nil
     ns.lastLoot = nil
     if ns.SessionTimer and ns.SessionTimer.Cleared then ns.SessionTimer:Cleared() end
 

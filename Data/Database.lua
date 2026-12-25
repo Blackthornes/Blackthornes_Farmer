@@ -248,7 +248,6 @@ function DB:RegisterItem(def)
     return item
 end
 
---- Add one source to an item, given either the item table or its name.
 --- The source already recorded for this same spot, if there is one.
 --
 -- Same creature or node, same zone, same subzone. Compared case-insensitively
@@ -626,11 +625,7 @@ function DB:ByID()
     return byID
 end
 
-local function Plain(value)
-    local readable = ns.Harvest and ns.Harvest.Readable
-    if readable then return readable(value) end
-    return type(value) == "string" and value or nil
-end
+local function Plain(value) return ns.Harvest.Readable(value) end
 
 --- The name the client gives item `id`, or nil while it will not say.
 function DB.ClientItemName(id)
@@ -863,7 +858,6 @@ local function Keep(self, laid)
     if laid.changes ~= (self.changes or 0) or laid.hidden ~= self.hiddenVersion then
         return false
     end
-    self.builtByName = (self.builtByName or 0) + 1
     self.rowsMoved = nil
     self.byName, self.byNameItems = laid.byName, laid.items
     self.byNameAt, self.byNameHidden = laid.changes, laid.hidden

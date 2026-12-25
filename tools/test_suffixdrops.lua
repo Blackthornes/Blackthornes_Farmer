@@ -10,16 +10,14 @@ local ns = env.Load()
 local Harvest, Tracker = ns.Harvest, ns.Tracker
 
 local BAND = 990101
-local savedItem = C_Item
-C_Item = setmetatable({
+C_Item = {
     GetItemNameByID = function(id) if id == BAND then return "Lead Band" end end,
-}, { __index = savedItem })
+}
 
 --------------------------------------------------------------------------------
 -- The item's own name
 --------------------------------------------------------------------------------
 
-Harvest.rollBase = {}
 suite.check("the client names the item", Harvest.RollBase("Lead Band of the Monkey", BAND) == "Lead Band")
 suite.check("a stat suffix too", Harvest.RollBase("Lead Band of Stamina", BAND) == "Lead Band")
 suite.check("the item's own name is no suffix", Harvest.RollBase("Lead Band", BAND) == nil)
@@ -109,7 +107,6 @@ suite.check("with the suffixes' worth together", folded[1].perKill == 6 and fold
 --------------------------------------------------------------------------------
 
 local Value, DB = ns.Value, ns.DB
-local savedUnit = Value.UnitPrice
 Value.UnitPrice = function(_, id)
     if id == BAND then return 5000000, "auction" end
     return 10, "vendor"
@@ -142,7 +139,5 @@ suite.check("the tally still keeps it", mob.items["Lead Band of the Owl"] == 1)
 
 DB:Unhide("item", "Lead Band")
 suite.check("shown again, it counts again", Names(select(2, Value:FromTally("Defias Thug")))["Lead Band"] == true)
-Value.UnitPrice = savedUnit
 
-C_Item = savedItem
 suite.done()

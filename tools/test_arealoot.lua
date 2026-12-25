@@ -102,7 +102,6 @@ suite.check("an unreadable amount counts as one", Tracker.sessionLoot[LINEN.name
 --------------------------------------------------------------------------------
 
 -- The client's sixth answer about a slot is whether it is locked.
-local plainSlotInfo = _G.GetLootSlotInfo
 _G.GetLootSlotInfo = function(slot)
     local item = env.world.loot[slot]
     if not item then return nil end
@@ -143,9 +142,5 @@ env.world.loot = { { name = "Raw Brilliant Smallfish", quantity = 2, locked = tr
 local names, quantities = Tracker:LootedItems(true)
 suite.check("any-source reads keep every slot", names[1] == "Raw Brilliant Smallfish"
     and quantities["Raw Brilliant Smallfish"] == 2)
-
-_G.GetLootSlotInfo = plainSlotInfo
-_G.GetLootSourceInfo = nil
-_G.C_Item = nil
 
 suite.done()

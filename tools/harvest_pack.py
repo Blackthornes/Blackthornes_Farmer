@@ -11,8 +11,7 @@ the drop chance after a colon (DB:HarvestItem):
 to the letter. Anything `pack` doesn't know (the fishing rows, with their
 notes) stays as it is.
 
-    python tools/harvest_pack.py                 packs Data/Data_Harvested.lua
-    python tools/harvest_pack.py --plain         prints it with plain rows
+    python tools/harvest_pack.py --plain    prints Data/Data_Harvested.lua with plain rows
 """
 
 import os
@@ -132,21 +131,11 @@ def read_plain(path):
 
 
 def main(argv):
-    if "--plain" in argv:
-        sys.stdout.reconfigure(encoding="utf-8")
-        sys.stdout.write(read_plain(DATA))
-        return 0
-    with open(DATA, encoding="utf-8") as handle:
-        text = handle.read()
-    small = pack(text)
-    if unpack(small) != unpack(text):
-        raise SystemExit("the packed file does not read back the same; nothing was written")
-    with open(DATA, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(small)
-    print("%s: %.1f MB, was %.1f MB" % (os.path.basename(DATA), len(small.encode("utf-8")) / 1e6,
-                                       len(text.encode("utf-8")) / 1e6))
-    return 0
+    if argv != ["--plain"]:
+        sys.exit(__doc__)
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.write(read_plain(DATA))
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    main(sys.argv[1:])

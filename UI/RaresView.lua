@@ -41,10 +41,6 @@ RaresView.ICONS = {
     treasure = [[Interface\Icons\INV_Box_02]],
 }
 
-local function Upper(text)
-    return (tostring(text or ""):upper():gsub("ä", "Ä"):gsub("ö", "Ö"):gsub("ü", "Ü"))
-end
-
 local function ButtonWidth(text)
     return math.ceil(Theme.TextWidth("small", text or "")) + 24
 end
@@ -77,14 +73,6 @@ function RaresView.SpotText(entry, zone)
     local text = #spots > 1 and L.Format("%d spots, near %s", #spots, where) or where
     if first.zone ~= zone then text = ("%s, %s"):format(ns.Spots.Show(first.zone), text) end
     return text
-end
-
---- The second line of a row: its spots, then what it can give.
-function RaresView.SubText(entry, zone)
-    local items = Rares().ItemsText(entry, 3)
-    local spot = RaresView.SpotText(entry, zone)
-    if items == "" then return spot end
-    return ("%s  ·  %s"):format(spot, items)
 end
 
 function RaresView.LevelText(entry)
@@ -273,14 +261,9 @@ function RaresView:CreateRow(row)
     row.name = Theme.CreateLabel(row, "small", "text")
     row.name:SetHeight(14)
     self:PlaceName(row, false)
-
-    -- Where it is and what it drops are on the row's hover, not a second
-    -- line under the name (2026-12-04).
-    row.sub = Theme.CreateLabel(row, "tiny", "muted")
-    row.sub:Hide()
 end
 
---- The name sits right of the face or the icon; the line under follows it.
+--- The name sits right of the face or the icon.
 function RaresView:PlaceName(row, faced)
     if row.faced == faced then return end
     row.faced, row.nameLeft = faced, self:NameLeft(faced)
@@ -299,7 +282,6 @@ function RaresView:FillRow(row, entry)
     row.icon:SetShown(not faced)
     self:PlaceName(row, faced)
     row.name:SetText(Rares().Name(entry))
-    row.sub:SetText(RaresView.SubText(entry, self.zone))
     row.level:SetText(RaresView.LevelText(entry))
     local gap = Rares().LevelGap(entry, self.level)
     row.level:SetTextColor(Theme.Unpack(gap == 0 and "text" or (entry.low and self.level and entry.low > self.level + 2)
@@ -324,23 +306,11 @@ function RaresView:Toggle(grinding, layout)
     if grinding and (on or wasOn) then
         -- The Gather Route covers the list too: leave it hidden for it.
         local listOn = not on and not grinding.routeShown and not grinding.levelUpShown
-        for _, piece in ipairs({ grinding.list, grinding.rule }) do
-            if type(piece) == "table" and piece.SetShown then piece:SetShown(listOn) end
-        end
-        if on then
-            for _, label in pairs(type(grinding.headings) == "table" and grinding.headings or {}) do
-                if type(label) == "table" and label.Hide then label:Hide() end
-            end
-            local buttons = type(grinding.sorter) == "table" and grinding.sorter.buttons
-            for _, button in pairs(type(buttons) == "table" and buttons or {}) do
-                if type(button) == "table" and button.Hide then button:Hide() end
-            end
-        end
+        grinding:CoverList(on, listOn)
     end
     self.key = nil
 end
 
---- Draw the view. Returns the footer's words.
 function RaresView:Update()
     if not (self.frame and self.kind) then return "" end
     local zone, level = Rares().Here()
@@ -352,11 +322,9 @@ function RaresView:Update()
     self.zone, self.level, self.now = zone, level, Rares().Clock()
     local key = table.concat({ self.kind, tostring(zone), tostring(level), tostring(Rares().version),
         tostring(mapID), x and ("%.2f,%.2f"):format(x, y) or "" }, "|")
-    if key == self.key then return self.footer or "" end
     self.key = key
 
     local list, here = Rares():List(self.kind, zone, level, mapID, x, y)
-    self.entries = list
     self.head:SetText(RaresView.HeadText(self.kind, zone, level, here))
     self.nameHeading:SetText(self.kind == "treasure" and L["TREASURE"] or L["RARE"])
     self.levelHeading:SetShown(self.kind == "rare")
@@ -365,9 +333,6 @@ function RaresView:Update()
     self.empty:SetShown(#list == 0)
     self.empty:SetText(#list == 0 and L["Nothing known yet."] or "")
 
-    -- No footer (2026-12-04): Rares on the Map stays in Settings.
-    self.footer = ""
-    return self.footer
 end
 
 -- The arrow took another camp or was put away: the row it followed loses

@@ -101,10 +101,6 @@ check("and hidden while off", chip and not chip:IsShown())
 LevelUp:SetOn(true)
 check("the switch turns it back on", LevelUp.IsOn() and ns.db.levelUpTab == nil)
 check("the chip shows once on", chip and chip:IsShown())
-for _, key in ipairs({ "levelUpTab", "levelUpMoveOnAlert", "levelUpMini", "levelUpMiniSeeThrough" }) do
-    check(key .. " is not an old Grind to 60 name", not key:find("^grindTo60") and not key:find("^grindPlan")
-        and key ~= "grindElites")
-end
 
 -- 2 and 3. The band and what is left out -------------------------------------
 Board:List(ZONE, true)

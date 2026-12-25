@@ -24,8 +24,6 @@ local function Recording(fields)
     local frame = env.Stub(fields)
     frame.SetColorTexture = function(self, r, g, b, a) self._rgba = { r, g, b, a or 1 } end
     frame.SetVertexColor = function(self, r, g, b, a) self._vertex = { r, g, b, a or 1 } end
-    frame.SetAlpha = function(self, a) self._alpha = a end
-    frame.GetAlpha = function(self) return rawget(self, "_alpha") or 1 end
     frame.SetGradient = function(self, orientation, from, to) self._gradient = { orientation, from, to } end
     frame.CreateTexture = function() return Recording() end
     frame.CreateFontString = function() return Recording() end
@@ -404,7 +402,7 @@ local function Contrast(a, b)
 end
 
 -- A Bronze Plate face is a gradient; its lighter top is where words read
--- worst, so that is the color checked. A face of its own is flat.
+-- worst, so that is the color checked.
 local function Face(b)
     return Raw(b.background, "plateTop") or Raw(b.background, "_rgba")
 end
@@ -415,7 +413,6 @@ local kinds = {
     -- Red on dark metal reads as a warning first; it only needs to stand out.
     { "a danger button", { danger = true }, 3.5 },
     { "a button with a gold label of its own", { labelKey = "accent" }, 4.5 },
-    { "a primary button with a dark face of its own", { primary = true, baseColor = { 0.06, 0.07, 0.09, 1 } }, 4.5 },
 }
 for _, kind in ipairs(kinds) do
     local b = Widgets.CreateButton(UIParent, "Set Goal", nil, kind[2])

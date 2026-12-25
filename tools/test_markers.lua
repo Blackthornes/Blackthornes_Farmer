@@ -34,9 +34,7 @@ _G.GetCVar = function(name) return cvars[name] end
 local facing = 0
 _G.GetPlayerFacing = function() return facing end
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 suite.check("markers are on by default on both maps",
     MapMarkers.WorldOn() and MapMarkers.MinimapOn())
@@ -420,8 +418,8 @@ local function SpotOf(node)
     end
 end
 
-
-_G.GetItemIcon = function(id) return 100000 + id end
+local oldItem = _G.C_Item
+_G.C_Item = { GetItemIconByID = function(id) return 100000 + id end }
 suite.check("the marker shows the item you got there",
     MapMarkers:IconFor({ node = "Peacebloom", kind = "herb", item = 2447 }) == 102447)
 suite.check("a spot saved before keeping it finds the item by its node's name",
@@ -430,7 +428,7 @@ suite.check("a node nothing is known about keeps the plain herb",
     MapMarkers:IconFor({ node = "Nothing Known", kind = "herb" }) == MapMarkers.ICONS.herb)
 suite.check("and a school the plain fish",
     MapMarkers:IconFor({ node = "Nothing Known", kind = "fish" }) == MapMarkers.ICONS.fish)
-_G.GetItemIcon = nil
+_G.C_Item = oldItem
 
 MapMarkers:Refresh()
 silver = PinFor(world, "Silverleaf")

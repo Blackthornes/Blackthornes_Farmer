@@ -9,10 +9,9 @@
 -- Farmer first (its loot table); an addon that takes it later copies this
 -- file as it is, and a fix to it then belongs in every copy.
 --
---   local coins = ns.Coins.Create(parent, make)  -- make() gives a font string
+--   local coins = ns.Coins.Create(make)  -- make() gives a font string
 --   ns.Coins.Place(coins, relativeTo, relativePoint, x, y)  -- copper's right edge
 --   ns.Coins.Set(coins, copper)   -- nil hides it; true when shown
---   ns.Coins.Width(coins)         -- how wide the three columns are
 --   ns.Coins.Text(copper)         -- the same, as one line of text
 
 local _, ns = ...
@@ -20,7 +19,6 @@ local _, ns = ...
 local Coins = {}
 ns.Coins = Coins
 
-Coins.FILE_VERSION = 1
 Coins.ORDER = { "gold", "silver", "copper" }
 Coins.ICONS = {
     gold = [[Interface\MoneyFrame\UI-GoldIcon]],
@@ -83,17 +81,11 @@ local function Measure(label, coin)
     return width or Coins.WIDTHS[coin]
 end
 
---- Three columns on parent. make() gives each a font string in the list's
---- own font; without it the game's small white one.
-function Coins.Create(parent, make)
+--- Three columns. make() gives each a font string in the list's own font.
+function Coins.Create(make)
     local coins = { widths = {} }
     for _, coin in ipairs(Coins.ORDER) do
-        local label
-        if make then
-            label = make()
-        else
-            label = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        end
+        local label = make()
         if label.SetJustifyH then label:SetJustifyH("RIGHT") end
         if label.SetWordWrap then label:SetWordWrap(false) end
         coins[coin] = label
@@ -116,16 +108,10 @@ function Coins.Place(coins, relativeTo, relativePoint, x, y)
     coins.gold:SetPoint("RIGHT", coins.silver, "LEFT", -Coins.GAP, 0)
 end
 
-function Coins.Width(coins)
-    if not coins then return 0 end
-    return coins.widths.gold + coins.widths.silver + coins.widths.copper + 2 * Coins.GAP
-end
-
 --- Shows the amount, or hides the columns for nil. True when shown.
 function Coins.Set(coins, copper)
     if not coins then return false end
     local parts = Coins.Parts(copper)
-    coins.amount = parts and copper or nil
     for _, coin in ipairs(Coins.ORDER) do
         local label = coins[coin]
         if parts and parts[coin] then
@@ -138,8 +124,4 @@ function Coins.Set(coins, copper)
         end
     end
     return parts ~= nil
-end
-
-function Coins.Shown(coins)
-    return coins ~= nil and coins.amount ~= nil
 end

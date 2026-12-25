@@ -49,7 +49,7 @@ check("a number is never a name", 250500 not in names and 250502 not in names)
 check("colour codes are taken out", names.get(250501) == "cffff0000Redr" or 250501 not in names)
 check("a shipped name is never changed", names.get(250503) == "Shipped Broodling")
 check("only npcNames is read", 1 not in names)
-check("lua output escapes quotes", tool.lua_string('a"b') == 'a\\"b')
+check("lua output escapes quotes", tool.lua_string('a"b') == '"a\\"b"')
 
 
 def record(npc, name, female=b""):

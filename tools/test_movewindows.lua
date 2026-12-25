@@ -58,7 +58,6 @@ for _, name in ipairs(UISpecialFrames) do
     if name == "BlackthornesFarmerMoveWindows" then escape = true end
 end
 suite.check("Escape closes it", escape)
-suite.check("the bar says what to do", MoveWindows.bar ~= nil)
 
 MoveWindows.doneButton:Click()
 suite.check("Done closes it", not MoveWindows:IsOpen())

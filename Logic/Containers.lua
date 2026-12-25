@@ -50,12 +50,7 @@ Containers.BREAK_SECONDS = 5
 -- Spells that break an item into its parts: Disenchant.
 Containers.BREAK_SPELLS = { [13262] = true }
 
---- The client's clock in seconds, or nil if it will not say.
-local function Now()
-    if type(GetTime) ~= "function" then return nil end
-    local ok, now = pcall(GetTime)
-    return ok and ns.Harvest.ReadableNumber(now) or nil
-end
+local Now = ns.Harvest.Now
 
 local function Recent(at, seconds)
     local now = Now()
@@ -295,7 +290,6 @@ function Containers.ItemByGuid(guid)
     end
 end
 
---- Did this loot window come from something other than a corpse or a node?
 local function SourceKinds()
     local kinds = {}
     for _, guid in ipairs(ns.Harvest:LootSources()) do

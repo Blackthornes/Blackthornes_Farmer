@@ -166,8 +166,6 @@ suite.check("Loot tab: a number on a medal stays dark", lootNumber.color[1] < 0.
 TUI:DrawLootParts(lootRow, { item = "Raptor Flesh", rank = 4, count = 3 })
 suite.check("Loot tab: off the medals the number takes the see-through look",
     lootNumber.flags == "OUTLINE" and Same(lootNumber.color, "mutedSeeThrough"))
-Theme.WordsOverWorld(lootBox, false)
-SeeThrough.ShadeAll(lootBox, false)
 
 -- Button words (2026-12-10): the Your Run card's Save This Farm and Close
 -- words took the see-through outline with the mouse off, so they looked
@@ -202,8 +200,6 @@ SeeThrough.ShadeAll(card, true)
 suite.check("a main button's words have no outline while see-through", saveWord.flags == "", saveWord.flags)
 suite.check("a plain button's words have no outline while see-through", closeWord.flags == "", closeWord.flags)
 suite.check("a button's words keep their gold while see-through", Same(closeWord.color, "accent"))
-Theme.WordsOverWorld(card, false)
-SeeThrough.ShadeAll(card, false)
 
 local faded, fadedWord = ButtonWithWord("Zone Board")
 SeeThrough:AddGlass("zoneboard", faded.background, 0.4, true)

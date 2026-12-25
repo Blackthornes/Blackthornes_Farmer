@@ -24,9 +24,7 @@ _G.Settings = {
 }
 
 -- PLAYER_LOGIN, as the client runs it.
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 --------------------------------------------------------------------------------
 -- Ways in: every one opens the one Settings window on Farmer's pages
@@ -110,11 +108,7 @@ ns.HandleSlash("debug")
 suite.check("/farm debug turns debug output on", ns.db.debug == true)
 ns.HandleSlash("debug off")
 suite.check("and /farm debug off turns it off", ns.db.debug == false)
-local helpListsDebug = false
-for _, name in ipairs(ns.commandOrder) do
-    if name == "debug" then helpListsDebug = true end
-end
-suite.check("help does not list it", not helpListsDebug)
+suite.check("help does not list it", not listed.debug)
 
 suite.check("the Sister Addons switch starts on", Control("whatsnew", "Sister Addons:", "all"):GetChecked())
 Click(Control("whatsnew", "Sister Addons:", "all"))
@@ -174,11 +168,7 @@ local missing = {}
 for _, name in ipairs(ns.commandOrder) do
     if not covered[name] and not chatOnly[name] then missing[#missing + 1] = name end
 end
-suite.check("the minimap command is gone", not (function()
-    for _, name in ipairs(ns.commandOrder) do
-        if name == "minimap" then return true end
-    end
-end)())
+suite.check("the minimap command is gone", not listed.minimap)
 suite.check("every /farm command has a button or control", #missing == 0, table.concat(missing, ", "))
 
 --------------------------------------------------------------------------------

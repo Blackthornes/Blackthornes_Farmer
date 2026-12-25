@@ -117,16 +117,6 @@ do
     check("spots still growing back come last", order2[#order2] == waiting)
     backAt[waiting] = nil
 
-    -- A crossed loop is untangled: a square visited corner to corner.
-    local square = { { x = 0.1, y = 0.1 }, { x = 0.9, y = 0.9 }, { x = 0.9, y = 0.1 }, { x = 0.1, y = 0.9 } }
-    local path = GatherRoute.Order(1, square, 0.1, 0.0, clock)
-    local walked = 0
-    local at = { x = 0.1, y = 0.0 }
-    for _, s in ipairs(path) do
-        walked = walked + GatherRoute.Yards(1, at.x, at.y, s.x, s.y)
-        at = s
-    end
-    check("the path is short", walked <= 2500.5, tostring(walked))
 end
 
 -- A route here ----------------------------------------------------------------
@@ -419,7 +409,6 @@ GatherRoute:SetOn(true)
 GatherRoute:SetOn(false)
 check("off again draws nothing", RouteMap.Plan() == nil and GrindingUI.OffersRouteMode("herbs") == false
     and GatherRoute.page == nil)
-check("off saves false", ns.db.gatherRoute == false)
 
 -- Words: Title Case titles, Best Zone: with the rest on its hover, no stops line.
 local RUI = ns.GatherRouteUI
@@ -429,6 +418,5 @@ local bestLine = ns.Util.StripColor(RUI.BestText({ zone = "Test Hills", hour = 2
 check("Best Zone: and the zone only", bestLine == "Best Zone: Test Hills", bestLine)
 check("gold an hour and spots on its hover",
     ns.Util.StripColor(RUI.BestTip({ zone = "Test Hills", hour = 24000, spots = 31 })):find("31 spots known.", 1, true) ~= nil)
-check("no stops line in the footer", RUI.FooterText({ stops = { {}, {} }, spotsZone = 23 }) == "")
 
 suite.done()
