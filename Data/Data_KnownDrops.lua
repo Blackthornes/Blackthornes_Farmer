@@ -236,10 +236,6 @@ DB:RegisterItem({ name = "Light Silithid Carapace", id = 20500, category = "Leat
     { name = "Hive'Zora Wasp", zone = "Silithus", coords = { 27.7, 60.8 }, minLevel = 58, maxLevel = 59, searchOnly = true },
     { name = "Hive'Regal Spitfire", zone = "Silithus", coords = { 58.3, 84.1 }, minLevel = 59, maxLevel = 60, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Living Cowl", id = 5608, sources = {
-    { name = "Tangled Horror", zone = "Swamp of Sorrows", coords = { 68.1, 32.1 }, minLevel = 40, maxLevel = 41, searchOnly = true },
-    { name = "Molt Thorn", zone = "Swamp of Sorrows", coords = { 23.3, 49.2 }, minLevel = 42, maxLevel = 42, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Lumbering Ogre Axe", id = 1521, sources = {
     { name = "Dustbelcher Lord", zone = "Badlands", coords = { 7.8, 94.3 }, minLevel = 44, maxLevel = 45, searchOnly = true },
 } })
