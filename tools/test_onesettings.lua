@@ -9,7 +9,7 @@ local ns = env.Load({ ui = true })
 env.Enable(ns)
 
 local One = ns.OneSettings
-suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 9)
+suite.check("the shared file loaded", One ~= nil and One.FILE_VERSION == 10)
 suite.check("Farmer joined", One.hub.entries.farmer ~= nil and One.hub.entries.farmer.name == "Farmer")
 suite.check("this copy draws the window", One.Drawer().api == One)
 
@@ -245,5 +245,8 @@ if newsButton then
 else
     suite.check("the What's New Open button was found", false)
 end
+
+-- Find a Setting: rows used again, and no row its page hides.
+dofile(lfs_cwd .. "/tools/findsetting.lua")(ns, suite.check)
 
 suite.done()
