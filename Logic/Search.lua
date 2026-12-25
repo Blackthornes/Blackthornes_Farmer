@@ -407,65 +407,105 @@ function Search.SetSuggestOn(on)
     if on then ns.db.searchNames = nil else ns.db.searchNames = false end
 end
 
---- Every name the list can offer, built once a data version:
---- { kind, name, keys = { lowered names it answers to }, id, zone }.
+--- What the list can offer besides the data's items, which are read where
+--- they are: { version, mobs = { names, lowered names, zones, one after the
+--- other }, zones = { { shown, zone, keys }, ... }, aliases = { [the item's
+--- place in DB.items] = { lowered } }, twice = { [item] = true }, items =
+--- { your own finds } }.
+--
+-- The data's part stands until the data, the hide list or the client's names
+-- move; your own finds are added again when a kill or a gather moves them.
 function Search:SuggestIndex()
-    ns.DB:LearnClientNames()
-    local version = ("%s:%d"):format(self:FoundVersion(), ns.DB.hiddenVersion or 0)
+    local DB = ns.DB
+    DB:LearnClientNames()
+    local version = ("%s:%d"):format(self:FoundVersion(), DB.hiddenVersion or 0)
     local built = self.suggestIndex
-    if built and built.version == version then return built.entries end
+    if built and built.version == version then return built end
 
-    local entries, items, mobs, zones = {}, {}, {}, {}
     local Show = ns.Spots and ns.Spots.Show
+    local hidesItems = DB:HidesAny("item")
 
-    local function AddItem(item)
-        if type(item.name) ~= "string" or ns.DB:IsHiddenItem(item) then return end
-        local client = ns.DB:ClientName(item)
-        local shown = client or item.name
-        local lower = shown:lower()
-        if not items[lower] then
-            items[lower] = true
-            local keys = { lower }
-            if client then keys[#keys + 1] = item.name:lower() end
-            for _, alias in ipairs(item.aliases or {}) do
-                if type(alias) == "string" then keys[#keys + 1] = alias:lower() end
-            end
-            entries[#entries + 1] = { kind = "item", name = shown, id = item.id, keys = keys }
-        end
-
+    -- `into` gains the mobs and zones of `item` it does not have.
+    local function AddSpots(into, item)
         for _, source in ipairs(item.sources or {}) do
-            local name = source.name
-            if type(name) == "string" and ns.DB.KindOf(source) == "mob"
-                and not mobs[name] and not ns.DB:IsHiddenSource(name) then
-                mobs[name] = true
-                entries[#entries + 1] = { kind = "mob", name = name, zone = source.zone,
-                    keys = { name:lower() } }
-            end
-            local zone = source.zone
-            if type(zone) == "string" and zone ~= "" and not zones[zone] then
-                zones[zone] = true
-                local shownZone = Show and Show(zone) or zone
-                local keys = { shownZone:lower() }
-                if shownZone ~= zone then keys[2] = zone:lower() end
-                entries[#entries + 1] = { kind = "zone", name = shownZone, zone = zone, keys = keys }
+            local spot = DB.SpotOf(source)
+            if not into.spots[spot] then
+                into.spots[spot] = true
+                local name, zone = source.name, source.zone
+                if type(name) == "string" and DB.KindOf(source) == "mob"
+                    and not into.named[name] and not DB:IsHiddenSource(name) then
+                    into.named[name] = true
+                    local mobs = into.mobs
+                    mobs[#mobs + 1] = name
+                    mobs[#mobs + 1] = name:lower()
+                    mobs[#mobs + 1] = zone or false
+                end
+                if type(zone) == "string" and zone ~= "" and not into.zoned[zone] then
+                    into.zoned[zone] = true
+                    local shown = Show and Show(zone) or zone
+                    local keys = { shown:lower() }
+                    if shown ~= zone then keys[2] = zone:lower() end
+                    into.zones[#into.zones + 1] = { shown, zone, keys }
+                end
             end
         end
     end
 
-    local foundItems = self:FoundItems()
-    for item in ns.DB:Iterate() do AddItem(item) end
-    for _, item in ipairs(foundItems) do AddItem(item) end
+    local at = ("%d:%d:%d"):format(DB.changes or 0, DB.hiddenVersion or 0, DB.namesVersion or 0)
+    local data = self.suggestData
+    if not (data and data.at == at) then
+        data = { at = at, mobs = {}, zones = {}, aliases = {}, twice = {} }
+        local into = { spots = {}, named = {}, zoned = {}, mobs = data.mobs, zones = data.zones }
+        local shownAs = next(DB.clientNameOf) ~= nil and {} or nil
+        for _, key in ipairs(DB.order) do
+            local item = DB.items[key]
+            if not (hidesItems and DB:IsHiddenItem(item)) then
+                -- Two items the client gives one name: the first is offered.
+                if shownAs then
+                    local lower = (DB:ClientName(item) or item.name):lower()
+                    if shownAs[lower] then data.twice[item] = true end
+                    shownAs[lower] = true
+                end
+                for _, alias in ipairs(item.aliases or {}) do
+                    if type(alias) == "string" then
+                        data.aliases[key] = data.aliases[key] or {}
+                        table.insert(data.aliases[key], alias:lower())
+                    end
+                end
+                AddSpots(into, item)
+            end
+        end
+        self.suggestData = data
+    end
 
-    self.suggestIndex = { version = version, entries = entries }
-    self.suggestLast = nil
-    return entries
+    -- Your own finds: the items, and the mobs and zones only they name.
+    local own = { spots = {}, named = {}, zoned = {}, mobs = {}, zones = {} }
+    local items, taken = {}, {}
+    for index = 1, #data.mobs, 3 do own.named[data.mobs[index]] = true end
+    for _, zone in ipairs(data.zones) do own.zoned[zone[2]] = true end
+    for _, item in ipairs(self:FoundItems()) do
+        if not DB:IsHiddenItem(item) then
+            local lower = (DB:ClientName(item) or item.name):lower()
+            if not (taken[lower] or DB.items[lower] or DB.clientNames[lower]) then
+                taken[lower] = true
+                items[#items + 1] = item
+            end
+            AddSpots(own, item)
+        end
+    end
+
+    built = { version = version, data = data, items = items, mobs = own.mobs, zones = own.zones }
+    self.suggestIndex = built
+    return built
 end
 
---- How well `query` starts a name: 3 the whole name, 2 a word in it, 1
---- anywhere inside it; 0 no match.
-local function SuggestScore(keys, query)
+--- How well `query` starts a name in lower case: 3 the whole name, 2 a word
+--- in it, 1 anywhere inside it; 0 no match. `keys` are more names it answers
+--- to, or nil.
+local function SuggestScore(name, keys, query)
     local best = 0
-    for _, key in ipairs(keys) do
+    for index = 0, keys and #keys or 0 do
+        local key = index == 0 and name or keys[index]
         local at = key:find(query, 1, true)
         if at == 1 then return 3 end
         if at then
@@ -477,39 +517,86 @@ local function SuggestScore(keys, query)
     return best
 end
 
---- The best few names for what was typed, best first: an empty list for
---- fewer than SUGGEST_LEAST letters, or when the one match is the word
---- itself.
+--- The best few names for what was typed, best first: { kind, name, id or
+--- zone, score }. An empty list for fewer than SUGGEST_LEAST letters, or when
+--- the one match is the word itself.
 function Search:Suggest(query, max)
     query = Util.Trim(query or ""):lower()
     max = max or self.SUGGEST_MAX
     if #query < self.SUGGEST_LEAST then return {} end
 
-    local entries = self:SuggestIndex()
+    local index = self:SuggestIndex()
     local last = self.suggestLast
-    if last and last.query == query and last.max == max and last.entries == entries then
+    if last and last.query == query and last.max == max and last.index == index then
         return last.found
     end
 
-    local scored = {}
-    for _, entry in ipairs(entries) do
-        local score = SuggestScore(entry.keys, query)
-        if score > 0 then scored[#scored + 1] = { entry = entry, score = score } end
-    end
-    table.sort(scored, function(a, b)
-        if a.score ~= b.score then return a.score > b.score end
-        local an, bn = #a.entry.name, #b.entry.name
-        if an ~= bn then return an < bn end
-        local ak, bk = SUGGEST_ORDER[a.entry.kind], SUGGEST_ORDER[b.entry.kind]
-        if ak ~= bk then return ak < bk end
-        return a.entry.name < b.entry.name
-    end)
-
+    -- Only the best `max` are kept as the names go by, each put in its place:
+    -- "li" is in thousands.
     local found = {}
-    for index = 1, math.min(max, #scored) do found[index] = scored[index].entry end
+    local function Offer(score, kind, name, id, zone)
+        local place = #found + 1
+        while place > 1 do
+            local other = found[place - 1]
+            local before
+            if score ~= other.score then
+                before = score > other.score
+            elseif #name ~= #other.name then
+                before = #name < #other.name
+            elseif kind ~= other.kind then
+                before = SUGGEST_ORDER[kind] < SUGGEST_ORDER[other.kind]
+            else
+                before = name < other.name
+            end
+            if not before then break end
+            place = place - 1
+        end
+        if place > max then return end
+        table.insert(found, place, { kind = kind, name = name, id = id, zone = zone, score = score })
+        found[max + 1] = nil
+    end
+
+    local DB = ns.DB
+    local data = index.data
+    local hidesItems = DB:HidesAny("item")
+    local named = next(DB.clientNameOf) ~= nil
+    local aliases = data.aliases
+
+    for _, key in ipairs(DB.order) do
+        local item = named and DB.items[key]
+        local client = item and DB:ClientName(item)
+        local score = 0
+        if client or aliases[key] or key:find(query, 1, true) then
+            score = SuggestScore(key, aliases[key], query)
+            if client then score = math.max(score, SuggestScore(client:lower(), nil, query)) end
+        end
+        if score > 0 then
+            item = item or DB.items[key]
+            if not (data.twice[item] or hidesItems and DB:IsHiddenItem(item)) then
+                Offer(score, "item", client or item.name, item.id)
+            end
+        end
+    end
+    for _, item in ipairs(index.items) do
+        local client = DB:ClientName(item)
+        local score = SuggestScore(item.name:lower(), client and { client:lower() }, query)
+        if score > 0 then Offer(score, "item", client or item.name, item.id) end
+    end
+    for _, part in ipairs({ data, index }) do
+        local mobs = part.mobs
+        for at = 1, #mobs, 3 do
+            local score = SuggestScore(mobs[at + 1], nil, query)
+            if score > 0 then Offer(score, "mob", mobs[at], nil, mobs[at + 2] or nil) end
+        end
+        for _, zone in ipairs(part.zones) do
+            local score = SuggestScore(zone[3][1], zone[3], query)
+            if score > 0 then Offer(score, "zone", zone[1], nil, zone[2]) end
+        end
+    end
+
     if #found == 1 and found[1].name:lower() == query then found = {} end
 
-    self.suggestLast = { query = query, max = max, entries = entries, found = found }
+    self.suggestLast = { query = query, max = max, index = index, found = found }
     return found
 end
 
