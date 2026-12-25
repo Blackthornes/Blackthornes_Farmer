@@ -822,14 +822,20 @@ function Tracker:Record(mobName, guid, items, quantities, copper, place, haul, s
     -- on its line played it, 2026-11-17).
     local line = self:Tally(key)
     local lineKills = type(line) == "table" and tonumber(line.kills) or mob.kills
+    -- The same kill can be a bigger one for the whole name, its 100th say:
+    -- then that show plays, and the rates get only their chat line.
+    local bigger = newKill and mob.kills ~= MIN_KILLS and Tracker.HasFanfare(mob.kills, mobName)
     if newKill and lineKills == MIN_KILLS then
-        self:Celebrate(key)
-    elseif newKill and mob.kills == CHAMPION_KILLS then
-        self:Champion(mobName)
-    elseif newKill and mob.kills == BANE_KILLS then
-        self:Bane(mobName)
-    elseif newKill and Tracker.IsMilestone(mob.kills, mobName) then
-        self:Milestone(mobName, mob.kills)
+        self:Celebrate(key, bigger)
+    end
+    if bigger then
+        if mob.kills == CHAMPION_KILLS then
+            self:Champion(mobName)
+        elseif mob.kills == BANE_KILLS then
+            self:Bane(mobName)
+        else
+            self:Milestone(mobName, mob.kills)
+        end
     end
 
     -- A kill that moves the mob up your top 15 gets a pop-up, a second
@@ -2048,8 +2054,9 @@ end
 
 --- Drop rates just unlocked for `mobName`: a sound, a line in your own chat
 --- and the banner. Nothing is said in public: Forever blocks an emote sent
---- by an addon. `/farm celebrate off` turns it all off.
-function Tracker:Celebrate(mobName)
+--- by an addon. `/farm celebrate off` turns it all off. `chatOnly` leaves
+--- the sound and banner to a bigger show for the same kill.
+function Tracker:Celebrate(mobName, chatOnly)
     if ns.db.trackerCelebrate == false then return end
 
     local summary = self:Summary(mobName)
@@ -2067,6 +2074,7 @@ function Tracker:Celebrate(mobName)
         line = line .. L[" Nothing has dropped yet."]
     end
 
+    if chatOnly then return self:SayFanfare(line) end
     self:Fanfare(line,
         { title = L["DROP RATES UNLOCKED"], subject = L.Format("%s  |  %d kills", shown, summary.kills),
             key = "mob:" .. summary.mob })
@@ -2250,6 +2258,11 @@ function Tracker:ChampionPreview()
         "champion")
 end
 
+--- A fanfare's line in your own chat.
+function Tracker:SayFanfare(line)
+    ns.PrintRaw(("|c%sBlackthornes Farmer:|r %s"):format(ns.COLORS.accent, line))
+end
+
 --- The fanfare itself: `line` in your own chat, the sound, and `banner`
 --- ({ title, subject, key }) across the top of the panel, or `voice` (a
 --- TrackerFX.VOICE line) in place of the sound. Fishing and
@@ -2257,7 +2270,7 @@ end
 --- node's gather rates at 20 gathers. The caller checks /farm celebrate.
 --- It never sends chat: Forever blocks that from a loot event.
 function Tracker:Fanfare(line, banner, voice, sound)
-    ns.PrintRaw(("|c%sBlackthornes Farmer:|r %s"):format(ns.COLORS.accent, line))
+    self:SayFanfare(line)
 
     if banner and ns.TrackerFX then
         local ok, err = pcall(ns.TrackerFX.Unlocked, ns.TrackerFX, banner)
