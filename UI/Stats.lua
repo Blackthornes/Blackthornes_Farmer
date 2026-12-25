@@ -256,8 +256,10 @@ function StatsUI:Build(frame)
     -- shares it: the charts are laid out at that width when they are made,
     -- on a canvas kept in the middle, so a window that grows later only
     -- adds a little room either side.
-    local layoutWidth = math.max(StatsUI.WIDTH,
-        ns.UI and ns.UI.WindowWidth and ns.UI:WindowWidth() or 0)
+    -- The charts are made when the tab is first picked, at the width the
+    -- window had before any tab grew it.
+    local layoutWidth = math.max(StatsUI.WIDTH, ns.UI and (ns.UI.firstWidth
+        or ns.UI.WindowWidth and ns.UI:WindowWidth()) or 0)
     -- The charts keep their own height; on a short screen the window is
     -- capped and the wheel scrolls them instead.
     local scroll = CreateFrame("ScrollFrame", nil, view)

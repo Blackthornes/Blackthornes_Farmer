@@ -177,7 +177,7 @@ local renders = 0
 local baseRender = ns.GrindingUI.Render
 ns.GrindingUI.Render = function() renders = renders + 1 end
 UI.frame:Show()
-UI.grindView:Show()
+UI:TabView("grind"):Show()
 fire(ns.eventFrame, "ZONE_CHANGED_NEW_AREA")
 fire(ns.eventFrame, "PLAYER_LEVEL_UP", 12)
 suite.check("a new zone and a level redraw it", renders == 2, renders)
