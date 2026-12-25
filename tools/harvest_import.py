@@ -282,6 +282,18 @@ end
 """
 
 
+def open_shared(ns, saved):
+    """Turn the sent drops kept as lines of text back into tables, with the
+    addon's own reader (Logic/DropPack.lua). Only the copy in memory changes.
+    A save from before they were packed goes through untouched."""
+    opened, failed = ns.DropPack.OpenAll(saved)
+    if failed:
+        raise SystemExit(
+            "%d of the drops players sent could not be read. Nothing has been\n"
+            "changed. Send this to Claude." % int(failed))
+    return int(opened)
+
+
 def name_shared(lua, ns, shared, ledgers):
     """Join each sent "Creature #<id>" record to the mob's named one. Only
     the copy in memory changes."""
@@ -624,6 +636,7 @@ def main():
     records = ns.Harvest.records
 
     if args.shared:
+        open_shared(ns, saved)
         name_shared(lua, ns, saved["sharedDrops"], saved["sharedIn"])
         added = fold_shared(lua, records, saved["sharedDrops"])
         print("folded in %d records players sent" % added)
