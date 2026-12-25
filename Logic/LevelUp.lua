@@ -673,6 +673,18 @@ function LevelUp:View(now)
     local kept = self.kept
     if kept and kept.stamp == stamp then return kept end
 
+    -- Many mobs share a drop: each is priced once for all the rows
+    -- (Value:BeginPass), and the pass always ends.
+    local Value = ns.Value
+    local mine = Value and Value.BeginPass and Value:BeginPass()
+    local ok, view = pcall(self.LayOut, self, list, stamp, zone, low, high, level, style, now)
+    if mine then Value:EndPass() end
+    if not ok then error(view, 0) end
+    return view
+end
+
+--- The view of `zone`, worked out now (see View).
+function LevelUp:LayOut(list, stamp, zone, low, high, level, style, now)
     local here = Board().Position()
     local rows = {}
     local min = Tracker().MIN_KILLS
@@ -765,7 +777,8 @@ function LevelUp:Gather(zone, low, high, now)
     local LeftOut = Board().LeftOut
     for _, mob in pairs(mobs.all or {}) do
         local where = mob.zone
-        if where and where ~= zone and not LevelUp.ZoneSkipped(where) and LevelUp.InBand(mob, low, high)
+        -- The levels first: they leave out most of the thousands of spots.
+        if where and where ~= zone and LevelUp.InBand(mob, low, high) and not LevelUp.ZoneSkipped(where)
             and not LeftOut(mob) and not LevelUp.LeftOut(mob.name) and not LevelUp.Skipped(where, mob.name) then
             local names = byZone[where]
             if not names then
