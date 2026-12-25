@@ -118,6 +118,23 @@ suite.check("closing the tab turns the goal arrow off", not Arrow.IsOn())
 Draw()
 suite.check("and it does not come back", polestar.tabs[PG.GUIDE] == nil and polestar.opened == 2)
 
+-- The arrow turned off in Settings or with /farm arrow: the tab and the
+-- step box go too.
+do
+    ns.db.arrowTurnedOff = nil
+    Arrow:SetOn(true)
+    Draw()
+    suite.check("on, the tab is open", polestar.tabs[PG.GUIDE] == true)
+    local hidden = 0
+    local realHide = ns.TravelCard.Hide
+    ns.TravelCard.Hide = function(...) hidden = hidden + 1 return realHide(...) end
+    Arrow:SetOn(false)
+    ns.TravelCard.Hide = realHide
+    suite.check("turned off, its tab closes", polestar.tabs[PG.GUIDE] == nil)
+    suite.check("and the step box goes", hidden > 0)
+    polestar.opened = 2
+end
+
 -- Our own arrow picked: the tab closes and the pill shows.
 ns.db.arrowTurnedOff = nil
 Arrow:SetOn(true)

@@ -337,6 +337,7 @@ end
 function Rares:SetPins(kind, on)
     ns.db[kind == "treasure" and "treasurePins" or "rarePins"] = on and true or nil
     Changed()
+    if ns.MapToggle then ns.MapToggle:Paint() end
 end
 
 function Rares.SoundOn()

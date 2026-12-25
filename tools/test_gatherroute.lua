@@ -410,6 +410,64 @@ GatherRoute:SetOn(false)
 check("off again draws nothing", RouteMap.Plan() == nil and GrindingUI.OffersRouteMode("herbs") == false
     and GatherRoute.page == nil)
 
+-- A route running as you walk into another zone moves to that zone's loop,
+-- where Skip Stop and stops reached count as they did.
+do
+    local keptRun, keptZoneOnly, keptSkills = GatherRoute.run, GatherRoute.ZoneOnly(), skills
+    skills = { Herbalism = 150 }
+    if GatherRoute.run then GatherRoute:Stop() end
+    GatherRoute:SetZoneOnly(true)
+    spots = {}
+    for i = 1, 6 do
+        Add("herb", 1, 0.1 * i, 0.2)
+        Add("herb", 2, 0.1 * i, 0.7)
+    end
+    local function Fresh()
+        GatherRoute.cache, GatherRoute.layout, GatherRoute.order = nil, nil, nil
+        GatherRoute:Changed()
+    end
+    here[1], here[2], here[3] = 1, 0.05, 0.9
+    Fresh()
+    check("the route starts in the first zone", GatherRoute:Start() and GatherRoute.run.map == 1)
+    local start = GatherRoute:Plan().nextStop.spot
+    GatherRoute:Skip()
+    check("Skip Stop works there", GatherRoute:Plan().nextStop.spot ~= start)
+    here[1] = 2
+    clock = clock + 30
+    GatherRoute:Look()
+    local plan = GatherRoute:Plan()
+    check("the plan moves with you", plan.map == 2 and plan.nextStop ~= nil, plan.map)
+    local seen = {}
+    for _ = 1, 3 do
+        local spot = GatherRoute:Plan().nextStop.spot
+        check("Skip Stop moves on in the new zone", not seen[spot])
+        seen[spot] = true
+        GatherRoute:Skip()
+    end
+    local done = 0
+    for _, stop in ipairs(GatherRoute:Plan().stops) do if stop.done then done = done + 1 end end
+    check("the stops skipped show as done", done == 3, done)
+    -- One gathered there shows as Picked.
+    local gathered = GatherRoute:Plan().nextStop.spot
+    clock = clock + 5
+    gathered.last = clock
+    ns.Gathering:SpotsChanged()
+    GatherRoute:Look()
+    GatherRoute.cache = nil
+    local picked
+    for _, stop in ipairs(GatherRoute:Plan().stops) do if stop.spot == gathered then picked = stop.picked end end
+    check("a stop gathered there is Picked", picked == true)
+    -- Back in the first zone, the stop skipped there is still behind you.
+    here[1] = 1
+    clock = clock + 30
+    GatherRoute.cache = nil
+    local back
+    for _, stop in ipairs(GatherRoute:Plan().stops) do if stop.spot == start then back = stop.done end end
+    check("back in the first zone its stops are as you left them", back == true)
+    GatherRoute:Stop()
+    skills = keptSkills
+end
+
 -- Words: Title Case titles, Best Zone: with the rest on its hover, no stops line.
 local RUI = ns.GatherRouteUI
 check("the title reads Gather Route: zone", RUI.HeadText({ zone = "Test Hills" }) == "Gather Route: Test Hills",
