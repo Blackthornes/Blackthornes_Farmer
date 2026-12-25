@@ -1,6 +1,5 @@
--- The progress bar toward drop rates (2026-09-27: "can we make the
--- counter for how many more of a mob you have to kill to unlock drop rates
--- a progress bar like the goals?").
+-- The progress bar toward drop rates (2026-09-27): the count of kills left
+-- until a mob's rates show is a bar like the goals'.
 --
 -- What matters: the bar sits under the mob with a goal's "N / 20" count, it
 -- slides up rather than jumping, passing a quarter, half and three quarters

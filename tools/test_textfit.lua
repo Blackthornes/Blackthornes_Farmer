@@ -1,9 +1,8 @@
 -- Text is never cut off (2026-09-25).
 --
--- His screenshots: "Loot a corpse and it shows up he...", "Forest Mushroom
--- C...", "Coin is from your l...". The game's font runs wider than widths
--- picked by eye, so windows measure their text and make room for it. The stub
--- client measures 6 pixels a character.
+-- Hints, item names and coin lines ended in "...". The game's font runs
+-- wider than widths picked by eye, so windows measure their text and
+-- make room for it. The stub client measures 6 pixels a character.
 --
 -- What matters: each window is at least as wide as its widest text needs, up
 -- to its cap, and never narrower than the size it starts at or was given.

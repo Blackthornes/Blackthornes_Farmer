@@ -278,7 +278,7 @@ holds the ledger. Tested in `tools/test_share.lua`.
 
 The owner asked (2026-10-13) for Farmer to share with the guild too, off by
 default, and then that a guildmate's data must never raise the player's own
-counts: "you've killed 3/20 should not update", only "the data goes in".
+counts (the "3/20" the player has killed): only the drop data goes in.
 `Logic/GuildShare.lua` reuses `Share`'s whispered conversation (manifest,
 want, records) through hooks on the partner state (`sections`, `store`,
 `book`); only how partners are found and where counts go differ.
@@ -2557,7 +2557,7 @@ own, and like the other kill marks it is never announced.
 ## Damage numbers (taken out)
 
 The owner had big damage numbers built (2026-10-19) and took them out
-again (2026-10-20: "just take damage numbers out of farmer"); never add
+again (2026-10-20); never add
 them back unasked. While ticked they had set the game's own numbers to 0,
 so `Logic/GameNumbers.lua` puts back any value kept in
 `damageNumbersCVars` at login, never in a fight. `damageNumbers`,
@@ -4779,9 +4779,7 @@ Wins" branch of `ArrowUI:Draw`, where before it waited hidden and came back
 when the newer one went. One that never showed yet (another arrow already
 up at login) still waits, hidden.
 
-Put away on arrival (the owner, 2026-12-05: "Arrows in our addon should
-stay for a moment and put themselves away once the location is reached by
-default"). `ArrowUI:PutAwayOnArrival` times how long the pill has said
+Put away on arrival (the owner, 2026-12-05). `ArrowUI:PutAwayOnArrival` times how long the pill has said
 "You're there" at the same place (`ArrowUI.ARRIVED_HOLD`, 3 seconds; a gap
 of over a second between draws starts the count again) and then calls
 `Arrow:Arrived(target)`. A node spot is one stop of a gathering walk: the
@@ -5860,8 +5858,7 @@ the Grind tab, covers the zone you stand in only, and ranks by gold per kill.
 
 ### All Zones (2026-12-07)
 
-- The owner asked for it ("an option to include All Zones, not just your
-  current in the list"); words "All Zones:" and the hover "Adds mobs from
+- The owner asked for it, so the list isn't tied to the zone you are in; words "All Zones:" and the hover "Adds mobs from
   every zone to the list." Saved per account as `levelUpAllZones` (nil
   off, true on; part of Set Default). Off by default.
 - On, `LevelUp:View` adds `LevelUp:Others` to the rows here: every other

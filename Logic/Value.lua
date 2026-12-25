@@ -1042,8 +1042,8 @@ function Value.Money(copper)
     return table.concat(parts, " ")
 end
 
--- The game's own coin colours (2026-09-28: "gold for g, silver for
--- s, copper for c").
+-- The game's own coin colours (2026-09-28): gold for g, silver for s,
+-- copper for c.
 local COIN_COLORS = { g = "ffffd700", s = "ffc7c7cf", c = "ffeda55f" }
 Value.COIN_COLORS = COIN_COLORS
 

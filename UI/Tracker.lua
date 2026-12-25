@@ -2,8 +2,8 @@
 -- The kills and loot panel, down the left side of the screen.
 --
 -- A tall, narrow column under the player and party frames that fills in as
--- you farm, on two tabs (2026-09-28: showing only three items a mob
--- was "limiting"):
+-- you farm, on two tabs (2026-09-28: three items a mob was too
+-- few to show):
 --
 --   * Farm: a card for every mob killed this session (and every fishing spot
 --     and node). The one you are on leads, open and glowing gold: its
@@ -60,8 +60,8 @@ local ICON = 14
 local BAR = 40
 TrackerUI.BAR = BAR
 
--- The progress bar toward rates (2026-09-27: "a progress bar like
--- the goals"): as tall as a goal's, never shorter than MIN_PROGRESS.
+-- The progress bar toward rates (2026-09-27, made like the goals'
+-- bars): as tall as a goal's, never shorter than MIN_PROGRESS.
 local PROGRESS_HEIGHT = 7
 local MIN_PROGRESS = 60
 local BRIGHT_GOLD = { 1, 0.906, 0.639 }
@@ -2777,7 +2777,7 @@ function TrackerUI:DrawLine(row, line)
     end
 
     -- The card you are on: dark gold glass and a bright edge down its left
-    -- (2026-09-28: "i like that neon glow"; 2026-10-12, as the top row of
+    -- (2026-09-28, a neon glow; 2026-10-12, as the top row of
     -- Tradeskills' queue).
     if line.style == "mob" and line.live then
         -- The row may have lit a green drop on the Loot tab, and a colour

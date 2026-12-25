@@ -235,9 +235,8 @@ suite.check("a zero rate is dropped", SourceWithChance(0).chance == nil)
 -- where in the zone it stands, and its level band.
 --
 -- A drop rate is listed when somebody has one and never required. The owner's
--- rule, 2026-09-23: "a drop rate is only something we list if we do. it
--- should not preclude a listed drop though." A spot known to drop the item is
--- worth listing without a number beside it; demanding the number kept real
+-- rule, 2026-09-23: a missing rate never keeps a drop off the list. A spot known to drop
+-- the item is worth listing without a number beside it; demanding the number kept real
 -- spots out, and the only way to satisfy the demand was to invent one. What
 -- is still required is that a researched item has a real body of rated rows,
 -- so "researched" keeps meaning somebody did the work.

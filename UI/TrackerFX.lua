@@ -1,6 +1,6 @@
 -- Blackthornes Farmer -- UI/TrackerFX.lua
--- What the kills panel does when something lands (2026-09-26: "I'd
--- like it to give dopamine hits as you're killing stuff").
+-- What the kills panel does when something lands (2026-09-26),
+-- so each kill feels good.
 --
 -- Before this the panel simply redrew, so nothing told your eye what had
 -- changed. Now, on each redraw, whatever went up since the last one moves:

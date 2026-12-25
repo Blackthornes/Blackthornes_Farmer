@@ -155,8 +155,8 @@ local card = GUI.cards[1]
 suite.check("the card has a Where button", card.where and card.where:IsShown())
 suite.check("the line under the name is the nearest place", card.sub:GetText():find("here") ~= nil, card.sub:GetText())
 
--- Layout (2026-09-27: "the where button kind of overlaps the progress
--- bar"): the button sits under the bar, the time left stops before it, and
+-- Layout (2026-09-27: the Where button overlapped the progress bar):
+-- the button sits under the bar, the time left stops before it, and
 -- the panel is wide enough for every line.
 local wp = card.where._point
 suite.check("Where? hangs under the bar", wp and wp[2] == card.track and wp[3] == "BOTTOMRIGHT"

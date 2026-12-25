@@ -166,8 +166,7 @@ _G.PlaySoundFile = nil
 
 --------------------------------------------------------------------------------
 -- Fishing: the same fanfare when a spot's catch rates unlock at 20 casts
--- (2026-09-25: "i didn't see/hear a fanfare or emote when i hit 20
--- fishing casts in one location").
+-- in one place (2026-09-25: it played no fanfare and no emote there).
 --------------------------------------------------------------------------------
 
 local Fishing = ns.Fishing

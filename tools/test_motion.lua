@@ -1,5 +1,4 @@
--- The glowup's animations (2026-09-27: "give it an overall glowup,
--- keep the dopamine hits, add animations where you think they're good").
+-- The windows' animations (2026-09-27).
 --
 -- What matters: tweens land where they were headed, a new one in the same slot
 -- replaces the old, Off lands everything at once, an error inside a tween is
