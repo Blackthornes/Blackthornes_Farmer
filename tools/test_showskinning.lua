@@ -110,7 +110,7 @@ suite.check("and a Skinning chip", skinChip)
 local skinSource = false
 for _, entries in pairs(DB:ByName()) do
     for _, source in ipairs(entries) do
-        if source.kind == "skinning" or DB:FromSkinning(DB:ItemOf(source)) then skinSource = true end
+        if source.kind == "skinning" or DB:FromSkinning(env.ItemOf(DB, source)) then skinSource = true end
     end
 end
 suite.check("the mob index Rankings reads has no skinning", not skinSource)
@@ -129,15 +129,13 @@ suite.check("the tally itself is untouched",
 
 ns.db.grindGives = "skinning"
 suite.check("a picked Skinning chip on Grind lets go", ns.Grinding:Gives() == nil)
-local leatherDrop, skinMob = false, false
+local leathers, skinMob = false, false
 for _, mob in pairs(ns.Grinding:Mobs().all) do
     if mob.skinning then skinMob = true end
-    for name in pairs(mob.drops) do
-        if DB:FromSkinning(name) then leatherDrop = true end
-    end
+    if mob.leathers and mob.dropSpot ~= true then leathers = true end
 end
 suite.check("no camp is there for skinning", not skinMob)
-suite.check("no mob's drops on Grind are leather", not leatherDrop)
+suite.check("no spot is there for its leather alone", not leathers)
 
 local leather = DB:GetItem("Light Leather")
 suite.check("leather's tooltip says nothing", ns.ItemTooltip:LineFor(leather, ns.Spots:Player()) == nil)

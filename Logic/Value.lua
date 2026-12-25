@@ -826,18 +826,17 @@ function Value:RatedRows(mobName)
     end
     if found and kept.at[mobName] == moved then return found end
     local rows = byName[name] or {}
+    local here = false
     if zone then
-        local here = {}
         for _, source in ipairs(rows) do
-            if source.zone == zone then here[#here + 1] = source end
+            if source.zone == zone then here = true break end
         end
-        if #here > 0 then rows = here end
     end
 
     found = {}
     local seen = {}
-    for _, source in ipairs(rows) do
-        local item = ns.DB:ItemOf(source)
+    for index, source in ipairs(rows) do
+        local item = (not here or source.zone == zone) and ns.DB:ItemAt(name, index)
         if item and source.chance and not seen[item.name] then
             seen[item.name] = true
             found[#found + 1] = { item, source }

@@ -857,6 +857,8 @@ function Search:WithYourSpots(item)
     if copy then return copy end
     copy = {}
     for k, v in pairs(item) do copy[k] = v end
+    -- Read by name: a plain item keeps no field for them (DB:RegisterItem).
+    copy.category, copy.aliases = item.category, item.aliases
     local sources = {}
     for _, source in ipairs(item.sources or {}) do
         local key = ("%s|%s|%s"):format(ns.DB.KindOf(source), (source.name or ""):lower(), (source.zone or ""):lower())

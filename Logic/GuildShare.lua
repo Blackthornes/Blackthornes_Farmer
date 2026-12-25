@@ -78,7 +78,7 @@ end
 
 -- A guildmate's rate is shown from this many corpses, as the player's own.
 GuildShare.MIN_SAMPLE = 20
-GuildShare.PUBLISH_SLICE = 25    -- records put in the database a frame (100 took most of a frame)
+GuildShare.PUBLISH_SLICE = 12    -- records put in the database a frame (100 took most of a frame)
 
 --- The guild's drop records, as Harvest's: [mob|zone|location] = record.
 local function Drops(create)
@@ -427,6 +427,9 @@ local function Show(record, byID)
         local nodeOnly = ns.Gathering ~= nil and ns.Gathering.IsNodeOnly(name)
         if type(name) == "string" and name ~= "" and chance > 0 and chance <= 100 and not nodeOnly then
             local item = DB.items[name:lower()] or (tonumber(entry.id) and byID[tonumber(entry.id)])
+            -- Hide may have just taken out the item `byID` still names; a
+            -- row on that one would show nowhere, so it is made again.
+            if item and DB.items[item.name:lower()] ~= item then item = nil end
             if not item then
                 item = DB:RegisterItem({ name = name, id = tonumber(entry.id) })
                 if item then item.guildOnly = true end
@@ -501,7 +504,8 @@ function GuildShare:Publish()
             self:Publish()
         end
     end
-    Step()
+    -- The first records wait a frame too: at login they made its longest one longer.
+    C_Timer.After(0, Step)
 end
 
 --- Once records stop arriving for a moment.

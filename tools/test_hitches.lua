@@ -189,7 +189,7 @@ local function Flat()
     for _, name in ipairs(names) do
         local rows = {}
         for _, source in ipairs(byName[name]) do
-            rows[#rows + 1] = ("%s/%s/%s/%s"):format(DB:ItemOf(source).name, source.zone,
+            rows[#rows + 1] = ("%s/%s/%s/%s"):format(env.ItemOf(DB, source).name, source.zone,
                 tostring(source.location), tostring(source.provenance))
         end
         out[#out + 1] = name .. "=" .. table.concat(rows, ",")
@@ -219,7 +219,7 @@ local early = DB:AddSource("Index Hide 1", { name = "Index Boar", zone = OTHER, 
     minLevel = 8, chance = 5, provenance = "guild" })
 check("a row is added to the first item", early ~= nil and #DB:ByName()["Index Boar"] == 4)
 check("it sits after its item's rows, before the next item's", DB:ByName()["Index Boar"][2] == early)
-check("and knows its item", DB:ItemOf(early).name == "Index Hide 1")
+check("and knows its item", env.ItemOf(DB, early).name == "Index Hide 1")
 check("the mob's spot follows it", ns.Rankings:Spot("Index Boar").minLevel == 8)
 Same("a row added")
 
@@ -235,11 +235,11 @@ local classic = DB:ByName()["Index Boar"][3]
 local over = DB:AddSource("Index Hide 2", { name = "Index Boar", zone = ZONE, location = "Glade 2",
     minLevel = 21, chance = 12, provenance = "guild" })
 check("a guild row takes the Classic row's place", over ~= nil and over.replaced == classic
-    and DB:ByName()["Index Boar"][3] == over and DB:ItemOf(over).name == "Index Hide 2")
+    and DB:ByName()["Index Boar"][3] == over and env.ItemOf(DB, over).name == "Index Hide 2")
 Same("a row stood in for")
 
 check("taken out, the Classic row is back in its place", DB:RemoveSource(DB:GetItem("Index Hide 2"), over)
-    and DB:ByName()["Index Boar"][3] == classic and DB:ItemOf(classic).name == "Index Hide 2")
+    and DB:ByName()["Index Boar"][3] == classic and env.ItemOf(DB, classic).name == "Index Hide 2")
 Same("a row put back")
 
 check("a row taken out leaves the list", DB:RemoveSource(item, new) and #DB:ByName()["Index Boar"] == 4)

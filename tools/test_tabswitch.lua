@@ -52,7 +52,7 @@ local onePass = asked
 local items = {}
 for name, sources in pairs(DB:ByName()) do
     for _, source in ipairs(sources) do
-        local item = DB:ItemOf(source)
+        local item = env.ItemOf(DB, source)
         if item and source.chance then items[item.id or item.name] = true end
     end
 end

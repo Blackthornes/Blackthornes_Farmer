@@ -61,12 +61,13 @@ local realByName = ns.DB.ByName
 ns.DB.ByName = function(self)
     local byName = realByName(self)
     for mob, list in pairs(RATES) do
-        local entries = {}
+        local entries, items = {}, {}
         for _, row in ipairs(list) do
             local source = { name = mob, chance = row[3] }
-            self.sourceItem[source] = { name = row[1], id = row[2] }
+            items[#items + 1] = { name = row[1], id = row[2] }
             entries[#entries + 1] = source
         end
+        self.byNameItems[mob] = items
         byName[mob] = entries
     end
     return byName

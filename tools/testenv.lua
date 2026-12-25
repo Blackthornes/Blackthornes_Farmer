@@ -575,6 +575,16 @@ function env.HasHarvested()
     return true
 end
 
+--- The first item `source` is listed under, in the index or left out of it.
+function env.ItemOf(DB, source)
+    for index, listed in ipairs(DB:ByName()[source.name] or {}) do
+        if listed == source then return DB:ItemAt(source.name, index) end
+    end
+    for item in DB:Iterate() do
+        for _, own in ipairs(item.sources) do if own == source then return item end end
+    end
+end
+
 --- Load the addon exactly as the TOC does, and return its namespace.
 --- `opts.locale` ("deDE") loads it as a client in that language would.
 --- `opts.unknownEvents` ({ LOOT_CLOSED = true }) loads it on a client that

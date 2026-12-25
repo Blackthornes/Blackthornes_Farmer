@@ -160,8 +160,8 @@ function Moments.ChanceOf(mobName, item, mob, before)
 
     local DB = ns.DB
     if DB and DB.ByName then
-        for _, source in ipairs(DB:ByName()[mobName] or {}) do
-            local found = DB:ItemOf(source)
+        for index, source in ipairs(DB:ByName()[mobName] or {}) do
+            local found = DB:ItemAt(mobName, index)
             if found and found.name == item and Number(source.chance)
                 and DB.KindOf(source) == "mob" then
                 local chance = Number(source.chance) / 100

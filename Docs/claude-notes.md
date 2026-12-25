@@ -4852,7 +4852,7 @@ works differently. Tested in `tools/test_hitches.lua`.
   move it. `AddSource`, `RemoveSource`, `RegisterItem` and `RemoveItem`
   now put the one row in or lift it out when the index stands
   (`IndexAdd`, `IndexRemove` in Data/Database.lua), in the place laying it
-  all out would give (`byRank`, each item's place in the order). What it
+  all out would give (`item.rank`, each item's place in the order). What it
   cannot follow drops the index and it is laid out again when read, as
   before: an item's first skinning row, an ID that could put an item on
   the hide list, a row standing in for one of another name. The table
@@ -4864,8 +4864,8 @@ works differently. Tested in `tools/test_hitches.lua`.
   `DB.INDEX_SLICE` (1,500) rows a frame; the rank order waits for it
   (`RankUp:OnEnable`), where its first slice took 50 ms. If the data moves
   under it, it starts over `DB.INDEX_TRIES` (3) times, then lays it out in
-  one go. `GuildShare.PUBLISH_SLICE` is 25 records a frame, down from 100
-  (9 to 12 ms a frame).
+  one go. `GuildShare.PUBLISH_SLICE` is 12 records a frame (100 took 9 to
+  12 ms a frame), and the first waits a frame.
 - **The rank-up look.** `RankUp:Compare` built `Tracker:Tallies()`,
   copied the order and sorted it all a second after kills. It now walks
   the lines with `Tracker:EachLine(fn)` (no table), stops when nothing on
@@ -6919,3 +6919,23 @@ Shared, the same in all five: `Logic/Travel.lua` (FILE_VERSION 12),
   passes through `Glass.LiftColor` and `Glass.LiftText`. The small functions
   they run inside a pcall are now made once, when the file loads. One redraw
   of Pets' Pet tab leaves 90 KB to clean up instead of 142 KB (fake game).
+
+## The drop list in less memory (2026-12-25)
+
+Measured in the fake game with a real-sized save: 18 MB less at rest, and
+login's own frame 17 ms to 10 ms.
+
+- **Rows are shared.** Harvested items with the same chance at a spot hold
+  the same row (`HarvestItem`): 63,000 rows are 20,000 tables. A row cannot
+  say which item it is on. Ask `DB:ItemAt(name, index)`, the item of
+  `ByName()[name][index]` (`byNameItems` runs beside `byName`). There is no
+  `sourceItem` or `ItemOf` any more; a test uses `env.ItemOf`.
+- **Plain items are small.** `category` "Misc" and an empty `aliases` come
+  from a metatable (`PLAIN_ITEM`). Never write into `item.aliases` when it is
+  the shared empty list, and a copy made with `pairs(item)` sets both itself
+  (`Search:WithYourSpots`).
+- **The mob list** (`BuildMobs`) no longer keeps each mob's drops, which
+  nothing read, and holds each mob in a table of its own size. `leathers` is
+  nil when a mob gives none.
+- **Rankings** keeps the names of the rated mobs (`Rankings.rated`) until
+  the drop list moves; reading every row took 20 ms each time the tab opened.

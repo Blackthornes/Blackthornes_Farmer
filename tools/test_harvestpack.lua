@@ -95,6 +95,37 @@ ns.DB:HarvestSpots({ Copy(SPOTS[3]) })
 ns.DB:HarvestItem("Pack Late Thing", 98701, "1:5")
 check("rows that come later are found too", ns.DB:ByName()["pack bear"] ~= nil)
 
+-- Items with the same chance at a spot share one row; the index still says
+-- whose each is, and taking it off one item leaves the other's.
+do
+    local DB = env.Load().DB
+    DB:HarvestSpots({ Copy(SPOTS[1]) })
+    DB:HarvestItem("Pack Tooth", 98711, "1:25")
+    DB:HarvestItem("Pack Claw", 98712, "1:25")
+    DB:HarvestItem("Pack Hide", 98713, "1:30")
+    local tooth, claw, hide = DB:GetItem("Pack Tooth"), DB:GetItem("Pack Claw"), DB:GetItem("Pack Hide")
+    check("the same chance at a spot is one row", tooth.sources[1] == claw.sources[1])
+    check("another chance is a row of its own", hide.sources[1] ~= tooth.sources[1] and hide.sources[1].chance == 30)
+    local function Owners()
+        local names = {}
+        for index in ipairs(DB:ByName()["Pack Wolf"] or {}) do names[index] = DB:ItemAt("Pack Wolf", index).name end
+        return table.concat(names, ",")
+    end
+    check("the index tells whose each is", Owners() == "Pack Tooth,Pack Claw,Pack Hide", Owners())
+    DB:RemoveSource(tooth, tooth.sources[1])
+    check("taking it off one leaves the other's", Owners() == "Pack Claw,Pack Hide" and #claw.sources == 1, Owners())
+    check("a plain item has a category and aliases", claw.category == "Misc" and #claw.aliases == 0)
+    DB:RegisterItem({ name = "Pack Claw", aliases = { "talon" } })
+    check("an alias goes on its own item only", claw.aliases[1] == "talon" and #hide.aliases == 0)
+
+    -- The items by ID follow items added, without laying them out again.
+    local byID = DB:ByID()
+    local late = DB:RegisterItem({ name = "Pack Late ID", id = 98714 })
+    check("an item added later is found by ID", DB:ByID()[98714] == late and DB:ByID() == byID)
+    DB:RegisterItem({ name = "Pack Twin ID", id = 98714 })
+    check("the first with an ID keeps it", DB:ByID()[98714] == late)
+end
+
 --------------------------------------------------------------------------------
 -- The shipped file, in the game and in a tool
 --------------------------------------------------------------------------------

@@ -26,16 +26,25 @@ local Rankings = ns.NewModule("Rankings")
 -- Kinds whose `name` is a creature. A node or a school has no kill to value.
 local CREATURE_KINDS = { mob = true, skinning = true }
 
---- Every mob name the database gives a drop rate for.
+--- Every mob name the database gives a drop rate for, put in `names`. The
+--- list is kept until the drop list moves: walking every row took 20 ms
+--- each time the Rankings tab opened.
 local function RatedMobs(names)
-    for name, sources in pairs(ns.DB:ByName()) do
-        for _, source in ipairs(sources) do
-            if source.chance and CREATURE_KINDS[ns.DB.KindOf(source)] then
-                names[name] = true
-                break
+    local byName, changes = ns.DB:ByName(), ns.DB.changes
+    local kept = Rankings.rated
+    if not kept or kept.from ~= byName or kept.changes ~= changes then
+        kept = { from = byName, changes = changes }
+        for name, sources in pairs(byName) do
+            for _, source in ipairs(sources) do
+                if source.chance and CREATURE_KINDS[ns.DB.KindOf(source)] then
+                    kept[#kept + 1] = name
+                    break
+                end
             end
         end
+        Rankings.rated = kept
     end
+    for _, name in ipairs(kept) do names[name] = true end
 end
 
 --- Where the database puts a mob and at what level: the lowest band first,
