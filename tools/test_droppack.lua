@@ -135,6 +135,7 @@ _G.InCombatLockdown = function() return true end
 Contribute:PackSoon()
 Run(5)
 check("nothing is packed in a fight", type(ns.db.sharedDrops[KEY]) == "table")
+check("and the note says it waits", ns.db.sharedPacked.asked == 1000 and ns.db.sharedPacked.began == nil)
 _G.InCombatLockdown = function() return false end
 Run(2)
 check("one frame does not do it all", Contribute.packing == true)
@@ -163,7 +164,7 @@ Run()
 check("and has its ledger packed after", type(ns.db.sharedDrops[KEY]) == "string" and type(ns.db.sharedIn["player:0a"].hashes.h) == "string"
     and not Contribute.packing)
 check("what was packed is noted", type(ns.db.sharedPacked) == "table" and ns.db.sharedPacked.at == 1000
-    and ns.db.sharedPacked.stayed == 1 and ns.db.sharedPacked.failed == nil)
+    and ns.db.sharedPacked.loaded and ns.db.sharedPacked.began == 1000 and ns.db.sharedPacked.stayed == 1 and ns.db.sharedPacked.failed == nil)
 
 ns.HandleSlash("share drops unpack")
 Run(2)

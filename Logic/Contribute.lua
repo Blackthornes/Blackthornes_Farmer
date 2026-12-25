@@ -37,7 +37,8 @@
 -- account; the log is each finished share, for `/farm share drops log`).
 -- The first two hold their records as lines of text (Logic/DropPack.lua);
 -- `sharedUnpacked` is true once `/farm share drops unpack` was typed, and
--- `sharedPacked` says how the last packing went ({ at, made, stayed, failed }).
+-- `sharedPacked` says how the last packing went ({ asked, loaded,
+-- began, at, made, stayed, failed }).
 
 local _, ns = ...
 local L = ns.L
@@ -379,15 +380,19 @@ end
 --- sender being heard is left for when that sync ends (Finish).
 function Contribute:PackSoon()
     local db = ns.db
-    if not ns.DropPack or type(db) ~= "table" or db.sharedUnpacked
-        or type(db.sharedDrops) ~= "table" or type(C_Timer) ~= "table" then return end
+    if type(db) ~= "table" or db.sharedUnpacked or type(db.sharedDrops) ~= "table" then return end
     if self.packing then self.packAgain = true return end
+    -- Noted from the start, so a save tells how far a run came.
+    local note = { asked = time(), loaded = ns.DropPack ~= nil }
+    db.sharedPacked = note
+    if not ns.DropPack or type(C_Timer) ~= "table" then return end
     self.packing, self.packAgain = true, nil
     local made, stayed
     OverFrames(function(tick)
+        note.began = time()
         made, stayed = ns.DropPack.PackAll(db, tick, self.current and self.current.key)
     end, function() return db.sharedUnpacked or ns.db ~= db end, function(err)
-        db.sharedPacked = { at = time(), made = made, stayed = stayed, failed = err }
+        note.at, note.made, note.stayed, note.failed = time(), made, stayed, err
         if self.packAgain and not err then self:PackSoon() end
     end)
 end
