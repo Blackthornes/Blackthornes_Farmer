@@ -432,6 +432,18 @@ local function CursorOnTitleLine(frame)
     return not ok or on == true
 end
 
+--- With Grow Upward the list opens up from the bar, so the mouse that
+--- opened it is on the list's bottom line, where the bar was.
+local function CursorWhereBarWas(frame)
+    local ui = ns.TrackerUI
+    if SlimBar.pinned or not (ui and ui:GrowUpOn()) or ui.grouped then return false end
+    local ok, on = pcall(function()
+        local _, y = GetCursorPosition()
+        return y / frame:GetEffectiveScale() - frame:GetBottom() <= SlimBar.HEIGHT
+    end)
+    return ok and on == true
+end
+
 --- A left click on the bar keeps the list open, or lets it fold again.
 function SlimBar:Click()
     if not SlimBar.On() then return end
@@ -472,7 +484,7 @@ function SlimBar:Watch(ui)
             if button == "RightButton" then
                 SlimBar:OpenMenu()
             elseif button == "LeftButton" or button == nil then
-                if SlimBar:IsOpen() and not CursorOnTitleLine(f) then return end
+                if SlimBar:IsOpen() and not (CursorOnTitleLine(f) or CursorWhereBarWas(f)) then return end
                 SlimBar:Click()
             end
         end)

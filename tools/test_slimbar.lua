@@ -290,6 +290,32 @@ do
     TUI:Refresh()
     suite.check("the bar sits on the panel's bottom edge",
         frame._point[3] == "BOTTOMLEFT" and frame._point[5] == 300 + Slim.HEIGHT, tostring(frame._point[5]))
+    -- The list opens up from there, so the mouse is on its bottom line: a
+    -- click where the bar was keeps the list open.
+    local cursor, y = rawget(_G, "GetCursorPosition"), 310
+    _G.GetCursorPosition = function() return 60, y end
+    frame.GetEffectiveScale = function() return 1 end
+    frame.GetTop = function() return 700 end
+    frame.GetBottom = function() return 300 end
+    local up = frame:GetScript("OnMouseUp")
+    Slim.pinned, Slim.hovered, Slim.dragged = nil, true, nil
+    y = 500
+    up(frame, "LeftButton")
+    suite.check("a click in the middle of the list pins nothing", not Slim.pinned)
+    y = 310
+    up(frame, "LeftButton")
+    suite.check("a click where the bar was keeps the list open", Slim.pinned == true)
+    up(frame, "LeftButton")
+    suite.check("another one there leaves it open", Slim.pinned == true)
+    y = 690
+    up(frame, "LeftButton")
+    suite.check("a click on the title line lets it fold", not Slim.pinned)
+    ns.db.trackerGrowUp = nil
+    y = 310
+    up(frame, "LeftButton")
+    suite.check("with Grow Upward off the bottom line is only the list", not Slim.pinned)
+    Slim.hovered, _G.GetCursorPosition = nil, cursor
+    frame.GetEffectiveScale, frame.GetTop, frame.GetBottom = nil, nil, nil
     ns.db.trackerGrowUp, ns.db.trackerBottom = point, bottom
     frame.GetLeft = nil
     Slim:Set(1)
