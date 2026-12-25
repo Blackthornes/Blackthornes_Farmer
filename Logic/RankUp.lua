@@ -264,11 +264,18 @@ function RankUp:ChangedLines(snapshot)
     if looked and looked.store == store and looked.zonesVersion == zonesVersion then
         local counts, known = looked.counts, 0
         local moved
-        for name, mob in pairs(store) do
-            if type(name) == "string" and type(mob) == "table" then
-                local was = counts[name]
-                if was ~= nil then known = known + 1 end
-                if was ~= (mob.kills or false) then
+        -- A thousand mobs and more on every kill: a name looked at before
+        -- is not asked its type again.
+        for name, mob in next, store do
+            local was = counts[name]
+            if was == nil then
+                if type(name) == "string" and type(mob) == "table" then
+                    moved = moved or {}
+                    moved[#moved + 1] = name
+                end
+            else
+                known = known + 1
+                if was ~= mob.kills then
                     moved = moved or {}
                     moved[#moved + 1] = name
                 end
@@ -278,7 +285,7 @@ function RankUp:ChangedLines(snapshot)
             for _, name in ipairs(moved or {}) do
                 local mob = store[name]
                 if counts[name] == nil then looked.mobs = looked.mobs + 1 end
-                counts[name] = mob.kills or false
+                counts[name] = mob.kills or 0
                 local lines = {}
                 for _, key in ipairs(Tracker:Lines(name)) do
                     lines[key] = true
@@ -315,7 +322,7 @@ function RankUp:ChangedLines(snapshot)
     local counts, mobs = {}, 0
     for name, mob in pairs(store) do
         if type(name) == "string" and type(mob) == "table" then
-            counts[name] = mob.kills or false
+            counts[name] = mob.kills or 0
             mobs = mobs + 1
         end
     end

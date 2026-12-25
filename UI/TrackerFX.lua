@@ -277,9 +277,11 @@ function TrackerFX:Step(elapsed)
     elapsed = tonumber(elapsed) or 0
     self.clock = self.clock + elapsed
 
-    local live = {}
+    -- Two lists take turns, so a frame of an effect makes no table.
+    local list, live = self.effects, self.spare or {}
+    self.spare = nil
 
-    for _, effect in ipairs(self.effects) do
+    for _, effect in ipairs(list) do
         effect.age = effect.age + elapsed
 
         if Moved(effect) then
@@ -300,6 +302,8 @@ function TrackerFX:Step(elapsed)
     end
 
     self.effects = live
+    for index = #list, 1, -1 do list[index] = nil end
+    self.spare = list
     if #live == 0 and self.driver then self.driver:Hide() end
 end
 
@@ -341,13 +345,17 @@ end
 
 --- Every item gathered this session, by source: kills, fishing, gathering.
 -- Skinning while it is hidden, and items on the hide list, are left out
--- (Tracker.Counts), as the panel leaves them out.
-local function SessionItems()
-    local items = {}
+-- (Tracker.Counts), as the panel leaves them out. An item whose count
+-- stands keeps its entry from `before`, the last answer; `into` is an empty
+-- table to fill.
+local function SessionItems(before, into)
+    local items = into or {}
     local function Take(prefix, counts)
         for name, count in pairs(counts or {}) do
             if ns.Tracker.Counts(name) then
-                items[prefix .. name] = { name = name, count = count }
+                local key = prefix .. name
+                local was = before and before[key]
+                items[key] = was and was.count == count and was or { name = name, count = count }
             end
         end
     end
@@ -391,6 +399,15 @@ function TrackerFX:ChipDue(titleLine)
     return chip ~= nil and self.clock < chip.until_ and titleLine ~= nil and not titleLine.badge
 end
 
+--- An empty table to fill, `old` emptied when there is one: what a redraw
+--- notes is as long as the last one's, and grown anew it was a third of the
+--- effects' garbage.
+local function Emptied(old)
+    if not old then return {} end
+    for key in pairs(old) do old[key] = nil end
+    return old
+end
+
 --- Before the panel draws `shown` (the lines that fit, out of `all`): work
 --- out what went up since the last redraw, and give the value line its
 --- "+38s". Returns what Play needs, or nil when there is nothing to play.
@@ -402,7 +419,9 @@ function TrackerFX:Prepare(all, shown)
     -- line, icon or folded entry itself, since a redraw makes new ones and
     -- never changes the old. A copy of each was a hundred tables and more a
     -- kill.
-    local seen = {}
+    -- The last two redraws' tables take turns.
+    local seen = Emptied(self.seenSpare)
+    self.seenSpare = nil
     for _, line in ipairs(all) do
         if line.key and line.count then
             seen[line.key] = line
@@ -418,11 +437,13 @@ function TrackerFX:Prepare(all, shown)
         end
     end
 
-    local items = SessionItems()
     local previous, previousItems = self.seen, self.loot
+    local items = SessionItems(previousItems, Emptied(self.lootSpare))
+    self.lootSpare = previousItems
     self.seen, self.loot = seen, items
 
     if not previous then return nil end
+    self.seenSpare = previous
 
     local plan = { lines = {}, items = {}, icons = {}, shown = shown }
 

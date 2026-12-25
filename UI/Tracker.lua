@@ -2066,6 +2066,7 @@ TrackerUI.foldsMade = 0
 --- kill lays out its own card and not every folded one (smooth play). The
 --- summary is a weak key: a fold goes with it.
 local foldKept = setmetatable({}, { __mode = "k" })
+local foldCard = {}
 
 --- One card: a mob, a fishing spot or a node (2026-09-28: every
 --- item it has given as bag icons, not just the top three).
@@ -2296,11 +2297,16 @@ function TrackerUI:KillLines(Add, mobs, first)
 
     for _, summary in ipairs(ordered) do
         local isCurrent = summary.mob == current
-        local card = { key = "mob:" .. summary.mob, name = summary.mob, mob = summary.mob,
-            total = summary.kills, session = summary.session,
-            rated = summary.rated, target = Tracker.MIN_KILLS,
-            default = isCurrent, live = isCurrent and first }
-        if self:IsOpen(card.key, isCurrent) then
+        local key = "mob:" .. summary.mob
+        local open = self:IsOpen(key, isCurrent)
+        -- A folded card's table is filled again for the next one: CardLines
+        -- only reads it.
+        local card = not open and foldCard or {}
+        card.key, card.name, card.mob = key, summary.mob, summary.mob
+        card.total, card.session = summary.kills, summary.session
+        card.rated, card.target = summary.rated, Tracker.MIN_KILLS
+        card.default, card.live = isCurrent, isCurrent and first
+        if open then
             self:OpenCard(card, summary)
         else
             self:FoldedCard(card, summary)
@@ -2347,6 +2353,7 @@ function TrackerUI:FoldedCard(card, summary)
     if not fold then
         card.items = CardItems(summary)
         fold = TrackerUI.FoldOf(card)
+        card.items = nil
         foldKept[summary] = fold
         -- Its drops are still priced once, which has the client load the
         -- ones it has not yet: opened, the card has its number at once.
@@ -2479,6 +2486,34 @@ local function SourcesText(sources)
     return Text(SOURCES_SHOWN), Text(1)
 end
 
+-- [item] = { count of sources, copy of them, the two texts }. In memory only.
+local sourcesKept = {}
+-- Texts put together, so a test can count them.
+TrackerUI.sourcesMade = 0
+
+--- SourcesText for the item `name`, kept while it came from the same places
+--- as often: a kill moves an item or two of the whole session's.
+local function KeptSourcesText(name, sources)
+    local kept = sourcesKept[name]
+    if kept then
+        local count, same = 0, true
+        for source, n in pairs(sources) do
+            count = count + 1
+            if kept.sources[source] ~= n then same = false break end
+        end
+        if same and count == kept.count then return kept.sub, kept.short end
+    end
+    kept = { count = 0, sources = {} }
+    for source, n in pairs(sources) do
+        kept.count = kept.count + 1
+        kept.sources[source] = n
+    end
+    kept.sub, kept.short = SourcesText(sources)
+    sourcesKept[name] = kept
+    TrackerUI.sourcesMade = TrackerUI.sourcesMade + 1
+    return kept.sub, kept.short
+end
+
 --- This session's items: { name, count, value (copper or nil), sources }.
 function TrackerUI:SessionItems()
     local byName = {}
@@ -2486,19 +2521,31 @@ function TrackerUI:SessionItems()
     local function Take(counts, fromTable, label)
         for name, count in pairs(counts or {}) do
             local entry = byName[name]
-            if not entry then
-                entry = { name = name, count = 0, sources = {} }
-                byName[name] = entry
-            end
-            entry.count = entry.count + count
-
             local from = fromTable and fromTable[name]
-            if type(from) == "table" and next(from) then
-                for source, n in pairs(from) do
-                    entry.sources[source] = (entry.sources[source] or 0) + n
+            if not (type(from) == "table" and next(from)) then from = nil end
+
+            if not entry and from then
+                -- From one kind of play alone, the session's own table of
+                -- places is read as it is; a second kind adds to a copy.
+                byName[name] = { name = name, count = count, sources = from, borrowed = true }
+            else
+                if not entry then
+                    entry = { name = name, count = 0, sources = {} }
+                    byName[name] = entry
+                elseif entry.borrowed then
+                    local own = {}
+                    for source, n in pairs(entry.sources) do own[source] = n end
+                    entry.sources, entry.borrowed = own, nil
                 end
-            elseif label then
-                entry.sources[label] = (entry.sources[label] or 0) + count
+                entry.count = entry.count + count
+
+                if from then
+                    for source, n in pairs(from) do
+                        entry.sources[source] = (entry.sources[source] or 0) + n
+                    end
+                elseif label then
+                    entry.sources[label] = (entry.sources[label] or 0) + count
+                end
             end
         end
     end
@@ -2544,7 +2591,7 @@ function TrackerUI:LootLines(Add)
     end
 
     for rank, entry in ipairs(items) do
-        local sub, short = SourcesText(entry.sources)
+        local sub, short = KeptSourcesText(entry.name, entry.sources)
         Add({ style = "loot", item = entry.name, left = entry.name,
             sub = sub, subShort = short, rank = rank,
             -- The count sits on the icon's corner (UI/ItemLook.lua).
@@ -3856,6 +3903,7 @@ function TrackerUI:ResetState()
     self.tabNeeds = nil
     self.open = nil
     self.ranks = nil
+    sourcesKept = {}
     self.scroll = 0
     self.dots = nil
 end
