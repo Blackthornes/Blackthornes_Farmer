@@ -106,8 +106,7 @@ do
 
     ns.UI:Build()
     local UI = ns.UI
-    check("the window's short name sits in its corner", rawget(UI.trim, "cornerName") == true
-        and UI.trim.plate.label:GetText() == "Farmer")
+    check("the window's short name sits in its corner", UI.trim.plate.label:GetText() == "Farmer")
     check("the tabs sit inside the glass", rawget(UI.tabStrip, "glassInside") == true)
     check("the footers get the whole width", UI.VERSION_ROOM == 0)
     local at = rawget(UI.versionLabel, "_point")

@@ -8,8 +8,7 @@ inside whatever Blizzard API received it rather than at the line that lost it.
 The syntax check cannot see either, so this walks the addon's own code and
 reports both.
 
-Only checks the addon's own names, never Blizzard APIs, which are checked at
-runtime by Compat instead.
+Only checks the addon's own names, never Blizzard APIs.
 """
 
 import collections
@@ -36,14 +35,6 @@ LONG_STRING = re.compile(r"\[\[.*?\]\]", re.DOTALL)
 
 CONST_ASSIGN = re.compile(r"([A-Z][A-Z0-9_]{2,})[ \t]*(?:,[ \t]*[A-Za-z0-9_]+)*[ \t]*=")
 LOCAL_ASSIGN = re.compile(r"local[ \t]+([A-Z][A-Z0-9_, \t]*?)[ \t]*=")
-
-# Methods attached dynamically rather than with `function X:Y()`.
-DYNAMIC = {
-    "SetText", "SetEnabledState", "ApplyBaseColor", "SetValue", "GetValue",
-    "SetOptions", "SetChecked", "GetChecked", "SetData", "GetData", "Refresh",
-    "SetProgress", "Select", "IsRunning", "GetProgress", "Start", "Cancel",
-    "UpdatePosition", "GetCharacterRecord", "UpdateRange", "FitContent",
-}
 
 # Widget methods: inside an OnDragStart or similar, `self` is the frame, not
 # the module, so these are not undefined module calls.
@@ -119,8 +110,6 @@ def main() -> int:
         relative = os.path.relpath(path, ROOT)
 
         for module, method in NS_CALL.findall(source):
-            if method in DYNAMIC:
-                continue
             if module in defined and method not in defined[module]:
                 problems.append((relative, "ns.%s:%s" % (module, method)))
 
@@ -131,7 +120,7 @@ def main() -> int:
             known = defined[module] | defined[local]
 
             for method in set(SELF_CALL.findall(source)):
-                if method in DYNAMIC or method in FRAME_METHODS or method in known:
+                if method in FRAME_METHODS or method in known:
                     continue
                 problems.append((relative, "self:%s (in %s)" % (method, module)))
 
