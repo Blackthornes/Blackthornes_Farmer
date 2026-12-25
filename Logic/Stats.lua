@@ -891,8 +891,8 @@ function Stats:Luck(view)
         -- its own (Tracker:StackSize); every other one is one.
         local tally = Tracker and Tracker:Tally(mobName)
         local stacks = type(tally) == "table" and type(tally.stacks) == "table" and tally.stacks or {}
-        for _, source in ipairs(byName[mobName] or {}) do
-            local item = ns.DB:ItemOf(source)
+        for index, source in ipairs(byName[mobName] or {}) do
+            local item = ns.DB:ItemAt(mobName, index)
             if item and source.chance and CREATURE_KINDS[ns.DB.KindOf(source)] and not seen[item.name]
                 and not Hides(item.name) then
                 seen[item.name] = true

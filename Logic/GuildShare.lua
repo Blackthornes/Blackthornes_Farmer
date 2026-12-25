@@ -78,7 +78,7 @@ end
 
 -- A guildmate's rate is shown from this many corpses, as the player's own.
 GuildShare.MIN_SAMPLE = 20
-GuildShare.PUBLISH_SLICE = 25    -- records put in the database a frame (100 took most of a frame)
+GuildShare.PUBLISH_SLICE = 12    -- records put in the database a frame (100 took most of a frame)
 
 --- The guild's drop records, as Harvest's: [mob|zone|location] = record.
 local function Drops(create)
@@ -501,7 +501,8 @@ function GuildShare:Publish()
             self:Publish()
         end
     end
-    Step()
+    -- The first records wait a frame too: at login they made its longest one longer.
+    C_Timer.After(0, Step)
 end
 
 --- Once records stop arriving for a moment.
