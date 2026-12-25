@@ -14,20 +14,8 @@ south). Forever's come from its client's UiMapAssignment table. Classic's
 are the ones its numbers were measured on. Every other zone already
 matched, so only Mulgore is listed.
 
-make_classic_drops.py calls forever_spot() on every spot it writes. To move
-the spots in a file written before that:
-
-    python tools/classic_maps.py
-
-It changes only Mulgore's numbers, and only once: a moved file says so in
-its header and is left alone after that.
+make_classic_drops.py calls forever_spot() on every spot it writes.
 """
-
-import re
-import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent
 
 # zone: (Classic's bounds, Forever's bounds)
 MOVED = {
@@ -48,39 +36,3 @@ def forever_spot(zone, x, y):
     world_y = cl - x / 100 * (cl - cr)
     world_x = ct - y / 100 * (ct - cb)
     return (fl - world_y) / (fl - fr) * 100, (ft - world_x) / (ft - fb) * 100
-
-
-NUM = r"(-?\d+(?:\.\d+)?)"
-PATTERNS = {
-    "Data/Data_ClassicDrops.lua": re.compile(
-        r'(zone = "Mulgore", coords = \{ )' + NUM + ", " + NUM),
-}
-
-
-def move_file(rel):
-    path = ROOT / rel
-    text = path.read_text(encoding="utf-8")
-    if MARK in text:
-        return 0
-    count = 0
-
-    def swap(m):
-        nonlocal count
-        count += 1
-        x, y = forever_spot("Mulgore", float(m.group(2)), float(m.group(3)))
-        return "%s%.1f, %.1f" % (m.group(1), x, y)
-
-    text = PATTERNS[rel].sub(swap, text)
-    text = text.replace("\nlocal _, ns = ...", "\n" + MARK + "\n\nlocal _, ns = ...", 1)
-    path.write_text(text, encoding="utf-8", newline="\n")
-    return count
-
-
-def main():
-    for rel in PATTERNS:
-        print(f"{rel}: {move_file(rel)} Mulgore spot(s) moved")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

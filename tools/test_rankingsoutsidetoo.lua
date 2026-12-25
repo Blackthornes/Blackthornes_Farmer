@@ -41,9 +41,7 @@ local function Loot(mob)
 end
 Loot("Ot Spider"); Loot("Ot Spider"); Loot("Ot Golem")
 
-local function Find(list, mob)
-    for _, entry in ipairs(list or {}) do if entry.mob == mob then return entry end end
-end
+local Find = env.FindMob
 
 check("the dig site is a dungeon", Spots.IsInstance(INSIDE))
 ns.db.rankingsOutside = true

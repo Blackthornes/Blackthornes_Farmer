@@ -82,13 +82,7 @@ end
 --- Kills & Loot was dropped: with its bottom near a loose goals panel's
 --- top, the goals panel hangs under it.
 function PanelSnap:TrackerDropped()
-    if not self:IsOn() or self.Fighting() then return false end
-    local goals = ns.GoalsUI
-    local tracker = ns.TrackerUI and ns.TrackerUI.frame
-    if not (goals and Shown(goals.frame) and Shown(tracker) and ns.db.goalsX) then return false end
-    if not PanelSnap.Near(goals.frame, tracker) then return false end
-    goals:Dock()
-    return true
+    return ns.db ~= nil and ns.db.goalsX ~= nil and self:GoalsDropped()
 end
 
 --- Where to Farm was dropped: near the goals panel's bottom, it opens
@@ -221,11 +215,7 @@ local function Tip(button)
 end
 
 local function Hover(button, on)
-    if ns.Motion and type(ns.Motion.Blend) == "function" then
-        ns.Motion:Blend(button, "hover", on and 1 or 0, on and 0.12 or 0.18, button.Light)
-    else
-        button.Light(on and 1 or 0)
-    end
+    ns.Motion:Blend(button, "hover", on and 1 or 0, on and 0.12 or 0.18, button.Light)
     if on then Tip(button) elseif GameTooltip then GameTooltip:Hide() end
 end
 

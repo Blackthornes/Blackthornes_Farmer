@@ -203,6 +203,5 @@ ns.db.harvestPaused = true
 Face("Iron Deposit")
 Loot({ IRON })
 suite.check("recording off marks nothing", Spots() == before, Spots())
-ns.db.harvestPaused = false
 
 suite.done()

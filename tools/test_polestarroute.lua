@@ -28,44 +28,12 @@ _G.C_Item = { GetItemCount = function() return 12 end }
 _G.IsInInstance = function() return false, "none" end
 _G.GetPlayerFacing = function() return 0 end
 
-local MAPS = {
-    [37] = { name = "Elwynn Forest", mapType = 3, parentMapID = 13, continent = 0,
-        top = 0, left = 0, width = 3000, height = 2000 },
-    [13] = { name = "Eastern Kingdoms", mapType = 2, parentMapID = 947 },
-    [947] = { name = "Azeroth", mapType = 1 },
-}
-_G.CreateVector2D = function(x, y) return { x = x, y = y } end
-local C_Map = _G.C_Map
-C_Map.GetMapInfo = function(mapID)
-    local map = MAPS[mapID]
-    if not map then return nil end
-    return { name = map.name, mapType = map.mapType, parentMapID = map.parentMapID, mapID = mapID }
-end
-C_Map.GetMapChildrenInfo = function(mapID)
-    local children = {}
-    for id, map in pairs(MAPS) do
-        if map.parentMapID == mapID then children[#children + 1] = { name = map.name, mapType = map.mapType, mapID = id } end
-    end
-    return children
-end
-C_Map.GetWorldPosFromMapPos = function(mapID, vector)
-    local map = MAPS[mapID]
-    if not (map and map.width) then return nil end
-    local north, west = map.top - vector.y * map.height, map.left - vector.x * map.width
-    return map.continent, { GetXY = function() return north, west end }
-end
-C_Map.GetMapWorldSize = function(mapID)
-    local map = MAPS[mapID]
-    if map and map.width then return map.width, map.height end
-end
+env.InstallMaps()
 
-env.world.zone, env.world.subZone, env.world.mapID = "Elwynn Forest", "", 37
 local function Stand(x, y) env.world.position = { x, y } end
 Stand(0.10, 0.10)
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 -- The route's own reads, on the same world.
 ns.Spots.Skills = function() return { Mining = 100 } end
@@ -84,7 +52,6 @@ end
 GatherRoute.Watch = function() end   -- the test looks by hand
 
 ArrowUI:Build()
-ArrowUI.frame.IsShown = function(self) return self._shown end
 
 -- A Polestar as its kept calls behave. It knows a step by its goals' verbs
 -- and ids, the first of quest, npc, item, spell, object, faction,
@@ -108,18 +75,10 @@ function Engine.CloseTab(index)
     local tab = Engine.GetTabs()[index]
     if tab then tabs[tab.guideId] = nil end
 end
-local function Key(step)
-    local ids = {}
-    for i, goal in ipairs(step.goals) do
-        ids[i] = goal.t .. ":" .. tostring(goal.quest or goal.npc or goal.item or goal.spell or goal.object
-            or goal.faction or goal.achievement or goal.level or goal.location or goal.map or "")
-    end
-    return table.concat(ids, ",")
-end
 local function Opened(steps)
     local done = 0
     for _, step in ipairs(steps) do
-        if saved[Key(step)] then done = done + 1 else break end
+        if saved[env.StepKey(step)] then done = done + 1 else break end
     end
     return done
 end
@@ -128,10 +87,10 @@ function _G.Polestar.API.ReplaceSteps(id, list)
     local tab = tabs[id]
     if not tab or #list == 0 then return false end
     local doneKeys = {}
-    for i = 1, tab.done do doneKeys[Key(tab.steps[i])] = true end
+    for i = 1, tab.done do doneKeys[env.StepKey(tab.steps[i])] = true end
     local done = 0
     for _, step in ipairs(list) do
-        if doneKeys[Key(step)] then done = done + 1 else break end
+        if doneKeys[env.StepKey(step)] then done = done + 1 else break end
     end
     tab.steps, tab.done = list, done
     return true
@@ -165,7 +124,7 @@ local function PolestarReaches()
     local tab = Tab()
     if tab and tab.done < #tab.steps then
         tab.done = tab.done + 1
-        saved[Key(tab.steps[tab.done])] = true
+        saved[env.StepKey(tab.steps[tab.done])] = true
     end
 end
 local function near(a, b) return a and b and math.abs(a - b) < 0.001 end
@@ -211,8 +170,8 @@ end
 local tab = Tab()
 local keys, apart = {}, true
 for _, step in ipairs(tab and tab.steps or {}) do
-    if keys[Key(step)] then apart = false end
-    keys[Key(step)] = true
+    if keys[env.StepKey(step)] then apart = false end
+    keys[env.StepKey(step)] = true
 end
 suite.check("every stop in the tab is its own step to Polestar", apart)
 

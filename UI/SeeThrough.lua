@@ -132,30 +132,25 @@ function SeeThrough.Round(parent, opts)
     round.half:SetTexture(ROUND)
     round.half:SetTexCoord(0, 0.5, 0, 1)
     local kit = ns.HouseKit
-    if kit and kit.SeeMark then kit.SeeMark(round, size, { gem = true }) end
+    kit.SeeMark(round, size, { gem = true })
     function round:Paint()
         local ok, on = pcall(opts.on or function() return false end)
         on = ok and on == true
-        if kit and kit.PaintSee then
-            kit.PaintSee(self, on)
-        else
-            self.half:SetVertexColor(Theme.Unpack(on and "accentHi" or "accent"))
-            self.half:SetAlpha(on and 1 or 0.75)
-        end
+        kit.PaintSee(self, on)
     end
     round:SetScript("OnClick", function()
         if opts.flip then opts.flip() end
         round:Paint()
     end)
     round:SetScript("OnEnter", function(self)
-        if kit and kit.LightSee then kit.LightSee(self, true) else self.back:SetVertexColor(Theme.Unpack("accent")) end
+        kit.LightSee(self, true)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(L["See-Through:"], Theme.Unpack("heading"))
         GameTooltip:Show()
     end)
     round:SetScript("OnLeave", function(self)
-        if kit and kit.LightSee then kit.LightSee(self, false) else self.back:SetVertexColor(Theme.Unpack("border")) end
+        kit.LightSee(self, false)
         if GameTooltip then GameTooltip:Hide() end
     end)
     round:Paint()

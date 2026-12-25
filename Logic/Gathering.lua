@@ -1,11 +1,8 @@
 -- Blackthornes Farmer -- Logic/Gathering.lua
 -- Herbs and ore: what each node gave, where, and how often.
 --
--- A herb or a vein is not a corpse, so the harvester and the kill tally never
--- saw it: they read the target to know whose loot a window is, and a node is
--- not a unit. Most of the time that meant the loot was dropped. Now and then,
--- with a looted corpse still targeted, it was worse: the herb went down as
--- that mob's drop. This is where node loot goes instead.
+-- A herb or a vein is not a corpse, so its loot is kept here, never by the
+-- harvester or the kill tally.
 --
 -- How a window is known to be a node's. Picking a herb or mining a vein is a
 -- spell cast, Herb Gathering or Mining, and the client says so when the cast
@@ -84,31 +81,9 @@ local NAME_KIND = {
 -- What a node is called when the client would not name it.
 local UNNAMED = { herb = "Herb", ore = "Mineral vein" }
 
-Gathering.SPELL_KIND = SPELL_KIND
-Gathering.NAME_KIND = NAME_KIND
+local Now = ns.Harvest.Now
 
---- The client's clock in seconds, or nil if it will not say.
-local function Now()
-    if type(GetTime) ~= "function" then return nil end
-    local ok, now = pcall(GetTime)
-    return ok and ns.Harvest.ReadableNumber(now) or nil
-end
-
---- A spell's name, or nil if the client will not say.
-local function SpellName(spellID)
-    if type(C_Spell) == "table" and type(C_Spell.GetSpellName) == "function" then
-        local ok, name = pcall(C_Spell.GetSpellName, spellID)
-        local text = ok and ns.Harvest.Readable(name) or nil
-        if text then return text end
-    end
-
-    if type(GetSpellInfo) == "function" then
-        local ok, name = pcall(GetSpellInfo, spellID)
-        return ok and ns.Harvest.Readable(name) or nil
-    end
-
-    return nil
-end
+local SpellName = ns.Harvest.SpellName
 
 --------------------------------------------------------------------------------
 -- The client's own names for the gathering skills
@@ -380,11 +355,9 @@ end
 
 --- Is the window being read a node's whose cast was lost?
 --
--- A vein takes several strikes. A second click whose cast failed, or another
--- spell sent before the loot came, forgot the strike that went through, and
--- the vein was counted as something opened, with no spot on the map (the
--- owner's report, 2026-12-21). The window's own object says what it is, or
--- else the strike that just went through (`struck`).
+-- A vein takes several strikes, and a failed click or another spell loses the
+-- one that went through. The window's own object says what it is, or else the
+-- strike that just went through (`struck`).
 -- Asked once a window, and only while one is being read.
 function Gathering:FromWindow()
     local reading = ns.Harvest.lootReading
@@ -577,18 +550,7 @@ end
 
 --- Every node gathered this session, most recent first, as summaries.
 function Gathering:SessionNodes()
-    local nodes = {}
-
-    for key in pairs(self.session) do
-        local summary = self:Summary(key)
-        if summary then nodes[#nodes + 1] = summary end
-    end
-
-    table.sort(nodes, function(a, b)
-        return (self.recent[a.key] or 0) > (self.recent[b.key] or 0)
-    end)
-
-    return nodes
+    return ns.Fishing.SessionSpots(self)
 end
 
 --- Every node ever gathered, most gathers first; only those in `zone` if given.

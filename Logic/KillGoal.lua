@@ -45,10 +45,6 @@ KillGoal.MAX_ITEMS = 40
 -- How many mobs the summary window lists, most kills first.
 KillGoal.SHOWN_MOBS = 12
 
-local function Now()
-    return type(time) == "function" and time() or os.time()
-end
-
 --------------------------------------------------------------------------------
 -- Saved state
 --------------------------------------------------------------------------------
@@ -115,7 +111,7 @@ function KillGoal:Start(target, mob)
     local record = self:Record(true)
     if not record then return nil, L["try again in a moment"] end
 
-    local now = Now()
+    local now = time()
     record.goal = {
         kills = true,
         target = target,
@@ -154,10 +150,6 @@ end
 -- Counting
 --------------------------------------------------------------------------------
 
-local function Count(table_, key, amount)
-    table_[key] = (tonumber(table_[key]) or 0) + amount
-end
-
 --- Where a mob's kills and drops go in the goal, or nil once the summary
 --- holds as many mobs as it keeps.
 local function MobEntry(goal, name)
@@ -185,7 +177,7 @@ local function AddItems(entry, items)
                     entry.items[name] = amount
                 end
             else
-                Count(entry.items, name, amount)
+                entry.items[name] = (tonumber(entry.items[name]) or 0) + amount
             end
         end
     end
@@ -227,7 +219,7 @@ function KillGoal:Corpse(mobName, corpse, newKill, given, copper, haul)
         -- a later window on it adds its items only to the goal it counted for.
         if type(corpse) == "table" then corpse[3] = started end
 
-        local now = Now()
+        local now = time()
         local gap = now - (tonumber(goal.lastAt) or now)
         if gap > 0 and gap < KillGoal.BREAK then
             goal.seconds = (tonumber(goal.seconds) or 0) + gap
@@ -257,7 +249,7 @@ function KillGoal:Corpse(mobName, corpse, newKill, given, copper, haul)
 
     if goal.have >= (tonumber(goal.target) or math.huge) then
         goal.done = true
-        goal.doneAt = Now()
+        goal.doneAt = time()
         change.done = true
         change.milestone = nil
         self:Keep(goal)
@@ -337,7 +329,7 @@ function KillGoal:Summary(goal)
         gold = (tonumber(goal.copper) or 0) + worth,
         xp = tonumber(goal.xp) or 0,
         levels = tonumber(goal.levels) or 0,
-        at = goal.doneAt or Now(),
+        at = goal.doneAt or time(),
         best = best,
         mobs = {},
     }

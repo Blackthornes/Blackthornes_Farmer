@@ -9,9 +9,7 @@ local suite = env.NewSuite("windowspage")
 local ns = env.Load({ ui = true })
 local SettingsUI, L = ns.SettingsUI, ns.L
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 -- Old page keys go to the page their rows are on now.
 local old = SettingsUI.OLD_PAGES
@@ -62,11 +60,9 @@ env.Click(Reset(Line(L["Fishing Panel"])))
 suite.check("Reset forgets the Fishing Panel's spot only",
     ns.db.windowSpots["farmer.fishingpanel"] == nil and ns.db.windowSpots["farmer.export"] ~= nil)
 
-if ns.MapDock then
-    ns.MapDock.loose = true
-    env.Click(Reset(Line(L["Where to Farm"])))
-    suite.check("Reset lets Where to Farm go back to its place", ns.MapDock.loose == nil)
-end
+ns.MapDock.loose = true
+env.Click(Reset(Line(L["Where to Farm"])))
+suite.check("Reset lets Where to Farm go back to its place", ns.MapDock.loose == nil)
 
 -- The Kills & Loot switch writes the same saved value.
 local show = ShowSwitch(Line(L["Kills & Loot"]))

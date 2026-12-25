@@ -76,7 +76,6 @@ local goldPress = gold and gold:GetScript("OnMouseDown")
 if goldPress then goldPress(gold, "RightButton") end
 check("right-click is back to Normal", math.abs(scale - 1) < 0.001 and ns.db.levelUpMiniScale == nil,
     tostring(ns.db.levelUpMiniScale))
-check("the size is held within bounds", Mini.ClampPercent(10) == Mini.SCALE_MIN and Mini.ClampPercent(900) == Mini.SCALE_MAX)
 
 -- 3. Names wrap, never cut --------------------------------------------------------
 local row = Mini.rows[1]

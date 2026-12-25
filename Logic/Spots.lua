@@ -581,7 +581,6 @@ function Spots.DistanceText(hops, zone, travel)
     -- `travel` stays English (Arrow reads it); only the words shown change.
     if travel == "by boat" then return L["by boat"] end
     if travel == "other continent" then return L["other continent"] end
-    if travel then return travel end
     if hops == 0 then return L["you are here"] end
     if hops == 1 then return L["next zone over"] end
     return L.Format("%d zones away", hops)
@@ -606,7 +605,6 @@ function Spots:Score(spot, player)
         local above = spot.minLevel - player.level
         -- A couple of levels over is fine; more starts to cost.
         if above > 2 then score = score + (above - 2) * PER_LEVEL_ABOVE end
-        spot.danger = above > 2 and above or nil
     end
 
     local rate = spot.measured or spot.chance
@@ -838,17 +836,5 @@ ns.RegisterCommand("where", L["the best places near you to farm an item: /farm w
         return
     end
 
-    if ns.GoalsUI and ns.GoalsUI.OpenSpots then
         ns.GoalsUI:OpenSpots(name)
-        return
-    end
-
-    local spots = Spots:For(name)
-    if #spots == 0 then
-        ns.Print(L.Format("no places known for %s yet.", name))
-        return
-    end
-    for index, spot in ipairs(spots) do
-        ns.PrintRaw(("  %d. %s"):format(index, Spots:Line(spot)))
-    end
 end)

@@ -26,60 +26,11 @@ _G.IsInInstance = function() return false, "none" end
 local facing = 0
 _G.GetPlayerFacing = function() return facing end
 
--- Two zones of the Eastern Kingdoms side by side, and Durotar across the sea.
--- World coordinates: north runs up the map, west runs left.
-local MAPS = {
-    [37] = { name = "Elwynn Forest", mapType = 3, parentMapID = 13, continent = 0,
-        top = 0, left = 0, width = 3000, height = 2000 },
-    [52] = { name = "Westfall", mapType = 3, parentMapID = 13, continent = 0,
-        top = -1500, left = 2600, width = 2500, height = 1700 },
-    [13] = { name = "Eastern Kingdoms", mapType = 2, parentMapID = 947 },
-    [1] = { name = "Durotar", mapType = 3, parentMapID = 12, continent = 1,
-        top = 0, left = 0, width = 2000, height = 2000 },
-    [12] = { name = "Kalimdor", mapType = 2, parentMapID = 947 },
-    [947] = { name = "Azeroth", mapType = 1 },
-}
-
-_G.CreateVector2D = function(x, y) return { x = x, y = y } end
-
-local function WorldPos(mapID, vector)
-    local map = MAPS[mapID]
-    if not (map and map.width) then return nil end
-    local north = map.top - vector.y * map.height
-    local west = map.left - vector.x * map.width
-    return map.continent, { GetXY = function() return north, west end }
-end
-
+env.InstallMaps()
 local C_Map = _G.C_Map
-C_Map.GetMapInfo = function(mapID)
-    local map = MAPS[mapID]
-    if not map then return nil end
-    return { name = map.name, mapType = map.mapType, parentMapID = map.parentMapID, mapID = mapID }
-end
-C_Map.GetMapChildrenInfo = function(mapID)
-    local children = {}
-    for id, map in pairs(MAPS) do
-        if map.parentMapID == mapID then
-            children[#children + 1] = { name = map.name, mapType = map.mapType, mapID = id }
-        end
-    end
-    return children
-end
-C_Map.GetWorldPosFromMapPos = WorldPos
-C_Map.GetMapWorldSize = function(mapID)
-    local map = MAPS[mapID]
-    if map and map.width then return map.width, map.height end
-    return nil
-end
+local WorldPos = C_Map.GetWorldPosFromMapPos
 
-env.world.zone = "Elwynn Forest"
-env.world.subZone = ""
-env.world.mapID = 37
-env.world.position = { 0.45, 0.50 }
-
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local function near(a, b) return a and b and math.abs(a - b) < 0.01 end
 
@@ -105,9 +56,6 @@ ns.db.goals = { list = {
 }, today = {} }
 
 suite.check("follows the first open goal", Arrow:Goal().item == "Copper Ore")
-suite.check("next goal steps on", Arrow:NextGoal().item == "Linen Cloth")
-suite.check("and round, past the finished one and another character's",
-    Arrow:NextGoal().item == "Copper Ore")
 suite.check("a finished goal cannot be followed", not Arrow:Follow("Silk Cloth"))
 suite.check("nor someone else's", not Arrow:Follow("Wool Cloth"))
 suite.check("an open one can", Arrow:Follow("Linen Cloth") and Arrow:Goal().item == "Linen Cloth")
@@ -364,7 +312,6 @@ ArrowUI:Refresh()
 local frame = ArrowUI.frame
 suite.check("the dial shows", frame and frame:IsShown())
 suite.check("the goal on its plate", ArrowUI.title:GetText() == "Copper Ore  12 / 40", ArrowUI.title:GetText())
-suite.check("and never the words Goal arrow", ArrowUI.title:GetText() ~= "Goal arrow")
 suite.check("the distance under it", ArrowUI.distance:GetText() == "150 yd", ArrowUI.distance:GetText())
 
 local rotation
@@ -384,19 +331,12 @@ suite.check("the chevron shows while it points", ArrowUI.chevron:IsShown() and n
     and not ArrowUI.dot:IsShown())
 
 -- The slim pill: no plate, no old dial art, two lines only.
-suite.check("no plate or ring left", ArrowUI.plate == nil and ArrowUI.ring == nil and ArrowUI.arrow == nil)
-suite.check("no place or note lines", ArrowUI.place == nil and ArrowUI.note == nil)
 suite.check("a slim pill", frame:GetHeight() <= 30 and frame:GetWidth() >= 140 and frame:GetWidth() <= 300,
     tostring(frame:GetWidth()) .. " x " .. tostring(frame:GetHeight()))
 suite.check("the step box hangs under the pill", ArrowUI.dial == frame)
 for _, path in ipairs({ "Pill", "PillEdge", "Well", "WellEdge", "Chevron", "ChevronGlow", "Dot", "Check" }) do
     local handle = io.open((rawget(_G, "lfs_cwd") or ".") .. "/Media/Arrow/" .. path .. ".tga", "rb")
     suite.check("art " .. path .. " is there", handle ~= nil)
-    if handle then handle:close() end
-end
-for _, path in ipairs({ "Blade", "BladeGlow", "Ring" }) do
-    local handle = io.open((rawget(_G, "lfs_cwd") or ".") .. "/Media/Arrow/" .. path .. ".tga", "rb")
-    suite.check("old art " .. path .. " is gone", handle == nil)
     if handle then handle:close() end
 end
 
@@ -705,8 +645,8 @@ do
     suite.check("the dial draws it", okDraw, errDraw)
     suite.check("with the camp on its plate", ArrowUI.title:GetText() == "Grind: Elwynn Forest, Test Camp",
         ArrowUI.title:GetText())
-    Arrow:NextGoal()
-    suite.check("the next goal goes back to the goals", Arrow.grind == nil)
+    Arrow:Follow("Copper Ore")
+    suite.check("following a goal goes back to the goals", Arrow.grind == nil)
 end
 
 -- A node from the Grind tab: its spots are nodes, so a spot
@@ -740,17 +680,11 @@ end
 do
     local frame = ArrowUI:Build()
     frame:Show()
-    local rects = {
-        [frame] = { 700, 950, 150, 26 },
-    }
-    for part, rect in pairs(rects) do
-        part.GetRect = function() return rect[1], rect[2], rect[3], rect[4] end
-        part.IsShown = function() return true end
-    end
-    if ArrowUI.close then
-        ArrowUI.close.GetRect = function() return 830, 956, 14, 14 end
-        ArrowUI.close.IsShown = function() return true end
-    end
+    local rect = { 700, 950, 150, 26 }
+    frame.GetRect = function() return unpack(rect) end
+    frame.IsShown = function() return true end
+    ArrowUI.close.GetRect = function() return 830, 956, 14, 14 end
+    ArrowUI.close.IsShown = function() return true end
 
     local hooksBefore = _G.hooksecurefunc
     _G.hooksecurefunc = function(t, name, fn)
@@ -780,7 +714,7 @@ do
     local point = frame._point
     suite.check("a spot clear of the bar stays", point[1] == "CENTER" and point[4] == 775, point[1])
 
-    rects[frame][2] = 985
+    rect[2] = 985
     scripts.OnSizeChanged(bar)
     point = frame._point
     suite.check("the pill's edge on the bar is enough to move it below",
@@ -835,7 +769,6 @@ do
     suite.check("can't point: the edge is gold again", EdgeIs(ArrowUI.COLORS.edge))
     suite.check("can't point: the step under the goal", ArrowUI.distance:GetText() == "Step 1 of 3",
         ArrowUI.distance:GetText())
-    suite.check("no ? mark any more", ArrowUI.mark == nil)
 
     -- The dot pulses on Full and holds still otherwise.
     local alphas = {}
@@ -893,8 +826,6 @@ do
     ArrowUI.settled, ArrowUI.drawnKey, ArrowUI.drawnFacing = nil, nil, nil
 end
 
-
-
 -- The close gem cancels what the arrow tracked, with or without TomTom:
 -- the camp, the picked spot and goal, and the map marker laid with it.
 -- Nothing brings it back but the player (the owner, 2026-11-29).
@@ -919,8 +850,6 @@ do
     suite.check("a new goal does not bring it back", not Arrow.IsOn() and ArrowUI.state.mode == "off")
     table.remove(ns.db.goals.list)
 end
-
-
 
 -- There: the pill shows "You're there" a moment, then puts itself away
 -- with its map marker; a new goal may still bring it back. A node spot on

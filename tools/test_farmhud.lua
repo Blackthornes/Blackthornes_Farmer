@@ -32,9 +32,7 @@ _G.GetPlayerFacing = function() return facing end
 local ALL = { Herbalism = true, Mining = true, Fishing = true }
 ns.MapMarkers.ReadKnown = function() return ALL end
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 env.world.mapID = 37
 env.world.position = { 0.45, 0.68 }
@@ -122,10 +120,12 @@ FarmHUD:Step(1)
 -- or SEEN_FOR passes. A grow-back time alone never fills it.
 --------------------------------------------------------------------------------
 
-local silver
-for _, each in ipairs(Gathering:SpotsOn(37)) do
-    if each.node == "Silverleaf" then silver = each end
+local function SpotOf(node)
+    for _, each in ipairs(Gathering:SpotsOn(37)) do
+        if each.node == node then return each end
+    end
 end
+local silver = SpotOf("Silverleaf")
 local backAt = ns.Respawn.BackAt
 ns.Respawn.BackAt = function() return wall - 1 end
 suite.check("a spot whose time says back is still hollow", FarmHUD.IsUp(silver, wall) == false)
@@ -169,10 +169,7 @@ filled, hollow = Dots()
 suite.check("its dot fills", filled == 1 and hollow == 1, filled .. "/" .. hollow)
 
 -- A node of that name far from any saved spot marks nothing.
-local copper
-for _, each in ipairs(Gathering:SpotsOn(37)) do
-    if each.node == "Copper Vein" then copper = each end
-end
+local copper = SpotOf("Copper Vein")
 soft.name = "Copper Vein"
 fire(ns.eventFrame, "PLAYER_SOFT_INTERACT_CHANGED")
 suite.check("a node far from its saved spot marks nothing", FarmHUD.IsUp(copper, wall) == false)
@@ -219,10 +216,7 @@ suite.check("both again", #Placed() == 2, #Placed())
 --------------------------------------------------------------------------------
 
 suite.check("no route, no line", not frame.nextLabel:IsShown())
-local stop = Gathering:SpotsOn(37)[1]
-for _, each in ipairs(Gathering:SpotsOn(37)) do
-    if each.node == "Copper Vein" then stop = each end
-end
+local stop = SpotOf("Copper Vein")
 -- The route's plan: the stop the Route list and the minimap call next.
 local planNext
 local realPlan = ns.GatherRoute.Plan
@@ -238,10 +232,7 @@ suite.check("named with how far", frame.nextLabel:GetText() == "Copper Vein, 100
 suite.check("with a dotted line", frame.dashes[1]:IsShown())
 
 -- A stop past the rim is held to the rim.
-local farStop
-for _, each in ipairs(Gathering:SpotsOn(37)) do
-    if each.node == "Far Herb" then farStop = each end
-end
+local farStop = SpotOf("Far Herb")
 ns.GatherRoute.run.aimed, planNext = farStop, farStop
 FarmHUD:Draw()
 local p = frame.nextDot._point
@@ -251,10 +242,7 @@ suite.check("its real distance is still named", frame.nextLabel:GetText() == "Fa
 -- The owner's screenshot (2026-11-26): the route picked a new next stop on its
 -- own (the Route list and the minimap moved on to it), and the HUD kept
 -- pointing at the stop it had been aimed at.
-local silverleaf
-for _, each in ipairs(Gathering:SpotsOn(37)) do
-    if each.node == "Silverleaf" then silverleaf = each end
-end
+local silverleaf = SpotOf("Silverleaf")
 ns.GatherRoute.run.aimed, planNext = stop, silverleaf
 FarmHUD:Draw()
 suite.check("the HUD follows the route's new next stop", frame.nextLabel:GetText() == "Silverleaf, 50 yards",

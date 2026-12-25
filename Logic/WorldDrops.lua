@@ -150,28 +150,25 @@ function WorldDrops.BandLabel(band)
     return L.Format("Levels %d-%d", band, band + WorldDrops.BAND - 1)
 end
 
--- `value` and `priced` are the greens' (what GreenWorth has always read);
--- `values` and `pricedBy` keep every colour's. `items[quality][id]` is how
+-- `values` and `pricedBy` are kept by colour. `items[quality][id]` is how
 -- many corpses held each item of that colour (the World Drops strip).
 local function NewBand(band)
     return { band = band, kills = 0, drops = { [2] = 0, [3] = 0, [4] = 0, [5] = 0 },
-        value = 0, priced = 0, best = nil,
+        best = nil,
         values = { [2] = 0, [3] = 0, [4] = 0, [5] = 0 }, pricedBy = { [2] = 0, [3] = 0, [4] = 0, [5] = 0 },
         items = { [2] = {}, [3] = {}, [4] = {}, [5] = {} } }
 end
 
 --- One item of `quality` that `n` corpses in this band held, priced if it can be.
-local function AddItem(band, id, quality, n)
+-- Priced by `count` when given (two in one corpse are worth two).
+local function AddItem(band, id, quality, n, count)
+    count = count or n
     local items = band.items[quality]
     items[id] = (items[id] or 0) + n
     local price = ns.Value and ns.Value:UnitPrice(id)
     if price and price > 0 then
-        band.values[quality] = band.values[quality] + price * n
-        band.pricedBy[quality] = band.pricedBy[quality] + n
-        if quality == 2 then
-            band.value = band.value + price * n
-            band.priced = band.priced + n
-        end
+        band.values[quality] = band.values[quality] + price * count
+        band.pricedBy[quality] = band.pricedBy[quality] + count
     end
 end
 
@@ -221,19 +218,7 @@ function WorldDrops:Own()
                 band.drops[quality] = band.drops[quality] + n
             end
             for _, item in ipairs(sum.items) do
-                -- Priced by the count (two in one corpse are worth two); the
-                -- strip counts corpses, as the chance does.
-                local items = band.items[item.quality]
-                items[item.id] = (items[item.id] or 0) + item.corpses
-                local price = ns.Value and ns.Value:UnitPrice(item.id)
-                if price and price > 0 then
-                    band.values[item.quality] = band.values[item.quality] + price * item.count
-                    band.pricedBy[item.quality] = band.pricedBy[item.quality] + item.count
-                    if item.quality == 2 then
-                        band.value = band.value + price * item.count
-                        band.priced = band.priced + item.count
-                    end
-                end
+                AddItem(band, item.id, item.quality, item.corpses, item.count)
                 if not band.best or item.quality > band.best.quality then band.best = item end
             end
         end
@@ -264,7 +249,6 @@ function WorldDrops:Shipped()
         if band and kills and kills > 0 then
             bands[band] = NewBand(band)
             bands[band].kills = kills
-            bands[band].shipped = true
         end
     end
 
@@ -355,17 +339,12 @@ end
 function WorldDrops.Worth(entry, quality)
     quality = quality or 2
     if not WorldDrops.Measured(entry) or (entry.drops[quality] or 0) == 0 then return nil end
-    local value = quality == 2 and entry.value or entry.values and entry.values[quality] or 0
-    local priced = quality == 2 and entry.priced or entry.pricedBy and entry.pricedBy[quality] or 0
+    local value = entry.values and entry.values[quality] or 0
+    local priced = entry.pricedBy and entry.pricedBy[quality] or 0
     if priced == 0 then return nil end
     -- The ones priced stand for all of them.
     local each = value / priced
     return math.floor(each * entry.drops[quality] / entry.kills + 0.5)
-end
-
---- What green gear adds to a kill in this band, in copper, or nil.
-function WorldDrops.GreenWorth(entry)
-    return WorldDrops.Worth(entry, 2)
 end
 
 --- The items of `quality` that dropped in this band, most first:
@@ -419,7 +398,6 @@ function WorldDrops:Had(mob)
     end
     return had
 end
-
 
 --- A mob's level and what you have had from it, kept until the next corpse.
 function WorldDrops:MobInfo(mob)

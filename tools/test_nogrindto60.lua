@@ -27,10 +27,8 @@ end
 -- 1.
 local toc = Read("Blackthornes_Farmer.toc") or ""
 check("the TOC lists no Grind to 60 files", not toc:find("GrindPlan", 1, true))
-check("its files are gone", Read("Logic/GrindPlan.lua") == nil and Read("UI/GrindPlanView.lua") == nil)
 
 local ns = env.Load({ ui = true })
-local L = ns.L
 check("no GrindPlan module", rawget(ns, "GrindPlan") == nil)
 
 -- A save from before, with every Grind to 60 key still in it.

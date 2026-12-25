@@ -582,11 +582,9 @@ local function HarvestRecord(mob)
 end
 
 -- Another player's kill, looted by them: you only skin it.
-local skipped = Harvest.skipped or 0
 Skin("Creature-0-theirs", "Timber Wolf", { LEATHER })
 suite.check("someone else's kill you only skinned is no corpse",
     HarvestRecord("Timber Wolf") == nil)
-suite.check("it is counted as skipped", (Harvest.skipped or 0) == skipped + 1)
 
 -- Area loot: two wolves, one window holding a fang from each. Only the one
 -- you clicked is counted, with its own fang. Then you skin both.
@@ -626,45 +624,43 @@ suite.check("a corpse skinned after a /reload is not counted twice",
 -- with them loaded the check said the data was clean.
 --------------------------------------------------------------------------------
 
-if env.HasHarvested() then
-    local live = env.Load({ harvested = true })
+local live = env.Load({ harvested = true })
 
-    local credited = {}
-    for item in live.DB:Iterate() do
-        if item.category == "Herbalism" or item.category == "Mining" then
-            for _, source in ipairs(item.sources) do
-                if source.provenance == "forever" and live.DB.KindOf(source) == "mob" then
-                    credited[#credited + 1] = item.name .. " on " .. tostring(source.name)
-                end
+local credited = {}
+for item in live.DB:Iterate() do
+    if item.category == "Herbalism" or item.category == "Mining" then
+        for _, source in ipairs(item.sources) do
+            if source.provenance == "forever" and live.DB.KindOf(source) == "mob" then
+                credited[#credited + 1] = item.name .. " on " .. tostring(source.name)
             end
         end
     end
-    suite.check("no herb or ore in the measured data is a mob's drop",
-        #credited == 0, table.concat(credited, ", "))
-
-    -- An import that kept one, the way 0.13.0's did.
-    live.DB:RegisterItem({ name = "Silverleaf", sources = {
-        { name = "Cursed Darkhound", zone = "Tirisfal Glades", minLevel = 7, maxLevel = 8,
-            chance = 3, provenance = "forever" },
-    } })
-    suite.check("a measured mob row does not make a herb a mob's drop",
-        live.Gathering.IsNodeOnly("Silverleaf"))
-
-    local hound = live.Harvest:GetRecord("Cursed Darkhound", 7, "Tirisfal Glades", nil)
-    hound.corpses = 33
-    hound.items["Silverleaf"] = { name = "Silverleaf", count = 1, corpses = 1 }
-    hound.items["Linen Cloth"] = { name = "Linen Cloth", count = 9, corpses = 8 }
-
-    env.chat = {}
-    live.HandleSlash("gathering check")
-    suite.check("so the check still lists it",
-        env.chat[1] and env.chat[1]:find("1 entry", 1, true) ~= nil, env.chat[1])
-
-    local data = live.Harvest:ExportAll()
-    suite.check("and the export leaves it out",
-        data:find('name = "Silverleaf"', 1, true) == nil)
-    suite.check("but keeps what the mob does drop",
-        data:find('name = "Linen Cloth"', 1, true) ~= nil)
 end
+suite.check("no herb or ore in the measured data is a mob's drop",
+    #credited == 0, table.concat(credited, ", "))
+
+-- An import that kept one, the way 0.13.0's did.
+live.DB:RegisterItem({ name = "Silverleaf", sources = {
+    { name = "Cursed Darkhound", zone = "Tirisfal Glades", minLevel = 7, maxLevel = 8,
+        chance = 3, provenance = "forever" },
+} })
+suite.check("a measured mob row does not make a herb a mob's drop",
+    live.Gathering.IsNodeOnly("Silverleaf"))
+
+local hound = live.Harvest:GetRecord("Cursed Darkhound", 7, "Tirisfal Glades", nil)
+hound.corpses = 33
+hound.items["Silverleaf"] = { name = "Silverleaf", count = 1, corpses = 1 }
+hound.items["Linen Cloth"] = { name = "Linen Cloth", count = 9, corpses = 8 }
+
+env.chat = {}
+live.HandleSlash("gathering check")
+suite.check("so the check still lists it",
+    env.chat[1] and env.chat[1]:find("1 entry", 1, true) ~= nil, env.chat[1])
+
+local data = live.Harvest:ExportAll()
+suite.check("and the export leaves it out",
+    data:find('name = "Silverleaf"', 1, true) == nil)
+suite.check("but keeps what the mob does drop",
+    data:find('name = "Linen Cloth"', 1, true) ~= nil)
 
 suite.done()

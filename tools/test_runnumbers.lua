@@ -20,9 +20,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("runnumbers")
 
 local ns = env.Load({ ui = true })
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local clock = 1000
 _G.GetTime = function() return clock end
@@ -132,9 +130,7 @@ local function LogInAs(name)
     }
     shown, timers, env.chat = {}, {}, {}
     ns.RecapUI.Deliver = function(_, kept, title) shown[#shown + 1] = { summary = kept, title = title } end
-    for _, module in ipairs(ns.moduleOrder) do
-        if module.OnEnable then module:OnEnable() end
-    end
+    env.Enable(ns)
     fire = ns.eventFrame:GetScript("OnEvent")
     fire(ns.eventFrame, "PLAYER_ENTERING_WORLD", true, false)
     clock = clock + ns.Moments.LOGIN_DELAY + 1

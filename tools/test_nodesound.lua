@@ -12,34 +12,7 @@ local suite = env.NewSuite("nodesound")
 local ns = env.Load({ ui = true })
 local NodeSparkle = ns.NodeSparkle
 
-local cvars = {}
-_G.C_CVar = {
-    GetCVar = function(name) return cvars[name] end,
-    SetCVar = function(name, value) cvars[name] = tostring(value); return true end,
-}
-local fighting = false
-_G.InCombatLockdown = function() return fighting end
-local facing = {}
-local plate = CreateFrame("Frame")
-local realName, realGuid = _G.UnitName, _G.UnitGUID
-_G.UnitName = function(unit)
-    if unit == "softinteract" then return facing.name end
-    return realName(unit)
-end
-_G.UnitGUID = function(unit)
-    if unit == "softinteract" then return facing.guid end
-    return realGuid(unit)
-end
-_G.C_NamePlate = {
-    GetNamePlateForUnit = function(unit)
-        if unit == "softinteract" and facing.guid then return plate end
-        return nil
-    end,
-}
-local function Face(name, guid)
-    facing = { name = name, guid = guid }
-    return NodeSparkle:SafeRefresh()
-end
+local world, Face = env.FakeInteract(ns, {})
 
 local played, pinged = {}, {}
 local willPlay = true
@@ -62,9 +35,9 @@ suite.check("once a node", not NodeSparkle:SayFound("g1"))
 clock = clock + 5
 suite.check("and not again too soon", not NodeSparkle:SayFound("g2"))
 clock = clock + NodeSparkle.VOICE_GAP
-fighting = true
+world.fighting = true
 suite.check("never in a fight", not NodeSparkle:SayFound("g3"))
-fighting = false
+world.fighting = false
 suite.check("a new node later speaks again", NodeSparkle:SayFound("g3"))
 
 clock = clock + NodeSparkle.VOICE_GAP
@@ -106,13 +79,11 @@ suite.check("and off again", ns.db.nodeVoice == "off")
 
 local control = env.SettingsControl(ns, "all", "sounds", "Node Found:")
 suite.check("Settings has the pick", control ~= nil)
-if control then
-    ns.db.nodeVoice = "character"
-    ns.SettingsUI:Refresh()
-    suite.check("it shows the pick", control:GetValue() == "character", control:GetValue())
-    control.choose("peon")
-    suite.check("picking in Settings saves it", ns.db.nodeVoice == "peon")
-end
+ns.db.nodeVoice = "character"
+ns.SettingsUI:Refresh()
+suite.check("it shows the pick", control:GetValue() == "character", control:GetValue())
+control.choose("peon")
+suite.check("picking in Settings saves it", ns.db.nodeVoice == "peon")
 ns.SettingsUI:Hide()
 
 suite.done()

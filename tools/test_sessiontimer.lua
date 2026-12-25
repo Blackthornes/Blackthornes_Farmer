@@ -21,9 +21,7 @@ local function Login(saved)
     _G.UnitIsAFK = function() return afk end
     _G.BlackthornesFarmerDB = saved or {}
     ns.LoadSavedVariables()
-    for _, module in ipairs(ns.moduleOrder) do
-        if module.OnEnable then module:OnEnable() end
-    end
+    env.Enable(ns)
     ns.Value.Session = function() return copper end
     ns.Tracker.SessionKills = function() return kills end
     return ns
@@ -142,7 +140,6 @@ suite.check("Clear panel starts the run's loot at zero", (T:Gained()) == 300)
 
 -- Stop.
 local shown
-ns.RecapUI = ns.RecapUI or {}
 local oldShow = ns.RecapUI.Show
 ns.RecapUI.Show = function(_, summary, title) shown = { summary = summary, title = title } end
 local stopped, summary = T:Stop()

@@ -30,18 +30,8 @@ function Butler:NameOf(itemID)
     local known = self.names[itemID]
     if known then return known end
 
-    local name
-    if type(C_Item) == "table" and type(C_Item.GetItemInfo) == "function" then
-        local ok, value = pcall(C_Item.GetItemInfo, itemID)
-        name = ok and value or nil
-    elseif type(GetItemInfo) == "function" then
-        local ok, value = pcall(GetItemInfo, itemID)
-        name = ok and value or nil
-    end
-
-    name = name and ns.Harvest.Readable(name)
-    if type(name) ~= "string" or name == "" then return nil end
-
+    local name = ns.DB.ClientItemName(itemID)
+    if not name then return nil end
     self.names[itemID] = name
     return name
 end

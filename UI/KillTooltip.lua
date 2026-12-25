@@ -50,18 +50,7 @@ local KEEP_FOR = 10
 KillTooltip.TOP_DROPS = 3
 local MUTED = "ff9aa0ab"
 
--- The red of the count below 20, and the plain text of the rest, when the
--- theme is not loaded (the tests).
-local RED = { 0.898, 0.376, 0.310 }
-local WHITE = { 1.000, 1.000, 1.000 }
-local GOLD = { 1, 0.82, 0 }
-
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
+local Field = ns.Util.Field
 
 local function Now()
     local ok, now = pcall(GetTime)
@@ -69,13 +58,7 @@ local function Now()
     return 0
 end
 
-local function Color(key, fallback)
-    if ns.Theme and ns.Theme.Unpack then
-        local ok, r, g, b = pcall(ns.Theme.Unpack, key)
-        if ok and type(r) == "number" then return r, g, b end
-    end
-    return fallback[1], fallback[2], fallback[3]
-end
+local Color = ns.Theme.Unpack
 
 --- The tooltip's line for a mob with `kills` of yours, and its colour.
 --- Nil below the 300th.
@@ -92,11 +75,7 @@ end
 --- the same mark the kills panel puts after its name, or nil below the
 --- 100th. Shown on the tooltip's kill line and beside its nameplate.
 function KillTooltip.Crown(kills)
-    local TrackerUI = ns.TrackerUI
-    if not (TrackerUI and TrackerUI.MarkFor) then return nil end
-    local ok, mark = pcall(TrackerUI.MarkFor, kills)
-    if ok and type(mark) == "string" then return mark end
-    return nil
+    return (ns.TrackerUI.MarkFor(kills))
 end
 
 --- A unit that is alive, as far as the client will say. A dead one, or one
@@ -330,10 +309,9 @@ function KillTooltip:Worth(name, kills)
     return self:Read(name, kills).text
 end
 
---- The best drops' lines and whether they come from the database's rates.
+--- The best drops' lines.
 function KillTooltip:Drops(name, kills)
-    local entry = self:Read(name, kills)
-    return entry.drops, entry.estimate
+    return self:Read(name, kills).drops
 end
 
 --- The line's text and whether it is the red count, or nil.
@@ -411,7 +389,7 @@ function KillTooltip:Decorate(tooltip, data)
     if type(addLine) ~= "function" then return "nounit" end
 
     local r, g, b
-    if red then r, g, b = Color("loss", RED) else r, g, b = Color("text", WHITE) end
+    if red then r, g, b = Color("loss") else r, g, b = Color("text") end
 
     local crown = KillTooltip.Crown(KillTooltip.Kills(name))
     if crown then text = text .. " " .. crown end
@@ -436,8 +414,8 @@ function KillTooltip:Decorate(tooltip, data)
         local timeLine, grey = ns.KillTime:Line(name)
         if timeLine then
             if Shift:Shows("killTime") then
-                local tr, tg, tb = Color("text", WHITE)
-                if grey then tr, tg, tb = Color("muted", WHITE) end
+                local tr, tg, tb = Color("text")
+                if grey then tr, tg, tb = Color("muted") end
                 pcall(addLine, tooltip, timeLine, tr, tg, tb)
             else
                 held = true
@@ -446,12 +424,12 @@ function KillTooltip:Decorate(tooltip, data)
     end
     -- The drops that add most to a kill.
     if self:DropsEnabled() then
-        local drops, estimate = self:Drops(name, KillTooltip.Kills(name))
+        local drops = self:Drops(name, KillTooltip.Kills(name))
         local addDouble = Field(tooltip, "AddDoubleLine")
         if #drops > 0 and type(addDouble) == "function" then
             if Shift:Shows("bestDrops") then
-                local gr, gg, gb = Color("accentHi", GOLD)
-                pcall(addLine, tooltip, estimate and L["Best drops (est.)"] or L["Best drops"], gr, gg, gb)
+                local gr, gg, gb = Color("accentHi")
+                pcall(addLine, tooltip, L["Best drops"], gr, gg, gb)
                 for _, drop in ipairs(drops) do
                     pcall(addDouble, tooltip, drop[1], drop[2], 1, 1, 1, 1, 1, 1)
                 end

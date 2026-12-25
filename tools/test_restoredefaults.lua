@@ -10,9 +10,7 @@ local suite = env.NewSuite("restoredefaults")
 local ns = env.Load({ ui = true })
 local SettingsUI = ns.SettingsUI
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 -- TomTom and Polestar are installed, so every row that waits for them
 -- shows. The "Arrow:" pick shows only then, and Set Default once missed it
@@ -233,11 +231,9 @@ suite.check("data stays", ns.db.someKillData and ns.db.someKillData[123] == 4)
 
 -- After the reload: said once.
 local said = {}
-local print_ = ns.Print
 ns.Print = function(text) said[#said + 1] = text end
 SettingsUI:OnEnable()
 SettingsUI:OnEnable()
-ns.Print = print_
 suite.check("chat says it once after the reload", #said == 1
     and said[1] == "Every Farmer setting is back to how it started.", table.concat(said, " | "))
 suite.check("and forgets it said so", ns.db.settingsRestored == nil)

@@ -4,14 +4,8 @@
     python tools/runtests.py -q              only failures and the total
     python tools/runtests.py -q trash menu   only the suites whose name holds a word given
 
-Every tools/test_*.lua is run, in name order. There is deliberately no list of
-test files here: one used to exist, and because each new test appended to it,
-any two branches adding tests collided on the same line. Four merges in one day
-conflicted on nothing but that list. Discovering the files instead means a new
-test is a new file and nothing else.
-
-It also found two suites that were passing and being skipped -- test_persist
-and test_serialize were never added to the list.
+Every tools/test_*.lua is run, in name order. There is no list to
+keep: a new test is a new file.
 
 A suite fails by raising, which is what the assert and error calls in each file
 do. All of them run regardless, so one failure does not hide the rest.

@@ -16,38 +16,7 @@ local NodeSparkle = ns.NodeSparkle
 -- The game's settings.
 local cvars = { SoftTargetInteract = "1", SoftTargetNameplateInteract = "0", SoftTargetInteractRange = "10", SoftTargetInteractArc = "0",
     SoftTargetIconGameObject = "0", SoftTargetIconInteract = "0" }
-local sets = 0
-_G.C_CVar = {
-    GetCVar = function(name) return cvars[name] end,
-    SetCVar = function(name, value) cvars[name] = tostring(value); sets = sets + 1; return true end,
-}
-local fighting = false
-_G.InCombatLockdown = function() return fighting end
-
--- What the interact key points at, and its nameplate.
-local facing = {}
-local plate = CreateFrame("Frame")
-local realName, realGuid = _G.UnitName, _G.UnitGUID
-_G.UnitName = function(unit)
-    if unit == "softinteract" then return facing.name end
-    return realName(unit)
-end
-_G.UnitGUID = function(unit)
-    if unit == "softinteract" then return facing.guid end
-    return realGuid(unit)
-end
-local plateShown = true
-_G.C_NamePlate = {
-    GetNamePlateForUnit = function(unit)
-        if unit == "softinteract" and facing.guid and plateShown then return plate end
-        return nil
-    end,
-}
-
-local function Face(name, guid)
-    facing = { name = name, guid = guid }
-    return NodeSparkle:SafeRefresh()
-end
+local world, Face = env.FakeInteract(ns, cvars)
 
 local VEIN = "GameObject-0-1-2-3-1731-0000ABCDEF"
 
@@ -105,27 +74,25 @@ _G.C_QuestLog = nil
 suite.check("facing nothing", Face(nil, nil) == "nothing")
 
 -- A node the player gathered that the data does not know (say, Forever's).
-ns.db.gathering = ns.db.gathering or {}
-ns.db.gathering.nodes = ns.db.gathering.nodes or {}
 ns.db.gathering.nodes["Elwynn Forest||Silberblatt"] = { node = "Silberblatt", kind = "herb", gathers = 3, items = {} }
 suite.check("a node you gathered sparkles, in the client's language", Face("Silberblatt", VEIN) == "shown")
 
 -- With the game's icon on the nameplate, the sparkles gather round it.
 local icon = CreateFrame("Frame")
 icon.GetObjectType = function() return "Frame" end
-plate.UnitFrame = { SoftTargetFrame = icon }
+world.plate.UnitFrame = { SoftTargetFrame = icon }
 NodeSparkle:HideSparkle()
-suite.check("round the game's icon", Face("Copper Vein", VEIN) == "shown" and NodeSparkle.Icon(plate) == icon)
-suite.check("down on the node, under the icon", NodeSparkle:Drop(plate) == NodeSparkle.DROP)
-plate.GetEffectiveScale = function() return 0.5 end
-suite.check("less far down for a plate drawn smaller", NodeSparkle:Drop(plate) < NodeSparkle.DROP)
-plate.GetEffectiveScale = nil
-plate.UnitFrame = nil
-suite.check("no icon to read, still a sparkle", NodeSparkle.Icon(plate) == nil)
+suite.check("round the game's icon", Face("Copper Vein", VEIN) == "shown" and NodeSparkle.Icon(world.plate) == icon)
+suite.check("down on the node, under the icon", NodeSparkle:Drop(world.plate) == NodeSparkle.DROP)
+world.plate.GetEffectiveScale = function() return 0.5 end
+suite.check("less far down for a plate drawn smaller", NodeSparkle:Drop(world.plate) < NodeSparkle.DROP)
+world.plate.GetEffectiveScale = nil
+world.plate.UnitFrame = nil
+suite.check("no icon to read, still a sparkle", NodeSparkle.Icon(world.plate) == nil)
 
-plateShown = false
+world.noPlate = true
 suite.check("no nameplate, no sparkle", Face("Copper Vein", VEIN) == "noplate")
-plateShown = true
+world.noPlate = nil
 
 ns.DB:Hide("source", "Copper Vein")
 suite.check("a hidden node does not", Face("Copper Vein", VEIN) == "notnode")
@@ -143,9 +110,9 @@ suite.check("turns on the game's icon over objects", cvars.SoftTargetIconGameObj
 suite.check("keeping what they were", ns.db.nodeSparkleCVars.SoftTargetInteract == "1"
     and ns.db.nodeSparkleCVars.SoftTargetNameplateInteract == "0")
 
-local before = sets
+local before = world.sets
 NodeSparkle:ApplySettings()
-suite.check("nothing set twice", sets == before)
+suite.check("nothing set twice", world.sets == before)
 
 cvars.SoftTargetInteractRange = "100"
 NodeSparkle:ApplySettings()
@@ -166,17 +133,17 @@ NodeSparkle:SetEnabled(false)
 suite.check("and stays on after", cvars.SoftTargetInteract == "3")
 cvars.SoftTargetInteract = "1"
 
-fighting = true
+world.fighting = true
 NodeSparkle:SetEnabled(true)
 suite.check("in a fight nothing is set", cvars.SoftTargetInteract == "1")
-fighting = false
+world.fighting = false
 NodeSparkle:ApplySettings()
 suite.check("after the fight it is", cvars.SoftTargetInteract == "3")
 
 -- The player turns the game's Interact Key off after Farmer turned it on:
 -- Farmer leaves it off from then on, and its nameplate goes back too.
 cvars.SoftTargetInteract = "0"
-before = sets
+before = world.sets
 NodeSparkle:ApplySettings()
 suite.check("an interact key the player turned off stays off", cvars.SoftTargetInteract == "0", cvars.SoftTargetInteract)
 suite.check("and is noted as theirs", ns.db.nodeSparkleCVarsLeft.SoftTargetInteract == true)
@@ -239,7 +206,7 @@ gameIcon.GetObjectType = function() return "Frame" end
 local iconAlpha = 0.8
 gameIcon.GetAlpha = function() return iconAlpha end
 gameIcon.SetAlpha = function(_, a) iconAlpha = a end
-plate.UnitFrame = { SoftTargetFrame = gameIcon }
+world.plate.UnitFrame = { SoftTargetFrame = gameIcon }
 ns.HandleSlash("sparkle on")
 suite.check("hidden by default", ns.DEFAULTS.nodeSparkleHideIcon == true)
 Face("Copper Vein", VEIN)
@@ -256,11 +223,11 @@ suite.check("a controller the game reports does too", iconAlpha == 0.8)
 _G.C_GamePad = nil
 Face("Copper Vein", VEIN)
 suite.check("hidden again without it", iconAlpha == 0)
-fighting = true
+world.fighting = true
 iconAlpha = 0.5
 Face("Copper Vein", VEIN)
 suite.check("nothing touched in a fight", iconAlpha == 0.5)
-fighting = false
+world.fighting = false
 Face("Copper Vein", VEIN)
 ns.HandleSlash("sparkle icon")
 suite.check("/farm sparkle icon shows it", ns.db.nodeSparkleHideIcon == false and iconAlpha == 0.8)
@@ -289,7 +256,7 @@ local function Piece(start)
     return piece
 end
 local nameText, healthBar = Piece(1), Piece(0.9)
-plate.UnitFrame = {
+world.plate.UnitFrame = {
     SoftTargetFrame = gameIcon,
     name = nameText,
     GetRegions = function() return nameText end,
@@ -328,11 +295,11 @@ do
 end
 _G.UnitCanAttack = realCanAttack
 Face("Kaja", NPC)
-fighting = true
+world.fighting = true
 healthBar.alpha = 0.7
 Face("Kaja", NPC)
 suite.check("nothing touched in a fight either", healthBar.alpha == 0.7)
-fighting = false
+world.fighting = false
 Face("Kaja", NPC)
 ns.NodeSparkle:SetEnabled(false)
 suite.check("turning sparkles off gives the plate back", nameText.alpha == 1 and healthBar.alpha == 0.9)
@@ -346,7 +313,7 @@ ns.db.nodeSparkleCVars = {}
 Face("Kaja", NPC)
 suite.check("plates the player turned on themselves are left alone", nameText.alpha == 1)
 ns.db.nodeSparkleCVars = keep
-plate.UnitFrame = nil
+world.plate.UnitFrame = nil
 
 -- The interact plate is only for objects: on an NPC the game moves its
 -- name onto the plate, white and cut short, so the setting goes back to the
@@ -359,10 +326,10 @@ suite.check("and the player's value is still kept", ns.db.nodeSparkleCVars.SoftT
 Face(nil, nil)
 suite.check("facing nothing turns it on again for the next node", cvars.SoftTargetNameplateInteract == "1")
 Face("Kaja", NPC)
-fighting = true
+world.fighting = true
 Face("Copper Vein", VEIN)
 suite.check("never changed in a fight", cvars.SoftTargetNameplateInteract == "0")
-fighting = false
+world.fighting = false
 Face("Copper Vein", VEIN)
 suite.check("back on for an object after the fight", cvars.SoftTargetNameplateInteract == "1")
 Face("Kaja", NPC)
@@ -424,16 +391,16 @@ NodeSparkle:FishingStarted(7620)
 suite.check("a reach already farther is left alone", cvars.SoftTargetInteractRange == "50" and ns.db.nodeSparkleFishingRange == nil)
 NodeSparkle:FishingStopped()
 cvars.SoftTargetInteractRange = "15"
-fighting = true
+world.fighting = true
 NodeSparkle:FishingStarted(7620)
 suite.check("nothing set in a fight", cvars.SoftTargetInteractRange == "15")
 NodeSparkle:FishingStopped()
-fighting = false
+world.fighting = false
 NodeSparkle:FishingStarted(7620)
-fighting = true
+world.fighting = true
 NodeSparkle:FishingStopped()
 suite.check("a fight ending the cast waits to put it back", cvars.SoftTargetInteractRange == tostring(NodeSparkle.FISHING_RANGE))
-fighting = false
+world.fighting = false
 NodeSparkle:LowerReach()
 suite.check("and puts it back after", cvars.SoftTargetInteractRange == "15")
 NodeSparkle:FishingStarted(7620)
@@ -484,8 +451,6 @@ Face("Wilted Peacebloom", VEIN)
 suite.check("a wilted herb sparkles green far past it", NodeSparkle.frame:IsShown() and NodeSparkle.tint == C.green)
 suite.check("a name that only ends in a word is not a node", not NodeSparkle:IsNode("Copper Veinstone"))
 suite.check("an unknown name is still not a node", not NodeSparkle:IsNode("Wilted Old Statue"))
-ns.db.gathering = ns.db.gathering or {}
-ns.db.gathering.nodes = ns.db.gathering.nodes or {}
 ns.db.gathering.nodes["test|Stunted Silverleaf"] = { node = "Stunted Silverleaf", kind = "herb" }
 local leafSkill = NodeSparkle:NodeNeeds("Stunted Silverleaf")
 suite.check("a gathered stunted herb still takes its herb's need", leafSkill == "Herbalism")

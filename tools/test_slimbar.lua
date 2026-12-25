@@ -214,11 +214,9 @@ suite.check("Set Default puts it back", keys.trackerSlimBar == true)
 
 local choice = env.SettingsControl(ns, "farmer", "panels", "Size:")
 suite.check("Settings has the choice", choice ~= nil)
-if choice then
-    choice.choose(2)
-    suite.check("picking Slim Bar in Settings turns it on", Slim.On() and Slim:Folded())
-    choice.choose(1)
-    suite.check("and Full Panel off", not Slim.On())
-end
+choice.choose(2)
+suite.check("picking Slim Bar in Settings turns it on", Slim.On() and Slim:Folded())
+choice.choose(1)
+suite.check("and Full Panel off", not Slim.On())
 
 suite.done()

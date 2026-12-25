@@ -40,18 +40,13 @@ function NamePrompt:Build()
     frame:Hide()
 
     Theme.Fill(frame, "window")
-    local trim
-    if ns.Titanforged then
-        trim = ns.Titanforged:Dress(frame, {
-            title = L["Name this mob"],
-            close = function() NamePrompt:Hide() end,
-        })
-        local left, right, top, bottom = ns.Titanforged.Reach(trim)
-        if frame.SetClampRectInsets then
-            pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom)
-        end
-    else
-        Theme.Border(frame, "borderLit")
+    local trim = ns.Titanforged:Dress(frame, {
+        title = L["Name this mob"],
+        close = function() NamePrompt:Hide() end,
+    })
+    local left, right, top, bottom = ns.Titanforged.Reach(trim)
+    if frame.SetClampRectInsets then
+        pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom)
     end
 
     frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -63,7 +58,7 @@ function NamePrompt:Build()
 
     Widgets.ApplySize(frame, ns.db and ns.db.namePromptScale)
     self.sizeGrip = Widgets.CreateSizeGrip(frame, {
-        below = trim and select(4, ns.Titanforged.Reach(trim)) or 0,
+        below = bottom,
         get = function() return ns.db and ns.db.namePromptScale end,
         save = function(percent) if ns.db then ns.db.namePromptScale = percent end end,
     })
@@ -76,8 +71,6 @@ function NamePrompt:Build()
 
     local box = Widgets.CreateSearchBox(frame, L["Its name, as your tooltip shows it"], nil,
         function(text) NamePrompt:Save(text) end, { plain = true })
-    box:SetPoint("TOPLEFT", PADDING, -74)
-    box:SetPoint("TOPRIGHT", -PADDING, -74)
     frame.box = box
 
     local save = Widgets.CreateButton(frame, L["Save"], function() NamePrompt:Save() end,

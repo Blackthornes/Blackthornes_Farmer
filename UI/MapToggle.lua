@@ -210,5 +210,4 @@ function MapToggle:OnEnable()
         selfFinder.since = 0
         if MapToggle:Look() then selfFinder:SetScript("OnUpdate", nil) end
     end)
-    self.finder = finder
 end

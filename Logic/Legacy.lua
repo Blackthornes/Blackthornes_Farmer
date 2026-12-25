@@ -43,8 +43,6 @@ Legacy.PERKS = {
 -- client's game tables put them in trees 1187 to 1189: 110284 to 110319,
 -- and the later perks 113506 to 113513.
 Legacy.NODE_RANGES = { { 110284, 110319 }, { 113506, 113513 } }
-Legacy.NODE_FIRST = Legacy.NODE_RANGES[1][1]
-Legacy.NODE_LAST = Legacy.NODE_RANGES[1][2]
 -- Trees looked at for them, how many a frame, and how far past the last one
 -- found the look goes on.
 Legacy.TREE_LAST = 3000
@@ -52,9 +50,6 @@ Legacy.BUDGET = 40
 Legacy.TREE_GAP = 50
 -- Quiet this long after a talent event before the ranks are read again.
 Legacy.SETTLE = 1
-
--- [perk key] = rank, read last; nil until read.
-Legacy.ranks = nil
 
 local function Traits()
     return type(C_Traits) == "table" and C_Traits or nil

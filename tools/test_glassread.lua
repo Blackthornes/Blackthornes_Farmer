@@ -158,7 +158,6 @@ do
         [2] = { r = 0.12, g = 1, b = 0 }, [3] = { r = 0, g = 0.44, b = 0.87 },
         [4] = { r = 0.64, g = 0.21, b = 0.93 },
     }
-    glassOn = true
     local r, g, b = Glass.QualityColor(3, 0, 0.44, 0.87)
     check("rare takes the lighter blue", math.abs(r - 85 / 255) < 1e-6 and math.abs(b - 1) < 1e-6)
     r, g, b = Glass.QualityColor(2, 0.12, 1, 0)

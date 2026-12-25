@@ -71,7 +71,6 @@ do
     env.world.loot = { FANG }
     fire(ns.eventFrame, "LOOT_READY")
     fire(ns.eventFrame, "LOOT_CLOSED")
-    suite.check("with no reader yet, nothing breaks", true)
 end
 
 -- 4. LOOT_READY finds the window empty; its slots are there by LOOT_OPENED.

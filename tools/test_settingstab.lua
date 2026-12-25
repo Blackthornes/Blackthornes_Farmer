@@ -14,9 +14,7 @@ local suite = env.NewSuite("settingstab")
 local ns = env.Load({ ui = true })
 local UI, SettingsUI = ns.UI, ns.SettingsUI
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 -- 1.
 local tabs = UI.Tabs()

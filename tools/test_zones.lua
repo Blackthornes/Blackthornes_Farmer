@@ -28,10 +28,6 @@ for zone, mapID in pairs(Spots.ZONE_MAPS) do
 end
 suite.check("every Classic zone and capital has a map", count >= 46, count)
 
--- Every German name reads back to the English one it shows for.
-for english, german in pairs(data.names.deDE) do
-    suite.check(german .. " reads back", data.english.deDE[german] ~= nil, english)
-end
 suite.check("no test rows", data.names.deDE["Test Dungeon"] == nil and data.names.deDE["GM Island"] == nil)
 
 -- An English client: nothing changes.

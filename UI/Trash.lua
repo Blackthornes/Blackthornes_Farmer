@@ -1,6 +1,5 @@
 -- Blackthornes Farmer -- UI/Trash.lua
 -- A small gold can on the item worth the least while the bags are full
--- (the owner asked 2026-10-13, in Butler and Farmer both).
 --
 -- Blackthornes Butler has the same can, judged by its own verdicts. Only
 -- one can shows: while Butler is loaded (_G.BlackthornesButler.Trash),
@@ -71,12 +70,7 @@ local MAX_BUTTONS = 36
 -- either way, for stacking.
 Trash.slots = {}
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
+local Field = ns.Util.Field
 
 local function Ask(object, method, ...)
     local fn = Field(object, method)
@@ -86,29 +80,11 @@ local function Ask(object, method, ...)
     return nil
 end
 
-local function Container(name, ...)
-    local api = rawget(_G, "C_Container")
-    local fn = type(api) == "table" and api[name] or rawget(_G, name)
-    if type(fn) ~= "function" then return nil end
-    local results = { pcall(fn, ...) }
-    if not results[1] then return nil end
-    return unpack(results, 2)
-end
+local Container = ns.Util.Container
 
--- A client number as a plain one; a secret value reads as nil.
-local function Number(value)
-    local ok, n = pcall(function()
-        local n = tonumber(value)
-        if n then return n + 0 end
-    end)
-    if ok and type(n) == "number" then return n end
-    return nil
-end
+local Number = ns.Util.Number
 
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    return type(fn) == "function" and fn() and true or false
-end
+local InCombat = ns.Util.InCombat
 
 local function Holding()
     local fn = rawget(_G, "GetCursorInfo")
@@ -205,11 +181,6 @@ end
 --- Read the bags that take anything, a few dozen slots a frame, then run
 --- `done`. Only a slot whose item, count or lock changed is priced again.
 function Trash:Scan(space, done)
-    if self.scanning then
-        self.again = done
-        return
-    end
-    self.scanning = true
     local places = {}
     for _, entry in ipairs(space.bags) do
         for slot = 1, entry.total do places[#places + 1] = { entry.bag, slot } end
@@ -256,10 +227,6 @@ function Trash:Scan(space, done)
         for place in pairs(Trash.slots) do
             if not seen[place] then Trash.slots[place] = nil end
         end
-        Trash.scanning = false
-        local again = Trash.again
-        Trash.again = nil
-        if again then return Trash:Scan(space, again) end
         if done then done() end
     end
     Step()
@@ -417,6 +384,16 @@ function Trash:InstallHooks()
     end
 end
 
+-- A frame's `pulse` plays while the frame shows.
+local function PulseWhileShown(frame)
+    frame:SetScript("OnShow", function(owner)
+        if owner.pulse then pcall(owner.pulse.Play, owner.pulse) end
+    end)
+    frame:SetScript("OnHide", function(owner)
+        if owner.pulse then pcall(owner.pulse.Stop, owner.pulse) end
+    end)
+end
+
 --------------------------------------------------------------------------------
 -- The can
 --------------------------------------------------------------------------------
@@ -447,12 +424,7 @@ function Trash:Can()
         grow:SetOrigin("CENTER", 0, 0)
         can.pulse = group
     end)
-    can:SetScript("OnShow", function(owner)
-        if owner.pulse then pcall(owner.pulse.Play, owner.pulse) end
-    end)
-    can:SetScript("OnHide", function(owner)
-        if owner.pulse then pcall(owner.pulse.Stop, owner.pulse) end
-    end)
+    PulseWhileShown(can)
     can:SetScript("OnClick", function() Trash:Take() end)
     can:SetScript("OnEnter", function(owner) Trash:ShowTooltip(owner) end)
     can:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -481,12 +453,7 @@ function Trash:Glow()
         fade:SetSmoothing("IN_OUT")
         glow.pulse = group
     end)
-    glow:SetScript("OnShow", function(owner)
-        if owner.pulse then pcall(owner.pulse.Play, owner.pulse) end
-    end)
-    glow:SetScript("OnHide", function(owner)
-        if owner.pulse then pcall(owner.pulse.Stop, owner.pulse) end
-    end)
+    PulseWhileShown(glow)
     self.glow = glow
     return glow
 end
@@ -503,12 +470,16 @@ function Trash:Hide()
     end
 end
 
+local function Off(self)
+    return not self:Enabled() or self.ButlerHasIt() or InCombat() or self.atVendor
+end
+
 --- Lay the can on the picked item's button.
 function Trash:Place(frames)
     self.waiting = false
     if self.stale then return self:Changed() end
     -- A fight or a vendor may have come while the bags were read.
-    if self:IsOff() or Holding() then return self:Hide() end
+    if Off(self) or Holding() then return self:Hide() end
     local pick = self:Merge() or self:Pick()
     local button = pick and self:FindButton(frames, pick.bag, pick.slot)
     if not button then return self:Hide() end
@@ -534,14 +505,6 @@ function Trash:Place(frames)
     glow:SetPoint("TOPLEFT", button, "TOPLEFT", -reach, reach)
     glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", reach, -reach)
     glow:Show()
-end
-
-local function Off(self)
-    return not self:Enabled() or self.ButlerHasIt() or InCombat() or self.atVendor
-end
-
-function Trash:IsOff()
-    return Off(self)
 end
 
 --- Look again once the burst is over.
@@ -598,18 +561,23 @@ function Trash:ShowTooltip(owner)
     end)
 end
 
+--- Whether a slot still holds what the last read saw there.
+local function Still(bag, slot, itemID, count)
+    local info = Container("GetContainerItemInfo", bag, slot)
+    return type(info) == "table" and pcall(function()
+        if info.itemID ~= itemID or (tonumber(info.stackCount) or 1) ~= count or info.isLocked then
+            error("moved")
+        end
+    end)
+end
+
 --- The click: pick the item up, after making sure it is still there.
 --- Farmer never deletes it; the game's own box asks when it is dropped.
 function Trash:Take()
     local pick = self.pick
     if not pick or InCombat() then return false end
     if pick.merge then return self:Stack(pick) end
-    local info = Container("GetContainerItemInfo", pick.bag, pick.slot)
-    local same = type(info) == "table" and pcall(function()
-        if info.itemID ~= pick.itemID or (tonumber(info.stackCount) or 1) ~= pick.count or info.isLocked then
-            error("moved")
-        end
-    end)
+    local same = Still(pick.bag, pick.slot, pick.itemID, pick.count)
     -- A goal set since the can was placed: that item stays.
     local name = Name(pick.link)
     if same and name and ns.Goals and ns.Goals:Find(name) then same = false end
@@ -626,16 +594,6 @@ function Trash:Take()
     ns.Print(L.Format("%s is on your cursor. Drop it outside your bags and the game will ask before it is destroyed, or click its bag slot to put it back.",
         ItemText(pick)))
     return true
-end
-
---- Whether a slot still holds what the last read saw there.
-local function Still(bag, slot, itemID, count)
-    local info = Container("GetContainerItemInfo", bag, slot)
-    return type(info) == "table" and pcall(function()
-        if info.itemID ~= itemID or (tonumber(info.stackCount) or 1) ~= count or info.isLocked then
-            error("moved")
-        end
-    end)
 end
 
 --- The click on a stack: pick the smaller stack up and drop it on the

@@ -47,7 +47,7 @@ local function Fight(seconds, opts)
     if opts.during then opts.during(mob) end
     now = now + seconds
     mob.dead = true
-    if not opts.noHealth then KillTime:OnHealth("target") end
+    if not opts.noHealth then KillTime:Check() end
     now = now + (opts.after or 0.2)
     fire(ns.eventFrame, "PLAYER_REGEN_ENABLED")
     now = now + 30
@@ -189,7 +189,7 @@ do
     fire(ns.eventFrame, "PLAYER_TARGET_CHANGED")
     now = now + 10
     strider.dead = true
-    KillTime:OnHealth("target")
+    KillTime:Check()
     fire(ns.eventFrame, "PLAYER_REGEN_ENABLED")
     suite.check("a mob targeted after the pull still counts", Kept("Plainstrider") == before + 1)
 end

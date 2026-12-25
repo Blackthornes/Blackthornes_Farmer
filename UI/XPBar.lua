@@ -89,11 +89,13 @@ local GREEN_HEX = "ff6ff0a8"
 local function Gold(text) return ("|c%s%s|r"):format(GOLD_HEX, text) end
 local function Green(text) return ("|c%s%s|r"):format(GREEN_HEX, text) end
 
---- A line above or below the bar: light text, a black outline and a shadow.
-local function InfoLabel(parent, justify)
-    local label = Theme.CreateLabel(parent, "small", "text", justify)
-    pcall(label.SetFont, label, Theme.FONT, Theme.sizes.small, "OUTLINE")
-    pcall(label.SetShadowColor, label, 0, 0, 0, 0.9)
+--- Words over the open world: a black outline and a shadow. `size` a
+--- Theme.sizes key ("small"), `color` a Theme color ("text").
+local function InfoLabel(parent, justify, size, color, outline, shade)
+    size = size or "small"
+    local label = Theme.CreateLabel(parent, size, color or "text", justify)
+    pcall(label.SetFont, label, Theme.FONT, Theme.sizes[size], outline or "OUTLINE")
+    pcall(label.SetShadowColor, label, 0, 0, 0, shade or 0.9)
     pcall(label.SetShadowOffset, label, 1, -1)
     return label
 end
@@ -236,17 +238,10 @@ function XPBarUI:Build()
     local over = CreateFrame("Frame", nil, bar)
     over:SetAllPoints(bar)
     over:SetFrameLevel((bar:GetFrameLevel() or 1) + 2)
-    local label = Theme.CreateLabel(over, "normal", "text", "CENTER")
-    pcall(label.SetFont, label, Theme.FONT, Theme.sizes.normal, "THICKOUTLINE")
-    pcall(label.SetShadowColor, label, 0, 0, 0, 0.9)
-    pcall(label.SetShadowOffset, label, 1, -1)
+    local label = InfoLabel(over, "CENTER", "normal", "text", "THICKOUTLINE")
     label:SetPoint("CENTER", over, "CENTER", 0, 0)
 
-    local bottomLeft = InfoLabel(frame)
-    local bottomRight = InfoLabel(frame, "RIGHT")
-
-    self.labels = { topLeft = topLeft, topRight = topRight, bar = label,
-        bottomLeft = bottomLeft, bottomRight = bottomRight }
+    self.labels = { topLeft = topLeft, topRight = topRight, bar = label }
 
     -- Numbers that float up off the tip.
     self.floats = {}
@@ -361,17 +356,9 @@ function XPBarUI:Layout()
 
     local topHeight, topStacked, topLeftRoom, topRightRoom =
         self.FitPair(labels.topLeft, labels.topRight, room, line)
-    local bottomHeight, bottomStacked, bottomLeftRoom, bottomRightRoom =
-        self.FitPair(labels.bottomLeft, labels.bottomRight, room, line)
     if topStacked then topHeight = topHeight + 2 end
-    if bottomStacked then bottomHeight = bottomHeight + 2 end
-    -- Nothing under the bar (2026-12-04): no room kept for it.
-    if (labels.bottomLeft:GetText() or "") == "" and (labels.bottomRight:GetText() or "") == "" then
-        bottomHeight = -4
-    end
 
-    local key = table.concat({ topHeight, tostring(topStacked), topLeftRoom, topRightRoom,
-        bottomHeight, tostring(bottomStacked), bottomLeftRoom, bottomRightRoom }, ":")
+    local key = table.concat({ topHeight, tostring(topStacked), topLeftRoom, topRightRoom }, ":")
     if key == self.layoutKey then return end
     self.layoutKey = key
 
@@ -389,16 +376,9 @@ function XPBarUI:Layout()
     bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -(topHeight + 3))
     bar:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -(topHeight + 3))
 
-    labels.bottomLeft:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 4, -4)
-    if bottomStacked then
-        labels.bottomRight:SetPoint("TOPRIGHT", labels.bottomLeft, "BOTTOMRIGHT", 0, -2)
-    else
-        labels.bottomRight:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT", -4, -4)
-    end
-
     -- A bar dragged near the bottom of the screen can be held by its
     -- bottom edge; hold it by its top while it grows, so the bar stays put.
-    local height = topHeight + 3 + self.BAR + 4 + bottomHeight + 2
+    local height = topHeight + 3 + self.BAR + 2
     local okLeft, left = pcall(frame.GetLeft, frame)
     local okTop, top = pcall(frame.GetTop, frame)
     left = okLeft and tonumber(left) or nil
@@ -533,8 +513,6 @@ function XPBarUI:Refresh()
     -- On the bar.
     labels.bar:SetText(XPBarUI.BarText(summary))
 
-    labels.bottomLeft:SetText("")
-    labels.bottomRight:SetText("")
     self:Layout()
 
     -- The bar itself.
@@ -1035,14 +1013,9 @@ end
 local RAYS = 8
 local COINS = 10
 
---- The cheer's words sit over the open world with nothing behind them, so
---- they are outlined and shadowed, as the bar's own lines are.
-function XPBarUI.CheerLabel(parent, justify, colorKey)
-    local label = Theme.CreateLabel(parent, "normal", colorKey or "text", justify)
-    pcall(label.SetFont, label, Theme.FONT, Theme.sizes.normal, "OUTLINE")
-    pcall(label.SetShadowColor, label, 0, 0, 0, 1)
-    pcall(label.SetShadowOffset, label, 1, -1)
-    return label
+-- The cheer's words sit over the open world with nothing behind them.
+local function CheerLabel(parent, justify, color)
+    return InfoLabel(parent, justify, "normal", color, nil, 1)
 end
 
 function XPBarUI:BuildCheer()
@@ -1080,7 +1053,7 @@ function XPBarUI:BuildCheer()
     big:SetPoint("CENTER", cheer, "TOP", 0, -46)
     cheer.big = big
 
-    local sub = XPBarUI.CheerLabel(cheer, "CENTER")
+    local sub = CheerLabel(cheer, "CENTER")
     sub:SetPoint("TOP", cheer, "TOP", 0, -76)
     sub:SetWidth(340)
     sub:SetWordWrap(true)
@@ -1090,9 +1063,9 @@ function XPBarUI:BuildCheer()
     for index = 1, 4 do
         local row = CreateFrame("Frame", nil, cheer)
         row:SetHeight(24)
-        row.left = XPBarUI.CheerLabel(row)
+        row.left = CheerLabel(row)
         row.left:SetPoint("LEFT", row, "LEFT", 10, 0)
-        row.right = XPBarUI.CheerLabel(row, "RIGHT", "good")
+        row.right = CheerLabel(row, "RIGHT", "good")
         row.right:SetPoint("RIGHT", row, "RIGHT", -10, 0)
         row:Hide()
         cheer.rows[index] = row

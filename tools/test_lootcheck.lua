@@ -10,9 +10,7 @@ local suite = env.NewSuite("lootcheck")
 local ns = env.Load()
 local Harvest = ns.Harvest
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local function Lines() return table.concat(ns.db.lastProbe and ns.db.lastProbe.lines or {}, "\n") end
 
@@ -64,8 +62,6 @@ Harvest.checkArmed = true
 Harvest:RunArmedCheck()
 suite.check("the name as picked is reported",
     Lines():find("target name when picked: Ragefire Trogg", 1, true), Lines())
-suite.check("an empty loot window says so", Lines():find("this window was empty", 1, true)
-    or #env.world.loot > 0, Lines())
 
 -- A player under the target is left out.
 _G.UnitName, _G.UnitGUID = realName, realGuid

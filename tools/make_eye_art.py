@@ -37,41 +37,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "Media", "Frame")
 
-SIZE = 64
-GRID = 24.0
-SAMPLES = 4          # per side, so 16 samples a pixel
-
-
-def tga_bytes(width, height, rows):
-    """An uncompressed 32-bit TGA, top row first. rows: lists of alphas."""
-    header = bytes([0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                    width & 255, width >> 8, height & 255, height >> 8, 32, 0x28])
-    body = bytearray()
-    for row in rows:
-        for alpha in row:
-            body += bytes([255, 255, 255, alpha])
-    return header + bytes(body)
-
-
-def render(cover):
-    rows = []
-    for py in range(SIZE):
-        row = []
-        for px in range(SIZE):
-            hits = 0
-            for sy in range(SAMPLES):
-                for sx in range(SAMPLES):
-                    u = (px + (sx + 0.5) / SAMPLES) * GRID / SIZE
-                    v = (py + (sy + 0.5) / SAMPLES) * GRID / SIZE
-                    if cover(u, v):
-                        hits += 1
-            row.append(round(255 * hits / (SAMPLES * SAMPLES)))
-        rows.append(row)
-    return rows
-
-
-def disc(u, v, cx, cy, r):
-    return math.hypot(u - cx, v - cy) <= r
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from make_gem_marks import GRID, SAMPLES, SIZE, disc, render, tga_bytes  # noqa: E402
 
 
 def almond(u, v, x0, x1, sag, cy=12.0):

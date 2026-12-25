@@ -16,16 +16,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("fishingbar_german")
 
 local ns = env.Load({ ui = true, locale = "deDE" })
-local realCreate = _G.CreateFrame
-_G.CreateFrame = function(kind, name, parent, template)
-    local frame = realCreate(kind, name, parent, template)
-    if type(name) == "string" and name:find("^BlackthornesFarmer") then
-        frame._attrs = {}
-        frame.SetAttribute = function(self, key, value) self._attrs[key] = value end
-        frame.GetAttribute = function(self, key) return self._attrs[key] end
-    end
-    return frame
-end
+env.RecordAttributes()
 
 local WHITE = { r = 1, g = 1, b = 1 }
 local RED = { r = 1, g = 0.125, b = 0.125 }
@@ -68,9 +59,7 @@ _G.GetProfessions, _G.GetProfessionInfo = nil, nil
 _G.GetNumSkillLines = function() return #skillLines end
 _G.GetSkillLineInfo = function(index) return unpack(skillLines[index]) end
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local Bar = ns.FishingBar
 local GatherToCap = ns.GatherToCap
@@ -97,15 +86,13 @@ suite.check("its row puts it on the pole", row and row:GetAttribute("type") == "
     row and tostring(row:GetAttribute("macrotext")))
 
 local One = ns.OneKeyFishing
-if One and One.Action then
-    ns.db.oneKeyFishing = true
-    local enabled = One.Enabled
-    One.Enabled = function() return true end
-    local action, id = One:Action()
-    suite.check("One Key Fishing puts it on too", action == "lure" and id == 6530,
-        tostring(action) .. " " .. tostring(id))
-    One.Enabled = enabled
-end
+ns.db.oneKeyFishing = true
+local enabled = One.Enabled
+One.Enabled = function() return true end
+local action, id = One:Action()
+suite.check("One Key Fishing puts it on too", action == "lure" and id == 6530,
+    tostring(action) .. " " .. tostring(id))
+One.Enabled = enabled
 
 -- 2. The game paints the line red: still grey, no macro.
 lineColor = RED
@@ -148,6 +135,5 @@ end
 GatherToCap.ReadSkill = realRead
 _G.GetNumSkillLines, _G.GetSkillLineInfo, _G.GetLocale, _G.C_Spell = nil, nil, nil, nil
 _G.C_TooltipInfo, _G.ITEM_MIN_SKILL = nil, nil
-_G.CreateFrame = realCreate
 
 suite.done()

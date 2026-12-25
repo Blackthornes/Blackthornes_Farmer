@@ -96,8 +96,6 @@ end
 --- One side of the rim: a black hairline at the window's edge, the metal
 --- band, a black line inside it and a thin gold light inside that.
 local function Side(frame, side)
-    local bands = {}
-
     local function Band(offset, thickness, sublevel)
         local band = frame:CreateTexture(nil, "BORDER", nil, sublevel)
         if side == "TOP" or side == "BOTTOM" then
@@ -111,7 +109,6 @@ local function Side(frame, side)
             band:SetPoint("BOTTOM" .. side, x, offset)
             band:SetWidth(thickness)
         end
-        bands[#bands + 1] = band
         return band
     end
 
@@ -130,8 +127,6 @@ local function Side(frame, side)
 
     Band(RIM, 1, 3):SetColorTexture(EDGE[1], EDGE[2], EDGE[3], 1)
     Band(RIM + 1, 1, 4):SetColorTexture(LIGHT[1], LIGHT[2], LIGHT[3], 0.45)
-
-    return bands
 end
 
 -- Each corner is the top left piece turned by its texture coordinates:
@@ -330,7 +325,6 @@ function Titanforged:Dress(frame, opts)
     glint:SetAlpha(0)
     trim.glint = glint
 
-    trim.withPortrait = opts.portrait and true or nil
     if opts.close then trim.closeButton = CloseGem(trim, opts.close) end
     if opts.title then trim.plate = Plate(trim, opts.title, opts.portrait or opts.unnamed) end
     if opts.portrait then trim.portrait = Portrait(trim) end

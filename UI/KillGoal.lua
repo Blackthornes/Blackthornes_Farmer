@@ -35,23 +35,16 @@ KillGoalUI.MOST_CHOICES = 20
 
 local function Dress(frame, title, onClose)
     Theme.Fill(frame, "window")
-    local trim
-    if ns.Titanforged then
-        trim = ns.Titanforged:Dress(frame, { title = title, close = onClose })
-        local left, right, top, bottom = ns.Titanforged.Reach(trim)
-        if frame.SetClampRectInsets then
-            pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom)
-        end
-    else
-        Theme.Border(frame, "borderLit")
-    end
+    local trim = ns.Titanforged:Dress(frame, { title = title, close = onClose })
+    local left, right, top, bottom = ns.Titanforged.Reach(trim)
+    pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom)
 
     frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
     frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 
     Widgets.ApplySize(frame, ns.db and ns.db.killGoalScale)
     frame.sizeGrip = Widgets.CreateSizeGrip(frame, {
-        below = trim and select(4, ns.Titanforged.Reach(trim)) or 0,
+        below = bottom,
         get = function() return ns.db and ns.db.killGoalScale end,
         save = function(percent) if ns.db then ns.db.killGoalScale = percent end end,
     })
@@ -72,7 +65,8 @@ local function NewFrame(name, width, height)
     return frame
 end
 
-local function Glass(frame, index)
+--- A dark glass row: its fill and the line under it. Returns the fill.
+function KillGoalUI.Glass(frame, index)
     local back = frame:CreateTexture(nil, "BACKGROUND")
     back:SetAllPoints(frame)
     back:SetColorTexture(Theme.Unpack(index % 2 == 1 and "glass" or "glassAlt"))
@@ -196,7 +190,6 @@ function KillGoalUI:BuildNew()
     mobs:SetPoint("TOPLEFT", PADDING + 110, -106)
     mobs:SetPoint("TOPRIGHT", -PADDING, -106)
     frame.mobs = mobs
-    frame.mob = mobs.label
 
     local hint = Theme.CreateLabel(frame, "tiny", "muted")
     hint:SetPoint("TOPLEFT", PADDING, -138)
@@ -218,13 +211,6 @@ function KillGoalUI:BuildNew()
 
     if ns.SharedWindow and ns.SharedWindow.KeepSpot then ns.SharedWindow.KeepSpot(frame, "farmer.killgoalnew") end
     return frame
-end
-
---- Which Mobs moved by `by`.
-function KillGoalUI:Step(by)
-    local choices = self.choices or { false }
-    self.pick = ((self.pick or 1) - 1 + by) % #choices + 1
-    self:ShowPick()
 end
 
 function KillGoalUI:PickedMob()
@@ -339,7 +325,7 @@ function KillGoalUI:BuildSummary()
         local tile = CreateFrame("Frame", nil, frame)
         tile:SetSize(tileWidth, TILE)
         tile:SetPoint("TOPLEFT", PADDING + (index - 1) * (tileWidth + 6), -64)
-        Glass(tile, index)
+        KillGoalUI.Glass(tile, index)
         tile.label = Theme.CreateLabel(tile, "tiny", "muted", "CENTER")
         tile.label:SetPoint("TOP", 0, -7)
         tile.value = Theme.CreateLabel(tile, "normal", "text", "CENTER")
@@ -350,7 +336,6 @@ function KillGoalUI:BuildSummary()
     local heading = Theme.CreateLabel(frame, "tiny", "accent")
     heading:SetPoint("TOPLEFT", PADDING, -64 - TILE - 14)
     heading:SetText(L["WHAT EACH MOB DROPPED"])
-    frame.heading = heading
 
     frame.rows = {}
 
@@ -378,7 +363,7 @@ function KillGoalUI:Row(index)
 
     row = CreateFrame("Frame", nil, frame)
     row:SetHeight(ROW)
-    Glass(row, index)
+    KillGoalUI.Glass(row, index)
     row.name = Theme.CreateLabel(row, "small", "text")
     row.name:SetPoint("TOPLEFT", 8, -6)
     row.kills = Theme.CreateLabel(row, "small", "muted", "RIGHT")

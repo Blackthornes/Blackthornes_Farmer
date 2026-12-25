@@ -25,7 +25,6 @@ local ZoneBoard, UI, FX = ns.ZoneBoard, ns.ZoneBoardUI, ns.ZoneBoardFX
 local Tracker = ns.Tracker
 
 check("the modules load", ZoneBoard and UI and FX)
-check("no hunt window: the hunt lives in the board", ns.ZoneHunt == nil)
 check("the command is there", type(ns.commands.zone) == "table")
 
 -- Prices, so a kill has a worth.
@@ -239,7 +238,6 @@ check("the Kills & Loot button shows while on", TrackerUI.toolbar.zone:IsShown()
 local zoneRows = env.SettingsRows(ns, "farmer", "zoneboard")
 local _, zoneLine = env.SettingsControl(ns, "farmer", "panels", "Zone Board")
 check("the Settings rows are there", zoneRows["Zone Done Banner:"] and zoneRows["Left Out:"] and zoneLine)
-check("no Hunt Window row", zoneRows["Hunt Window:"] == nil)
 local zoneShow
 for _, frame in ipairs(env.Descendants(zoneLine)) do
     if rawget(frame, "isSwitch") and not zoneShow then zoneShow = frame end
@@ -306,8 +304,6 @@ check("the rank-up sound plays once", (function()
     for _, path in ipairs(played) do if path == FX.SOUND_BEST then n = n + 1 end end
     return n == 1
 end)())
-check("no old banner frame is made", FX.banner == nil and FX.card == nil
-    and _G.BlackthornesFarmerZoneBanner == nil and _G.BlackthornesFarmerZoneCard == nil)
 check("nothing waits behind it", #(FX.queue or {}) == 0)
 check("the hunt moved on by itself", ZoneBoard.hunt and ZoneBoard.hunt.target == "Test Bear")
 check("the worth was worked out again", ZoneBoard:Best().ranked[1].entry.name == "Test Spider")

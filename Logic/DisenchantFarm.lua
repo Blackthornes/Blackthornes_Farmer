@@ -33,30 +33,13 @@ DisenchantFarm.MIN_SAMPLE = 20
 -- Listed at most, when the caller gives no number.
 DisenchantFarm.MOST = 5
 
-local function Number(value)
-    return type(value) == "number" and value or tonumber(value)
-end
-
-local function HiddenSource(name)
-    local DB = ns.DB
-    return DB and DB.IsHiddenSource and DB:IsHiddenSource(name) or false
-end
-
-local function HiddenItem(name)
-    local DB = ns.DB
-    return DB and DB.IsHiddenItem and DB:IsHiddenItem(name) or false
-end
-
 --- An item's ID, from the record or the client by name.
 local function ItemID(entry, name)
-    local id = Number(entry.id)
+    local id = tonumber(entry.id)
     if id then return id end
-    if C_Item and C_Item.GetItemInfoInstant then
-        local ok, found = pcall(C_Item.GetItemInfoInstant, name)
-        if ok and type(found) == "number" then return found end
-    end
-    if type(GetItemInfoInstant) == "function" then
-        local ok, found = pcall(GetItemInfoInstant, name)
+    local instant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    if type(instant) == "function" then
+        local ok, found = pcall(instant, name)
         if ok and type(found) == "number" then return found end
     end
     return nil
@@ -71,8 +54,8 @@ local function Mobs()
 
     for _, record in pairs(Harvest.records) do
         local mob = type(record) == "table" and record.mob
-        local corpses = type(record) == "table" and Number(record.corpses) or 0
-        if type(mob) == "string" and corpses > 0 and not HiddenSource(mob) then
+        local corpses = type(record) == "table" and tonumber(record.corpses) or 0
+        if type(mob) == "string" and corpses > 0 and not ns.DB:IsHiddenSource(mob) then
             local zone = type(record.zone) == "string" and record.zone or ""
             local key = mob .. "\t" .. zone
             local into = mobs[key]
@@ -84,7 +67,7 @@ local function Mobs()
 
             local items = Harvest.GroupedItems and Harvest:GroupedItems(record) or record.items
             for name, entry in pairs(type(items) == "table" and items or {}) do
-                if type(entry) == "table" and type(name) == "string" and not HiddenItem(name) then
+                if type(entry) == "table" and type(name) == "string" and not ns.DB:IsHiddenItem(name) then
                     local id = ItemID(entry, name)
                     if id then
                         local item = into.items[id]
@@ -92,7 +75,7 @@ local function Mobs()
                             item = { id = id, name = name, corpses = 0 }
                             into.items[id] = item
                         end
-                        item.corpses = item.corpses + (Number(entry.corpses) or 0)
+                        item.corpses = item.corpses + (tonumber(entry.corpses) or 0)
                     end
                 end
             end
@@ -106,7 +89,7 @@ end
 --- for you and what `gives` says breaking each item gives. Never raises.
 function DisenchantFarm:Best(gives, max)
     if type(gives) ~= "function" then return {} end
-    max = Number(max) or DisenchantFarm.MOST
+    max = tonumber(max) or DisenchantFarm.MOST
 
     local ok, list = pcall(function()
         local asked = {}
@@ -114,7 +97,7 @@ function DisenchantFarm:Best(gives, max)
             local known = asked[id]
             if known == nil then
                 local fine, amount = pcall(gives, id)
-                known = fine and Number(amount) or 0
+                known = fine and tonumber(amount) or 0
                 if known < 0 then known = 0 end
                 asked[id] = known
             end
@@ -185,7 +168,7 @@ end
 
 --- The mob that dropped this item most for you, or nil. Never raises.
 function DisenchantFarm:DroppedBy(itemID)
-    itemID = Number(itemID)
+    itemID = tonumber(itemID)
     if not itemID then return nil end
 
     local ok, mob = pcall(function()

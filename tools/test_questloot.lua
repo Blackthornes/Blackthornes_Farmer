@@ -12,9 +12,7 @@ local suite = env.NewSuite("questloot")
 local ns = env.Load({ ui = true })
 local Tracker, Value, TrackerUI, LootTableUI = ns.Tracker, ns.Value, ns.TrackerUI, ns.LootTableUI
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local QUEST, PRICED, UNPRICED = 9001, 9002, 9003
 -- The client: the quest item is class 12 and sells for nothing; the fang
@@ -97,4 +95,3 @@ suite.check("the fang keeps its worth", rows["Large Fang"] and rows["Large Fang"
 suite.check("the odd rock is not marked", rows["Odd Rock"] and not rows["Odd Rock"].quest)
 
 suite.done()
-return suite

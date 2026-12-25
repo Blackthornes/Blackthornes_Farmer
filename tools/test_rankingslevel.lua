@@ -52,12 +52,7 @@ for _ = 1, 2 do
     Loot("Old Drake", 40, 5)
 end
 
-local function Find(list, mob)
-    for _, entry in ipairs(list) do
-        if entry.mob == mob then return entry end
-    end
-    return nil
-end
+local Find = env.FindMob
 
 suite.check("off by default", not Rankings.NearLevel())
 local board = Rankings:Build()

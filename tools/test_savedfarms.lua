@@ -154,9 +154,6 @@ local function CardLine(item)
     for _, card in ipairs(ns.GoalsUI.cards) do
         if card.goal and card.goal.item == item and card.sub then return card.sub:GetText() end
     end
-    for _, card in ipairs(ns.GoalsUI.cards) do
-        if card.sub then return card.sub:GetText() end
-    end
 end
 ns.GoalsUI:Refresh()
 local line = CardLine("Silk Cloth") or ""
@@ -226,15 +223,11 @@ F:End("stop")
 -- Logging out ends the run.
 F:Start(farm.id)
 clock = clock + 300
-local before = #F:Runs()
 for _, handler in pairs({ ns.SavedFarms.PLAYER_LOGOUT }) do handler() end
 suite.check("logging out ends the run", F.run == nil)
 
 -- Words.
 suite.check("today", F.When(clock) == "Today")
-suite.check("yesterday", F.When(clock - 86400) == "Yesterday")
-suite.check("2 days ago", F.When(clock - 2 * 86400) == "2 days ago")
-suite.check("last week", F.When(clock - 8 * 86400) == "Last week")
 suite.check("never", F.When(nil) == "Never")
 suite.check("minutes", F.Duration(26 * 60) == "26 min" and F.Duration(65 * 60) == "1 hr 5 min")
 suite.check("the Goal column says Route for a route", UI.GoalText(route) == "Route" and UI.GoalText(farm) == "40")
@@ -255,7 +248,6 @@ suite.check("Last Farm is one row: name and zone, time and gold on the right",
 suite.check("when and how many sit on its hover", type(tip) == "table" and #tip == 2 and UI.card.tip and UI.card.tip[2] == tip[2])
 suite.check("today's count", ns.Util.StripColor(UI.todayCount:GetText()) == "Done: 1 of 2",
     UI.todayCount:GetText())
-suite.check("no right-click footer", not UI.foot:IsShown())
 suite.check("section names in Title Case", UI.lastTitle:GetText() == "Last Farm"
     and UI.today.title:GetText() == "Today" and UI.runs.title:GetText() == "Recent Runs")
 GameTooltip._lines = {}

@@ -56,7 +56,6 @@ local LAUREL_KILLS = 300
 local SLAYER_KILLS = 500
 local BEAST_KILLS = 666
 local FEAR_KILLS = 750
-Tracker.CUTE_KILLS = CUTE_KILLS
 Tracker.LAUREL_KILLS = LAUREL_KILLS
 Tracker.SLAYER_KILLS = SLAYER_KILLS
 Tracker.BEAST_KILLS = BEAST_KILLS
@@ -125,7 +124,6 @@ Tracker.clock = 0
 -- Kill streak (2026-09-26): kills with no more than STREAK_GAP seconds
 -- between them. `streak` is the one running, `bestStreak` this session's best.
 local STREAK_GAP = 60
-Tracker.STREAK_GAP = STREAK_GAP
 Tracker.streak = 0
 Tracker.bestStreak = 0
 Tracker.streakAt = nil
@@ -196,10 +194,9 @@ end
 -- One line a zone
 --------------------------------------------------------------------------------
 
--- The owner asked (2026-10-16): a mob with the same name in another zone gets
--- its own line. Two mobs can share a name and little else (a level 25 Ghoul
--- in Duskwood, a level 55 one in the Plaguelands), so their drops and worth
--- are kept apart once a name has kills in two zones.
+-- Two mobs can share a name and little else (a level 25 Ghoul in Duskwood,
+-- a level 55 one in the Plaguelands), so their drops and worth are kept
+-- apart once a name has kills in two zones.
 --
 -- The tally by name stays exactly as it was: kill counts, milestones, shares
 -- and imports all keep using it. Beside it each mob keeps `zones[zone]`, a
@@ -368,7 +365,6 @@ function Tracker:SeedAllZones()
             mob.zones = Tracker.SeedZones(mob, byMob[name])
         end
     end
-    self.zonesVersion = (self.zonesVersion or 0) + 1
 end
 
 --- The zones a mob has kills in, most kills first.
@@ -911,9 +907,8 @@ end
 -- Party loot
 --
 -- In a party or raid the loot window shows what dropped, not what you got:
--- an item someone else rolled for or looted first was counted as yours (a
--- player's report, 2026-11-13). So while grouped the session's loot and
--- Stats' gold count only what the game's own chat line says you received
+-- someone else may roll for an item or loot it first. So while grouped the
+-- session's loot and Stats' gold count only what the game's own chat line says you received
 -- ("You receive loot: [Item]x2."), matched to an item a loot window showed.
 -- Drop rates and kill tallies still read the window, and solo play is as
 -- it was.
@@ -1518,22 +1513,6 @@ function Tracker.Counts(name)
     return not (DB and DB.HidesItem and DB:HidesItem(name))
 end
 
---- This session's loot, most first: { name, count }.
-function Tracker:SessionLoot()
-    local loot = {}
-
-    for name, count in pairs(self.sessionLoot) do
-        if Tracker.Counts(name) then loot[#loot + 1] = { name = name, count = count } end
-    end
-
-    table.sort(loot, function(a, b)
-        if a.count ~= b.count then return a.count > b.count end
-        return a.name < b.name
-    end)
-
-    return loot
-end
-
 --- This session's kills, all mobs together.
 function Tracker:SessionKills()
     local total = 0
@@ -1610,11 +1589,7 @@ function Tracker:Reset()
 end
 
 --- The game's clock, in seconds. Nil where there is none (the tests).
-local function Now()
-    if type(GetTime) ~= "function" then return nil end
-    local ok, now = pcall(GetTime)
-    return ok and type(now) == "number" and now or nil
-end
+local Now = ns.Util.Now
 
 --- A new kill: the streak goes on if the last kill was recent, else starts
 --- again at one.
@@ -1649,12 +1624,6 @@ end
 --------------------------------------------------------------------------------
 -- Reading the loot window
 --------------------------------------------------------------------------------
-
---- The corpse's guid, if the client will say. Read, not compared, like every
---- other value off this client.
-function Tracker:CorpseID()
-    return ns.Harvest:CorpseID()
-end
 
 --------------------------------------------------------------------------------
 -- How an item looks
@@ -1797,7 +1766,7 @@ end
 
 --- Copper in a coin slot's name: "1 Gold 2 Silver 3 Copper" is 10203.
 -- Nil for anything that is not plainly coin. The coin words are the
--- client's too (Harvest.CoinValue: "1 Gold 2 Silber 3 Kupfer").
+-- client's too (Harvest.ReadCoins: "1 Gold 2 Silber 3 Kupfer").
 
 function Tracker.CoinCopper(name)
     if not ns.Harvest:NameLooksLikeMoney(name) then return nil end
@@ -2078,9 +2047,8 @@ function Tracker.PlayFile(path)
 end
 
 --- Drop rates just unlocked for `mobName`: a sound, a line in your own chat
---- and the banner. Nothing is said in public: the /emote it once sent went
---- (the owner, 2026-10-13), after Forever blocked it as "ADDON BLOCKED" at a
---- fishing spot's 20th cast. `/farm celebrate off` turns it all off.
+--- and the banner. Nothing is said in public: Forever blocks an emote sent
+--- by an addon. `/farm celebrate off` turns it all off.
 function Tracker:Celebrate(mobName)
     if ns.db.trackerCelebrate == false then return end
 

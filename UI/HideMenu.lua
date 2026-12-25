@@ -23,7 +23,6 @@ local MOST = 4
 -- A menu that lists what you skipped (Grind to 60's Bring Back, the owner
 -- said build it, 2026-12-06) may run longer: `Open(choices, most)`.
 local LONGEST = 9
-HideMenu.LONGEST = LONGEST
 -- How far in from the rim the rows sit, and the words from a row's left.
 local INSET = 4
 local PAD = 10

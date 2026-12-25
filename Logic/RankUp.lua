@@ -67,10 +67,7 @@ local function KillsOf(record)
     return type(record) == "table" and tonumber(record.kills) or 0
 end
 
-local function ByValue(a, b)
-    if a.value ~= b.value then return a.value > b.value end
-    return a.mob < b.mob
-end
+local ByValue = ns.Rankings.ByValue
 
 --- The order from `byMob`, best first, ranks set.
 local function Order(byMob)
@@ -239,6 +236,7 @@ local function InCombat()
     end)
     return ok and fighting and true or false
 end
+RankUp.InCombat = InCombat
 
 -- Lines looked at, so a test can see a kill reads its own mob's.
 RankUp.linesLooked = 0
@@ -251,8 +249,8 @@ RankUp.linesLooked = 0
 -- to both; a share or an import adds to the mob's alone), so a look goes by
 -- that one number a mob and reads the lines of the mobs where it moved.
 -- `snapshot.looked` holds the counts as last read. Every line is read when
--- there is none (a new order), a mob is gone, the tallies are another table
--- or the zones were laid out again (Tracker.zonesVersion).
+-- there is none (a new order), a mob is gone or the tallies are another
+-- table.
 function RankUp:ChangedLines(snapshot)
     local Tracker = ns.Tracker
     local byMob, kills = snapshot.byMob, snapshot.kills
@@ -267,9 +265,9 @@ function RankUp:ChangedLines(snapshot)
         end
     end
 
-    local store, zonesVersion = Tracker:Store(), Tracker.zonesVersion or 0
+    local store = Tracker:Store()
     local looked = snapshot.looked
-    if looked and looked.store == store and looked.zonesVersion == zonesVersion then
+    if looked and looked.store == store then
         local counts, known = looked.counts, 0
         local moved
         -- A thousand mobs and more on every kill: a name looked at before
@@ -334,7 +332,7 @@ function RankUp:ChangedLines(snapshot)
             mobs = mobs + 1
         end
     end
-    snapshot.looked = { store = store, zonesVersion = zonesVersion, counts = counts, mobs = mobs }
+    snapshot.looked = { store = store, counts = counts, mobs = mobs }
     return changed, any
 end
 

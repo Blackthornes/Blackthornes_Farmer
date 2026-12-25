@@ -76,18 +76,6 @@ function Looted:Build()
     return found
 end
 
-function Looted:Forget()
-    built = nil
-end
-
-local function ClientName(id)
-    if type(C_Item) == "table" and type(C_Item.GetItemNameByID) == "function" then
-        local ok, name = pcall(C_Item.GetItemNameByID, id)
-        if ok and type(name) == "string" and name ~= "" then return name end
-    end
-    return nil
-end
-
 --- True when the player's own loot, gathering or fishing has the item.
 --- Never raises.
 function Looted:Has(item)
@@ -96,7 +84,7 @@ function Looted:Has(item)
         local id = tonumber(item)
         if id then
             if found.ids[id] then return true end
-            local name = ClientName(id)
+            local name = ns.DB.ClientItemName(id)
             return type(name) == "string" and found.names[name:lower()] == true
         end
         return type(item) == "string" and found.names[item:lower()] == true

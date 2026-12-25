@@ -269,18 +269,7 @@ function LockboxView:Toggle(grinding, on)
     self.frame:SetShown(on)
     if grinding and (on or wasOn) then
         local listOn = not on and not grinding.routeShown and not grinding.levelUpShown and not grinding.raresShown
-        for _, piece in ipairs({ grinding.list, grinding.rule }) do
-            if type(piece) == "table" and piece.SetShown then piece:SetShown(listOn) end
-        end
-        if on then
-            for _, label in pairs(type(grinding.headings) == "table" and grinding.headings or {}) do
-                if type(label) == "table" and label.Hide then label:Hide() end
-            end
-            local buttons = type(grinding.sorter) == "table" and grinding.sorter.buttons
-            for _, button in pairs(type(buttons) == "table" and buttons or {}) do
-                if type(button) == "table" and button.Hide then button:Hide() end
-            end
-        end
+        grinding:CoverList(on, listOn)
     end
     self.key = nil
 end
@@ -328,7 +317,6 @@ function LockboxView:Update()
     self.key, self.have = key, have
 
     local camps = Box:Camps(low, high, have)
-    self.camps = camps
     self.list:SetData(LockboxView.Lines(camps, saved.key, saved.ascending), true)
     self.empty:SetShown(#camps == 0)
     self.empty:SetText(#camps == 0 and LockboxView.EmptyText(low, high) or "")

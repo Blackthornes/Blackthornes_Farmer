@@ -22,8 +22,6 @@ local suite = env.NewSuite("glassdefault")
 local check = suite.check
 
 local function Addons(state)
-    _G.UnitName = function() return "Tester" end
-    _G.CreateColor = function(r, g, b, a) return { r = r, g = g, b = b, a = a } end
     _G.IsAddOnLoaded = nil
     _G.GetAddOnEnableState = nil
     _G.C_AddOns = {

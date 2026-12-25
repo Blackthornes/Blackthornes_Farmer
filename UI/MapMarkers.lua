@@ -82,7 +82,6 @@ MapMarkers.FRESH = FRESH
 MapMarkers.OLD = OLD
 MapMarkers.FRESH_ALPHA = FRESH_ALPHA
 MapMarkers.ICONS = ICONS
-MapMarkers.JOIN_PIXELS = JOIN_PIXELS
 
 --- Cut `icon` round. A retail engine rounds a texture with a mask texture
 --- of its own; through Texture:SetMask alone the icon can show square and
@@ -336,18 +335,8 @@ end
 
 --- An item's name: the client's, else the data's; nil while neither knows it.
 function MapMarkers.ItemName(id)
-    local api = _G.C_Item
-    for _, get in ipairs({ type(api) == "table" and api.GetItemNameByID or false,
-        type(api) == "table" and api.GetItemInfo or false, _G.GetItemInfo or false }) do
-        if type(get) == "function" then
-            local ok, name = pcall(get, id)
-            if ok and type(name) == "string" and name ~= "" then return name end
-        end
-    end
-    local DB = ns.DB
-    local ok, byID = pcall(function() return DB and DB.ByID and DB:ByID() end)
-    local item = ok and type(byID) == "table" and byID[id]
-    return type(item) == "table" and type(item.name) == "string" and item.name or nil
+    local client, data = ns.Harvest.OwnNames(id)
+    return client or data
 end
 
 --- A joined pin's hover: the node gathered most there, what the spots gave,
@@ -1048,7 +1037,7 @@ function MapMarkers.MinimapRadius()
 end
 
 --- Does the minimap turn with you, and which way are you facing (radians)?
-local function Facing()
+function MapMarkers.Facing()
     if type(GetCVar) ~= "function" then return nil end
 
     local ok, rotate = pcall(GetCVar, "rotateMinimap")
@@ -1060,7 +1049,7 @@ local function Facing()
 end
 
 --- Is the minimap square? Some UI addons make it so.
-local function IsSquare()
+function MapMarkers.IsSquare()
     if type(GetMinimapShape) ~= "function" then return false end
     local ok, shape = pcall(GetMinimapShape)
     return ok and shape == "SQUARE"
@@ -1094,15 +1083,11 @@ end
 --- What the minimap markers depend on: where you stand and face, the
 --- minimap's zoom, shape and size, and the spots. Standing still, nothing in
 --- it changes, so the markers are left where they are rather than placed
---- again ten times a second. The age fade, which moves once a second, is not
---- in it: it used to be, and every saved spot on the map was gathered up,
---- sorted and placed again once a second even standing still, a hitch a
---- player saw as a jerky craft bar (2026-10-09). FadeMinimap moves the fade
---- on the markers already placed instead.
+--- again ten times a second. The age fade, which moves once a second, is
+--- never in it: FadeMinimap moves the fade on the markers already placed.
 ---
 --- The numbers go into `into` (a table kept between calls) as they are, and
---- SameMinimapKey compares them one by one: no text is built and no table
---- made ten times a second, as the old nine-part string was.
+--- SameMinimapKey compares them one by one, so no text or table is made.
 function MapMarkers:MinimapKey(into)
     into = into or {}
     if not MapMarkers.MinimapOn() then
@@ -1122,7 +1107,7 @@ function MapMarkers:MinimapKey(into)
     local _, kindStamp = self:ShownKinds()
     into.n = 10
     into[1], into[2], into[3] = mapID, px, py
-    into[4], into[5], into[6] = Facing(), IsSquare(), MapMarkers.MinimapRadius()
+    into[4], into[5], into[6] = MapMarkers.Facing(), MapMarkers.IsSquare(), MapMarkers.MinimapRadius()
     into[7], into[8], into[9] = size, ns.Gathering.spotsVersion or 0, kindStamp
     into[10] = MapMarkers.Size()
     return into
@@ -1217,7 +1202,7 @@ function MapMarkers:PlaceMinimap(pool)
     if not size then return end
 
     local player = { x = px, y = py }
-    local facing, square = Facing(), IsSquare()
+    local facing, square = MapMarkers.Facing(), MapMarkers.IsSquare()
 
     local near = {}
     for _, spot in ipairs(spots) do
@@ -1283,8 +1268,6 @@ end
 function MapMarkers:OnEnable()
     local driver = CreateFrame("Frame", nil, UIParent)
     driver:SetScript("OnUpdate", function(_, elapsed) MapMarkers:Step(elapsed) end)
-    driver:Show()
-    self.driver = driver
 
     -- A skill learned or dropped shows or hides its spots at once.
     ns.RegisterEvent(self, "SKILL_LINES_CHANGED", function()

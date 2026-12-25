@@ -81,5 +81,4 @@ if row.hoverLight then
     suite.check("the row light goes when the mouse leaves", Lit(row) == 0)
 end
 
-_G.CreateFrame = realCreate
 suite.done()

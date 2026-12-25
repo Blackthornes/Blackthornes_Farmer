@@ -25,7 +25,6 @@ local L = ns.L
 -- turns, fades or glows: each shows and goes. Nothing is saved here.
 
 local ZoneBoardFX = ns.NewModule("ZoneBoardFX")
-ns.ZoneBoardFX = ZoneBoardFX
 
 ZoneBoardFX.WIDTH = 270
 ZoneBoardFX.PAD = 14
@@ -35,55 +34,7 @@ ZoneBoardFX.FLIP = 0.5        -- seconds the "?" takes to turn over
 ZoneBoardFX.SOUND_DONE = ([[Interface\AddOns\%s\Media\Sounds\zone-done.ogg]]):format(ADDON)
 ZoneBoardFX.SOUND_BEST = ([[Interface\AddOns\%s\Media\Sounds\rank-up.ogg]]):format(ADDON)
 
-local Theme, Util = ns.Theme, ns.Util
-
-local function After(seconds, fn)
-    if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-        C_Timer.After(seconds, fn)
-    else
-        fn()
-    end
-end
-
-local function Motion() return ns.Motion end
-
-local function Level()
-    local M = Motion()
-    return M and M.Level and M.Level() or "full"
-end
-
-local function Play(path)
-    if ns.Tracker and ns.Tracker.PlayFile then return ns.Tracker.PlayFile(path) end
-    return false
-end
-
-local function Gradient(texture, bottom, top)
-    local Plaque = ns.Plaque
-    if Plaque and Plaque.Gradient then return Plaque.Gradient(texture, bottom, top) end
-    texture:SetColorTexture(top[1], top[2], top[3], top[4] or 1)
-end
-
-local function Colors()
-    local P = ns.Plaque or {}
-    return P.RIM_TOP or { 0.98, 0.89, 0.60 }, P.RIM_MID or { 0.79, 0.57, 0.18 },
-        P.RIM_WAIST or { 0.54, 0.35, 0.09 }, P.RIM_FOOT or { 0.89, 0.72, 0.35 },
-        P.GLASS_TOP or { 0.157, 0.125, 0.086, 0.96 }, P.GLASS_FOOT or { 0.055, 0.043, 0.031, 0.96 }
-end
-
---- The item's icon from the client, nil when it won't say.
-local function ItemIcon(itemID)
-    if not itemID then return nil end
-    if type(C_Item) == "table" and type(C_Item.GetItemIconByID) == "function" then
-        local ok, icon = pcall(C_Item.GetItemIconByID, itemID)
-        if ok and icon then return icon end
-    end
-    if type(GetItemIcon) == "function" then
-        local ok, icon = pcall(GetItemIcon, itemID)
-        if ok and icon then return icon end
-    end
-    return nil
-end
-ZoneBoardFX.ItemIcon = ItemIcon
+local Theme, Util, Motion, Plaque = ns.Theme, ns.Util, ns.Motion, ns.Plaque
 
 local function Line(frame, size, key)
     local label = Theme.CreateLabel(frame, size, key, "CENTER")
@@ -110,7 +61,6 @@ end
 --- The gold plaque placard, built once.
 function ZoneBoardFX:Build()
     if self.placard then return self.placard end
-    local RIM_TOP, RIM_MID, RIM_WAIST, RIM_FOOT, GLASS_TOP, GLASS_FOOT = Colors()
     local f = CreateFrame("Frame", "BlackthornesFarmerZonePlacard", UIParent)
     f:SetSize(self.WIDTH, 100)
     f:SetFrameStrata("HIGH")
@@ -128,16 +78,16 @@ function ZoneBoardFX:Build()
     rimTop:SetPoint("TOPLEFT")
     rimTop:SetPoint("TOPRIGHT")
     rimTop:SetPoint("BOTTOM", f, "CENTER")
-    Gradient(rimTop, RIM_MID, RIM_TOP)
+    Plaque.Gradient(rimTop, Plaque.RIM_MID, Plaque.RIM_TOP)
     local rimFoot = f:CreateTexture(nil, "BACKGROUND", nil, 1)
     rimFoot:SetPoint("BOTTOMLEFT")
     rimFoot:SetPoint("BOTTOMRIGHT")
     rimFoot:SetPoint("TOP", f, "CENTER")
-    Gradient(rimFoot, RIM_FOOT, RIM_WAIST)
+    Plaque.Gradient(rimFoot, Plaque.RIM_FOOT, Plaque.RIM_WAIST)
     local glass = f:CreateTexture(nil, "BACKGROUND", nil, 2)
     glass:SetPoint("TOPLEFT", 2, -2)
     glass:SetPoint("BOTTOMRIGHT", -2, 2)
-    Gradient(glass, GLASS_FOOT, GLASS_TOP)
+    Plaque.Gradient(glass, Plaque.GLASS_FOOT, Plaque.GLASS_TOP)
     local shine = f:CreateTexture(nil, "BACKGROUND", nil, 3)
     shine:SetPoint("TOPLEFT", glass, "TOPLEFT")
     shine:SetPoint("TOPRIGHT", glass, "TOPRIGHT")
@@ -163,11 +113,11 @@ function ZoneBoardFX:Build()
     ribbon:SetHeight(18)
     local band = ribbon:CreateTexture(nil, "BACKGROUND")
     band:SetAllPoints(ribbon)
-    Gradient(band, RIM_WAIST, RIM_TOP)
+    Plaque.Gradient(band, Plaque.RIM_WAIST, Plaque.RIM_TOP)
     local ink = ribbon:CreateTexture(nil, "BORDER")
     ink:SetPoint("TOPLEFT", 1, -1)
     ink:SetPoint("BOTTOMRIGHT", -1, 1)
-    Gradient(ink, RIM_MID, RIM_TOP)
+    Plaque.Gradient(ink, Plaque.RIM_MID, Plaque.RIM_TOP)
     ribbon.text = Theme.CreateLabel(ribbon, "small", "text", "CENTER")
     ribbon.text:SetPoint("CENTER")
     pcall(ribbon.text.SetTextColor, ribbon.text, 0.16, 0.10, 0.03, 1)
@@ -181,7 +131,7 @@ function ZoneBoardFX:Build()
     local iconFrame = drop:CreateTexture(nil, "BORDER", nil, 1)
     iconFrame:SetSize(self.ICON + 4, self.ICON + 4)
     iconFrame:SetPoint("LEFT")
-    Gradient(iconFrame, RIM_WAIST, RIM_TOP)
+    Plaque.Gradient(iconFrame, Plaque.RIM_WAIST, Plaque.RIM_TOP)
     local well = drop:CreateTexture(nil, "BORDER", nil, 2)
     well:SetPoint("TOPLEFT", iconFrame, "TOPLEFT", 2, -2)
     well:SetPoint("BOTTOMRIGHT", iconFrame, "BOTTOMRIGHT", -2, 2)
@@ -198,7 +148,7 @@ function ZoneBoardFX:Build()
     -- The crown line and what it beat, or the Zone Done lines.
     f.divider = f:CreateTexture(nil, "ARTWORK")
     f.divider:SetHeight(1)
-    f.divider:SetColorTexture(RIM_MID[1], RIM_MID[2], RIM_MID[3], 0.5)
+    f.divider:SetColorTexture(Plaque.RIM_MID[1], Plaque.RIM_MID[2], Plaque.RIM_MID[3], 0.5)
     f.line = Line(f, "normal", "accent")
     f.foot = Line(f, "small", "muted")
 
@@ -243,7 +193,6 @@ function ZoneBoardFX:Fill(item)
     Place(f.title, HeightOf(f.title, "title") + 4)
 
     if item.drop then
-        f.drop:Show()
         f.drop.text:SetText(item.drop)
         local icon = item.icon
         f.drop.icon:SetTexture(icon or [[Interface\Icons\INV_Misc_QuestionMark]])
@@ -251,12 +200,9 @@ function ZoneBoardFX:Fill(item)
         f.drop.text:SetPoint("LEFT", f.drop.iconFrame, "RIGHT", 8, 0)
         f.drop.text:SetPoint("RIGHT", f.drop, "RIGHT", 0, 0)
         Place(f.drop, self.ICON + 10)
-    else
-        f.drop:Hide()
     end
 
     local hasLine = item.line and item.line ~= ""
-    f.divider:SetShown(hasLine and true or false)
     if hasLine then
         f.divider:ClearAllPoints()
         f.divider:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + 20, y - 2)
@@ -264,10 +210,8 @@ function ZoneBoardFX:Fill(item)
         y = y - 8
     end
     f.line:SetText(item.line or "")
-    f.line:SetShown(hasLine and true or false)
     if hasLine then Place(f.line, HeightOf(f.line, "normal")) end
     f.foot:SetText(item.foot or "")
-    f.foot:SetShown((item.foot and item.foot ~= "") and true or false)
     if item.foot and item.foot ~= "" then Place(f.foot, HeightOf(f.foot, "small")) end
 
     f.height = math.max(80, -y + 12)
@@ -291,8 +235,7 @@ end
 function ZoneBoardFX:Close()
     local f = self.placard
     if f then
-        local M = Motion()
-        if M and M.Stop then M:Stop(f, "flip"); M:Stop(f, "fade"); M:Stop(f, "rise") end
+        Motion:Stop(f)
         f:Hide()
         f:SetAlpha(1)
         f:SetWidth(self.WIDTH)
@@ -306,11 +249,10 @@ end
 
 --- Hold, then fade and hide, then the next one.
 function ZoneBoardFX:HoldThenGo(f, token)
-    After(self.HOLD, function()
+    C_Timer.After(self.HOLD, function()
         if token ~= ZoneBoardFX.token then return end
-        local M = Motion()
-        if M and f:IsShown() and Level() ~= "off" then
-            M:Run(f, "fade", 0.4, function(p) f:SetAlpha(1 - p) end, {
+        if f:IsShown() and Motion.Level() ~= "off" then
+            Motion:Run(f, "fade", 0.4, function(p) f:SetAlpha(1 - p) end, {
                 done = function()
                     if token == ZoneBoardFX.token then ZoneBoardFX:Close() end
                 end })
@@ -337,16 +279,15 @@ function ZoneBoardFX:Next()
     ZoneBoardFX.Anchor(f)
     f:SetAlpha(1)
     f:SetWidth(self.WIDTH)
-    local level = Level()
-    f.glow:SetShown(level ~= "off")
-    if item.sound then Play(item.sound) end
+    local moves = Motion.Level() ~= "off"
+    f.glow:SetShown(moves)
+    if item.sound then ns.Tracker.PlayFile(item.sound) end
 
-    local M = Motion()
-    if item.flip and M and level ~= "off" then
+    if item.flip and moves then
         -- Narrows to an edge, swaps faces, opens again.
         Face(f, false)
         f:Show()
-        M:Run(f, "flip", self.FLIP, function(p)
+        Motion:Run(f, "flip", self.FLIP, function(p)
             local w = math.abs(math.cos(p * math.pi))
             f:SetWidth(math.max(2, ZoneBoardFX.WIDTH * w))
             Face(f, p >= 0.5)
@@ -355,11 +296,11 @@ function ZoneBoardFX:Next()
             Face(f, true)
             ZoneBoardFX:HoldThenGo(f, token)
         end })
-    elseif M and level ~= "off" then
+    elseif moves then
         Face(f, true)
         f:SetAlpha(0)
         f:Show()
-        M:Run(f, "rise", 0.35, function(p) f:SetAlpha(p) end, {
+        Motion:Run(f, "rise", 0.35, function(p) f:SetAlpha(p) end, {
             done = function() ZoneBoardFX:HoldThenGo(f, token) end })
     else
         Face(f, true)
@@ -372,7 +313,7 @@ end
 --- goes before any Zone Done waiting, so the zone's cheer is always last.
 function ZoneBoardFX:Queue(item, delay)
     self.queue = self.queue or {}
-    After(delay or 0, function()
+    C_Timer.After(delay or 0, function()
         local queue = ZoneBoardFX.queue
         local at = #queue + 1
         if item.kind ~= "done" then
@@ -395,7 +336,7 @@ function ZoneBoardFX.CardLines(entry, ranked)
     local best, icon
     if ranked and ranked.best then
         best = L.Format("Best drop: %s", Util.ColorItem(ranked.best, ranked.bestID))
-        icon = ItemIcon(ranked.bestID)
+        icon = Theme.ItemIcon(ranked.bestID)
     end
     return L["Unlocked!"], entry.name, best, icon
 end

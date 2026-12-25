@@ -56,9 +56,6 @@ function SettingsUI:ApplyWindowScale(previous)
     -- Converted even while the window is not built yet: it opens at the new size.
     if previous then SettingsUI.KeepSpot({ "x", "y" }, previous, ns.db.windowScale or 100) end
 
-    -- Settings is the window's tab and wears its scale too.
-    if self.frame then self.frame:SetScale((ns.db.windowScale or 100) / 100) end
-
     local UI = ns.UI
     if UI and UI.frame then
         UI.frame:SetScale((ns.db.windowScale or 100) / 100)
@@ -109,14 +106,8 @@ function SettingsUI:SetTrackerShown(shown)
     local TrackerUI = ns.TrackerUI
     if not TrackerUI then return end
 
-    if TrackerUI.Refresh then
-        -- The docked panel decides for itself whether it has anything to show.
-        TrackerUI:Refresh()
-    elseif not shown then
-        TrackerUI:Hide()
-    elseif ns.Tracker and ns.Tracker.current and TrackerUI.ShowMob then
-        TrackerUI:ShowMob(ns.Tracker.current)
-    end
+    -- The docked panel decides for itself whether it has anything to show.
+    TrackerUI:Refresh()
 end
 
 --- Pause or resume loot recording, and remember the choice across sessions.
@@ -134,13 +125,9 @@ function SettingsUI:ResetPositions()
     local defaults = ns.DEFAULTS
     local db = ns.db
 
-    for _, key in ipairs({ "point", "relativePoint", "x", "y",
-        "trackerPoint", "trackerX", "trackerY" }) do
+    for _, key in ipairs({ "point", "relativePoint", "x", "y" }) do
         db[key] = defaults[key]
     end
-    -- Grow Upward's kept bottom edge goes too, or the panel went back to
-    -- its old height on screen (UI/Tracker.lua, KeepBottom).
-    db.trackerBottom = nil
 
     -- The search window's kept width goes too; the tabs grow it again from
     -- the next login, as wide as they need (UI:Claim).
@@ -152,19 +139,11 @@ function SettingsUI:ResetPositions()
     db.settingsX = nil
     db.settingsY = nil
 
-    -- Not in the defaults: the tally anchors to its own point when this is
-    -- absent, which is where it started.
-    db.trackerRelativePoint = nil
-
-    -- And its size, back to where it started.
+    -- The tally panel's size, back to where it started.
     db.trackerWidth = nil
     db.trackerHeight = nil
     -- The Grind to 60 mini panel's spot and size.
     if ns.LevelUpMini and ns.LevelUpMini.ResetPlace then ns.LevelUpMini:ResetPlace() end
-
-    -- A spot picked for groups goes too; it goes back beside the group frames.
-    db.trackerGroupX = nil
-    db.trackerGroupY = nil
 
     -- With the search window laid into the one window, it stays
     -- there: placed on UIParent they came loose from its frame (a player's
@@ -173,11 +152,7 @@ function SettingsUI:ResetPositions()
 
     if ns.UI and ns.UI.frame and not hosted then ns.UI:RestorePosition() end
 
-    if ns.TrackerUI and ns.TrackerUI.frame and ns.TrackerUI.RestorePosition then
-        ns.TrackerUI:RestorePosition()
-        if ns.TrackerUI.Place then ns.TrackerUI:Place() end
-        if ns.TrackerUI.Refresh then ns.TrackerUI:Refresh() end
-    end
+    self:ResetTrackerSpot()
 
     -- The goals panel goes back under the kills panel, built or not.
     db.goalsX, db.goalsY = nil, nil
@@ -250,7 +225,7 @@ SettingsUI.SETTING_KEYS = {
     "runGraph", "savedFarms", "searchNames", "sessionTimer",
     "sessionTimerAutoPause", "settingsDescriptions", "shareData",
     "sharedChatNotice", "shareDrops", "shareGuild", "snapPanels",
-    "statsBestCheer", "tooltipShift", "topFarmAlert", "trackerAnnounce",
+    "statsBestCheer", "tooltipShift", "topFarmAlert",
     "trackerCelebrate", "trackerDodgeGroup", "trackerGrowUp", "trackerHidden",
     "trackerRareSound", "trackerReport", "trackerScale", "trackerSeeThrough",
     "trackerSeeThroughLevel", "trackerSlimBar", "trackerVoice", "trashCan",
@@ -334,8 +309,6 @@ function SettingsUI.ConfirmButton(parent, text, onConfirm, width)
     return button
 end
 
---------------------------------------------------------------------------------
--- Construction
 --- Kills & Loot back where it started; its size stays.
 function SettingsUI:ResetTrackerSpot()
     local db, defaults = ns.db, ns.DEFAULTS
@@ -343,7 +316,9 @@ function SettingsUI:ResetTrackerSpot()
     for _, key in ipairs({ "trackerPoint", "trackerX", "trackerY" }) do
         db[key] = defaults[key]
     end
-    db.trackerBottom = nil   -- Grow Upward's kept bottom edge
+    -- Grow Upward's kept bottom edge goes too, or the panel went back to
+    -- its old height on screen (UI/Tracker.lua, KeepBottom).
+    db.trackerBottom = nil
     -- Not in the defaults: the tally anchors to its own point when this is
     -- absent, which is where it started.
     db.trackerRelativePoint = nil
@@ -363,10 +338,6 @@ function SettingsUI:ResetSpotsSpot()
     if ns.MapDock then ns.MapDock.loose = nil end
     if ns.GoalsUI and ns.GoalsUI.PlaceSpots then ns.GoalsUI:PlaceSpots() end
 end
-
---- The Windows page (the owner said build it from a mockup, 2026-11-16):
---- one line a window with its Show, its Transparent and its Reset Spot side
---- by side, where they sat on four pages before. Every saved key is as it
 
 --------------------------------------------------------------------------------
 -- The one Settings window
@@ -474,13 +445,7 @@ function SettingsUI:RegisterGameOptions()
         registered = pcall(function()
             local category = Settings.RegisterCanvasLayoutCategory(panel, TITLE)
             Settings.RegisterAddOnCategory(category)
-            SettingsUI.optionsCategory = category
         end)
-    end
-
-    -- The older options API, in case this client still has it instead.
-    if not registered and type(InterfaceOptions_AddCategory) == "function" then
-        registered = pcall(InterfaceOptions_AddCategory, panel)
     end
 
     if not registered then
@@ -520,6 +485,9 @@ ns.commands.config = ns.commands.settings
 -- made in a sister is written here the way this addon writes it itself.
 --------------------------------------------------------------------------------
 
+local TRAVEL = { arrowRoute = "SetOn", arrowTeleports = "SetTeleports", arrowDanger = "SetDanger",
+    arrowTrail = "SetTrail", arrowCorpse = "SetCorpse" }
+
 --- A choice made in a sister (or on the one Settings window), written here
 --- the way this addon writes it itself, without telling the others again.
 local function WriteShared(choice, value)
@@ -534,16 +502,8 @@ local function WriteShared(choice, value)
         if ns.TomTom then ns.TomTom:SetOn(value and true or false) end
     elseif choice == "arrowBy" then
         if ns.Polestar then ns.Polestar:SetBy(value) end
-    elseif choice == "arrowRoute" then
-        if ns.Travel then ns.Travel:SetOn(value and true or false) end
-    elseif choice == "arrowTeleports" then
-        if ns.Travel and ns.Travel.SetTeleports then ns.Travel:SetTeleports(value and true or false) end
-    elseif choice == "arrowDanger" then
-        if ns.Travel and ns.Travel.SetDanger then ns.Travel:SetDanger(value and true or false) end
-    elseif choice == "arrowTrail" then
-        if ns.Travel and ns.Travel.SetTrail then ns.Travel:SetTrail(value and true or false) end
-    elseif choice == "arrowCorpse" then
-        if ns.Travel and ns.Travel.SetCorpse then ns.Travel:SetCorpse(value and true or false) end
+    elseif TRAVEL[choice] then
+        ns.Travel[TRAVEL[choice]](ns.Travel, value and true or false)
     elseif choice == "arrowSize" then
         if ns.ArrowUI then ns.ArrowUI:SetSize(value) end
     elseif choice == "muteSounds" then
@@ -554,12 +514,10 @@ local function WriteShared(choice, value)
 end
 SettingsUI.WriteShared = WriteShared
 
-if ns.SharedChoices then
-    ns.SharedChoices:Join("Farmer", WriteShared, function()
-        if not ns.db then return nil end
-        return ns.db.muteSounds == true, ns.db.muteSoundsAt
-    end)
-end
+ns.SharedChoices:Join("Farmer", WriteShared, function()
+    if not ns.db then return nil end
+    return ns.db.muteSounds == true, ns.db.muteSoundsAt
+end)
 
 --- Mute All Sounds, ticked or unticked here: every Blackthornes addon goes
 --- quiet or plays again, and each keeps it in its own save.
@@ -753,7 +711,6 @@ SettingsUI.OneSettingsParts = {
     end,
 }
 
-
 --------------------------------------------------------------------------------
 -- Farmer's own pages in the one Settings window (step 2, 2026-12-04): Kills
 -- & Loot, Loot, Map, Sparkles, Zone Board, Goals and Panels. Every row
@@ -788,18 +745,6 @@ local function SideButton(row, text, onClick)
     controlWidth = ok2 and tonumber(controlWidth) or 60
     row.label:SetPoint("RIGHT", row, "RIGHT", -(26 + controlWidth + 8 + width + 10), 0)
     return button
-end
-
-local function Picks(names, first)
-    local list = {}
-    for index = first or 1, #names do list[#list + 1] = { text = names[index], value = index } end
-    return list
-end
-
-local function Steps(min, max, step, format)
-    local list = {}
-    for value = min, max, step do list[#list + 1] = { text = format(value), value = value } end
-    return list
 end
 
 local OnePage = {}
@@ -1026,17 +971,15 @@ function OnePage.map(kit)
         function() return db().markersMyProfessions ~= false end, function(on) Markers:SetMineOnly(on) end)
 
     local HUD = ns.FarmHUD
-    if HUD then
-        kit:Section(L["Farm HUD"])
-        kit:Switch(L["Farm HUD:"], L["A see-through ring on screen with nearby herbs, ore and fishing spots."],
-            function() return HUD.IsOn() end, function(on) HUD:SetOn(on, true) end)
-        local hudSizes = {}
-        for _, size in ipairs(HUD.SIZES) do hudSizes[#hudSizes + 1] = { text = HUD.SizeName(size), value = size } end
-        kit:Pick(L["Size:"], nil, hudSizes, function() return HUD.Size() end,
-            function(value) HUD:SetSize(value) end, { maxWidth = 320 })
-        kit:Switch(L["Turns With You:"], L["The way you face is up."],
-            function() return HUD.TurnsWithYou() end, function(on) HUD:SetTurn(on) end)
-    end
+    kit:Section(L["Farm HUD"])
+    kit:Switch(L["Farm HUD:"], L["A see-through ring on screen with nearby herbs, ore and fishing spots."],
+        function() return HUD.IsOn() end, function(on) HUD:SetOn(on, true) end)
+    local hudSizes = {}
+    for _, size in ipairs(HUD.SIZES) do hudSizes[#hudSizes + 1] = { text = HUD.SizeName(size), value = size } end
+    kit:Pick(L["Size:"], nil, hudSizes, function() return HUD.Size() end,
+        function(value) HUD:SetSize(value) end, { maxWidth = 320 })
+    kit:Switch(L["Turns With You:"], L["The way you face is up."],
+        function() return HUD.TurnsWithYou() end, function(on) HUD:SetTurn(on) end)
 
     kit:Section(L["Grinding and Rares"])
     local grindRow = kit:Switch(L["Grinding Camps:"], L["Where mobs of one level and type hang out."],
@@ -1049,41 +992,38 @@ function OnePage.map(kit)
             function() return ns.LevelUp.AlertOn() end, function(on) ns.LevelUp:SetAlert(on) end)
         kit:OnSync(function() alert:SetDisabled(not ns.LevelUp.IsOn()) end)
     end
-    if ns.Rares then
-        kit:Switch(L["Rares on the Map:"], nil,
-            function() return ns.Rares.PinsOn("rare") end, function(on) ns.Rares:SetPins("rare", on) end)
-        kit:Switch(L["Treasures on the Map:"], nil,
-            function() return ns.Rares.PinsOn("treasure") end, function(on) ns.Rares:SetPins("treasure", on) end)
-    end
+    kit:Switch(L["Rares on the Map:"], nil,
+        function() return ns.Rares.PinsOn("rare") end, function(on) ns.Rares:SetPins("rare", on) end)
+    kit:Switch(L["Treasures on the Map:"], nil,
+        function() return ns.Rares.PinsOn("treasure") end, function(on) ns.Rares:SetPins("treasure", on) end)
 
     kit:Section(L["Kill Heat"])
     kit:Switch(L["World Map:"], L["Glows where you kill what you're tracking."],
         function() return db().heatWorld == true end, function(on) ns.Heat:SetWorld(on) end)
     kit:Switch(L["Minimap:"], L["The same glow around you, softer."],
         function() return db().heatMinimap == true end, function(on) ns.Heat:SetMinimap(on) end)
-    kit:Pick(L["Strength:"], nil, Picks({ L["Some"], L["More"], L["Most"] }),
+    kit:Pick(L["Strength:"], nil, { { text = L["Some"], value = 1 }, { text = L["More"], value = 2 },
+        { text = L["Most"], value = 3 } },
         function() return ns.Heat:Level() end, function(value) ns.Heat:SetLevel(value) end)
 
     local Route = ns.GatherRoute
-    if Route then
-        kit:Section(L["Gather Route"])
-        kit:Switch(L["Gather Route:"], L["Adds Route Mode to the Grind tab's Herbs, Ore and Leather pages."],
-            function() return Route.IsOn() end, function(on) Route:SetOn(on); kit:Sync() end)
-        local _, zoneOnly = kit:Switch(L["This Zone Only:"], nil,
-            function() return Route.ZoneOnly() end, function(on) Route:SetZoneOnly(on) end)
-        local _, draw = kit:Switch(L["Draw on Maps:"], L["Gold is ready. Grey dashes are still growing back."],
-            function() return Route.DrawsOnMaps() end, function(on) Route:SetDraw(on) end)
-        local others
-        if ns.SavedSpots.Present() then
-            _, others = kit:Switch(L["Spots From Other Addons:"], L["Adds the herb and ore spots your other gathering addon saved."],
-                function() return ns.SavedSpots.IsOn() end, function(on) ns.SavedSpots:SetOn(on) end)
-        end
-        kit:OnSync(function()
-            zoneOnly:SetDisabled(not Route.IsOn())
-            draw:SetDisabled(not Route.IsOn())
-            if others then others:SetDisabled(not Route.IsOn()) end
-        end)
+    kit:Section(L["Gather Route"])
+    kit:Switch(L["Gather Route:"], L["Adds Route Mode to the Grind tab's Herbs, Ore and Leather pages."],
+        function() return Route.IsOn() end, function(on) Route:SetOn(on); kit:Sync() end)
+    local _, zoneOnly = kit:Switch(L["This Zone Only:"], nil,
+        function() return Route.ZoneOnly() end, function(on) Route:SetZoneOnly(on) end)
+    local _, draw = kit:Switch(L["Draw on Maps:"], L["Gold is ready. Grey dashes are still growing back."],
+        function() return Route.DrawsOnMaps() end, function(on) Route:SetDraw(on) end)
+    local others
+    if ns.SavedSpots.Present() then
+        _, others = kit:Switch(L["Spots From Other Addons:"], L["Adds the herb and ore spots your other gathering addon saved."],
+            function() return ns.SavedSpots.IsOn() end, function(on) ns.SavedSpots:SetOn(on) end)
     end
+    kit:OnSync(function()
+        zoneOnly:SetDisabled(not Route.IsOn())
+        draw:SetDisabled(not Route.IsOn())
+        if others then others:SetDisabled(not Route.IsOn()) end
+    end)
 end
 
 function OnePage.sparkles(kit)
@@ -1115,10 +1055,8 @@ function OnePage.zoneboard(kit)
         function() return Board.UnlockedOn() end, function(on) Board:SetUnlocked(on) end)
     local _, banner = kit:Switch(L["Zone Done Banner:"], nil,
         function() return Board.BannerOn() end, function(on) Board:SetBanner(on) end)
-    if ns.MobFaces then
-        kit:Switch(L["Mob Faces:"], L["Also on the Rares list."],
-            function() return ns.MobFaces.IsOn() end, function(on) ns.MobFaces:SetOn(on) end)
-    end
+    kit:Switch(L["Mob Faces:"], L["Also on the Rares list."],
+        function() return ns.MobFaces.IsOn() end, function(on) ns.MobFaces:SetOn(on) end)
     local leftOut = kit:Row(L["Left Out:"], nil)
     local words = Theme.CreateLabel(leftOut, "small", "muted")
     words:SetText(L["Rare mobs, bosses, town guards, critters"])
@@ -1266,21 +1204,15 @@ function OnePage.panels(kit)
     TableLine(kit, cols, L["Loot Feed"], nil,
         Switch(function() return db().lootFeed == true end, function(on) ns.LootFeed:SetEnabled(on) end),
         See("lootfeed"), "lootfeed reset")
-    if ns.RouteWindow then
-        local route = Switch(function() return ns.RouteWindow.IsOn() end, function(on) ns.RouteWindow:SetOn(on) end)
-        kit:OnSync(function() route:SetDisabled(not (ns.GatherRoute and ns.GatherRoute.IsOn())) end)
-        TableLine(kit, cols, L["Route"], L["Shows while a route is running."], route, See("route"), "routewindow reset")
-    end
-    if ns.FishingPanel then
-        TableLine(kit, cols, L["Fishing Panel"], nil,
-            Switch(function() return db().fishingPanel == true end, function(on) ns.FishingPanel:SetEnabled(on) end),
-            nil, function() ns.FishingPanel:ResetPlace() end)
-    end
-    if ns.ZoneBoard then
-        TableLine(kit, cols, L["Zone Board"], nil,
-            Switch(function() return ns.ZoneBoard.IsOn() end, function(on) ns.ZoneBoard:SetOn(on); kit:Sync() end),
-            See("zoneboard"), "zone reset")
-    end
+    local route = Switch(function() return ns.RouteWindow.IsOn() end, function(on) ns.RouteWindow:SetOn(on) end)
+    kit:OnSync(function() route:SetDisabled(not (ns.GatherRoute and ns.GatherRoute.IsOn())) end)
+    TableLine(kit, cols, L["Route"], L["Shows while a route is running."], route, See("route"), "routewindow reset")
+    TableLine(kit, cols, L["Fishing Panel"], nil,
+        Switch(function() return db().fishingPanel == true end, function(on) ns.FishingPanel:SetEnabled(on) end),
+        nil, function() ns.FishingPanel:ResetPlace() end)
+    TableLine(kit, cols, L["Zone Board"], nil,
+        Switch(function() return ns.ZoneBoard.IsOn() end, function(on) ns.ZoneBoard:SetOn(on); kit:Sync() end),
+        See("zoneboard"), "zone reset")
     if ns.LevelUp then
         local mini = Switch(function() return ns.LevelUp.MiniOn() end, function(on) ns.LevelUp:SetMini(on) end)
         kit:OnSync(function() mini:SetDisabled(not ns.LevelUp.IsOn()) end)
@@ -1295,19 +1227,15 @@ function OnePage.panels(kit)
         function() return db().trackerGrowUp == true end, function(on) ns.TrackerUI:SetGrowUp(on) end)
 
     kit:Section(L["Layout"])
-    if ns.PanelStyle then
-        local names = ns.PanelStyle.Names()
-        kit:Pick(L["Panel Style:"], nil, { { text = names[1], value = 1 }, { text = names[2], value = 2 } },
-            function() return ns.PanelStyle:Index() end, function(value) ns.PanelStyle:Set(value) end)
-    end
+    local names = ns.PanelStyle.Names()
+    kit:Pick(L["Panel Style:"], nil, { { text = names[1], value = 1 }, { text = names[2], value = 2 } },
+        function() return ns.PanelStyle:Index() end, function(value) ns.PanelStyle:Set(value) end)
     kit:Switch(L["Snap Panels:"], nil,
         function() return not ns.PanelSnap or ns.PanelSnap:IsOn() end,
         function(on) if ns.PanelSnap then ns.PanelSnap:SetOn(on) end end)
-    if ns.PanelLock then
-        kit:Switch(L["Lock Panels:"], nil,
-            function() return ns.PanelLock.AllLocked() end,
-            function(on) ns.PanelLock:SetAll(on) end)
-    end
+    kit:Switch(L["Lock Panels:"], nil,
+        function() return ns.PanelLock.AllLocked() end,
+        function(on) ns.PanelLock:SetAll(on) end)
     kit:Button(L["Move Windows:"], L["Shows every Farmer piece at once so you can drag each one into place."],
         L["Move"], function() ns.HandleSlash("move") end)
 end

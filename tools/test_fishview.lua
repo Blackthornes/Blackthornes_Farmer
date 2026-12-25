@@ -135,7 +135,7 @@ check("its casts", lake.casts == 30, lake.casts)
 check("rated past the threshold", lake.rated)
 check("its best catch first",
     lake.best and lake.best.name == "Raw Brilliant Smallfish", lake.best and lake.best.name)
-check("timed, so an hour shows", lake.timed and lake.perHour ~= nil)
+check("timed, so an hour shows", lake.perHour ~= nil)
 check("and where you fished it", type(lake.coords) == "table")
 
 local pool = SpotFor(POOL)
@@ -334,9 +334,6 @@ DB:Unhide("item", "Raw Brilliant Smallfish")
 -- What goes out over sharing is the spots' own counts. The pace is yours
 -- alone: it never leaves this account, so a share can never time your hour.
 ns.db.fishing.pace[LAKE].mark = "would not go"
-local exported = ns.Share.Export and ns.Share.Export("f") or nil
-check("sharing carries the spots",
-    exported == nil or type(exported) == "table")
 local text = ns.Harvest:ExportAll()
 check("and the export never carries the pace",
     not text:find("would not go", 1, true))

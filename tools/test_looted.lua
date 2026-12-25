@@ -17,9 +17,7 @@ check("the module is loaded", Looted ~= nil)
 check("it is on the global", _G.BlackthornesFarmer.Looted == Looted)
 
 local clock = 1000
-local oldGetTime = _G.GetTime
 _G.GetTime = function() return clock end
-local oldItem = _G.C_Item
 _G.C_Item = { GetItemNameByID = function(id)
     if id == 4306 then return "Silk Cloth" end
     if id == 2770 then return "Copper Ore" end
@@ -39,8 +37,7 @@ ns.db.fishing = { spots = { ["Westfall||"] = {
 } } }
 ns.db.guildDrops = { ["Guild Mob|Westfall|"] = { mob = "Guild Mob", zone = "Westfall", corpses = 30,
     items = { ["Guild Thing"] = { corpses = 30, count = 30, id = 9999 } } } }
-ns.Harvest.changes = (ns.Harvest.changes or 0) + 1
-Looted:Forget()
+ns.Harvest.changes, clock = (ns.Harvest.changes or 0) + 1, clock + Looted.GAP
 
 check("a drop, by item ID", Looted:Has(4306))
 check("a drop's own ID", Looted:Has(4998))
@@ -59,14 +56,10 @@ clock = clock + Looted.GAP + 1
 check("built again after a new record", Looted:Has(2592))
 
 -- Never raises.
-local records = ns.Harvest.records
+ns.Harvest.changes, clock = ns.Harvest.changes + 1, clock + Looted.GAP + 1
 ns.Harvest.records = { broken = { items = { ["X"] = "nonsense" } } }
-Looted:Forget()
 local ok, answer = pcall(Looted.Has, Looted, "X")
 check("odd records do not raise", ok)
 check("nonsense asks get false", Looted:Has(nil) == false and Looted:Has({}) == false)
-ns.Harvest.records = records
-ns.db.guildDrops = nil
 
-_G.GetTime, _G.C_Item = oldGetTime, oldItem
 suite.done()

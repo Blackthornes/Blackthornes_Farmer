@@ -10,11 +10,9 @@ local ns = env.Load({ ui = true })
 local UI = ns.TrackerUI
 
 local waiting = {}
-local timerAfter = _G.C_Timer.After
 _G.C_Timer.After = function(_, fn) waiting[#waiting + 1] = fn end
 
 local renders = 0
-local render = UI.Render
 UI.Render = function(self, ...) renders = renders + 1 end
 
 -- 1. Outside a loot read, a redraw is at once.
@@ -47,6 +45,4 @@ fire(ns.eventFrame, "LOOT_READY")
 fire(ns.eventFrame, "LOOT_CLOSED")
 suite.check("the mark is gone after the read", ns.readingLoot == nil, ns.readingLoot)
 
-UI.Render = render
-_G.C_Timer.After = timerAfter
 suite.done()

@@ -36,11 +36,6 @@ local goalsRim = GUI.frame.borderTextures[1]
 goalsRim._shown = true
 local trackerRest = TUI.frame.haloRest
 
--- Every piece of glass remembers the alpha it was given.
-for _, part in ipairs(TUI.glassParts) do
-    part.texture.SetAlpha = function(self, value) self._alpha = value end
-end
-
 -- The game's quest list, at the right of the screen.
 local list = env.Stub({ _right = 1900, _top = 1000, _shown = true })
 list.GetBottom = function() return 700 end
@@ -87,7 +82,7 @@ suite.check("and go again when it leaves", TUI.gems.close:GetAlpha() == 0)
 local first, last = TUI:CreateLine(TUI.frame, 1), TUI:CreateLine(TUI.frame, 2)
 TUI:DrawCard(1, first, last, true)
 local card = TUI.cards[1]
-suite.check("a card has no edges", not card.edges[1]:IsShown())
+suite.check("a card has no edges", not card.borderTextures[1]:IsShown())
 
 -- Never dragged, Kills & Loot lines up under the quest list.
 ns.db.trackerPoint, ns.db.trackerRelativePoint = "TOPLEFT", nil
@@ -195,7 +190,7 @@ suite.check("the line goes", not Style.panels.tracker.line:IsShown())
 suite.check("the buttons show again", TUI.gems.close:GetAlpha() == 1 and GUI.gems.close:GetAlpha() == 1)
 suite.check("the follower sleeps", follower:GetScript("OnUpdate") == nil)
 TUI:DrawCard(1, first, last, true)
-suite.check("cards have their edges again", card.edges[1]:IsShown())
+suite.check("cards have their edges again", card.borderTextures[1]:IsShown())
 TUI:Place()
 p = TUI.frame._point
 suite.check("boxed, it goes back to its first spot", p and p[1] == "TOPLEFT" and p[4] == 8)

@@ -60,12 +60,7 @@ QuestMobs.COLOR = { 1, 0.92, 0.25 }
 local labels = {}      -- [plate] = { frame, text, shown }
 local plateOf = {}     -- [unit token] = plate
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
+local Field = ns.Util.Field
 
 --- True for a value the game keeps from addons (a secret). Comparing,
 --- adding or joining one raises, so a value read off a nameplate is
@@ -76,7 +71,6 @@ local function IsSecret(value)
     local ok, secret = pcall(test, value)
     return not ok or secret == true
 end
-QuestMobs.IsSecret = IsSecret
 
 --- Calls fn and hands back its answer only when it is a plain value.
 local function Plain(fn)
@@ -277,13 +271,14 @@ end
 -- The labels
 --------------------------------------------------------------------------------
 
-local function PlateFor(unit)
+function QuestMobs.PlateFor(unit)
     local forUnit = Field(_G.C_NamePlate, "GetNamePlateForUnit")
     if type(forUnit) ~= "function" then return nil end
     local ok, plate = pcall(forUnit, unit)
     if ok and type(plate) == "table" then return plate end
     return nil
 end
+local PlateFor = QuestMobs.PlateFor
 
 --- The nameplate's name text, when the game lets us read it.
 local function NameOf(plate)
@@ -374,55 +369,39 @@ local function LevelRoom()
     return QuestMobs.LEVEL_ROOM
 end
 
+local function EdgeScale(piece)
+    local scale = Plain(function() return piece:GetEffectiveScale() end)
+    if type(scale) ~= "number" or scale <= 0 then return 1 end
+    return scale
+end
+
+-- An edge of `piece` on the screen, `method` "GetRight" or "GetBottom"; nil
+-- when it can't be read.
+local function Edge(piece, method)
+    local ok, edge = pcall(function()
+        local at = Plain(function() return piece[method](piece) end)
+        return type(at) == "number" and at * EdgeScale(piece) or nil
+    end)
+    return ok and edge or nil
+end
+
 --- Where the count goes: always beside the plate's name (else the plate),
 --- pushed right past the level by how far the level reaches. Never
 --- anchored to the level itself: on Forever it sits on a part of the plate
 --- the game guards, and a frame tied to it can't be shown in a fight, so
 --- the count went missing (2026-11-09). Only the level's edge is read.
 -- @return anchor, gap
-local function EdgeRight(piece)
-    local ok, edge = pcall(function()
-        local right = Plain(function() return piece:GetRight() end)
-        if type(right) ~= "number" then return nil end
-        local scale = Plain(function() return piece:GetEffectiveScale() end)
-        if type(scale) ~= "number" or scale <= 0 then scale = 1 end
-        return right * scale
-    end)
-    if ok and type(edge) == "number" then return edge end
-    return nil
-end
-
 function QuestMobs.Anchor(plate, own)
     local name = NameOf(plate)
     if not name then return plate, 2 end
     local edge, isLevel = QuestMobs.RightOf(plate)
     if not isLevel or edge == name then return name, 4 + LevelRoom() end
-    local levelRight, nameRight = EdgeRight(edge), EdgeRight(name)
+    local levelRight, nameRight = Edge(edge, "GetRight"), Edge(name, "GetRight")
     if not levelRight or not nameRight then return name, 4 + LevelRoom() end
-    local scale = 1
-    if own then
-        local ok, value = pcall(function()
-            local read = Plain(function() return own:GetEffectiveScale() end)
-            if type(read) == "number" and read > 0 then return read end
-            return nil
-        end)
-        if ok and type(value) == "number" then scale = value end
-    end
+    local scale = own and EdgeScale(own) or 1
     local reach = (levelRight - nameRight) / scale
     if reach < 0 or reach > 200 then return name, 4 + LevelRoom() end
     return name, 4 + math.ceil(reach)
-end
-
-local function EdgeBottom(piece)
-    local ok, edge = pcall(function()
-        local bottom = Plain(function() return piece:GetBottom() end)
-        if type(bottom) ~= "number" then return nil end
-        local scale = Plain(function() return piece:GetEffectiveScale() end)
-        if type(scale) ~= "number" or scale <= 0 then scale = 1 end
-        return bottom * scale
-    end)
-    if ok and type(edge) == "number" then return edge end
-    return nil
 end
 
 --- How far under the name the plate's bars reach, so a count below the
@@ -433,21 +412,16 @@ end
 QuestMobs.BELOW_ROOM = 14
 QuestMobs.CAST_TEXT_ROOM = 12
 
-local function EdgeScale(piece)
-    local scale = Plain(function() return piece:GetEffectiveScale() end)
-    if type(scale) ~= "number" or scale <= 0 then return 1 end
-    return scale
-end
 local BARS = { "castBar", "CastBar", "healthBar", "HealthBar" }
 
 local function BelowRoom(plate, name, own)
-    local nameBottom = EdgeBottom(name)
+    local nameBottom = Edge(name, "GetBottom")
     if not nameBottom then return QuestMobs.BELOW_ROOM end
     local unitFrame = Field(plate, "UnitFrame")
     local lowest
     for _, key in ipairs(BARS) do
         local bar = Field(unitFrame, key)
-        local bottom = type(bar) == "table" and EdgeBottom(bar) or nil
+        local bottom = type(bar) == "table" and Edge(bar, "GetBottom") or nil
         if bottom and (not lowest or bottom < lowest) then lowest = bottom end
         -- The cast's spell name and icon hang under the cast bar, so
         -- they count as the bottom too.
@@ -456,7 +430,7 @@ local function BelowRoom(plate, name, own)
         if bottom and (key == "castBar" or key == "CastBar") then
             for _, part in ipairs({ "Text", "Icon" }) do
                 local piece = Field(bar, part)
-                local under = type(piece) == "table" and EdgeBottom(piece) or nil
+                local under = type(piece) == "table" and Edge(piece, "GetBottom") or nil
                 if under and under < bottom and part == "Text" then
                     under = math.min(under, bottom - QuestMobs.CAST_TEXT_ROOM * EdgeScale(bar))
                 end
@@ -465,15 +439,7 @@ local function BelowRoom(plate, name, own)
         end
     end
     if not lowest then return QuestMobs.BELOW_ROOM end
-    local scale = 1
-    if own then
-        local ok, value = pcall(function()
-            local read = Plain(function() return own:GetEffectiveScale() end)
-            if type(read) == "number" and read > 0 then return read end
-            return nil
-        end)
-        if ok and type(value) == "number" then scale = value end
-    end
+    local scale = own and EdgeScale(own) or 1
     local reach = (nameBottom - lowest) / scale
     if reach < 0 or reach > 200 then return QuestMobs.BELOW_ROOM end
     return math.ceil(reach) + 2
@@ -523,12 +489,7 @@ local function Label(plate)
 end
 
 --- Whether a fight is on, read in a pcall; no when the client won't say.
-local function InCombat()
-    if type(InCombatLockdown) ~= "function" then return false end
-    local ok, value = pcall(InCombatLockdown)
-    return ok and value == true
-end
-QuestMobs.InCombat = InCombat
+local InCombat = ns.Util.InCombat
 
 --- How many points the frame stands on, or nil when the client won't say.
 local function Points(frame)

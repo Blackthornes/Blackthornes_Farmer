@@ -140,7 +140,6 @@ plates.nameplate11 = stubborn
 units.nameplate11 = nil
 local realAnchor = QuestMobs.Anchor
 QuestMobs.Anchor = function() return stubborn.UnitFrame.name, 4 end
-local refused = CreateFrame("Frame")
 local realCreate = _G.CreateFrame
 _G.CreateFrame = function(...) local f = realCreate(...); f.SetPoint = function(self, p, to, ...) if to == stubborn.UnitFrame.name then error("blocked") end self._point = { p, to, ... } end return f end
 Mob("nameplate11", "Kobold Miner", { "Kobold Miner", "Kobold Miner slain: 2/10" })

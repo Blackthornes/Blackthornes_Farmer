@@ -3,9 +3,7 @@
     python tools/test_harvest_import.py
 
 The import script is the only thing in this repository that writes a tracked
-file on its own -- it generates Data/Data_Harvested.lua and edits the TOC. A
-file missing from the TOC never loads and the client says nothing about it, so
-that edit is worth checking rather than trusting.
+file on its own: it generates Data/Data_Harvested.lua.
 
 Everything runs against a throwaway copy of the repository in a temp directory,
 so a failing test cannot leave edits behind in the real one.
@@ -186,12 +184,10 @@ def build_sandbox(saved_text):
         sandbox, "client", "_forever_", "WTF", "Account", "BLACKTHORNES",
         "SavedVariables")
     os.makedirs(saved_dir)
+    client = os.path.join(sandbox, "client")
+    write_saved(client, saved_text)
 
-    with open(os.path.join(saved_dir, "Blackthornes_Farmer.lua"), "w",
-              encoding="utf-8") as handle:
-        handle.write(saved_text)
-
-    return sandbox, repo, os.path.join(sandbox, "client")
+    return sandbox, repo, client
 
 
 def side_notes(repo):

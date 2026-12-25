@@ -90,14 +90,7 @@ function RunGraph.Read()
 end
 
 --- The zone you are in, or nil inside a pcall's refusal.
-function RunGraph.Zone()
-    if type(GetRealZoneText) ~= "function" then return nil end
-    local ok, zone = pcall(function()
-        local text = GetRealZoneText()
-        if type(text) == "string" and text ~= "" then return text end
-    end)
-    return ok and zone or nil
-end
+RunGraph.Zone = ns.Moments.Zone
 
 -- A drop's colour when its quality is not known: the game's green.
 local GREEN = { 0.12, 1, 0 }
@@ -111,13 +104,6 @@ function RunGraph.DotColor(quality)
         if r then return r, g, b end
     end
     return GREEN[1], GREEN[2], GREEN[3]
-end
-
---- A kept dot as { s, q }; a bare time (as dots were kept before) has no
---- quality and stays green.
-function RunGraph.DotOf(entry)
-    if type(entry) == "table" then return entry end
-    return { s = tonumber(entry) or 0 }
 end
 
 --- Forget the run (a Clear panel, or the clock going back).
@@ -195,10 +181,6 @@ function RunGraph:Note()
     end
 
     if seconds - last.s < RunGraph.STEP then
-        if last.c ~= copper then
-            -- The minute's point moves with it; its time stays.
-            self.version = (self.version or 0) + 1
-        end
         return
     end
     local gap = seconds - last.s
@@ -213,7 +195,6 @@ local function CopperAt(points, seconds)
     for index = 2, #points do
         local a, b = points[index - 1], points[index]
         if seconds <= b.s then
-            if b.s == a.s then return b.c end
             return a.c + (b.c - a.c) * (seconds - a.s) / (b.s - a.s)
         end
     end
@@ -229,7 +210,6 @@ function RunGraph:Series()
     local series = {}
     for step = 1, count do
         local index = 1 + math.floor(step * (#points - 1) / count + 0.5)
-        index = math.max(2, math.min(#points, index))
         local point = points[index]
         local from = math.max(0, point.s - RunGraph.WINDOW)
         local span = point.s - from
@@ -245,7 +225,7 @@ end
 
 --- Whether the strip shows on the panel now.
 function RunGraph:Shows(ui)
-    if not RunGraph.On() or not ui or ui.folded or ui.glassBare then return false end
+    if not RunGraph.On() or not ui or ui.glassBare then return false end
     if ns.SlimBar and ns.SlimBar.On() then return false end
     local perHour = ui.PerHour and ui:PerHour()
     return type(perHour) == "number"
@@ -391,7 +371,6 @@ function RunGraph:Draw(ui, width)
 
     local placed = {}
     for index, point in ipairs(series) do placed[index] = { x = X(point.s), y = Y(point.rate) } end
-    if #placed == 1 then placed[2] = { x = plotWidth, y = placed[1].y } end
     table.insert(placed, 1, { x = 0, y = placed[1].y })
 
     for index = 1, math.min(#placed - 1, RunGraph.MAX) do
@@ -426,9 +405,8 @@ function RunGraph:Draw(ui, width)
     for index, entry in ipairs(self.dots or {}) do
         local dot = strip.dots[index]
         if dot then
-            local kept = RunGraph.DotOf(entry)
-            local seconds = kept.s
-            local red, green, blue = RunGraph.DotColor(kept.q)
+            local seconds = entry.s
+            local red, green, blue = RunGraph.DotColor(entry.q)
             dot:SetColorTexture(red, green, blue, 1)
             -- On the line, where the drop fell.
             local y = placed[#placed].y

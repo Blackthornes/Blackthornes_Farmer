@@ -21,10 +21,7 @@
 -- tabs open) leaves the arrow as it was and is asked again after RETRY
 -- seconds.
 --
--- Polestar is GPL; nothing of it is copied. The calls are the ones
--- Logic/Polestar.lua already uses, all inside a pcall:
---   Polestar.Lookup.RegisterPlanner(kind, build), Polestar.Lookup.Guide,
---   Polestar.Engine.TabIds, Engine.GetTabs and Engine.CloseTab.
+-- The calls into Polestar are in Logic/PolestarGoals.lua (PolestarGoals.Tab).
 --
 -- Smooth play: the tab is opened again only when the stop the arrow points
 -- at changed. Nothing runs on a timer here.
@@ -40,24 +37,7 @@ PolestarRoute.GUIDE = GUIDE
 PolestarRoute.RETRY = 10
 PolestarRoute.NEXT = 4   -- stops after the one the arrow points at
 
-local function Now()
-    local ok, now = pcall(function() return GetTime() end)
-    return ok and tonumber(now) or 0
-end
-
-local function Polestar()
-    local link = ns.Polestar
-    if not (link and link.board and link.board.api) then return nil end
-    return link.board.api.Polestar()
-end
-
---- True when Polestar is the arrow picked and there.
-function PolestarRoute.Picked()
-    local link = ns.Polestar
-    if not (link and type(link.ArrowBy) == "function") then return false end
-    local ok, by = pcall(link.ArrowBy)
-    return ok and by == "polestar"
-end
+local Tab = ns.PolestarGoals.Tab(PolestarRoute, KIND, GUIDE)
 
 --------------------------------------------------------------------------------
 -- The steps
@@ -122,32 +102,6 @@ function PolestarRoute.Build()
     return { title = L["Gather Route"], steps = steps }
 end
 
-local function Plan(polestar)
-    if PolestarRoute.planned then return end
-    local ok = pcall(polestar.Lookup.RegisterPlanner, KIND, function()
-        return PolestarRoute.Build()
-    end)
-    PolestarRoute.planned = ok or nil
-end
-
-local function IsOpen(polestar)
-    local ok, ids = pcall(function() return polestar.Engine.TabIds() end)
-    if not (ok and type(ids) == "table") then return nil end
-    return ids[GUIDE] ~= nil and ids[GUIDE] ~= false
-end
-
-local function CloseTab(polestar)
-    pcall(function()
-        local engine = polestar.Engine
-        for index, tab in ipairs(engine.GetTabs()) do
-            if tab.guideId == GUIDE then
-                engine.CloseTab(index, true)
-                return
-            end
-        end
-    end)
-end
-
 --- The route's camp, while the arrow follows a running Gather Route.
 local function RouteCamp()
     local Arrow, route = ns.Arrow, ns.GatherRoute
@@ -164,8 +118,8 @@ function PolestarRoute.Fits(state)
     if not RouteCamp() then return false end
     local Arrow = ns.Arrow
     if Arrow.pinned or Arrow.pinnedZone then return false end
-    if not PolestarRoute.Picked() then return false end
-    if PolestarRoute.refusedAt and Now() - PolestarRoute.refusedAt < PolestarRoute.RETRY then return false end
+    if not ns.PolestarGoals.Picked() then return false end
+    if PolestarRoute.refusedAt and Tab.Now() - PolestarRoute.refusedAt < PolestarRoute.RETRY then return false end
     return true
 end
 
@@ -176,12 +130,12 @@ function PolestarRoute:Take(state)
         self:Clear()
         return false
     end
-    local polestar = Polestar()
+    local polestar = Tab.Polestar()
     if not polestar then return false end
-    Plan(polestar)
+    Tab.Plan(polestar)
 
     -- The player closed the tab: the route stops.
-    if self.open and IsOpen(polestar) == false then
+    if self.open and Tab.IsOpen(polestar) == false then
         self.open, self.spot = nil, nil
         if ns.GatherRoute then ns.GatherRoute:Stop() end
         return true
@@ -200,7 +154,7 @@ function PolestarRoute:Take(state)
         return true
     end
     self.open, self.spot = nil, nil
-    PolestarRoute.refusedAt = Now()
+    PolestarRoute.refusedAt = Tab.Now()
     if ns.Debug then ns.Debug("Polestar would not open the Gather Route tab:", tostring(opened)) end
     return false
 end
@@ -209,6 +163,6 @@ end
 function PolestarRoute:Clear()
     if not self.open then return end
     self.open, self.spot = nil, nil
-    local polestar = Polestar()
-    if polestar then CloseTab(polestar) end
+    local polestar = Tab.Polestar()
+    if polestar then Tab.Close(polestar) end
 end

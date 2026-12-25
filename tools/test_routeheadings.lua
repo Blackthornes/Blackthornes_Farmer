@@ -47,6 +47,4 @@ Grinding:SetGives(nil)
 GrindingUI:Render()
 check("the mob list's headings come back", GrindingUI.headings.mob:IsShown())
 
-GatherRoute:SetRouteMode("ore", false)
-Grinding:SetGives(nil)
 suite.done()

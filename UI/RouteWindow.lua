@@ -15,7 +15,6 @@ local L = ns.L
 -- under the mouse. Its lock gem is Lock Panels' "routewindow".
 
 local RouteWindow = ns.NewModule("RouteWindow")
-ns.RouteWindow = RouteWindow
 
 RouteWindow.WIDTH = 300
 RouteWindow.ROWS = 4            -- stops shown
@@ -115,14 +114,9 @@ end
 
 local function Dress(frame, onClose)
     local back = Theme.Fill(frame, "window")
-    local trim
-    if ns.Titanforged then
-        trim = ns.Titanforged:Dress(frame, { title = L["ROUTE"], unnamed = true, close = onClose })
-        local left, right, top, bottom = ns.Titanforged.Reach(trim)
-        if frame.SetClampRectInsets then pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom) end
-    else
-        Theme.Border(frame, "borderLit")
-    end
+    local trim = ns.Titanforged:Dress(frame, { title = L["ROUTE"], unnamed = true, close = onClose })
+    local left, right, top, bottom = ns.Titanforged.Reach(trim)
+    if frame.SetClampRectInsets then pcall(frame.SetClampRectInsets, frame, -left, right, top, -bottom) end
     -- The box, for borderless (UI/PanelStyle.lua): the fill, the rim, the
     -- light, the corners and the glint, taken before anything else goes on.
     local chrome = ns.PanelStyle and ns.PanelStyle.Chrome(frame) or {}
@@ -276,14 +270,11 @@ end
 function RouteWindow:HoverButtons()
     local trim = self.trim
     local list = {}
-    -- Some may be missing (no trim, no fold gem): skipped, never a hole.
-    for _, piece in ipairs({ "closeButton", "sizeGrip", "foldGem", "lockGem", "leveling", "skip", "stop" }) do
-        local found
-        if piece == "closeButton" then found = trim and rawget(trim, "closeButton")
-        elseif piece == "sizeGrip" then found = self.frame and rawget(self.frame, "sizeGrip")
-        else found = self[piece] end
-        if found then list[#list + 1] = found end
-    end
+    -- Some may be missing (no fold gem): skipped, never a hole.
+    local function Add(piece) if piece then list[#list + 1] = piece end end
+    Add(trim and rawget(trim, "closeButton"))
+    Add(self.frame and rawget(self.frame, "sizeGrip"))
+    for _, key in ipairs({ "foldGem", "lockGem", "leveling", "skip", "stop" }) do Add(self[key]) end
     return list
 end
 
@@ -451,13 +442,7 @@ function RouteWindow:ResetPlace()
 end
 
 function RouteWindow:Watch(on)
-    if self.ticker then
-        pcall(self.ticker.Cancel, self.ticker)
-        self.ticker = nil
-    end
-    if on and type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
-        self.ticker = C_Timer.NewTicker(self.LOOK, function() RouteWindow:Update() end)
-    end
+    ns.Util.Watch(self, self.LOOK, on and function() RouteWindow:Update() end)
 end
 
 function RouteWindow:OnEnable()

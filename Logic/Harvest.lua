@@ -84,10 +84,6 @@ end
 -- formatting it raises on the spot, and it raises in this addon's own stack
 -- frame, because the execution reading it is tainted by this addon.
 --
--- Seen in Ragefire Chasm on 2026-09-22. UnitName("target") came back
--- clean from its pcall and `name == ""` two lines later was the error. The
--- pcall around the call never had a chance: nothing was wrong with the call.
---
 -- So nothing that came out of the client is touched outside a pcall. Every
 -- such value goes through one of these two, where the reading itself is what
 -- happens inside the pcall, and callers get back either an ordinary Lua value
@@ -240,7 +236,6 @@ end
 -- Where and what
 --------------------------------------------------------------------------------
 
---- The player's position as map percentages, or nil if the client will not say.
 --- Where the player stands on the map the client is showing them in:
 --- mapID, x, y, with x and y as fractions of that map (0 to 1). Nil when the
 --- client will not say, which inside an instance it usually will not.
@@ -448,23 +443,18 @@ Harvest.PICK_POCKET_ID = 921
 local PICK_POCKET_SECONDS = 2
 
 local function SpellName(spellID)
-    if type(C_Spell) == "table" and type(C_Spell.GetSpellName) == "function" then
-        local ok, name = pcall(C_Spell.GetSpellName, spellID)
-        local text = ok and Readable(name) or nil
-        if text then return text end
-    end
-    if type(GetSpellInfo) == "function" then
-        local ok, name = pcall(GetSpellInfo, spellID)
-        return ok and Readable(name) or nil
-    end
-    return nil
+    if type(C_Spell) ~= "table" or type(C_Spell.GetSpellName) ~= "function" then return nil end
+    local ok, name = pcall(C_Spell.GetSpellName, spellID)
+    return ok and Readable(name) or nil
 end
+Harvest.SpellName = SpellName
 
 local function Now()
     if type(GetTime) ~= "function" then return nil end
     local ok, now = pcall(GetTime)
     return ok and ReadableNumber(now) or nil
 end
+Harvest.Now = Now
 
 --- Is `spellID` Pick Pocket?
 function Harvest.IsPickPocket(spellID)
@@ -696,6 +686,15 @@ end
 -- mouse (a right-click loot) and the interact key's (soft interact).
 Harvest.CORPSE_UNITS = { "softinteract", "mouseover" }
 
+-- A unit's level, or nil. -1 is the client's way of saying "higher than you
+-- can tell".
+local function LevelOf(unit)
+    if not UnitLevel then return nil end
+    local ok, unitLevel = pcall(UnitLevel, unit)
+    local number = ok and ReadableNumber(unitLevel) or nil
+    return number and number > 0 and number or nil
+end
+
 --- A dead mob in `unit`, as name, level and guid; nil for anything else.
 -- Not `name == ""`: in an instance that comparison is the line that blew
 -- up. Comparisons happen inside Readable, where a raise is an answer.
@@ -722,15 +721,7 @@ function Harvest:UnitCorpse(unit)
         end
     end
 
-    local level
-    if UnitLevel then
-        local gotLevel, unitLevel = pcall(UnitLevel, unit)
-        local number = gotLevel and ReadableNumber(unitLevel) or nil
-        -- -1 is the client's way of saying "higher than you can tell".
-        if number and number > 0 then
-            level = number
-        end
-    end
+    local level = LevelOf(unit)
 
     local guid
     if UnitGUID then
@@ -739,11 +730,6 @@ function Harvest:UnitCorpse(unit)
     end
 
     return name, level, guid
-end
-
-function Harvest:LootSource()
-    local name, level = self:Corpse()
-    return name, level
 end
 
 --------------------------------------------------------------------------------
@@ -777,12 +763,7 @@ function Harvest:NoteUnit(unit)
     -- Its ID by name, for its face on the Zone Board (UI/MobFaces.lua).
     if npcID and ns.MobFaces then ns.MobFaces:Note(name, npcID) end
 
-    local level
-    if UnitLevel then
-        local gotLevel, unitLevel = pcall(UnitLevel, unit)
-        local number = gotLevel and ReadableNumber(unitLevel) or nil
-        if number and number > 0 then level = number end
-    end
+    local level = LevelOf(unit)
 
     -- A corpse already opened, now walking about: a new mob with the old
     -- one's guid, as a respawn can be since Forever 1.60.1 scrambled the
@@ -795,11 +776,7 @@ function Harvest:NoteUnit(unit)
     -- Seen alive this session: once it is, it stays so after it dies.
     local known = self:KnownUnit(guid)
     local alive = known and known.alive or false
-    if not alive and UnitIsDead then
-        local gotDead, dead = pcall(UnitIsDead, unit)
-        local readable, living = pcall(function() return gotDead and dead == false end)
-        alive = readable and living == true
-    end
+    if not alive then alive = Harvest.AliveNow(unit) end
 
     if not self.seen[guid] then
         self.seenCount = self.seenCount + 1
@@ -960,12 +937,6 @@ function Harvest:LootIsFrom(guid)
         if source == guid then return true end
     end
     return false
-end
-
---- Does the open loot window belong to the corpse being looted? Corpse()
---- only names one it does, so this is whether there is one.
-function Harvest:LootIsTargets()
-    return (self:Corpse()) ~= nil
 end
 
 --- Whether loot slot `slot` came off the corpse you target, and if the
@@ -1170,8 +1141,7 @@ end
 -- The per-language table `key` of the save; made when `make`, else nil
 -- until it exists. Nil on an English client.
 local function ByLocale(key, make)
-    local Util = ns.Util
-    if not (Util and Util.EnglishClient) or Util.EnglishClient() then return nil end
+    if Util.EnglishClient() then return nil end
     local db = ns.db
     if type(db) ~= "table" then return nil end
     local ok, locale = pcall(GetLocale)
@@ -1185,10 +1155,6 @@ local function ByLocale(key, make)
         db[key][locale] = {}
     end
     return db[key][locale]
-end
-
-local function OneNames()
-    return ByLocale("npcOneName", true)
 end
 
 -- Other names kept for one ID, at most.
@@ -1224,7 +1190,7 @@ end
 function Harvest:OneName(npcID, name)
     if type(npcID) ~= "number" or type(name) ~= "string" or name:match("^Creature #") then return name end
     if DataName(npcID, name) then return name end
-    local names = OneNames()
+    local names = ByLocale("npcOneName", true)
     if not names then return name end
     local kept = names[npcID]
     if type(kept) == "string" and kept ~= "" then
@@ -1300,7 +1266,7 @@ end
 --- one is already kept for the ID. A name two IDs share is left alone and
 --- never taken, since its kills can't be told apart. Nothing is dropped.
 function Harvest:OneNamePerMob()
-    local names = OneNames()
+    local names = ByLocale("npcOneName", true)
     if not names then return end
     local tracker = type(ns.db.tracker) == "table" and type(ns.db.tracker.mobs) == "table"
         and ns.db.tracker.mobs or {}
@@ -1386,8 +1352,7 @@ end
 --
 -- A loot window lists coins in a slot like anything else, and GetLootSlotInfo
 -- hands back a name for it -- "23 Copper" -- which went straight into the data
--- as if it were a farmable drop. The first real session produced 25 coin
--- entries out of 53.
+-- as if it were a farmable drop.
 --
 -- Two ways of telling. GetLootSlotType says so outright and is authoritative
 -- where it exists, which on this client is not yet known. Failing that, the
@@ -1441,11 +1406,6 @@ local function CoinWords()
     return coinWords, coinList
 end
 
---- Copper in one `word` coin ("Silver" is 100), or nil for no coin word.
-function Harvest.CoinValue(word)
-    return CoinWords()[word]
-end
-
 --- The coin in `text`: "1 Gold 2 Silver 3 Copper" is 10203. Each number
 --- followed by a coin word counts.
 -- @return copper (nil when no coin was found), and true when the text is
@@ -1490,12 +1450,6 @@ end
 function Harvest:IsMoney(slot, name)
     local caps = self:Capabilities()
 
-    -- Pruning old data has no slot to ask about: the loot window is long
-    -- closed. Both slot tests would then be asking about slot nil, and the
-    -- link test in particular would answer "no link, so money" for every item
-    -- in the database. Skip to the name.
-    if slot == nil then return self:NameLooksLikeMoney(name) end
-
     if caps.lootSlotType then
         local ok, slotType = pcall(GetLootSlotType, slot)
         -- Read before it is compared, like everything else off this client.
@@ -1531,12 +1485,8 @@ function Harvest:RecordCorpse()
     -- Fishing pools, herbs and veins are not mobs.
     if self:IsNodeLoot() then return end
 
-    local mob, level = self:LootSource()
-    local _, _, sourceGuid, unit = self:Corpse()
-    if not mob or not self:LootIsTargets() then
-        self.skipped = (self.skipped or 0) + 1
-        return
-    end
+    local mob, level, guid, unit = self:Corpse()
+    if not mob then return end
 
     -- One corpse opened twice is one corpse. Skinning opens a second loot
     -- window on a corpse already looted, and so does coming back for what
@@ -1561,7 +1511,6 @@ function Harvest:RecordCorpse()
     -- loot) went with that window. With full bags it keeps what you could
     -- not take, and opening it later, after other loot, counted it as a
     -- second corpse holding its leftovers (2026-10-13). It is no sample.
-    local guid = self:CorpseID()
     local corpse = guid and self.opened[guid]
     local record
 
@@ -1571,19 +1520,17 @@ function Harvest:RecordCorpse()
     if corpse then
         record = corpse.record
     elseif guid and self.shown[guid] then
-        self.skipped = (self.skipped or 0) + 1
         return
     elseif ns.Gathering ~= nil and ns.Gathering:IsSkinning()
-        and not (guid and guid == sourceGuid and ns.Tracker
+        and not (guid and ns.Tracker
             and ns.Tracker:EmptyOwnKill(guid, unit)) then
-        self.skipped = (self.skipped or 0) + 1
         return
     else
         local zone, location = self:Where()
 
         record = self:GetRecord(mob, level, zone, location)
         record.corpses = record.corpses + 1
-        record.npc = record.npc or Harvest.NpcID(sourceGuid)
+        record.npc = record.npc or Harvest.NpcID(guid)
         -- Moves with every corpse, so views that sum the harvest (world
         -- drops) know when to sum it again.
         Harvest.changes = (Harvest.changes or 0) + 1
@@ -1661,7 +1608,6 @@ function Harvest:RecordCorpse()
     local boost = skinning and ns.Legacy and ns.Legacy:GatherBoost("skin")
     if boost or corpse.boosted then self:NoteBoosted(record, corpse, boost) end
 
-    self.dirty = true
     -- What the goal arrow's ranking was made from moved (Arrow:Sources).
     self.changes = (self.changes or 0) + 1
 end
@@ -1741,6 +1687,7 @@ local function OwnNames(id)
     local data = type(item) == "table" and type(item.name) == "string" and item.name or nil
     return client, data
 end
+Harvest.OwnNames = OwnNames
 
 -- A suffix follows the item's own name, in any language.
 local function Prefixes(own, name)
@@ -1962,8 +1909,6 @@ function Harvest:Reset()
     self.opened = {}
     self.shown = {}
     if self.aging then self.aging:Clear() end
-    self.skipped = 0
-    self.dirty = true
     self.changes = (self.changes or 0) + 1
     self:Persist()
 end
@@ -2162,7 +2107,7 @@ function Harvest:PruneMoney()
 
     for _, record in pairs(self.records) do
         for name in pairs(record.items) do
-            if self:IsMoney(nil, name) then
+            if self:NameLooksLikeMoney(name) then
                 record.items[name] = nil
                 dropped = dropped + 1
             end
@@ -2397,11 +2342,7 @@ function Harvest.Describe(value)
     local kind = type(value)
     if kind == "nil" then return "nil" end
 
-    local isSecret = _G.issecretvalue
-    if type(isSecret) == "function" then
-        local ok, secret = pcall(isSecret, value)
-        if ok and secret == true then return "secret" end
-    end
+    if IsSecret(value) then return "secret" end
 
     local ok, text = pcall(function()
         local copy = tostring(value) .. ""
@@ -2552,12 +2493,7 @@ end
 --- Only what it looked like is kept, for this session; nothing is learned
 --- from it yet.
 function Harvest:NoteKillLine(message)
-    local state, name
-    local isSecret = _G.issecretvalue
-    if type(isSecret) == "function" then
-        local ok, secret = pcall(isSecret, message)
-        if ok and secret == true then state = "secret" end
-    end
+    local state, name = IsSecret(message) and "secret" or nil, nil
     if not state then
         local parse = ns.XP and ns.XP.ParseKill
         local ok, found = pcall(parse or error, message)

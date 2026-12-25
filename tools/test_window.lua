@@ -224,10 +224,8 @@ for index = 1, 100 do rows[index] = { type = "more", text = "line " .. index } e
 
 UI.list:SetData(rows)
 suite.check("a fresh list starts at the top", UI.list.offset == 0)
-if UI.list:MaxOffset() > 0 then
-    suite.check("more below: the bottom edge fades", UI.list.fadeBottom:IsShown())
-    suite.check("nothing above: the top does not", not UI.list.fadeTop:IsShown())
-end
+suite.check("more below: the bottom edge fades", UI.list.fadeBottom:IsShown())
+suite.check("nothing above: the top does not", not UI.list.fadeTop:IsShown())
 
 UI.list:Scroll(-1)
 suite.check("the wheel scrolls down", UI.list.offset == 3, UI.list.offset)
@@ -241,10 +239,8 @@ suite.check("scrolling stops at the top", UI.list.offset == 0, UI.list.offset)
 UI.list:Scroll(-500)
 suite.check("scrolling stops at the end",
     UI.list.offset == UI.list:MaxOffset(), UI.list.offset)
-if UI.list:MaxOffset() > 0 then
-    suite.check("at the end: only the top fades",
-        UI.list.fadeTop:IsShown() and not UI.list.fadeBottom:IsShown())
-end
+suite.check("at the end: only the top fades",
+    UI.list.fadeTop:IsShown() and not UI.list.fadeBottom:IsShown())
 
 UI.list:SetData({ { type = "more", text = "one" } })
 UI.list:Scroll(-10)
@@ -416,7 +412,6 @@ _G.CreateFrame = function(kind, name, parent)
 end
 
 local clampedRows = ns.Widgets.CreateRowList(UIParent, { rowHeight = 20 })
-local clampedLines = ns.Widgets.CreateLineList(UIParent, { rowHeight = 15 })
 _G.CreateFrame = savedCreateFrame
 
 local function Rows(count)
@@ -440,19 +435,6 @@ clampedRows.scrollbar:SetValue(5)
 suite.check("setting the bar from code moves nothing", clampedRows.offset == 0, clampedRows.offset)
 clampedRows.scrollbar.onValueChanged(5)
 suite.check("dragging the scrollbar still scrolls", clampedRows.offset == 5, clampedRows.offset)
-
--- The stub answers any field it was never given with a function, and a
--- line list has no data of its own: say so, as the client's nil would.
-clampedLines.data = false
-
-local textLines = {}
-for index = 1, 100 do textLines[index] = "line " .. index end
-clampedLines:SetLines(textLines)
-clampedLines:Scroll(-500)
-clampedLines:SetLines({ "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
-    "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two" })
-suite.check("so does a new list of lines", clampedLines.offset == 0, clampedLines.offset)
 
 --------------------------------------------------------------------------------
 -- The row under a still mouse follows a scroll

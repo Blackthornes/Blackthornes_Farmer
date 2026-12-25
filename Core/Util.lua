@@ -31,6 +31,25 @@ function Util.Colored(colorKey, text)
     return ("|c%s%s|r"):format(ns.COLORS[colorKey] or ns.COLORS.text, text)
 end
 
+--- The colour key of a drop chance: common, fair or rare.
+function Util.RateColor(chance)
+    if chance >= 40 then return "good" end
+    if chance >= 15 then return "accent" end
+    return "muted"
+end
+
+--- A "ffrrggbb" colour as the four numbers SetTextColor takes.
+function Util.HexColor(hex)
+    if type(hex) ~= "string" or #hex ~= 8 then return nil end
+
+    local r = tonumber(hex:sub(3, 4), 16)
+    local g = tonumber(hex:sub(5, 6), 16)
+    local b = tonumber(hex:sub(7, 8), 16)
+    if not (r and g and b) then return nil end
+
+    return r / 255, g / 255, b / 255, 1
+end
+
 --- "1 spot" / "4 spots", because "1 spots" reads as a bug.
 function Util.Plural(count, singular, plural)
     if count == 1 then return "1 " .. singular end
@@ -87,10 +106,6 @@ local hexOfQuality = {}
 -- item arrives), so a label drawn every frame never asks every frame.
 Util.RARITY_RETRY = 5
 
--- Moves whenever a quality is learned late, so a row keyed by its text can
--- tell its colour may have changed.
-Util.rarityVersion = 0
-
 -- What redraws when a late quality comes in: [key] = function, each called
 -- in a pcall.
 Util.rarityWatchers = {}
@@ -102,9 +117,7 @@ local FALLBACK_HEX = {
 }
 
 local function Number(value)
-    local readable = ns.Harvest and ns.Harvest.ReadableNumber
-    if readable then return readable(value) end
-    return type(value) == "number" and value or nil
+    return ns.Harvest.ReadableNumber(value)
 end
 
 local function Channel(value)
@@ -143,12 +156,6 @@ local function QualityOfColor(color)
     for quality, hex in pairs(FALLBACK_HEX) do
         if hex == color then return quality end
     end
-    local quality = ns.Tracker and ns.Tracker.QUALITY
-    if type(quality) == "table" then
-        for q, hex in pairs(quality) do
-            if hex == color then return q end
-        end
-    end
     return nil
 end
 
@@ -183,7 +190,6 @@ local function Arrived(itemID)
     local quality = AskClient(id)
     if not quality then return end
     qualityByID[id] = quality
-    Util.rarityVersion = Util.rarityVersion + 1
     if notifying then return end
     if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
         notifying = true
@@ -202,10 +208,7 @@ local function Request(id)
         listening = true
         ns.RegisterEvent(Util, "GET_ITEM_INFO_RECEIVED", function(_, _, itemID) Arrived(itemID) end)
     end
-    local item = type(C_Item) == "table" and C_Item or nil
-    if item and type(item.RequestLoadItemDataByID) == "function" then
-        pcall(item.RequestLoadItemDataByID, id)
-    end
+    ns.DB.AskForItem(id)
 end
 
 --- The ID that goes with an item's name: the database's, else its loot link's.
@@ -342,6 +345,63 @@ function Util.Noon(at)
     return at - (hour * 3600 + minute * 60 + second) + 12 * 3600
 end
 
+--- Places where the bags fill on purpose: [event that opens] = event that
+--- closes.
+Util.PLACES = {
+    MERCHANT_SHOW = "MERCHANT_CLOSED",
+    BANKFRAME_OPENED = "BANKFRAME_CLOSED",
+    MAIL_SHOW = "MAIL_CLOSED",
+    AUCTION_HOUSE_SHOW = "AUCTION_HOUSE_CLOSED",
+    TRADE_SHOW = "TRADE_CLOSED",
+}
+
+--- Stop `owner`'s ticker and, given `fn`, start one that calls it every
+--- `seconds`.
+function Util.Watch(owner, seconds, fn)
+    if owner.ticker then
+        pcall(owner.ticker.Cancel, owner.ticker)
+        owner.ticker = nil
+    end
+    if fn and type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
+        owner.ticker = C_Timer.NewTicker(seconds, fn)
+    end
+end
+
+--- A fight is on.
+function Util.InCombat()
+    local ok, fighting = pcall(InCombatLockdown)
+    return ok and fighting and true or false
+end
+
+--- One of the game's bag functions, by name, called with the rest; nil when
+--- it is missing or fails.
+function Util.Container(name, ...)
+    local api = rawget(_G, "C_Container")
+    local fn = type(api) == "table" and api[name] or rawget(_G, name)
+    if type(fn) ~= "function" then return nil end
+    local results = { pcall(fn, ...) }
+    if not results[1] then return nil end
+    return unpack(results, 2)
+end
+
+--- A client number as a plain one; a secret value reads as nil.
+function Util.Number(value)
+    local ok, n = pcall(function()
+        local n = tonumber(value)
+        if n then return n + 0 end
+    end)
+    if ok and type(n) == "number" then return n end
+    return nil
+end
+
+--- object[key], or nil when the client will not let us read it.
+function Util.Field(object, key)
+    if type(object) ~= "table" then return nil end
+    local ok, value = pcall(function() return object[key] end)
+    if ok then return value end
+    return nil
+end
+
 --------------------------------------------------------------------------------
 -- Letting old entries go
 --
@@ -352,7 +412,8 @@ end
 -- nothing saved goes through this.
 --------------------------------------------------------------------------------
 
-local function Now()
+--- The game's clock, or nil when the client won't say.
+function Util.Now()
     if type(GetTime) ~= "function" then return nil end
     local ok, now = pcall(GetTime)
     if ok and type(now) == "number" then return now end
@@ -366,7 +427,7 @@ function Util.NewAging(seconds, forget, perStep)
         perStep = perStep or 4, forget = forget }
 
     function aging:Add(key, now)
-        now = now or Now()
+        now = now or Util.Now()
         if key == nil or not now then return end
         local n = #self.keys + 1
         self.keys[n], self.times[n] = key, now
@@ -374,7 +435,7 @@ function Util.NewAging(seconds, forget, perStep)
     end
 
     function aging:Sweep(now)
-        now = now or Now()
+        now = now or Util.Now()
         if not now then return end
         local done = 0
         while done < self.perStep do
@@ -459,21 +520,14 @@ local headingStyle
 
 function Util.HeadingStyle()
     if headingStyle then return headingStyle end
-    headingStyle = Util.ReadHeadingStyle()
-    return headingStyle
-end
-
---- The client's language family, read from the game each time.
-function Util.ReadHeadingStyle()
     local locale = "enUS"
     if type(GetLocale) == "function" then
         local ok, value = pcall(GetLocale)
         if ok and type(value) == "string" then locale = value end
     end
-    if locale:find("^en") then return "en" end
-    if locale == "deDE" then return "de" end
-    if locale == "zhCN" or locale == "zhTW" or locale == "koKR" then return "none" end
-    return "sentence"
+    headingStyle = locale:find("^en") and "en" or locale == "deDE" and "de"
+        or (locale == "zhCN" or locale == "zhTW" or locale == "koKR") and "none" or "sentence"
+    return headingStyle
 end
 
 --- `text` in Title Case if it is all capitals now, as the client's

@@ -130,9 +130,6 @@ suite.check("By zone is kept", ns.db.searchByZone == true)
 local zones, before = 0, nil
 for _, data in ipairs(UI.list.data) do
     if data.type == "zone" then zones = zones + 1 end
-    if data.type == "source" and before then
-        suite.check("each spot sits under its own zone", data.source.zone == before.zone or before.type == "zone")
-    end
     if data.type == "zone" then before = { type = "zone", zone = data.zone } end
     if data.type == "source" then
         suite.check("a spot sits in its zone's section", data.source.zone == before.zone,
@@ -152,7 +149,5 @@ suite.check("a folded item hides its zone rows", left == 0, left)
 
 UI.byZoneChip:GetScript("OnClick")(UI.byZoneChip)
 suite.check("and off again", ns.db.searchByZone == false)
-
-_G.C_Item = nil
 
 suite.done()

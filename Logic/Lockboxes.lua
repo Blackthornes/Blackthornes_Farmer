@@ -72,11 +72,7 @@ Lockboxes.CAST_SECONDS = 10
 local function Readable(value) return ns.Harvest.Readable(value) end
 local function ReadableNumber(value) return ns.Harvest.ReadableNumber(value) end
 
-local function Now()
-    if type(GetTime) ~= "function" then return nil end
-    local ok, now = pcall(GetTime)
-    return ok and ReadableNumber(now) or nil
-end
+local Now = ns.Util.Now
 
 --------------------------------------------------------------------------------
 -- Your Lockpicking

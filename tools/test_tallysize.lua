@@ -19,22 +19,12 @@ local suite = env.NewSuite("tallysize")
 local ns = env.Load({ ui = true })
 local TrackerUI, SettingsUI = ns.TrackerUI, ns.SettingsUI
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local SCREEN_W, SCREEN_H = 1280, 720
 local function near(a, b) return type(a) == "number" and math.abs(a - b) < 0.001 end
 
-UIParent.GetWidth = function() return SCREEN_W end
-UIParent.GetHeight = function() return SCREEN_H end
-UIParent.GetEffectiveScale = function() return 1 end
-
-local cursorX, cursorY = 0, 0
-_G.GetCursorPosition = function() return cursorX, cursorY end
-GameTooltip.IsOwned = function(self, frame) return self._owner == frame end
-GameTooltip.SetOwner = function(self, owner) self._owner, self._lines = owner, {} end
-GameTooltip.SetText = function(self, text) self._lines = { text } end
+local Cursor, Geometry = env.SizeRig(SCREEN_W, SCREEN_H)
 
 -- 1. Sizes and their names.
 suite.check("nothing saved: normal", TrackerUI.ClampPercent(nil) == 100)
@@ -51,27 +41,9 @@ suite.check("named", TrackerUI.ScaleText(100) == "Normal (100%)")
 suite.check("named, small", TrackerUI.ScaleText(80) == "Small (80%)")
 suite.check("dragged to", TrackerUI.ScaleText(87) == "87%")
 
--- A panel that works out its edges from its one point, in its own units, as
--- the game does: an offset from UIParent's corner, divided by its scale.
 local frame = TrackerUI:Build()
 frame._scale = 1
-frame._width, frame._height = 260, 420
-frame.SetScale = function(self, s) self._scale = s end
-frame.GetScale = function(self) return self._scale end
-frame.ClearAllPoints = function(self) self._point = nil end
-frame.SetPoint = function(self, point, relativeTo, relativePoint, x, y)
-    self._point = { point, relativeTo, relativePoint, x or 0, y or 0 }
-end
-frame.GetLeft = function(self)
-    local p = self._point
-    return p and p[4]
-end
-frame.GetTop = function(self)
-    local p = self._point
-    if not p then return nil end
-    if p[3] == "TOPLEFT" then return SCREEN_H / self._scale + p[5] end
-    return p[5]
-end
+Geometry(frame, 260, 420)
 
 -- 2. The saved size, kept on the screen.
 ns.db.trackerScale = 80
@@ -96,18 +68,18 @@ local grip = TrackerUI.sizeGrip
 suite.check("at the saved spot", near(frame:GetLeft(), 50) and near(frame:GetTop(), 700))
 
 -- Pressed 10 right of and 15 below the corner.
-cursorX, cursorY = 50 + 260 + 10, 700 - 420 - 15
+Cursor(50 + 260 + 10, 700 - 420 - 15)
 grip._scripts.OnMouseDown(grip, "LeftButton")
 suite.check("sizing", grip.sizing == true and TrackerUI.sizing == true)
-cursorX, cursorY = 50 + 260 * 0.8 + 10, 700 - 420 * 0.8 - 15
+Cursor(50 + 260 * 0.8 + 10, 700 - 420 * 0.8 - 15)
 grip._scripts.OnUpdate(grip)
 suite.check("drawn at 80% while dragging", near(frame._scale, 0.8), frame._scale)
 suite.check("top left stays put (left)", near(frame:GetLeft() * frame._scale, 50))
 suite.check("top left stays put (top)", near(frame:GetTop() * frame._scale, 700))
-cursorX, cursorY = 50 + 260 * 0.3, 700 - 420 * 0.3
+Cursor(50 + 260 * 0.3, 700 - 420 * 0.3)
 grip._scripts.OnUpdate(grip)
 suite.check("never under 50%", near(frame._scale, 0.5))
-cursorX, cursorY = 50 + 260 * 0.8 + 10, 700 - 420 * 0.8 - 15
+Cursor(50 + 260 * 0.8 + 10, 700 - 420 * 0.8 - 15)
 grip._scripts.OnUpdate(grip)
 grip._scripts.OnMouseUp(grip, "LeftButton")
 suite.check("saved on release", ns.db.trackerScale == 80, ns.db.trackerScale)

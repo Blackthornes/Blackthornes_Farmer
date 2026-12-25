@@ -60,7 +60,6 @@ end
 C_Timer.After = function() end
 
 -- 1.
-check("rows take a right-click", RowFor("Lady Testgazer") ~= nil)
 check("no Show Again while nothing is hidden", not UI.showAgain:IsShown())
 local row = RowFor("Lady Testgazer")
 row:GetScript("OnClick")(row, "RightButton")
@@ -84,7 +83,6 @@ check("the row leaves the board", RowFor("Lady Testgazer") == nil)
 check("the others stay", RowFor("Test Wolf") and RowFor("Test Spider"))
 
 -- 3.
-check("the foot counts it", UI.foot:GetText():find(L.Format("%d hidden here.", 1), 1, true) ~= nil, UI.foot:GetText())
 check("the foot says only how many are hidden", UI.foot:GetText() == L.Format("%d hidden here.", 1))
 check("Show Again shows", UI.showAgain:IsShown() and UI.showAgain.label:GetText() == L["Show Again"])
 ZoneBoard:SetTab("best")

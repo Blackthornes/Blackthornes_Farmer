@@ -36,7 +36,6 @@ local function ItemInfo(id)
 end
 local function ItemCount(id) return bags[id] or 0 end
 _G.C_Item = _G.C_Item or {}
-local realInfo, realCount = _G.C_Item.GetItemInfoInstant, _G.C_Item.GetItemCount
 _G.C_Item.GetItemInfoInstant, _G.C_Item.GetItemCount = ItemInfo, ItemCount
 _G.GetItemInfoInstant, _G.GetItemCount = ItemInfo, ItemCount
 local skill = nil
@@ -74,10 +73,7 @@ _G.CreateFrame = function(kind, name, parent, template)
     return frame
 end
 
-
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 local handler = _G.BlackthornesFarmerEventFrame:GetScript("OnEvent")
 local function Fire(event, ...) handler(_G.BlackthornesFarmerEventFrame, event, ...) end
 
@@ -229,12 +225,9 @@ do
     _G.issecretvalue, _G.UnitChannelInfo = oldTest, oldChannel
 end
 
-_G.CreateFrame = realCreate
-_G.C_Item.GetItemInfoInstant, _G.C_Item.GetItemCount = realInfo, realCount
 _G.C_TooltipInfo, _G.ITEM_MIN_SKILL = nil, nil
 _G.GetInventoryItemID, _G.GetItemInfoInstant, _G.GetItemCount, _G.GetItemInfo, _G.GetSpellInfo = nil, nil, nil, nil, nil
 _G.GetWeaponEnchantInfo, _G.InCombatLockdown, _G.GetBindingKey, _G.SetOverrideBinding = nil, nil, nil, nil
 _G.ClearOverrideBindings, _G.GetCVar, _G.SetCVar, _G.C_CVar = nil, nil, nil, nil
-_G.UnitGUID, _G.UnitName = realGUID, realName
 
 suite.done()

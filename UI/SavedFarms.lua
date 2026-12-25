@@ -28,8 +28,6 @@ local CARD = 26      -- the Last Farm row
 local FOOT = 14      -- kept free at the window's foot
 local BUTTON_W = 58
 
-SavedFarmsUI.ROW = ROW
-
 local function Farms() return ns.SavedFarms end
 
 local function Coins(copper)
@@ -66,7 +64,6 @@ local function HoverTip(frame, lines)
     frame:HookScript("OnEnter", function(self) Tip(self, type(lines) == "function" and lines() or lines) end)
     frame:HookScript("OnLeave", HideTip)
 end
-SavedFarmsUI.HoverTip = HoverTip
 
 -- The hovers, in the owner's approved words.
 SavedFarmsUI.TIPS = {
@@ -186,43 +183,30 @@ function SavedFarmsUI.Place(columns, width)
     return placed
 end
 
-local function SortValue(kind, key, data)
-    local Logic = Farms()
-    if kind == "runs" then
-        local run = data.run
-        if key == "when" then return tonumber(run.at) or 0 end
-        if key == "farm" then return (run.name or ""):lower() end
-        if key == "time" then return tonumber(run.seconds) or 0 end
-        if key == "got" then return tonumber(run.got) or 0 end
-        if key == "gold" then return tonumber(run.copper) or 0 end
-        if key == "hour" then return data.rate or -1 end
-        return 0
-    end
-    local farm = data.farm
-    if key == "farm" then return (farm.name or ""):lower() end
-    if key == "where" then return SavedFarmsUI.ZoneText(farm):lower() end
-    if key == "goal" then return tonumber(farm.amount) or 0 end
-    if key == "hour" then return data.hour or -1 end
-    if key == "last" then
-        local run = Logic:LastRunOf(farm.id)
+-- What a row sorts by, for each column: runs, and farms (Today and Saved).
+local RUN_VALUES = {
+    when = function(data) return tonumber(data.run.at) or 0 end,
+    farm = function(data) return data.run.name or "" end,
+    time = function(data) return tonumber(data.run.seconds) or 0 end,
+    got = function(data) return tonumber(data.run.got) or 0 end,
+    gold = function(data) return tonumber(data.run.copper) or 0 end,
+    hour = function(data) return data.rate or -1 end,
+}
+local FARM_VALUES = {
+    farm = function(data) return data.farm.name or "" end,
+    where = function(data) return SavedFarmsUI.ZoneText(data.farm) end,
+    goal = function(data) return tonumber(data.farm.amount) or 0 end,
+    hour = function(data) return data.hour or -1 end,
+    last = function(data)
+        local run = Farms():LastRunOf(data.farm.id)
         return run and tonumber(run.at) or 0
-    end
-    return 0
-end
+    end,
+}
 
 --- `rows` sorted by the section's column, or as they are with none.
 function SavedFarmsUI.Sort(kind, rows, key, ascending)
-    if not key then return rows end
-    for index, data in ipairs(rows) do
-        data.order = index
-        data.sortValue = SortValue(kind, key, data)
-    end
-    table.sort(rows, function(a, b)
-        if a.sortValue == b.sortValue then return a.order < b.order end
-        if ascending then return a.sortValue < b.sortValue end
-        return a.sortValue > b.sortValue
-    end)
-    return rows
+    local valueOf = (kind == "runs" and RUN_VALUES or FARM_VALUES)[key or ""]
+    return valueOf and Util.SortBy(rows, ascending, valueOf) or rows
 end
 
 function SavedFarmsUI:Section(kind, title, opts)
@@ -309,13 +293,11 @@ function SavedFarmsUI:CreateRow(section, row)
             row.done = Theme.CreateLabel(row, "small", "good", "RIGHT")
             row.done:SetText(L["Done"])
         else
-            local size = (key == "farm" or key == "where") and "small" or "small"
-            local label = Theme.CreateLabel(row, size, key == "where" and "muted" or "text", column.justify or "LEFT")
+            local label = Theme.CreateLabel(row, "small", key == "where" and "muted" or "text", column.justify or "LEFT")
             label:SetWordWrap(false)
             row.cells[key] = label
         end
     end
-    row.placedFor = nil
 end
 
 --- Put a row's cells where the section's columns are now.
@@ -432,7 +414,6 @@ function SavedFarmsUI:Build(frame)
     view:SetAllPoints(frame)
     view:Hide()
     self.view = view
-    self.frame = frame
 
     -- Last Farm: the newest run as one lit row, and Repeat.
     self.lastTitle = Theme.CreateLabel(view, "normal", "accent")
@@ -494,10 +475,6 @@ function SavedFarmsUI:Build(frame)
     self.runs = self:Section("runs", L["Recent Runs"],
         { empty = L["Your runs show here once you finish one."], sortKey = "when", ascending = false })
 
-    -- The right-click help moved to each row's hover.
-    self.foot = Theme.CreateLabel(view, "tiny", "dim")
-    self.foot:SetText("")
-    self.foot:Hide()
     return view
 end
 
@@ -651,9 +628,6 @@ function SavedFarmsUI:Render()
         section.list:SetData(data, true)
     end
 
-    self.foot:ClearAllPoints()
-    self.foot:SetPoint("BOTTOMLEFT", view, "BOTTOMLEFT", PADDING, 12)
-    self.drawn = Logic.version
 end
 
 --- A farm, a run or today's list moved: redraw what shows.
@@ -763,52 +737,18 @@ end
 SavedFarmsUI.BestFirst = BestFirst
 SavedFarmsUI.MAX_CHOICES = 40
 
---- The Zone: choices for `item`: each zone where it drops, with the best
---- chance there and its level range, best drop chance first. Each keeps
---- the data's zone name in `zone`.
-function SavedFarmsUI.ZoneOptions(item)
-    local found = ItemWithSpots(item)
-    local list, byZone = {}, {}
-    for _, source in ipairs(found and found.sources or {}) do
-        local zone = source.zone
-        if type(zone) == "string" and zone ~= "" then
-            local entry = byZone[zone]
-            if not entry then
-                local shown = ns.Spots and ns.Spots.Show and ns.Spots.Show(zone) or zone
-                entry = { zone = zone, label = shown }
-                byZone[zone] = entry
-                list[#list + 1] = entry
-            end
-            Fold(entry, source)
-        end
-    end
-    table.sort(list, BestFirst)
-    local options = {}
-    for index, entry in ipairs(list) do
-        if index > SavedFarmsUI.MAX_CHOICES then break end
-        options[index] = {
-            text = entry.label, value = index, zone = entry.zone,
-            chance = entry.chance, minLevel = entry.minLevel, maxLevel = entry.maxLevel,
-            columns = Columns(entry),
-        }
-    end
-    return options
-end
-
---- The Mob: choices for `item` in `zone`: Any Mob first, then each mob
---- there that drops it, best drop chance first.
-function SavedFarmsUI.MobOptions(item, zone)
-    local options = { { text = L["Any Mob"], value = 1 } }
-    if type(zone) ~= "string" then return options end
+--- Adds to `options` a choice for each name `NameOf` finds among `item`'s
+--- sources, kept under `field`, with the best chance there and the widest
+--- level range, best drop chance first. `Show` makes the name shown.
+local function AddChoices(options, item, field, NameOf, Show)
     local found = ItemWithSpots(item)
     local list, byName = {}, {}
     for _, source in ipairs(found and found.sources or {}) do
-        local name = source.name
-        if source.zone == zone and type(name) == "string" and name ~= ""
-            and MOB_KINDS[ns.DB.KindOf(source)] then
+        local name = NameOf(source)
+        if type(name) == "string" and name ~= "" then
             local entry = byName[name]
             if not entry then
-                entry = { mob = name, label = name }
+                entry = { name = name, label = Show and Show(name) or name }
                 byName[name] = entry
                 list[#list + 1] = entry
             end
@@ -819,12 +759,28 @@ function SavedFarmsUI.MobOptions(item, zone)
     for index, entry in ipairs(list) do
         if index > SavedFarmsUI.MAX_CHOICES then break end
         options[#options + 1] = {
-            text = entry.label, value = #options + 1, mob = entry.mob,
+            text = entry.label, value = #options + 1, [field] = entry.name,
             chance = entry.chance, minLevel = entry.minLevel, maxLevel = entry.maxLevel,
             columns = Columns(entry),
         }
     end
     return options
+end
+
+--- The Zone: choices for `item`: each zone where it drops. Each keeps the
+--- data's zone name in `zone`.
+function SavedFarmsUI.ZoneOptions(item)
+    return AddChoices({}, item, "zone", function(source) return source.zone end, ns.Spots.Show)
+end
+
+--- The Mob: choices for `item` in `zone`: Any Mob first, then each mob
+--- there that drops it.
+function SavedFarmsUI.MobOptions(item, zone)
+    local options = { { text = L["Any Mob"], value = 1 } }
+    if type(zone) ~= "string" then return options end
+    return AddChoices(options, item, "mob", function(source)
+        return source.zone == zone and MOB_KINDS[ns.DB.KindOf(source)] and source.name
+    end)
 end
 
 function SavedFarmsUI:BuildBox()
@@ -843,11 +799,7 @@ function SavedFarmsUI:BuildBox()
     frame:Hide()
 
     Theme.Fill(frame, "window")
-    if ns.Titanforged then
         ns.Titanforged:Dress(frame, { title = L["SAVE FARM"], close = function() SavedFarmsUI:CloseBox() end })
-    else
-        Theme.Border(frame, "borderLit")
-    end
     if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, "BlackthornesFarmerSaveFarm") end
 
     local y = 40
@@ -1293,23 +1245,6 @@ function SavedFarmsUI:DressRecap()
     if show then
         frame.saveFarm:ClearAllPoints()
         -- Left of Close, on the card's foot, which has room for it.
-        local close = Recap.closeButton
-        if close then
-            frame.saveFarm:SetPoint("RIGHT", close, "LEFT", -6, 0)
-        else
-            frame.saveFarm:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PADDING, 10)
-            -- Show sets the card's height afresh each time; room for the button.
-            local height = frame:GetHeight()
-            if type(height) == "number" then frame:SetHeight(height + 26) end
-        end
-    end
-end
-
-if ns.RecapUI and ns.RecapUI.Show then
-    local show = ns.RecapUI.Show
-    ns.RecapUI.Show = function(recap, ...)
-        local result = show(recap, ...)
-        pcall(SavedFarmsUI.DressRecap, SavedFarmsUI)
-        return result
+        frame.saveFarm:SetPoint("RIGHT", Recap.closeButton, "LEFT", -6, 0)
     end
 end

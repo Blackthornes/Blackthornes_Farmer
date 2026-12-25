@@ -166,13 +166,8 @@ suite.check("off: no banner", not FX.banner:IsShown())
 ns.HandleSlash("effects full")
 
 -- A banner that fails never stops the fanfare.
-local unlocked = FX.Unlocked
 FX.Unlocked = function() error("boom") end
 local ok = pcall(Tracker.Fanfare, Tracker, "line", nil, { title = "T" })
 suite.check("a broken banner is dropped", ok)
-FX.Unlocked = unlocked
-
-_G.GetTime = nil
-_G.PlaySoundFile = nil
 
 suite.done()

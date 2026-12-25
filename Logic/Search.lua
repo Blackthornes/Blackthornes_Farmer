@@ -379,10 +379,7 @@ end
 --------------------------------------------------------------------------------
 -- Names as you type
 --
--- The owner said build it (2026-11-26, Docs/mockups/farmer-improve-8 in the
--- project files). A German player typed "Wollstoff" and thought Farmer only
--- knew English, and another thought it could only search items. So under
--- the search box the best few names that match what you typed show as you
+-- Under the search box the best few names that match what you typed show as you
 -- type: items (by the name your own game shows, the English one too), mobs
 -- and zones, each tagged with what it is. Picking one searches for it.
 --
@@ -618,17 +615,12 @@ end
 -- Your own finds
 --
 -- The search reads the database: what ships with the addon, folded in from
--- the owner's own play at each release, and the guild's rows. Anything a
--- player loots, gathers or fishes that the data has never heard of (a crate
--- Forever added, a drop off a new mob) was in their records but no search
--- found it. So every item in the player's own harvest, gathering and
+-- the owner's own play at each release, and the guild's rows. Every item in the player's own harvest, gathering and
 -- fishing records that the database does not know becomes a result of its
 -- own, with the spots it came from. An item the data does know keeps its
--- rows and gains the spots you found it that the data does not list (a
--- player looted clams off a mob the data never named for them). Built only
--- when a search runs and the records moved, at most every FOUND_GAP
--- seconds; nothing is saved and
--- nothing is added to the database, so Rankings, the tooltips and the Grind
+-- rows and gains the spots you found it that the data does not list.
+-- Built only when a search runs and the records moved, at most every
+-- FOUND_GAP seconds; nothing is saved and nothing is added to the database, so Rankings, the tooltips and the Grind
 -- tab never see it. Guild data never reaches it.
 --------------------------------------------------------------------------------
 
@@ -1330,11 +1322,7 @@ function ns.RunSearch(query)
     query = Util.Trim(query)
     if query == "" then return end
 
-    if ns.UI and ns.UI.Search then
         ns.UI:Search(query)
-    else
-        ns.Search:PrintResults(query)
-    end
 end
 
 -- The kinds of material the search window suggests for your level, in the

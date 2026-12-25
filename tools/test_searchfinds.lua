@@ -125,9 +125,6 @@ for _, result in ipairs(Search:Run("linen cloth")) do
     end
 end
 suite.check("a spot the data has is listed once", twice == 1, twice)
-ns.Harvest.records["dupe"] = nil
-ns.Harvest.changes = ns.Harvest.changes + 1
-Search.found = nil
 
 suite.check("nothing is added to the database", ns.DB:GetItem("Sealed Supply Crate") == nil)
 

@@ -80,7 +80,6 @@ local WORTH = { ["St Wolf"] = 100, ["St Bear"] = 150 }
 LevelUp.PerKill = function(key) return WORTH[key] end
 LevelUp.perKills = {}
 local ESTIMATE = { ["St Spider"] = 60 }
-local realEntry = ns.Rankings.Entry
 -- Rankings' estimate has the coin of mobs its level in it (Rankings.CoinNear,
 -- tools/test_rankingscoin.lua), as the real one does.
 ns.Rankings.Entry = function(_, name)
@@ -110,12 +109,10 @@ local view = Fresh()
 check("the view is ready", view.state == "ready", view.state)
 check("today's order: still to measure first", Names(view.rows) == "St Spider,St Bear,St Wolf", Names(view.rows))
 check("no per hour numbers in New Mobs First", view.rows[1].value == nil and view.rows[1].perHour == nil)
-check("the key is a new name", not ("levelUpStyle"):find("^grindTo60") and not ("levelUpStyle"):find("^grindPlan"))
 check("an unknown style is refused", LevelUp:SetStyle("fastest") == false and ns.db.levelUpStyle == nil)
 
 -- 2. Gold Per Hour (was Most Gold) -------------------------------------------------------------
 local printed = {}
-local realPrint = ns.Print
 ns.Print = function(text) printed[#printed + 1] = text end
 check("Gold Per Hour is saved", LevelUp:SetStyle("gold") and ns.db.levelUpStyle == "gold")
 view = LevelUp:View(true)
@@ -302,6 +299,4 @@ check("Easy Kills shows Kill Time", row.value:GetText() == View.KillTimeText(row
 LevelUp:SetStyle("newmobs")
 check("back to New Mobs First clears the key", ns.db.levelUpStyle == nil)
 
-ns.Print = realPrint
-ns.Rankings.Entry = realEntry
 suite.done()

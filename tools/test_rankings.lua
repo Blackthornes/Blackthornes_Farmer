@@ -14,49 +14,7 @@ local RankingsUI = ns.RankingsUI
 local Tracker = ns.Tracker
 local UI = ns.UI
 
-local VENDOR = { [5637] = 10, [2934] = 5 }
-
-_G.C_Item = {
-    GetItemInfo = function(id)
-        return "item", nil, 1, 1, 1, "", "", 1, "", "", VENDOR[id] or 0
-    end,
-}
-
-local AUCTION = { [5637] = 50, [2934] = 3, [99001] = 200, [99002] = 20 }
-
-_G.BlackthornesTS = {
-    Prices = { GetValue = function(_, id) return AUCTION[id] end },
-}
-
-local serial = 0
-
-local function Loot(mob, items)
-    serial = serial + 1
-    env.world.target = { name = mob, level = 8, dead = true, guid = "R-" .. serial }
-    env.world.loot = items
-    Tracker:OnLoot()
-end
-
-local FANG = { name = "Large Fang", id = 5637 }
-local SCRAPS = { name = "Ruined Leather Scraps", id = 2934, quantity = 2 }
-local COINS = { name = "12 Copper", money = true }
-
--- Two measured mobs, one worth more than the other.
-for index = 1, 20 do
-    Loot("Mangy Wolf", { COINS, SCRAPS, index <= 5 and FANG or nil })
-    Loot("Kobold Vermin", { COINS })
-end
-
--- One started on, not yet ranked.
-for _ = 1, 7 do Loot("Defias Thug", { COINS }) end
-
--- Two database estimates; the richer one is worth more than either measured
--- mob, which is exactly why the boards must stay apart.
-ns.DB:RegisterItem({ name = "Ogre Tooth", id = 99001, category = "misc",
-    sources = { { name = "Test Ogre", zone = "Nowhere", location = "The Hill",
-        minLevel = 30, maxLevel = 32, chance = 40 } } })
-ns.DB:RegisterItem({ name = "Troll Tusk", id = 99002, category = "misc",
-    sources = { { name = "Test Troll", zone = "Elsewhere", minLevel = 20, chance = 10 } } })
+local Loot, COINS = env.RankingsBoard(ns)
 
 --------------------------------------------------------------------------------
 -- The board
@@ -183,13 +141,12 @@ suite.check("and says how far it has to go",
     thug and thug.worth:GetText())
 
 suite.check("the prices are named on the Per Kill heading's hover",
-    RankingsUI:PriceText():find("auction", 1, true) ~= nil and RankingsUI.summary:GetText() == "")
+    RankingsUI:PriceText():find("auction", 1, true) ~= nil)
 suite.check("the band names are Title Case, the note on the hover",
     RankingsUI.HEADINGS.measured[1] == "Your Kills"
     and RankingsUI.HeadingTip({ group = "measured" })[1] == "Measured, coin included.")
-suite.check("Ranked after 20 kills is the Not Ranked Yet hover, not a footer",
-    RankingsUI.footer:GetText() == ""
-    and RankingsUI.HeadingTip({ group = "pending" })[2] == ("Ranked after %d kills."):format(Tracker.MIN_KILLS))
+suite.check("Ranked after 20 kills is the Not Ranked Yet hover",
+    RankingsUI.HeadingTip({ group = "pending" })[2] == ("Ranked after %d kills."):format(Tracker.MIN_KILLS))
 
 -- Filters.
 RankingsUI.group = "estimate"

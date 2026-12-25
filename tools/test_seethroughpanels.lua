@@ -35,16 +35,6 @@ ns.LevelUpMini:Build()
 local function Near(a, b) return type(a) == "number" and math.abs(a - b) < 0.001 end
 local function Settle() ns.Motion:FinishAll() end
 
-local function Track(id)
-    for _, part in ipairs(SeeThrough.states[id].parts) do
-        local texture = part.texture
-        if not rawget(texture, "_tracked") then
-            texture._tracked = true
-            texture.SetAlpha = function(self, value) self._alpha = value end
-        end
-    end
-end
-
 local function AllAt(id, shown)
     for _, part in ipairs(SeeThrough.states[id].parts) do
         if not Near(part.texture._alpha, math.max(shown, part.floor)) then return false end
@@ -73,7 +63,6 @@ suite.check("nine keys of their own", (function()
 end)())
 
 for _, id in ipairs(SeeThrough.ORDER) do
-    Track(id)
     SeeThrough:Set(id, 2)
     Settle()
     local keep = SeeThrough.LEVELS[2]
@@ -169,12 +158,10 @@ for label, id in pairs({ ["Goals"] = "goals", ["Where to Farm"] = "places",
     ["Grind to 60"] = "levelup" }) do
     local pick = SeePick(label)
     suite.check(label .. " is on the page", pick ~= nil, label)
-    if pick then
-        pick:SetValue(3)
-        suite.check(label .. " writes " .. id, SeeThrough:Level(id) == 3, label)
-        pick:SetValue(0)
-        suite.check(label .. " turns it off", SeeThrough:Level(id) == 0, label)
-    end
+    pick:SetValue(3)
+    suite.check(label .. " writes " .. id, SeeThrough:Level(id) == 3, label)
+    pick:SetValue(0)
+    suite.check(label .. " turns it off", SeeThrough:Level(id) == 0, label)
 end
 -- The XP bar thins as a whole, not only its well; its gold keeps enough
 -- to read.
@@ -186,7 +173,6 @@ for _, part in ipairs(SeeThrough.states.xpbar.parts) do
 end
 suite.check("the XP bar's gold is glass", fillPart ~= nil and Near(fillPart.floor, xp.GOLD_FLOOR))
 suite.check("and so are its bands", bandPart ~= nil)
-Track("xpbar")
 SeeThrough:Set("xpbar", 3)
 Settle()
 suite.check("at Most the gold thins but stays readable", Near(xp.fill._alpha, xp.GOLD_FLOOR)
@@ -221,7 +207,6 @@ do
     end
     suite.check("a Zone Board row is glass", rowGlass)
     suite.check("its gold edge is left alone", not edgeGlass)
-    Track("zoneboard")
     ns.HandleSlash("transparent zoneboard most")
     Settle()
     suite.check("/farm transparent zoneboard most", ns.db.zoneBoardSeeThrough == 3

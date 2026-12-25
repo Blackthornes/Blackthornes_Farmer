@@ -33,9 +33,7 @@ GatherRouteUI.STATUS_X = 400
 local CHECK = [[Interface\AddOns\Blackthornes_Farmer\Media\Arrow\Check]]
 local ICON = 18
 
-local function ButtonWidth(text)
-    return math.ceil(Theme.TextWidth("small", text or "")) + 24
-end
+local ButtonWidth = Widgets.ButtonWidth
 
 local function Route() return ns.GatherRoute end
 
@@ -81,11 +79,6 @@ function GatherRouteUI.LoopText(plan)
     return L.Format("One loop: about %s", time)
 end
 
---- The rows show the stops, so the footer says nothing more.
-function GatherRouteUI.FooterText(plan)
-    return ""
-end
-
 --------------------------------------------------------------------------------
 -- Building
 --------------------------------------------------------------------------------
@@ -111,7 +104,6 @@ function GatherRouteUI.TrainBox(parent)
     box.back = box:CreateTexture(nil, "BACKGROUND")
     box.back:SetAllPoints()
     box.back:SetColorTexture(0.14, 0.11, 0.05, 0.92)
-    box.edges = {}
     for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
         local edge = box:CreateTexture(nil, "BORDER")
         edge:SetColorTexture(0.48, 0.35, 0.10, 1)
@@ -124,7 +116,6 @@ function GatherRouteUI.TrainBox(parent)
             edge:SetPoint("BOTTOM" .. side)
             edge:SetWidth(1)
         end
-        box.edges[#box.edges + 1] = edge
     end
     box.text = Theme.CreateLabel(box, "small", "warn", "LEFT")
     box.text:SetPoint("LEFT", 8, 0)
@@ -294,7 +285,6 @@ function GatherRouteUI:Build(panel)
     local empty = CreateFrame("Frame", nil, frame)
     empty.title = Theme.CreateLabel(empty, "normal", "text", "CENTER")
     empty.title:SetPoint("TOP", 0, -24)
-    empty.title:SetText(L["Pick a few herbs or mine a few veins here and a route will show."])
     empty.count = Theme.CreateLabel(empty, "small", "muted", "CENTER")
     empty.count:SetPoint("TOP", empty.title, "BOTTOM", 0, -8)
     empty.best = Theme.CreateLabel(empty, "small", "text", "CENTER")
@@ -419,18 +409,7 @@ function GatherRouteUI:Toggle(grinding, on)
     if grinding then
         -- The list and its headings go while the route shows; turned off,
         -- the Grind tab lays its headings out again (PlaceHeadings).
-        for _, piece in ipairs({ grinding.list, grinding.rule }) do
-            if type(piece) == "table" and piece.SetShown then piece:SetShown(not on) end
-        end
-        if on then
-            for _, label in pairs(type(grinding.headings) == "table" and grinding.headings or {}) do
-                if type(label) == "table" and label.Hide then label:Hide() end
-            end
-            local buttons = type(grinding.sorter) == "table" and grinding.sorter.buttons
-            for _, button in pairs(type(buttons) == "table" and buttons or {}) do
-                if type(button) == "table" and button.Hide then button:Hide() end
-            end
-        end
+        grinding:CoverList(on, not on)
     end
     if on then
         if not self.ticker and type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
@@ -468,7 +447,7 @@ function GatherRouteUI:Update()
     if self.saveFarmButton then
         self.saveFarmButton:SetShown(ns.SavedFarms ~= nil and ns.SavedFarms.On() and Route().page ~= nil)
     end
-    if key == self.key then return GatherRouteUI.FooterText(plan) end
+    if key == self.key then return "" end
     self.key = key
 
     self.head:SetText(GatherRouteUI.HeadText(plan))
@@ -537,7 +516,7 @@ function GatherRouteUI:Update()
         self.empty.best:SetShown(best ~= nil)
         self.empty.button:SetShown(best ~= nil)
         for _, row in ipairs(self.rows) do row:Hide() end
-        return GatherRouteUI.FooterText(plan)
+        return ""
     end
 
     self.headings:ClearAllPoints()
@@ -561,7 +540,6 @@ function GatherRouteUI:Update()
     self.shownRows = fits
     self.offset = math.max(0, math.min(self.offset or 0, #plan.stops - fits))
 
-    local shown = 0
     for index = 1, fits do
         local stop = plan.stops[index + self.offset]
         local row = self:Row(index)
@@ -571,14 +549,13 @@ function GatherRouteUI:Update()
             row:SetPoint("TOPRIGHT", 0, -(index - 1) * self.ROW_H)
             self:FillRow(row, stop, index + self.offset, now)
             row:Show()
-            shown = index
         else
             row:Hide()
         end
     end
-    for index = math.max(shown, fits) + 1, #self.rows do self.rows[index]:Hide() end
+    for index = fits + 1, #self.rows do self.rows[index]:Hide() end
 
     self.startButton:SetText(Route().Running() and L["Stop"] or L["Start Route"])
     self.loop:SetText(GatherRouteUI.LoopText(plan))
-    return GatherRouteUI.FooterText(plan)
+    return ""
 end

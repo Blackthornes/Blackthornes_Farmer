@@ -11,7 +11,6 @@ local suite = env.NewSuite("raritycolors")
 
 local ns = env.Load({ ui = true })
 local Util = ns.Util
-Util.ForgetRarity()
 
 local LINEN, GREEN, LATE = 2589, 990101, 990102
 local quality = { [LINEN] = 1, [GREEN] = 2 }
@@ -47,7 +46,6 @@ fire(ns.eventFrame, "GET_ITEM_INFO_RECEIVED", LATE, true)
 suite.check("the lists hear when it arrives", told == 1, told)
 suite.check("and it shows blue", Util.ColorItem("Late Gem", LATE) == "|cff0070ddLate Gem|r",
     Util.ColorItem("Late Gem", LATE))
-Util.OnRarity("test", nil)
 
 -- The loot link's colour wins over asking.
 ns.Tracker:Looks()["Shiny Gem"] = { color = "ffa335ee", id = 990103 }
@@ -69,7 +67,6 @@ suite.check("a hidden mob's row as it is", row.name:GetText() == "Mangy Wolf")
 local kept = ns.DB:Hide("item", "Linen Cloth")
 suite.check("hiding keeps the plain name", kept == "Linen Cloth"
     and ns.db.hiddenItems["linen cloth"] == "Linen Cloth", kept)
-ns.DB:Unhide("item", "Linen Cloth")
 
 -- A goal set in chat names the item in its colour.
 env.chat = {}
@@ -78,8 +75,5 @@ local said = table.concat(env.chat, "\n")
 suite.check("the goal's chat line names it in colour", said:find("|cffffffffLinen Cloth|r", 1, true) ~= nil, said)
 local goal = ns.Goals:Find("Linen Cloth")
 suite.check("the goal keeps its plain name", goal and goal.item == "Linen Cloth", goal and goal.item)
-ns.Goals:Remove("Linen Cloth")
 
-_G.C_Item = nil
-Util.ForgetRarity()
 suite.done()

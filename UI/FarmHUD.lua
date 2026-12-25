@@ -32,7 +32,6 @@ local FarmHUD = ns.NewModule("FarmHUD")
 local Theme = ns.Theme
 
 local MEDIA = ([[Interface\AddOns\%s\Media\Frame\]]):format(ADDON)
-FarmHUD.MEDIA = MEDIA
 
 FarmHUD.SIZES = { "small", "medium", "large" }
 FarmHUD.PIXELS = { small = 300, medium = 420, large = 560 }

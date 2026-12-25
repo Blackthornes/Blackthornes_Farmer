@@ -139,7 +139,6 @@ suite.check("every green or better item goes, gear or not (the game decides late
 suite.check("its mobs carry level, kills and place",
     read and read.mobs["Witchwing Slayer"][3] == 1200 and read.mobs["Witchwing Slayer"][4] == "The Barrens")
 assert(loadstring("local DB = ... " .. block))({ RegisterItem = function() end })
-suite.check("a reader with only RegisterItem skips it", true)
 
 --------------------------------------------------------------------------------
 -- Where it shows
@@ -152,8 +151,6 @@ suite.check("and what you have had from it", card and card.had:find("13 green", 
     and card.had:find("1 blue", 1, true))
 suite.check("purple is left out until you have had one", not card.had:find("purple", 1, true))
 
-local lines = {}
-local tooltip = {}
 _G.UnitLevel = function(unit) return unit == "mouseover" and 16 or 25 end
 suite.check("the mob tooltip says the greens", ns.KillTooltip:GreensLine("mouseover")
     == "Greens: 1 in 92 kills", ns.KillTooltip:GreensLine("mouseover"))
@@ -236,7 +233,6 @@ local _, picked = WorldDrops:Bands()
 local greens15 = WorldDrops.Items(picked[15], 2)
 suite.check("a band keeps the green items that dropped", #greens15 == 1 and greens15[1].id == 100
     and greens15[1].count == 13, greens15[1] and greens15[1].count)
-suite.check("the green gem is no gear, so not in the strip", #greens15 == 1)
 local blues15 = WorldDrops.Items(picked[15], 3)
 suite.check("and the blue ones", #blues15 == 1 and blues15[1].id == 101)
 suite.check("the item list is built once and kept", WorldDrops.Items(picked[15], 2) == greens15)
@@ -251,8 +247,7 @@ ns.Harvest.changes = ns.Harvest.changes + 1
 local _, priced = WorldDrops:Bands()
 suite.check("blue worth reads for its own colour", WorldDrops.Worth(priced[15], 3) == 25,
     WorldDrops.Worth(priced[15], 3))
-suite.check("green worth is as it was", WorldDrops.GreenWorth(priced[15]) == WorldDrops.Worth(priced[15], 2)
-    and WorldDrops.GreenWorth(priced[15]) == 11, WorldDrops.GreenWorth(priced[15]))
+suite.check("green worth is as it was", WorldDrops.Worth(priced[15], 2) == 11, WorldDrops.Worth(priced[15], 2))
 
 suite.check("green is picked until a tile is clicked", RUI:WorldQuality() == 2)
 ns.db.rankingsWorldQuality = 9

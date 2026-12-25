@@ -22,7 +22,6 @@ local stops = {
     { n = 4, yards = 248, spot = { node = "Tin Vein", kind = "ore" } },
 }
 local plan = { zone = "Badlands", stops = stops, nextStop = stops[1] }
-local realRunning, realPlan, realStatus = GatherRoute.Running, GatherRoute.Plan, GatherRoute.Status
 GatherRoute.Running = function() return true end
 GatherRoute.Plan = function() return plan end
 GatherRoute.Status = function(stop)
@@ -47,8 +46,4 @@ check("the first row starts below the gems", type(Y(row)) == "number" and -Y(row
 local widest = math.max(Theme.TextWidth("small", L["Go here next"]), Theme.TextWidth("small", L["Should be up"]))
 check("the status words fit", (row.status:GetWidth() or 0) >= widest)
 
-GatherRoute.Running, GatherRoute.Plan, GatherRoute.Status = realRunning, realPlan, realStatus
-RouteWindow:Refresh()
-RouteWindow:SetOn(false)
-GatherRoute.page = nil
 suite.done()

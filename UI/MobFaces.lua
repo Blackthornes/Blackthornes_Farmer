@@ -21,7 +21,6 @@ local ADDON, ns = ...
 
 local MobFaces = ns.NewModule("MobFaces")
 local Lift
-ns.MobFaces = MobFaces
 
 MobFaces.SIZE = 32          -- the ring
 -- The game can't clip a model round, so the model is a square whose corners
@@ -48,11 +47,7 @@ local function Now()
     return type(fn) == "function" and fn() or 0
 end
 
-local function Readable(value)
-    local read = ns.Harvest and ns.Harvest.Readable
-    if read then return read(value) end
-    return type(value) == "string" and value or nil
-end
+local Readable = ns.Harvest.Readable
 
 --------------------------------------------------------------------------------
 -- The setting (account wide; never rename the key)

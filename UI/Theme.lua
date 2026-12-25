@@ -62,7 +62,6 @@ Theme.colors = {
     -- Column headings in the game's own yellow.
     heading   = { 1.000, 0.820, 0.000 },   -- #FFD100
     text      = { 1.000, 1.000, 1.000 },   -- #FFFFFF, plain values in white as the game draws them
-    -- Tradeskills' greys: Farmer's had drifted darker, and its hints and
     -- column headings were hard to read on the window's near-black.
     muted     = { 0.608, 0.573, 0.486 },   -- #9B927C
     dim       = { 0.478, 0.443, 0.369 },   -- #7A715E
@@ -491,28 +490,6 @@ function Theme.Recess(frame)
     return shadow
 end
 
---- A button's metal: a light along its top half and a shade along its
---- bottom, over whatever fill it has, so it reads as raised and pressable.
-function Theme.Bevel(frame)
-    local shine = frame:CreateTexture(nil, "BORDER", nil, -1)
-    shine:SetPoint("TOPLEFT", 1, -1)
-    shine:SetPoint("TOPRIGHT", -1, -1)
-    shine:SetPoint("BOTTOM", frame, "CENTER")
-    shine:SetColorTexture(1, 1, 1, 0.06)
-
-    local shade = frame:CreateTexture(nil, "BORDER", nil, -1)
-    shade:SetPoint("BOTTOMLEFT", 1, 1)
-    shade:SetPoint("BOTTOMRIGHT", -1, 1)
-    shade:SetPoint("TOP", frame, "CENTER")
-    shade:SetColorTexture(0, 0, 0, 0.22)
-
-    if type(CreateColor) == "function" and type(shine.SetGradient) == "function" then
-        pcall(shine.SetGradient, shine, "VERTICAL", CreateColor(1, 1, 1, 0.02), CreateColor(1, 1, 1, 0.12))
-        pcall(shade.SetGradient, shade, "VERTICAL", CreateColor(0, 0, 0, 0.35), CreateColor(0, 0, 0, 0.02))
-    end
-    return shine, shade
-end
-
 function Theme.CreateDivider(parent, key)
     local divider = parent:CreateTexture(nil, "ARTWORK")
     divider:SetColorTexture(Theme.Unpack(key or "border"))
@@ -597,18 +574,7 @@ function Theme.HeaderGlow(frame, height, alpha)
     glow:SetPoint("TOPLEFT")
     glow:SetPoint("TOPRIGHT")
     glow:SetHeight(height or 18)
-    glow:SetColorTexture(1, 1, 1, 1)
-
-    local r, g, b = Theme.Unpack("accent")
-    local top, bottom = alpha or 0.10, 0
-
-    local ok = false
-    if type(CreateColor) == "function" and type(glow.SetGradient) == "function" then
-        ok = pcall(glow.SetGradient, glow, "VERTICAL",
-            CreateColor(r, g, b, bottom), CreateColor(r, g, b, top))
-    end
-
-    if not ok then glow:Hide() end
+    if not Theme.SetGradientAlpha(glow, "VERTICAL", "accent", 0, alpha or 0.10) then glow:Hide() end
     return glow
 end
 
@@ -688,10 +654,6 @@ function Theme.ItemIcon(itemID)
         local ok, value = pcall(C_Item.GetItemIconByID, itemID)
         if ok then icon = value end
     end
-    if not icon and type(GetItemIcon) == "function" then
-        local ok, value = pcall(GetItemIcon, itemID)
-        if ok then icon = value end
-    end
 
     local readable = ns.Harvest and (ns.Harvest.ReadableNumber(icon) or ns.Harvest.Readable(icon))
     return readable or nil
@@ -726,11 +688,7 @@ end
 --- item ID; nothing when the quality is not known yet.
 function Theme.RingItem(icon, name, itemID)
     if not icon or not ns.ItemLook then return end
-    local quality
-    if ns.Util and ns.Util.ItemQuality then
-        local ok, found = pcall(ns.Util.ItemQuality, name, itemID)
-        if ok then quality = found end
-    end
+    local quality = ns.Util.ItemQuality(name, itemID)
     if quality == nil and itemID then quality = ns.ItemLook.QualityOf(itemID) end
     ns.ItemLook.SetQuality(icon, quality)
 end
@@ -773,16 +731,7 @@ function Theme.PaintPlate(texture, primary, p, pressed)
         end
     end
 
-    texture:SetColorTexture(1, 1, 1, 1)
-    local ok = false
-    if type(CreateColor) == "function" and type(texture.SetGradient) == "function" then
-        ok = pcall(texture.SetGradient, texture, "VERTICAL",
-            CreateColor(bottom[1], bottom[2], bottom[3], 1), CreateColor(top[1], top[2], top[3], 1))
-    end
-    if not ok then
-        texture:SetColorTexture((top[1] + bottom[1]) / 2, (top[2] + bottom[2]) / 2,
-            (top[3] + bottom[3]) / 2, 1)
-    end
+    local ok = ns.Titanforged.Gradient(texture, "VERTICAL", bottom, top)
     texture.plateTop, texture.plateBottom = top, bottom
     return ok
 end

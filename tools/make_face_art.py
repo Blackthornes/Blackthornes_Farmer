@@ -42,18 +42,10 @@ def lid():
         r = math.hypot(x - c, y - c)
         if r < HOLE:
             return None
-        if r > 52.5:
-            return portrait(x, y)
-        # The well, as Portrait.tga paints it.
-        dx, dy = x - c, y - c
-        t = math.hypot(dx, dy + 14) / 66.0
-        fill = art.ramp([(0, art.hexrgb("#2b3242")), (0.7, art.hexrgb("#0c0f15")),
-                         (1, art.hexrgb("#06070a"))], t)
-        rim = max(0.0, (r - 40) / 12.5)
-        color = art.mix(fill, art.METAL, rim * rim * 0.28)
+        color = portrait(x, y)
         if r < HOLE + LINE:
-            color = art.mix(color, art.METAL_LO, 0.5)
-        return color + (1.0,)
+            color = art.mix(color, art.METAL_LO, 0.5) + (1.0,)
+        return color
 
     art.render("PortraitLid", 128, 128, shade)
 

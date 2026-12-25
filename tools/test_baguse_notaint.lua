@@ -40,7 +40,6 @@ for line in toc:lines() do
                 number = number + 1
                 local code = row:gsub("%-%-.*$", "")
                 if code:find("hooksecurefunc%s*,?%s*%(?%s*C_Container")
-                    or code:find("hooksecurefunc%s*%(%s*C_Container")
                     or code:find("C_Container%.[%w_]+%s*=[^=]")
                     or code:find("C_Container%s*%[[^%]]+%]%s*=[^=]")
                     or code:find("hooksecurefunc%s*,?%s*%(?%s*\"UseContainerItem\"")

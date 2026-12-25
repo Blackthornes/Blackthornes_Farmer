@@ -4,19 +4,10 @@ They are comments, so the game skips them, but the client still reads every
 line of a file it loads. They live here in tools/ instead, beside the rows
 they belong to, so `harvest_import.py --keep-published` can still rebuild a
 record from the shipped file. The data the game reads does not change.
-
-    python tools/harvest_notes.py [Data/Data_Harvested.lua]
-
-moves the notes out of an older data file that still has them inline. It
-needs nothing but Python and never touches a saved variables file.
 """
 
 import os
 import re
-import sys
-
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_DATA = os.path.join(ROOT, "Data", "Data_Harvested.lua")
 
 NOTE_LINE = re.compile(r"^\s+-- \d+ of \d+ corpses")
 ITEM_LINE = re.compile(r'^    name = "')
@@ -76,28 +67,3 @@ def read_notes(path):
                 continue
             found.setdefault((parts[0], parts[1]), []).append(parts[2])
     return found
-
-
-def main(argv):
-    data = os.path.abspath(argv[1]) if len(argv) > 1 else DEFAULT_DATA
-    if not os.path.isfile(data):
-        raise SystemExit("no such file: %s" % data)
-
-    with open(data, encoding="utf-8") as handle:
-        text = handle.read()
-
-    clean, notes = split_notes(text)
-    if not notes:
-        print("%s has no notes inline; nothing to move." % data)
-        return 0
-
-    write_notes(notes_path(data), notes)
-    with open(data, "w", encoding="utf-8") as handle:
-        handle.write(clean)
-
-    print("moved %d notes to %s" % (len(notes), notes_path(data)))
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main(sys.argv))

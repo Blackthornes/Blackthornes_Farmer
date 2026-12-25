@@ -130,31 +130,29 @@ end
 -- The shipped file, in the game and in a tool
 --------------------------------------------------------------------------------
 
-if env.HasHarvested() then
-    local shipped = env.Load({ harvested = true }).DB
-    local game, shared = 0, 0
-    for _, key in ipairs(shipped.order) do
-        for _, row in ipairs(shipped.items[key].sources) do
-            if shipped.SpotOf(row) ~= row then
-                shared = shared + 1
-                if type(row.name) == "string" and type(row.zone) == "string" and row.provenance == "forever" then
-                    game = game + 1
-                end
+local shipped = env.Load({ harvested = true }).DB
+local game, shared = 0, 0
+for _, key in ipairs(shipped.order) do
+    for _, row in ipairs(shipped.items[key].sources) do
+        if shipped.SpotOf(row) ~= row then
+            shared = shared + 1
+            if type(row.name) == "string" and type(row.zone) == "string" and row.provenance == "forever" then
+                game = game + 1
             end
         end
     end
-    check("the shipped rows share their spots", shared > 0, shared)
-    check("and every one has a name and a zone", game == shared, shared - game)
-
-    local rows, whole = 0, 0
-    local plain = { RegisterItem = function(_, def)
-        for _, row in ipairs(def.sources) do
-            rows = rows + 1
-            if rawget(row, "name") and rawget(row, "zone") and rawget(row, "provenance") then whole = whole + 1 end
-        end
-    end }
-    assert(loadfile(lfs_cwd .. "/Data/Data_Harvested.lua"))("Blackthornes_Farmer", { DB = plain })
-    check("a tool with only RegisterItem gets whole rows", rows >= shared and whole == rows, rows .. " " .. whole)
 end
+check("the shipped rows share their spots", shared > 0, shared)
+check("and every one has a name and a zone", game == shared, shared - game)
+
+local rows, whole = 0, 0
+local plain = { RegisterItem = function(_, def)
+    for _, row in ipairs(def.sources) do
+        rows = rows + 1
+        if rawget(row, "name") and rawget(row, "zone") and rawget(row, "provenance") then whole = whole + 1 end
+    end
+end }
+assert(loadfile(lfs_cwd .. "/Data/Data_Harvested.lua"))("Blackthornes_Farmer", { DB = plain })
+check("a tool with only RegisterItem gets whole rows", rows >= shared and whole == rows, rows .. " " .. whole)
 
 suite.done()

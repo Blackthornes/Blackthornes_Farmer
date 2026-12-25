@@ -82,6 +82,5 @@ suite.check("unticked, it goes back", panel._point[1] == "CENTER" and ns.db.goal
 
 _G.WorldMapFrame = nil
 _G.InCombatLockdown = nil
-UIParent._width = nil
 
 suite.done()

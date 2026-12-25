@@ -81,37 +81,13 @@ OpenButton.tried = {}
 -- Client calls
 --------------------------------------------------------------------------------
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
+local Field = ns.Util.Field
 
-local function Container(name, ...)
-    local api = rawget(_G, "C_Container")
-    local fn = type(api) == "table" and api[name] or rawget(_G, name)
-    if type(fn) ~= "function" then return nil end
-    local results = { pcall(fn, ...) }
-    if not results[1] then return nil end
-    return unpack(results, 2)
-end
+local Container = ns.Util.Container
 
-local function Number(value)
-    local ok, n = pcall(function()
-        local n = tonumber(value)
-        if n then return n + 0 end
-    end)
-    if ok and type(n) == "number" then return n end
-    return nil
-end
+local Number = ns.Util.Number
 
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    if type(fn) ~= "function" then return false end
-    local ok, fighting = pcall(fn)
-    return ok and fighting and true or false
-end
+local InCombat = ns.Util.InCombat
 
 --- One slot as the client has it, or nil when it is empty.
 function OpenButton.ReadSlot(bag, slot)
@@ -209,13 +185,6 @@ end
 --- At a vendor, the bank, a mailbox, the auction house or a trade, where a
 --- /use does something else with the item.
 OpenButton.at = {}
-local PLACES = {
-    MERCHANT_SHOW = "MERCHANT_CLOSED",
-    BANKFRAME_OPENED = "BANKFRAME_CLOSED",
-    MAIL_SHOW = "MAIL_CLOSED",
-    AUCTION_HOUSE_SHOW = "AUCTION_HOUSE_CLOSED",
-    TRADE_SHOW = "TRADE_CLOSED",
-}
 
 function OpenButton.Busy()
     for _, open in pairs(OpenButton.at) do
@@ -669,7 +638,7 @@ function OpenButton:OnEnable()
         OpenButton:KickIfWaiting()
     end)
     -- Vendors and the rest, where a /use does something else.
-    for open, close in pairs(PLACES) do
+    for open, close in pairs(ns.Util.PLACES) do
         ns.RegisterEvent(self, open, function()
             OpenButton.at[open] = true
             OpenButton:Draw()

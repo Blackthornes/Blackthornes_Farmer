@@ -53,7 +53,7 @@ import harvest_pack  # noqa: E402
 from check_package import PRIVATE  # noqa: E402
 from classic_maps import forever_spot  # noqa: E402
 from make_classic_drops import (  # noqa: E402
-    CATEGORIES, COORD, ITEM_BLOCK, LEVEL, NAME, QUEST_ITEMS, RECIPES, TRADE_GOODS, lua_string)
+    COORD, ITEM_BLOCK, LEVEL, NAME, QUEST_ITEMS, RECIPES, TRADE_GOODS, category, lua_string)
 
 OUT = Path("Data/Data_KnownDrops.lua")
 ZONES = Path("Data/Zones.lua")
@@ -134,14 +134,8 @@ def item_names(tables, classic):
         kind, subclass = kinds.get(item, (None, None))
         if kind is None:
             continue
-        category = None
-        if kind == QUEST_ITEMS:
-            category = "Quest item"
-        elif kind == RECIPES:
-            category = "Recipe"
-        elif kind == TRADE_GOODS:
-            category = CATEGORIES.get(subclass, "Mob drop")
-        out[item] = (name, category)
+        known = kind in (QUEST_ITEMS, RECIPES, TRADE_GOODS)
+        out[item] = (name, category(kind, subclass) if known else None)
     return out
 
 
@@ -181,7 +175,7 @@ def middle(points):
     return min(points, key=lambda p: (p[0] - mx) ** 2 + (p[1] - my) ** 2)
 
 
-def classic_spot(points, zone_names, wanted, places):
+def classic_spot(points, zone_names, wanted, places, inside):
     """The zone a mob stands in most (one the item is found in when there
     are any), with one of its spawn points there; no point inside."""
     named = [(x, y, zone_names[z]) for x, y, z in points if zone_names.get(z) in places]
@@ -189,14 +183,10 @@ def classic_spot(points, zone_names, wanted, places):
         return None
     pick = [p for p in named if p[2] in wanted] or named
     zone = Counter(z for _, _, z in pick).most_common(1)[0][0]
-    if zone in places.inside:
+    if zone in inside:
         return zone, None
     x, y = middle([(x, y) for x, y, z in pick if z == zone])
     return zone, forever_spot(zone, x, y)
-
-
-class Places(set):
-    inside = set()
 
 
 def prune():
@@ -230,8 +220,7 @@ def main():
     facts, classic, tables = Path(sys.argv[1]), Path(sys.argv[2]) / "db", Path(sys.argv[3])
 
     by_id, inside = zone_tables()
-    places = Places(set(by_id.values()) | inside)
-    places.inside = inside
+    places = set(by_id.values()) | inside
     classic_zones = {int(z): n for z, n in NAME.findall(
         (classic / "enUS" / "zones.lua").read_text(encoding="utf-8"))}
     have_ids, have_names = registered()
@@ -292,7 +281,7 @@ def main():
                     break
             if not spot and mob in units:
                 points, low, high = units[mob]
-                where = classic_spot(points, classic_zones, wanted, places)
+                where = classic_spot(points, classic_zones, wanted, places, inside)
                 if not where and npc_spots.get(mob):
                     zone, pts = npc_spots[mob][0]
                     where = (zone, tuple(middle([tuple(p) for p in pts])))

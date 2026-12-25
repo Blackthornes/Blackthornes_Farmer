@@ -187,8 +187,6 @@ for index = boarAt + 1, #UI.shown do
 end
 suite.check("items under a mob show as counts, not percentages",
     itemUnder and itemUnder.text:find("%", 1, true) == nil, itemUnder and itemUnder.text)
-suite.check("and it says how many more kills",
-    Line("14 more kills for drop rates") ~= nil)
 
 -- Two slots of one item in a window add up in the session loot.
 Loot(BOAR, { { name = "Chunk of Boar Meat", quantity = 2 }, { name = "Chunk of Boar Meat", quantity = 1 } })

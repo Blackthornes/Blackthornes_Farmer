@@ -27,9 +27,7 @@ _G.GetProfessionInfo = function(index)
     return p[1], nil, 100, 150, 0, 0, p[2]
 end
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 Gathering:AddSpot(37, 0.2, 0.2, "Peacebloom", "herb")
 Gathering:AddSpot(37, 0.5, 0.5, "Copper Vein", "ore")

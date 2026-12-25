@@ -209,8 +209,6 @@ local function HasAll(...)
     return true
 end
 
---- Put a texture out of sight for good: code that shows it again (a tick
---- drawn, a light raised) leaves it see-through.
 --- Put out a piece of the house look for good. The house code shows and
 --- fades these again (hover, the tab picked, the strip's glow), and a
 --- gradient faded with SetAlpha alone stayed lit on Forever, so it is hidden

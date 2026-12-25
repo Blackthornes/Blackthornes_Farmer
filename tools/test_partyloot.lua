@@ -20,7 +20,6 @@ Tracker:OnEnable()
 TUI:OnEnable()
 
 local now = 1000
-local plainTime = _G.GetTime
 _G.GetTime = function() return now end
 _G.LOOT_ITEM_SELF = "You receive loot: %s."
 _G.LOOT_ITEM_SELF_MULTIPLE = "You receive loot: %sx%d."
@@ -29,7 +28,6 @@ local grouped = true
 local plainGroup = _G.IsInGroup
 _G.IsInGroup = function() return grouped end
 
-local plainSlotInfo = _G.GetLootSlotInfo
 _G.GetLootSlotInfo = function(slot)
     local item = env.world.loot[slot]
     if not item then return nil end
@@ -150,9 +148,6 @@ _G.IsInGroup = function() return env.Secret("group") end
 suite.check("a secret group answer is solo", Tracker.InGroup() == false)
 
 _G.IsInGroup = plainGroup
-_G.GetTime = plainTime
-_G.GetLootSlotInfo = plainSlotInfo
-_G.C_Item = nil
 _G.LOOT_ITEM_SELF, _G.LOOT_ITEM_SELF_MULTIPLE = nil, nil
 
 suite.done()

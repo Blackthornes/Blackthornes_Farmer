@@ -493,17 +493,6 @@ ns.db.goalsHidden = true
 GUI:Refresh()
 clock = clock + 30
 Bags(20)
-local button
-for _, row in ipairs(ns.UI.list.rows) do
-    if row:IsShown() and row.data and row.data.type == "item" and row.data.item.name == "Copper Ore" then
-        button = row.goal.label:GetText()
-    end
-end
-suite.check("the search list follows the count with the panel closed", button == "20/40", button)
-ns.db.goalsHidden = false
-
--- The picker opened from a result closes once that row shows something
--- else (rows are reused as the list scrolls), and with the window.
 local function CopperRow()
     for _, row in ipairs(ns.UI.list.rows) do
         if row:IsShown() and row.data and row.data.type == "item" and row.data.item.name == "Copper Ore" then
@@ -511,6 +500,12 @@ local function CopperRow()
         end
     end
 end
+local button = CopperRow().goal.label:GetText()
+suite.check("the search list follows the count with the panel closed", button == "20/40", button)
+ns.db.goalsHidden = false
+
+-- The picker opened from a result closes once that row shows something
+-- else (rows are reused as the list scrolls), and with the window.
 local copperRow = CopperRow()
 copperRow.goal:GetScript("OnClick")(copperRow.goal, "LeftButton")
 suite.check("the Goal button opens the picker", GUI.picker:IsShown() and GUI.pickItem == "Copper Ore")
@@ -649,6 +644,5 @@ end
 --------------------------------------------------------------------------------
 
 suite.check("kill tally untouched", next(ns.db.tracker and ns.db.tracker.mobs or {}) == nil)
-suite.check("goals saved in their own table", type(ns.db.goals) == "table" and type(ns.db.goals.list) == "table")
 
 suite.done()

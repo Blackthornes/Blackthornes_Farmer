@@ -12,9 +12,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("goalsearchredraw")
 
 local ns = env.Load({ ui = true })
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local clock = 1000
 _G.GetTime = function() return clock end
@@ -69,5 +67,4 @@ UI:ShowTab("search")
 suite.check("shown again, drawn in full", UI.searchStale == nil and runs > 0, runs)
 suite.check("with the count", GoalButton() == ("%d/40"):format(have), tostring(GoalButton()))
 
-Search.Run = run
 suite.done()

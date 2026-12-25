@@ -46,12 +46,7 @@ Paste("import:friend2", "import", "Friend Bat", 10, 1000)
 -- The player's other account: not a paste, stays counted.
 Paste("acct:other", "account", "Guild Boar", 20, 2000)
 
-local function Find(list, mob)
-    for _, entry in ipairs(list) do
-        if entry.mob == mob then return entry end
-    end
-    return nil
-end
+local Find = env.FindMob
 
 suite.check("off by default", not Rankings.MineOnly())
 local board = Rankings:Build()

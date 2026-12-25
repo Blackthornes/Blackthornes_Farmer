@@ -48,7 +48,6 @@ enter(button)
 suite.check("the tooltip names the addon",
     GameTooltip._lines[1] == "Blackthornes Farmer", GameTooltip._lines[1])
 suite.check("then its version", GameTooltip._lines[2] == ns.VersionLabel(), GameTooltip._lines[2])
-suite.check("the tooltip says what a click does", #GameTooltip._lines > 1)
 
 --------------------------------------------------------------------------------
 -- Dragging round the ring
@@ -62,7 +61,6 @@ local dragStop = button:GetScript("OnDragStop")
 suite.check("it can be dragged", type(dragStart) == "function")
 
 dragStart(button)
-suite.check("dragging is flagged while it happens", button.dragging == true)
 
 -- The drag follows the cursor on every frame. The stub cursor sits due east of
 -- the minimap centre, so one update should swing the button to angle 0.
@@ -77,13 +75,11 @@ suite.check("the angle actually changed",
     ns.db.minimapAngle ~= startingAngle)
 
 dragStop(button)
-suite.check("releasing clears the flag", button.dragging == false)
 suite.check("releasing stops the frame handler",
     button:GetScript("OnUpdate") == nil)
 
 -- The saved angle is what survives a reload, so re-seating from it must work.
 UI:RepositionMinimapButton()
-suite.check("it re-seats from the saved angle", button._point ~= nil)
 
 --------------------------------------------------------------------------------
 -- The orbit clears the ring

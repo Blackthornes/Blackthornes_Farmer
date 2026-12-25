@@ -166,14 +166,6 @@ ns.moduleOrder = {}
 local moduleProto = {}
 moduleProto.__index = moduleProto
 
-function moduleProto:RegisterEvent(event, fn)
-    return ns.RegisterEvent(self, event, fn or self[event])
-end
-
-function moduleProto:UnregisterEvent(event)
-    return ns.UnregisterEvent(self, event)
-end
-
 function ns.NewModule(name)
     assert(type(name) == "string", "module name must be a string")
     assert(not ns.modules[name], "duplicate module: " .. name)
@@ -279,21 +271,16 @@ end
 -- LOOT_OPENED when it is drawn. With auto loot, and with the fast-loot
 -- addons many players run, everything is taken on LOOT_READY and the window
 -- is often empty or gone by LOOT_OPENED, so a reader that waited for
--- LOOT_OPENED saw nothing at all (a player's report, 2026-10-05: the kills
--- panel stayed empty while goals, which count the bags, kept up). So the
--- readers run on LOOT_READY, and LOOT_OPENED only runs them for a window
+-- LOOT_OPENED saw nothing at all. So the readers run on LOOT_READY, and LOOT_OPENED only runs them for a window
 -- LOOT_READY never announced. LOOT_CLOSED ends the window.
 --
 -- That guard needs LOOT_CLOSED. On a client without it nothing would end a
 -- window, and every loot after the first would go unread, so there each
 -- window is read on LOOT_READY alone (or LOOT_OPENED, without LOOT_READY).
 --
--- Fast looting still lost some corpses (2026-10-19). The game hands an
--- event to frames in the order they asked for it, and these events were
--- only asked for at login, after every addon that asks as it loads: a fast
--- loot addon that empties or closes the window on LOOT_READY did so before
--- Farmer looked. So they are asked for here, as Farmer loads, ahead of most
--- addons. And a window LOOT_READY finds already empty waits for its
+-- The game hands an event to frames in the order they asked for it, and a
+-- fast loot addon empties the window on LOOT_READY. So these are asked for
+-- here, as Farmer loads, ahead of most addons. And a window LOOT_READY finds already empty waits for its
 -- LOOT_OPENED rather than being taken as read, in case its slots come in
 -- by then; LOOT_OPENED reads it as it always did.
 local lootReaders = {}
@@ -416,7 +403,6 @@ local DEFAULTS = {
     -- Minimap button: where it sits on the ring, how far off the edge, and
     -- whether it is there at all.
     minimapAngle = math.rad(200),
-    minimapGap = 16, -- kept for old saves; the button now sits on the ring
     minimapHidden = false,
 
     -- Kill tracker: whether its panel is kept out of the way, whether each
@@ -442,9 +428,6 @@ local DEFAULTS = {
     zoneBoardSeeThrough = 0,
     levelUpMiniSeeThrough = 0,
     zoneHuntSeeThrough = 0,
-    -- No longer read: the milestone emote went (2026-10-13). Kept so a
-    -- saved value is never dropped.
-    trackerAnnounce = true,
     trackerPoint = "TOPLEFT",
     trackerX = 8,
     trackerY = -190,

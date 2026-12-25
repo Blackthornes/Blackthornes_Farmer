@@ -97,17 +97,12 @@ valued = 0
 Kill(Name(12), 1000)
 suite.check("only the mob killed is valued again", valued == 1, valued)
 suite.check("a climb shows the card", RankUpUI:IsShown())
-suite.check("it starts from the old order",
-    RankUpUI.items and (function()
-        for _, item in ipairs(RankUpUI.items) do
-            if item.picked then return item.from == 11 and item.to == 8 end
-        end
-    end)())
-
 local picked
-for _, item in ipairs(RankUpUI.items) do
+for _, item in ipairs(RankUpUI.items or {}) do
     if item.picked then picked = item end
 end
+suite.check("it starts from the old order",
+    picked and picked.from == 11 and picked.to == 8)
 suite.check("the mob that moved is the one picked", picked and picked.mob == "Mob 12")
 suite.check("its worth counts up from the old", picked.fromValue == 180 and math.floor(picked.value) == 219,
     tostring(picked.fromValue) .. " " .. tostring(picked.value))

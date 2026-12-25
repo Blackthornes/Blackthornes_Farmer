@@ -13,9 +13,7 @@ local suite = env.NewSuite("showskinning")
 local ns = env.Load({ ui = true, hideSkinning = true })
 local DB, Search, Tracker, Value = ns.DB, ns.Search, ns.Tracker, ns.Value
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 _G.C_Item = { GetItemInfo = function() return "item", nil, 1, 1, 1, "", "", 1, "", "", 10 end }
 
@@ -180,7 +178,6 @@ ns.UI:Hide()
 --------------------------------------------------------------------------------
 
 -- A wolf looted, then skinned for a hide the data has never heard of.
-local realSkinning = ns.Gathering.IsSkinning
 local skinningNow = false
 ns.Gathering.IsSkinning = function() return skinningNow end
 serial = serial + 1
@@ -192,7 +189,6 @@ skinningNow = true
 env.world.loot = { { name = "Forever Wolf Hide" } }
 Tracker:OnLoot()
 skinningNow = false
-ns.Gathering.IsSkinning = realSkinning
 
 suite.check("the data does not know the hide", DB:GetItem("Forever Wolf Hide") == nil)
 suite.check("a skin notes what it gave", DB:WasSkinned("Forever Wolf Hide")
@@ -207,7 +203,7 @@ local function OnLootTab(name)
 end
 local function SessionNames()
     local names = {}
-    for _, entry in ipairs(Tracker:SessionLoot()) do names[entry.name] = true end
+    for name in pairs(Tracker.sessionLoot) do names[name] = Tracker.Counts(name) or nil end
     return names
 end
 
@@ -254,8 +250,5 @@ suite.check("a new skin while hidden redraws", redrawn == 1, redrawn)
 DB:NoteSkinned({ "Forever Bear Hide" })
 suite.check("one already noted does not", redrawn == 1, redrawn)
 DB:SetShowSkinning(true)
-
-DB.hideWatchers.test = nil
-ns.db.grindGives = nil
 
 return suite

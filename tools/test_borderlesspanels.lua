@@ -23,6 +23,7 @@ local ns = env.Load({ ui = true })
 -- (only the lead shows until then, tools/test_levelupminimore.lua).
 ns.db.levelUpMiniOpen = true
 local Style, See, Theme = ns.PanelStyle, ns.SeeThrough, ns.Theme
+local AllHidden, AllShown, AllAlpha, Has = env.AllHidden, env.AllShown, env.AllAlpha, env.Has
 local Board, Mini, LevelUp = ns.ZoneBoardUI, ns.LevelUpMini, ns.LevelUp
 
 local function Near(a, b) return type(a) == "number" and math.abs(a - b) < 0.001 end
@@ -65,18 +66,6 @@ end
 Style:Apply("zoneboard")
 Style:Apply("levelup")
 
-local function AllHidden(panel)
-    for _, texture in ipairs(panel.chrome) do
-        if texture:IsShown() then return false end
-    end
-    return #panel.chrome > 0
-end
-local function AllShown(panel)
-    for _, texture in ipairs(panel.chrome) do
-        if not texture:IsShown() then return false end
-    end
-    return true
-end
 local function GlassAt(id, want, skipKept)
     for _, part in ipairs(See.states[id].parts) do
         if not (skipKept and part.keepBare) and not Near(part.texture:GetAlpha(), want) then return false end
@@ -123,21 +112,11 @@ check("the bar keeps a dark track", track and track[1] == 0 and track[2] == 0 an
     and Near(track[4], Mini.TRACK_ALPHA))
 
 -- 2. Controls under the mouse ---------------------------------------------------------
-local function AllAlpha(list, want)
-    for _, button in ipairs(list) do
-        if not Near(button:GetAlpha(), want) then return false end
-    end
-    return #list > 0
-end
 local function Tick(panel) panel.watch:GetScript("OnUpdate")(panel.watch, 1) end
 
 local boardButtons, miniButtons = zb.buttons(), mp.buttons()
 check("Zone Board: gems, buttons, eyes, Show More and grip wait", AllAlpha(boardButtons, 0))
 check("mini panel: menu, switch, buttons, eyes and grips wait", AllAlpha(miniButtons, 0))
-local function Has(list, piece)
-    for _, each in ipairs(list) do if each == piece then return true end end
-    return false
-end
 check("the Zone Board's list holds its close gem and Show More",
     Has(boardButtons, rawget(Board.trim, "closeButton")) and Has(boardButtons, Board.strip))
 check("the mini panel's list holds its Grind Style menu and grips",

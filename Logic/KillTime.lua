@@ -1,6 +1,5 @@
 -- Blackthornes Farmer -- Logic/KillTime.lua
--- How long this character takes to kill a mob (the owner said build it,
--- 2026-12-03, from a mockup, and may take it back out). Shown on the mob's
+-- How long this character takes to kill a mob. Shown on the mob's
 -- tooltip ("Kill Time: 14 sec") and in a KILL TIME column on Rankings.
 --
 -- Each mob is timed on its own, from the moment it joins the fight to the
@@ -24,9 +23,6 @@
 -- `KillTime.KEEP` fights, so it follows the character as gear gets better.
 -- The time between kills on the Stats tab (Logic/Stats.lua) is its own
 -- thing and is left alone.
---
--- Easy to take out: this file, its TOC line, its tooltip line in
--- UI/KillTooltip.lua, its Rankings column and its Settings row.
 
 local _, ns = ...
 local L = ns.L
@@ -42,13 +38,7 @@ KillTime.GRACE = 1
 -- A fight longer than this was not a normal kill.
 KillTime.LONGEST = 600
 
-local function Now()
-    if type(GetTime) == "function" then
-        local ok, value = pcall(GetTime)
-        if ok and type(value) == "number" then return value end
-    end
-    return time()
-end
+local Now = ns.Goals.Now
 
 --- A client answer that must be plain true, read in a pcall.
 local function Ask(fn, ...)
@@ -145,10 +135,6 @@ end
 -- The fight
 --------------------------------------------------------------------------------
 
--- Each mob is timed on its own, so a pull straight after a kill counts too
--- (found 2026-12-05: timing whole stretches of combat left out every chain
--- of pulls, and the solo rule left out every fight with a friend).
---
 -- The combat going on: { start, me, spoiled, clock, watch, skip }.
 --   clock = { guid, key, start }: the mob being timed.
 --   watch = { guid, key }: a mob targeted before it was in the fight; its
@@ -241,12 +227,6 @@ function KillTime:OnCombatStart()
     self:Check()
 end
 
---- Kept for the health event and older callers: look at the target.
-function KillTime:OnHealth(unit)
-    if unit ~= "target" then return end
-    return self:Check()
-end
-
 function KillTime:OnCombatEnd()
     local fight = self.fight
     if not fight then return nil end
@@ -285,8 +265,8 @@ function KillTime:Listen(on)
     if not frame then
         if not on or type(CreateFrame) ~= "function" then return end
         frame = CreateFrame("Frame")
-        frame:SetScript("OnEvent", function(_, _, unit)
-            local ok, err = pcall(KillTime.OnHealth, KillTime, Readable(unit))
+        frame:SetScript("OnEvent", function()
+            local ok, err = pcall(KillTime.Check, KillTime)
             if not ok then ns.Debug("kill time:", tostring(err)) end
         end)
         self.frame = frame

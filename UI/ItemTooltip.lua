@@ -34,8 +34,6 @@ local L = ns.L
 
 local ItemTooltip = ns.NewModule("ItemTooltip")
 
-local Util = ns.Util
-
 local TOOLTIP_NAMES = { "GameTooltip", "ItemRefTooltip" }
 
 -- Off, Shift or Always for each line (UI/TooltipShift.lua): "whereToFarm"
@@ -51,12 +49,7 @@ local TRADE_GOODS = 7
 -- answer for an item is kept this long, as long as you stay in the same zone.
 local KEEP_FOR = 10
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
+local Field = ns.Util.Field
 
 local function Now()
     local ok, now = pcall(GetTime)
@@ -189,7 +182,7 @@ function ItemTooltip:LineFor(item, player)
     if short then parts[#parts + 1] = short end
 
     local text = table.concat(parts, ", ")
-    return Util.Colored("accent", L["Farm: "]) .. Util.Colored("text", text), text
+    return text
 end
 
 --- Tradeskills' answer for a material: the craft that pays most an hour
@@ -219,7 +212,7 @@ function ItemTooltip:CraftLines(itemID)
     return lines
 end
 
--- Answers already worked out: [item name] = { line, at, zone }.
+-- Answers already worked out: [item name] = { text, at, zone }.
 local kept = {}
 
 --- The line for an item, worked out again only when the kept one is stale.
@@ -227,132 +220,15 @@ function ItemTooltip:CachedLine(item)
     local player = ns.Spots:Player()
     local entry = kept[item.name]
     local now = Now()
-    if entry and entry.zone == player.zone and now - entry.at < KEEP_FOR then
-        return entry.line, entry.text or nil
+    if not (entry and entry.zone == player.zone and now - entry.at < KEEP_FOR) then
+        entry = { text = self:LineFor(item, player) or false, at = now, zone = player.zone }
+        kept[item.name] = entry
     end
-
-    local line, text = self:LineFor(item, player)
-    kept[item.name] = { line = line or false, text = text or false, at = now, zone = player.zone }
-    return line, text
+    return entry.text or nil
 end
 
 function ItemTooltip.ForgetKept()
     kept = {}
-end
-
---------------------------------------------------------------------------------
--- Putting it on the tooltip
---------------------------------------------------------------------------------
-
--- Which tooltip already carries the line, for which item and at what length.
--- Cleared when the tooltip is, so the next showing gets it again.
-local decorated = setmetatable({}, { __mode = "k" })
-
-function ItemTooltip.Forget(tooltip)
-    decorated[tooltip] = nil
-end
-
-local function LineCount(tooltip)
-    local numLines = Field(tooltip, "NumLines")
-    if type(numLines) ~= "function" then return nil end
-    local ok, count = pcall(numLines, tooltip)
-    if ok and type(count) == "number" then return count end
-    return nil
-end
-
---- Put the line on a tooltip.
--- @return "added", "quiet" (nothing to say), "duplicate" or "noitem"
-function ItemTooltip:Decorate(tooltip, data)
-    if not self:IsEnabled() and not self:CraftEnabled() then return "quiet" end
-    if not self:Wanted(tooltip) then return "quiet" end
-    if self.writing then return "duplicate" end
-
-    local itemID = self:ItemIDFor(tooltip, data)
-    if not itemID then return "noitem" end
-
-    local mark = decorated[tooltip]
-    if mark and mark.id == itemID then
-        local now = LineCount(tooltip)
-        if not now or now >= mark.lines then return "duplicate" end
-    end
-
-    local item = self:Material(itemID)
-    if not item then return "quiet" end
-
-    local line = self:IsEnabled() and self:CachedLine(item) or nil
-    local craft = not ns.DB:HidesItem(item) and self:CraftLines(itemID) or nil
-    if not line and not craft then return "quiet" end
-
-    -- A line on Shift waits for Shift, asked now and never kept, so the
-    -- kept line above stays the same whichever way Shift is.
-    local held = false
-    if line and not Shift:Shows("whereToFarm") then line, held = nil, true end
-    if craft and not Shift:Shows("craftOrSell") then craft, held = nil, true end
-
-    local addLine = Field(tooltip, "AddLine")
-    if type(addLine) ~= "function" then return "noitem" end
-
-    self.writing = true
-    -- Wrapped, so a long zone name folds rather than stretching the tooltip.
-    if line then pcall(addLine, tooltip, line, nil, nil, nil, true) end
-    local addDouble = Field(tooltip, "AddDoubleLine")
-    for _, pair in ipairs(craft or {}) do
-        local r, g, b = 0.8, 0.8, 0.8
-        if pair[3] then r, g, b = 1, 0.82, 0 end
-        if type(addDouble) == "function" then
-            pcall(addDouble, tooltip, pair[1], pair[2], r, g, b, r, g, b)
-        else
-            pcall(addLine, tooltip, pair[1] .. "  " .. pair[2], r, g, b, true)
-        end
-    end
-    if held then Shift:Held(tooltip) end
-    local show = Field(tooltip, "Show")
-    if type(show) == "function" then pcall(show, tooltip) end
-    self.writing = false
-
-    decorated[tooltip] = { id = itemID, lines = LineCount(tooltip) or 0 }
-    return "added"
-end
-
---- Every hook comes through here, so one odd item costs its line and never a
---- Lua error on hover.
-function ItemTooltip:OnTooltip(tooltip, data)
-    local ok, outcome = pcall(self.Decorate, self, tooltip, data)
-    if not ok then
-        self.writing = false
-        return "noitem"
-    end
-    return outcome
-end
-
-function ItemTooltip:InstallDataProcessor()
-    local processor = _G.TooltipDataProcessor
-    local dataType = Field(Field(_G.Enum, "TooltipDataType"), "Item")
-    local add = Field(processor, "AddTooltipPostCall")
-    if type(add) ~= "function" or dataType == nil then return false end
-
-    return (pcall(add, dataType, function(tooltip, data)
-        ItemTooltip:OnTooltip(tooltip, data)
-    end))
-end
-
-function ItemTooltip:InstallScriptHooks()
-    local installed = false
-    for _, name in ipairs(TOOLTIP_NAMES) do
-        local tooltip = _G[name]
-        local hook = Field(tooltip, "HookScript")
-        if type(hook) == "function" then
-            if pcall(hook, tooltip, "OnTooltipSetItem", function(shown)
-                ItemTooltip:OnTooltip(shown, nil)
-            end) then
-                installed = true
-            end
-            pcall(hook, tooltip, "OnTooltipCleared", function(shown)
-                ItemTooltip.Forget(shown)
-            end)
-        end
-    end
-    return installed
 end
 
 --------------------------------------------------------------------------------
@@ -381,10 +257,7 @@ function ItemTooltip:BlockLines(tooltip, data)
     if not item then return nil end
 
     local text
-    if self:IsEnabled() then
-        local _, plain = self:CachedLine(item)
-        text = plain
-    end
+    if self:IsEnabled() then text = self:CachedLine(item) end
     local craft = not ns.DB:HidesItem(item) and self:CraftLines(itemID) or nil
 
     local held = false
@@ -414,17 +287,10 @@ function ItemTooltip:OnEnable()
     -- The shared block writes every Blackthornes addon's lines in one go,
     -- in one order; Farmer hands it its lines instead of writing them.
     local block = ns.TooltipBlock
-    if block then
-        block:Provide("Farmer:source", "source", 1, function(tooltip, data)
-            return ItemTooltip:BlockLines(tooltip, data)
-        end)
-        self.installed = { ["tooltip block"] = block:Install() }
-        return
-    end
-    self.installed = {
-        TooltipDataProcessor = self:InstallDataProcessor(),
-        OnTooltipSetItem = self:InstallScriptHooks(),
-    }
+    block:Provide("Farmer:source", "source", 1, function(tooltip, data)
+        return ItemTooltip:BlockLines(tooltip, data)
+    end)
+    self.installed = { ["tooltip block"] = block:Install() }
 end
 
 -- "Hide skinning" moved: the kept lines were worked out under the other one.

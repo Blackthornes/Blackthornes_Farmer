@@ -5,9 +5,7 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("importwindow")
 
 local ns = env.Load({ ui = true })
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 _G.time = _G.time or function() return 1000000 end
 _G.date = _G.date or function() return "11 Oct" end
 _G.InCombatLockdown = function() return false end
@@ -15,9 +13,7 @@ _G.InCombatLockdown = function() return false end
 local UI, Transfer = ns.UI, ns.Transfer
 
 -- A string from another Farmer.
-local other = { records = {}, db = {} }
 ns.db.tracker = ns.db.tracker or { mobs = {} }
-local mine = ns.db.exportId
 ns.db.exportId = "aaaaaaaaaaaa"
 ns.db.tracker.mobs.Fox = { kills = 9, copper = 90, coinKills = 9, items = {}, qty = {}, stacks = {}, places = {} }
 local text
@@ -302,4 +298,3 @@ suite.check("a handout in parts has Next", shown and shown.nav and shown.nav.cou
 local first = shown.body
 shown.nav.step(1)
 suite.check("Next shows the next part", shown.body ~= first and shown.nav.index == 2, shown.title)
-ns.db.exportId = mine

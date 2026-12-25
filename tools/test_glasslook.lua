@@ -534,10 +534,6 @@ do
             end
             self.clamp = { l, r, t, b }
         end
-        frame.GetClampRectInsets = function(self)
-            local c = rawget(self, "clamp") or { 0, 0, 0, 0 }
-            return c[1], c[2], c[3], c[4]
-        end
         Theme.Fill(frame, "window")
         return frame
     end
@@ -626,13 +622,11 @@ end
 
 -- 5. Read once.
 do
-    local state = "missing"
     local ns = Load("missing")
     check("house first", ns.GlassLook.On() == false)
     _G.C_AddOns.IsAddOnLoaded = function(name) return name == "Blackthornes_UI" end
     check("still house after it loads", ns.GlassLook.On() == false)
     check("palette untouched", ns.Theme.colors.window[4] == nil)
-    state = state
 end
 
 -- 6. See-Through fades the whole body, as the game draws it.
@@ -815,7 +809,6 @@ end
 do
     local ns = Load("loaded")
     local Glass = ns.GlassLook
-    check("the shared file is version 16 or newer", Glass.FILE_VERSION >= 16)
     local window = Window(ns)
     local hasArt = Glass.HasArt
     Glass.HasArt = function() return true end

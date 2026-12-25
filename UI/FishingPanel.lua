@@ -30,18 +30,11 @@ FishingPanel.BEST_AFTER = 600
 -- Seconds the coins take to count up.
 FishingPanel.COUNT_FOR = 0.6
 
-local function MotionLevel()
-    return ns.Motion and ns.Motion.Level and ns.Motion.Level() or "full"
-end
-
 local function Now()
     return type(GetTime) == "function" and GetTime() or 0
 end
 
-local function Coins(copper)
-    if ns.Value and ns.Value.Coins then return ns.Value.Coins(copper or 0) end
-    return tostring(copper or 0)
-end
+local Coins = ns.Value.Coins
 
 --- The item ID for a catch: the loot's look or the data first, else the
 --- ID the fishing records kept from the loot window (a fish no mob drops
@@ -89,15 +82,6 @@ local function PriceOf(name)
         return Value:WorthOf(name, id) or 0
     end)
     return ok and tonumber(price) or 0
-end
-
-local function Clock(seconds)
-    seconds = math.max(0, math.floor(tonumber(seconds) or 0))
-    local h = math.floor(seconds / 3600)
-    local m = math.floor(seconds % 3600 / 60)
-    local s = seconds % 60
-    if h > 0 then return string.format("%d:%02d:%02d", h, m, s) end
-    return string.format("%d:%02d", m, s)
 end
 
 -- Fish are food and trade goods; anything else (a crate, a lockbox, junk)
@@ -316,18 +300,6 @@ end
 -- Drawing
 -- ---------------------------------------------------------------------------
 
-local function Glass(frame, index)
-    local back = frame:CreateTexture(nil, "BACKGROUND")
-    back:SetAllPoints(frame)
-    back:SetColorTexture(Theme.Unpack(index % 2 == 1 and "glass" or "glassAlt"))
-    local line = frame:CreateTexture(nil, "BORDER")
-    line:SetPoint("BOTTOMLEFT")
-    line:SetPoint("BOTTOMRIGHT")
-    line:SetHeight(1)
-    line:SetColorTexture(Theme.Unpack("border", 0.6))
-    return back
-end
-
 --- A thin gold bar: `part` of `whole` filled.
 local function Bar(parent)
     local bar = CreateFrame("Frame", nil, parent)
@@ -349,20 +321,19 @@ local function Bar(parent)
 end
 
 --- Coins that count up to `copper` (Window effects Full), else land at once.
-local function CountTo(label, copper, prefix)
-    prefix = prefix or ""
+local function CountTo(label, copper)
     copper = math.floor(tonumber(copper) or 0)
     local from = label.countValue or copper
     label.countValue = copper
-    if MotionLevel() ~= "full" or from == copper or not label.SetScript then
+    if ns.Motion.Level() ~= "full" or from == copper or not label.SetScript then
         if label.SetScript then label:SetScript("OnUpdate", nil) end
-        label:SetText(prefix .. Coins(copper))
+        label:SetText(Coins(copper))
         return
     end
     local start = Now()
     label:SetScript("OnUpdate", function(self)
         local t = math.min(1, (Now() - start) / FishingPanel.COUNT_FOR)
-        self:SetText(prefix .. Coins(math.floor(from + (copper - from) * t)))
+        self:SetText(Coins(math.floor(from + (copper - from) * t)))
         if t >= 1 then self:SetScript("OnUpdate", nil) end
     end)
 end
@@ -438,7 +409,6 @@ function FishingPanel:DrawStrip()
     local summary = key and ns.Fishing and ns.Fishing:Summary(key)
     if summary and not summary.rated then
         local need = ns.Fishing.MIN_CASTS or 20
-        strip.label:SetText(L["Next Rate Unlock"])
         strip.label:Hide()
         strip.bar:Show()
         strip.bar:SetPart(summary.casts, need)
@@ -505,7 +475,6 @@ function FishingPanel:Build()
         FishingPanel:Draw()
     end, { selected = self.view or "session" })
     view:SetPoint("TOPLEFT", PAD, -38)
-    self.viewTabs = view
     self.view = self.view or "session"
 
     -- Top line: the clock on This Session, the spot's name on This Spot.
@@ -548,7 +517,7 @@ function FishingPanel:Build()
         row:SetHeight(self.ROW)
         row:SetPoint("TOPLEFT", PAD, -164 - (i - 1) * self.ROW)
         row:SetPoint("TOPRIGHT", -PAD, -164 - (i - 1) * self.ROW)
-        row.back = Glass(row, i)
+        row.back = ns.KillGoalUI.Glass(row, i)
         row.edge = row:CreateTexture(nil, "ARTWORK")
         row.edge:SetPoint("TOPLEFT")
         row.edge:SetPoint("BOTTOMLEFT")
@@ -631,7 +600,7 @@ function FishingPanel:Tick()
     if not (frame and frame:IsShown()) then return end
     if self.view == "session" then
         local s = self:Session()
-        frame.head:SetText(Clock(self:Seconds()))
+        frame.head:SetText(ns.FishingBar.Clock(self:Seconds()))
         frame.head:SetAlpha(s.paused and 0.5 or 1)
     end
 end
@@ -648,7 +617,7 @@ local function FillRow(row, line)
     row.icon:SetTexture(FishingPanel.IconOf(line) or 134400)
     row.edge:SetShown(line.new and true or false)
     if row.pulse then
-        if line.new and MotionLevel() == "full" then
+        if line.new and ns.Motion.Level() == "full" then
             if not row.pulse:IsPlaying() then row.pulse:Play() end
         else
             row.pulse:Stop()
@@ -719,7 +688,7 @@ function FishingPanel:Draw()
     end
 
     if view == "session" then
-        frame.head:SetText(Clock(self:Seconds()))
+        frame.head:SetText(ns.FishingBar.Clock(self:Seconds()))
         frame.head:SetAlpha(s.paused and 0.5 or 1)
         frame.tiles[1].value:SetText(tostring(s.caught))
         CountTo(frame.tiles[2].value, s.copper)

@@ -39,11 +39,7 @@ SessionTimer.state = "ready"
 SessionTimer.timed = 0         -- seconds timed before `started`
 SessionTimer.paused = 0        -- seconds paused before `pausedAt`
 
-local function Now()
-    if type(GetTime) ~= "function" then return 0 end
-    local ok, now = pcall(GetTime)
-    return ok and type(now) == "number" and now or 0
-end
+local function Now() return ns.Util.Now() or 0 end
 
 local function Number(value)
     value = tonumber(value)
@@ -402,7 +398,6 @@ end
 --------------------------------------------------------------------------------
 -- /farm timer [on|off|start|pause|stop]
 --------------------------------------------------------------------------------
-
 
 local function Say(word)
     ns.Print(L["Session Timer:"] .. " " .. word)

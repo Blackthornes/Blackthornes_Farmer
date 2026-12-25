@@ -13,7 +13,6 @@ _G.InCombatLockdown = function() return fighting end
 
 local ns = env.Load({ ui = true })
 local GN = ns.GameNumbers
-suite.check("the damage numbers are gone", ns.DamageNumbers == nil)
 
 ns.db.damageNumbersCVars = { floatingCombatTextCombatDamage_v2 = "1" }
 suite.check("never in a fight", GN:Restore() == false and cvars.floatingCombatTextCombatDamage_v2 == nil)

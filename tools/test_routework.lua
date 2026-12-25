@@ -27,7 +27,6 @@ ns.Harvest.PlayerMapPosition = function() return here[1], here[2], here[3] end
 ns.Gathering.MapSize = function() return 1500, 1000 end
 local clock = 100000
 ns.Gathering.Clock = function() return clock end
-ns.Spots.MAP_ZONES = ns.Spots.MAP_ZONES or {}
 local spots, pace = {}, {}
 local seed = 7
 local function Random()
@@ -176,5 +175,4 @@ do
     ns.MapMarkers, ns.TravelMap, _G.WorldMapFrame = savedMarkers, savedTravel, savedWorld
 end
 
-GatherRoute:Stop()
 suite.done()

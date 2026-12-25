@@ -8,9 +8,7 @@ local suite = env.NewSuite("locale")
 
 --- Every row label on every settings page, as one lookup.
 local function SettingsLabels(ns)
-    for _, module in ipairs(ns.moduleOrder) do
-        if module.OnEnable then module:OnEnable() end
-    end
+    env.Enable(ns)
     local labels = {}
     for _, addon in ipairs({ "farmer", "all" }) do
         for _, page in ipairs(ns.OneSettings.hub.entries[addon] and ns.OneSettings.hub.entries[addon].pages
@@ -59,75 +57,28 @@ suite.check("values named by place go where German puts them",
     L.Format("%s after %d kills", "Kobold", 50) == "nach 50 Kills: Kobold")
 suite.check("a %% stays a percent sign", L.Format("%d%%", 25) == "25%")
 
--- A Simplified Chinese client.
-ns = env.Load({ ui = true, locale = "zhCN" })
-L = ns.L
-ns.UI:Show()
-suite.check("the search window speaks Simplified Chinese", ns.UI.emptyLine:GetText() == "搜索要刷的东西",
-    ns.UI.emptyLine:GetText())
-labels = SettingsLabels(ns)
-suite.check("the settings rows speak Simplified Chinese", labels["跳过剥皮掉落："] == true)
-suite.check("and none is left in English (Simplified Chinese)", labels["Skip Skinning Drops:"] == nil)
-suite.check("the hide menu's line (Simplified Chinese)", L.Format("Hide %s", "Kobold") == "隐藏 Kobold")
-suite.check("a creature type is kept in English (Simplified Chinese)", ns.Grinding.EnglishType("Beast") == "Beast")
-suite.check("a word with no Simplified Chinese line falls back to English",
-    L["A string nobody translated"] == "A string nobody translated")
-
--- A French client.
-ns = env.Load({ ui = true, locale = "frFR" })
-L = ns.L
-ns.UI:Show()
-suite.check("the search window speaks French", ns.UI.emptyLine:GetText() == "Cherche quelque chose à farmer",
-    ns.UI.emptyLine:GetText())
-labels = SettingsLabels(ns)
-suite.check("the settings rows speak French", labels["Ignorer le butin de dépeçage :"] == true)
-suite.check("and none is left in English (French)", labels["Skip Skinning Drops:"] == nil)
-suite.check("the hide menu's line (French)", L.Format("Hide %s", "Kobold") == "Cacher Kobold")
-suite.check("a creature type is kept in English (French)", ns.Grinding.EnglishType("Beast") == "Beast")
-suite.check("a word with no French line falls back to English",
-    L["A string nobody translated"] == "A string nobody translated")
-
--- A Spanish (Spain) client.
-ns = env.Load({ ui = true, locale = "esES" })
-L = ns.L
-ns.UI:Show()
-suite.check("the search window speaks Spanish (Spain)", ns.UI.emptyLine:GetText() == "Busca algo para farmear",
-    ns.UI.emptyLine:GetText())
-labels = SettingsLabels(ns)
-suite.check("the settings rows speak Spanish (Spain)", labels["Omitir botín de desuello:"] == true)
-suite.check("and none is left in English (Spanish (Spain))", labels["Skip Skinning Drops:"] == nil)
-suite.check("the hide menu's line (Spanish (Spain))", L.Format("Hide %s", "Kobold") == "Ocultar Kobold")
-suite.check("a creature type is kept in English (Spanish (Spain))", ns.Grinding.EnglishType("Beast") == "Beast")
-suite.check("a word with no Spanish (Spain) line falls back to English",
-    L["A string nobody translated"] == "A string nobody translated")
-
--- A Spanish (Latin America) client.
-ns = env.Load({ ui = true, locale = "esMX" })
-L = ns.L
-ns.UI:Show()
-suite.check("the search window speaks Spanish (Latin America)", ns.UI.emptyLine:GetText() == "Busca algo para farmear",
-    ns.UI.emptyLine:GetText())
-labels = SettingsLabels(ns)
-suite.check("the settings rows speak Spanish (Latin America)", labels["Omitir botín de desuello:"] == true)
-suite.check("and none is left in English (Spanish (Latin America))", labels["Skip Skinning Drops:"] == nil)
-suite.check("the hide menu's line (Spanish (Latin America))", L.Format("Hide %s", "Kobold") == "Ocultar Kobold")
-suite.check("a creature type is kept in English (Spanish (Latin America))", ns.Grinding.EnglishType("Beast") == "Beast")
-suite.check("a word with no Spanish (Latin America) line falls back to English",
-    L["A string nobody translated"] == "A string nobody translated")
-
--- A Russian client.
-ns = env.Load({ ui = true, locale = "ruRU" })
-L = ns.L
-ns.UI:Show()
-suite.check("the search window speaks Russian", ns.UI.emptyLine:GetText() == "Найди, что пофармить",
-    ns.UI.emptyLine:GetText())
-labels = SettingsLabels(ns)
-suite.check("the settings rows speak Russian", labels["Без добычи снятия шкур:"] == true)
-suite.check("and none is left in English (Russian)", labels["Skip Skinning Drops:"] == nil)
-suite.check("the hide menu's line (Russian)", L.Format("Hide %s", "Kobold") == "Скрыть Kobold")
-suite.check("a creature type is kept in English (Russian)", ns.Grinding.EnglishType("Beast") == "Beast")
-suite.check("a word with no Russian line falls back to English",
-    L["A string nobody translated"] == "A string nobody translated")
+-- The other clients: the locale, its name here, the empty search line, a
+-- settings row and the hide menu's line.
+for _, client in ipairs({
+    { "zhCN", "Simplified Chinese", "搜索要刷的东西", "跳过剥皮掉落：", "隐藏 Kobold" },
+    { "frFR", "French", "Cherche quelque chose à farmer", "Ignorer le butin de dépeçage :", "Cacher Kobold" },
+    { "esES", "Spanish (Spain)", "Busca algo para farmear", "Omitir botín de desuello:", "Ocultar Kobold" },
+    { "esMX", "Spanish (Latin America)", "Busca algo para farmear", "Omitir botín de desuello:", "Ocultar Kobold" },
+    { "ruRU", "Russian", "Найди, что пофармить", "Без добычи снятия шкур:", "Скрыть Kobold" },
+}) do
+    local locale, name, search, row, hide = unpack(client)
+    ns = env.Load({ ui = true, locale = locale })
+    L = ns.L
+    ns.UI:Show()
+    suite.check("the search window speaks " .. name, ns.UI.emptyLine:GetText() == search, ns.UI.emptyLine:GetText())
+    labels = SettingsLabels(ns)
+    suite.check("the settings rows speak " .. name, labels[row] == true)
+    suite.check("and none is left in English (" .. name .. ")", labels["Skip Skinning Drops:"] == nil)
+    suite.check("the hide menu's line (" .. name .. ")", L.Format("Hide %s", "Kobold") == hide)
+    suite.check("a creature type is kept in English (" .. name .. ")", ns.Grinding.EnglishType("Beast") == "Beast")
+    suite.check("a word with no " .. name .. " line falls back to English",
+        L["A string nobody translated"] == "A string nobody translated")
+end
 
 -- Another language that has no file shows English.
 ns = env.Load({ locale = "itIT" })

@@ -31,9 +31,7 @@ GatherToCapUI.GAP = 8
 local CHECK = [[Interface\AddOns\Blackthornes_Farmer\Media\Arrow\Check]]
 local ICON = 22
 
-local function ButtonWidth(text)
-    return math.ceil(Theme.TextWidth("small", text or "")) + 24
-end
+local ButtonWidth = Widgets.ButtonWidth
 
 --------------------------------------------------------------------------------
 -- Words
@@ -128,12 +126,6 @@ function GatherToCapUI:Build(panel)
     self.meter = meter
 
     self.rows = {}
-
-    local foot = Theme.CreateLabel(frame, "tiny", "muted")
-    -- Where the gold an hour comes from sits on the row's hover.
-    foot:SetText("")
-    foot:Hide()
-    self.foot = foot
 
     local goal = Widgets.CreateButton(frame, L["Set Goal"], function()
         if GatherToCapUI.current then ns.GatherToCap:SetGoal(GatherToCapUI.current) end
@@ -302,7 +294,6 @@ function GatherToCapUI:Update(view)
     end
 
     local shown = ns.GatherToCap.Shown(path, self.LATER)
-    self.path = path
     self.current = path.current and path.stops[path.current] or nil
 
     self.head:SetText(GatherToCapUI.HeadingText(path))
@@ -320,8 +311,6 @@ function GatherToCapUI:Update(view)
     for index = #shown + 1, #self.rows do self.rows[index]:Hide() end
 
     local footTop = top + #shown * self.STOP_H + 4
-    self.foot:ClearAllPoints()
-    self.foot:SetPoint("TOPLEFT", 2, -footTop - 4)
     self.goalButton:ClearAllPoints()
     self.goalButton:SetPoint("TOPRIGHT", -2, -footTop)
     self.goalButton:SetShown(self.current ~= nil)

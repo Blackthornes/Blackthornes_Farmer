@@ -150,6 +150,17 @@ end
 -- Construction
 --------------------------------------------------------------------------------
 
+--- A hover under a tick box, its words read as it shows.
+local function Hover(box, words)
+    box:HookScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+        GameTooltip:SetText(words(), 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    box:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+end
+
 --- Build the tab's contents into `frame`, the main window. Hidden until the
 --- tab is chosen.
 function RankingsUI:Build(frame)
@@ -207,13 +218,7 @@ function RankingsUI:Build(frame)
         if ns.SettingsUI then ns.SettingsUI:Refresh() end
     end, ns.Rankings.OutsideOnly())
     outside:SetPoint("LEFT", ticks, "LEFT", offset + 8, 0)
-    outside:HookScript("OnEnter", function(box)
-        if not GameTooltip then return end
-        GameTooltip:SetOwner(box, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText(L["Rankings leave out mobs you only found in dungeons and raids."], 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    outside:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    Hover(outside, function() return L["Rankings leave out mobs you only found in dungeons and raids."] end)
     self.outside = outside
     offset = offset + 8 + outside:GetWidth()
 
@@ -236,13 +241,7 @@ function RankingsUI:Build(frame)
     end, { width = excludeWidth })
     exclude:SetPoint("LEFT", ticks, "LEFT", offset + 12 + labelWidth + 6, 0)
     exclude:SetValue(ns.Rankings.Exclude())
-    exclude:HookScript("OnEnter", function(box)
-        if not GameTooltip then return end
-        GameTooltip:SetOwner(box, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText(L["Worth per kill leaves out drops of this rarity and better. Pick Rare and Above to count greens but not blues or purples."], 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    exclude:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    Hover(exclude, function() return L["Worth per kill leaves out drops of this rarity and better. Pick Rare and Above to count greens but not blues or purples."] end)
     self.exclude = exclude
     offset = offset + 12 + labelWidth + 6 + excludeWidth
 
@@ -253,13 +252,7 @@ function RankingsUI:Build(frame)
         if ns.SettingsUI then ns.SettingsUI:Refresh() end
     end, ns.Rankings.VendorOnly())
     vendor:SetPoint("LEFT", ticks, "LEFT", offset + 12, 0)
-    vendor:HookScript("OnEnter", function(box)
-        if not GameTooltip then return end
-        GameTooltip:SetOwner(box, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText(L["Worth per kill counts what a vendor pays, not the auction house. Things a vendor won't buy count as nothing."], 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    vendor:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    Hover(vendor, function() return L["Worth per kill counts what a vendor pays, not the auction house. Things a vendor won't buy count as nothing."] end)
     self.vendor = vendor
     offset = offset + 12 + vendor:GetWidth()
 
@@ -270,13 +263,7 @@ function RankingsUI:Build(frame)
         if ns.SettingsUI then ns.SettingsUI:Refresh() end
     end, ns.Rankings.NearLevel())
     near:SetPoint("LEFT", ticks, "LEFT", offset + 12, 0)
-    near:HookScript("OnEnter", function(box)
-        if not GameTooltip then return end
-        GameTooltip:SetOwner(box, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText(RankingsUI.NearTip(), 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    near:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    Hover(near, function() return RankingsUI.NearTip() end)
     self.near = near
     offset = offset + 12 + near:GetWidth()
 
@@ -287,24 +274,11 @@ function RankingsUI:Build(frame)
         if ns.SettingsUI then ns.SettingsUI:Refresh() end
     end, ns.Rankings.MineOnly())
     mine:SetPoint("LEFT", ticks, "LEFT", offset + 12, 0)
-    mine:HookScript("OnEnter", function(box)
-        if not GameTooltip then return end
-        GameTooltip:SetOwner(box, "ANCHOR_BOTTOMLEFT")
-        GameTooltip:SetText(L["Rankings count only kills you made yourself."], 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    mine:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    Hover(mine, function() return L["Rankings count only kills you made yourself."] end)
     self.mine = mine
     offset = offset + 12 + mine:GetWidth()
     self.headOffset = math.max(chipsEnd, offset)
     self.chipsEnd, self.ticksEnd = chipsEnd, offset
-
-    -- Where the prices come from was on the right of the chips; it is the
-    -- Per Kill heading's hover now (2026-12-04), so this stays empty.
-    local summary = Theme.CreateLabel(view, "small", "muted", "RIGHT")
-    summary:SetPoint("LEFT", filters, "LEFT", chipsEnd + 8, 0)
-    summary:SetPoint("RIGHT", filters, "RIGHT", -2, 0)
-    self.summary = summary
 
     -- A search box on the right of the chips' row (2026-12-09): it keeps
     -- the mobs whose name, zone, level or a drop matches. As wide as its
@@ -447,18 +421,6 @@ function RankingsUI:Build(frame)
     list:SetPoint("BOTTOMRIGHT", -8, 8)
     self.list = list
 
-    -- Clear of the version in the window's corner (UI/Main.lua).
-    local footer = Theme.CreateLabel(view, "tiny", "dim")
-    footer:SetPoint("BOTTOMLEFT", PADDING, 6)
-    footer:SetPoint("BOTTOMRIGHT", -(PADDING + (ns.UI.VERSION_ROOM or 0)), 6)
-    footer:SetHeight(26)
-    footer:SetWordWrap(true)
-    footer:SetJustifyV("MIDDLE")
-    -- Nothing (2026-12-04): "Ranked after 20 kills." is the Not Ranked Yet
-    -- band's hover, so the list runs to the bottom.
-    footer:SetText("")
-    self.footer = footer
-
     view:Hide()
     return view
 end
@@ -518,8 +480,8 @@ end
 -- World Drops tiles
 --------------------------------------------------------------------------------
 
---- A gradient from `from` to `to` alpha in one colour, or a flat wash where
---- the client has no gradients.
+--- A left-to-right or bottom-to-top gradient from `from` to `to` alpha in
+--- one colour, or a flat wash where the client has no gradients.
 local function Wash(texture, orientation, r, g, b, from, to)
     local ok = type(CreateColor) == "function" and pcall(texture.SetGradient, texture,
         orientation, CreateColor(r, g, b, from), CreateColor(r, g, b, to))
@@ -689,8 +651,6 @@ end
 
 -- What each heading sorts by, and the ones that start lowest first: rank,
 -- names and level; worth and kills start with the biggest.
-RankingsUI.SORT_KEYS = { rank = true, mob = true, worth = true, basis = true, killTime = true, best = true,
-    where = true, level = true }
 RankingsUI.SORT_STARTS_LOW = { rank = true, mob = true, killTime = true, best = true, where = true, level = true }
 
 local SORT_VALUE = {
@@ -708,14 +668,12 @@ local SORT_VALUE = {
 --- ascending. Kept in `rankingsSort`.
 function RankingsUI:SortChoice()
     local saved = ns.db and type(ns.db.rankingsSort) == "table" and ns.db.rankingsSort or {}
-    if not RankingsUI.SORT_KEYS[saved.key or ""] then return nil, false end
+    if not SORT_VALUE[saved.key or ""] then return nil, false end
     return saved.key, saved.ascending and true or false
 end
 
 -- The World Drops headings: level and "1 in" start lowest first, the rest
 -- with the biggest. Chance and percent sort the same way.
-RankingsUI.WORLD_SORT_KEYS = { level = true, kills = true, greens = true, chance = true, pct = true,
-    onein = true }
 RankingsUI.WORLD_STARTS_LOW = { level = true, onein = true }
 
 local WORLD_SORT_VALUE = {
@@ -729,7 +687,7 @@ local WORLD_SORT_VALUE = {
 
 function RankingsUI:WorldSortChoice()
     local saved = ns.db and type(ns.db.rankingsWorldSort) == "table" and ns.db.rankingsWorldSort or {}
-    if not RankingsUI.WORLD_SORT_KEYS[saved.key or ""] then return nil, false end
+    if not WORLD_SORT_VALUE[saved.key or ""] then return nil, false end
     return saved.key, saved.ascending and true or false
 end
 
@@ -760,6 +718,18 @@ local MEDALS = {
 }
 RankingsUI.MEDALS = MEDALS
 
+--- Set a row's bar to `width` through `set`. A board shown fresh grows its
+--- bars from nothing, top down.
+function RankingsUI:GrowBar(row, index, width, set)
+    if self.arriving and index then
+        ns.Motion:Run(row, "bar", 0.5, function(p) set(width * p) end,
+            { delay = 0.1 + math.min(index - 1, 14) * 0.025 })
+    else
+        ns.Motion:Stop(row, "bar")
+        set(width)
+    end
+end
+
 function RankingsUI:CreateRow(row)
     -- A board's heading sits on a band, as the search tab's items do.
     row.band = row:CreateTexture(nil, "BACKGROUND", nil, 1)
@@ -770,12 +740,8 @@ function RankingsUI:CreateRow(row)
     row.bandGlow = row:CreateTexture(nil, "BACKGROUND", nil, 2)
     row.bandGlow:SetAllPoints(row)
     row.bandGlow:SetColorTexture(1, 1, 1, 1)
-    do
-        local r, g, b = Theme.Unpack("accent")
-        local ok = type(CreateColor) == "function" and pcall(row.bandGlow.SetGradient, row.bandGlow,
-            "HORIZONTAL", CreateColor(r, g, b, 0.16), CreateColor(r, g, b, 0))
-        if not ok then row.bandGlow:SetColorTexture(r, g, b, 0.05) end
-    end
+    local r, g, b = Theme.Unpack("accent")
+    Wash(row.bandGlow, "HORIZONTAL", r, g, b, 0.16, 0)
     row.bandGlow:Hide()
 
     -- The top three glow faintly in their medal's colour.
@@ -848,7 +814,6 @@ function RankingsUI:CreateRow(row)
         row.wFold:SetSize(FOLD_SIZE, FOLD_SIZE)
         pcall(row.wFold.SetTexture, row.wFold, Widgets.SORT_ARROW)
     end
-    row.wFold:SetPoint("CENTER", row, "LEFT", 2 + FOLD_SIZE / 2, 0)
     row.wFold:Hide()
 
     -- The strip's item icons, made as a strip first needs them.
@@ -1067,11 +1032,7 @@ function RankingsUI:UpdateRow(row, data, index)
         row.rank:SetPoint("CENTER", row.medal, "CENTER", 0, 0)
         row.rank:SetJustifyH("CENTER")
 
-        local r, g, b = medal[1], medal[2], medal[3]
-        local peak = measured and 0.14 or 0.07
-        local ok = type(CreateColor) == "function" and pcall(row.podium.SetGradient, row.podium,
-            "HORIZONTAL", CreateColor(r, g, b, peak), CreateColor(r, g, b, 0))
-        if not ok then row.podium:SetColorTexture(r, g, b, peak * 0.4) end
+        Wash(row.podium, "HORIZONTAL", medal[1], medal[2], medal[3], measured and 0.14 or 0.07, 0)
         row.podium:Show()
     else
         Theme.MedalNumber(row.rank, false)
@@ -1091,13 +1052,7 @@ function RankingsUI:UpdateRow(row, data, index)
     fill:Show()
 
     -- A board shown fresh grows its bars from nothing, top down.
-    if self.arriving and index then
-        ns.Motion:Run(row, "bar", 0.5, function(p) fill:SetWidth(math.max(1, width * p)) end,
-            { delay = 0.1 + math.min(index - 1, 14) * 0.025 })
-    else
-        ns.Motion:Stop(row, "bar")
-        fill:SetWidth(width)
-    end
+    self:GrowBar(row, index, width, function(w) fill:SetWidth(math.max(1, w)) end)
 
     row.worth:SetText(texts.worth)
     row.worth:SetTextColor(Theme.Unpack(measured and "good" or "muted"))
@@ -1135,22 +1090,13 @@ function RankingsUI:UpdateWorldRow(row, data, index)
         row.barTrack:Show()
         fill:SetColorTexture(rgb[1], rgb[2], rgb[3], 0.9)
         fill:Show()
-        if self.arriving and index then
-            ns.Motion:Run(row, "bar", 0.5, function(p) fill:SetWidth(math.max(1, width * p)) end,
-                { delay = 0.1 + math.min(index - 1, 14) * 0.025 })
-        else
-            ns.Motion:Stop(row, "bar")
-            fill:SetWidth(width)
-        end
+        self:GrowBar(row, index, width, function(w) fill:SetWidth(math.max(1, w)) end)
     end
 
     -- The best band for greens glows gold, as the top of a board does.
     if data.best then
         local medal = MEDALS[1]
-        local ok = type(CreateColor) == "function" and pcall(row.podium.SetGradient, row.podium,
-            "HORIZONTAL", CreateColor(medal[1], medal[2], medal[3], 0.14),
-            CreateColor(medal[1], medal[2], medal[3], 0))
-        if not ok then row.podium:SetColorTexture(medal[1], medal[2], medal[3], 0.06) end
+        Wash(row.podium, "HORIZONTAL", medal[1], medal[2], medal[3], 0.14, 0)
         row.podium:Show()
     end
 end
@@ -1230,13 +1176,7 @@ function RankingsUI:UpdateWorldBand(row, data, index)
     if width >= 1 then
         fill:Show()
         if measured then glow:Show() end
-        if self.arriving and index then
-            ns.Motion:Run(row, "bar", 0.5, function(p) Grow(width * p) end,
-                { delay = 0.1 + math.min(index - 1, 14) * 0.025 })
-        else
-            ns.Motion:Stop(row, "bar")
-            Grow(width)
-        end
+        self:GrowBar(row, index, width, Grow)
     end
 
     -- The best band wears gold, as the top of a board does.
@@ -1322,20 +1262,6 @@ function RankingsUI:StripRows(entry, quality)
     return rows
 end
 
---- The item icon for an ID, or a question mark while the client has none.
-local function ItemIcon(id)
-    local icon
-    if type(C_Item) == "table" and type(C_Item.GetItemIconByID) == "function" then
-        local ok, texture = pcall(C_Item.GetItemIconByID, id)
-        if ok then icon = texture end
-    end
-    if not icon and type(GetItemIcon) == "function" then
-        local ok, texture = pcall(GetItemIcon, id)
-        if ok then icon = texture end
-    end
-    return icon or 134400
-end
-
 --- One icon in a strip: the item's picture in a 1 px edge of its colour.
 --- Hover shows the game's tooltip; Shift-click links it in chat.
 local function NewStripIcon(row)
@@ -1376,7 +1302,7 @@ function RankingsUI:UpdateWorldItems(row, data)
             row.wIcons[index] = icon
         end
         icon.itemID = item.id
-        icon.picture:SetTexture(ItemIcon(item.id))
+        icon.picture:SetTexture(Theme.ItemIcon(item.id) or 134400)
         icon.edge:SetColorTexture(rgb[1], rgb[2], rgb[3], 1)
         icon:ClearAllPoints()
         icon:SetPoint("LEFT", row, "LEFT", STRIP_INDENT + (index - 1) * (STRIP_ICON + STRIP_GAP), 0)
@@ -1454,11 +1380,6 @@ function RankingsUI:WorldRows(onlyWithKills)
 
     rows[1] = { type = "heading", group = "worlddrops",
         note = L.Format("green gear, from %d kills", data.total) }
-
-    if #bands == 0 then
-        rows[2] = { type = "note", text = L["No kills with a level yet."] }
-        return rows
-    end
 
     for _, entry in ipairs(bands) do
         local text, share
@@ -1627,7 +1548,6 @@ local function Words(text)
     text = type(text) == "string" and Util.Trim(text) or ""
     return text ~= "" and text or nil
 end
-RankingsUI.Words = Words
 
 local function Has(text, lower)
     return type(text) == "string" and text:lower():find(lower, 1, true) ~= nil
@@ -1811,7 +1731,7 @@ function RankingsUI:FitColumns(rows)
     -- Every tab shares one width: the room past what the board needs goes
     -- to the best drop and where columns.
     local natural = Columns(widths).total + CHROME
-    local shared = RankingsUI.Claim(math.max(natural, self:HeadWidth()))
+    local shared = ns.UI:Claim(math.max(natural, self:HeadWidth()))
     local spare = shared - natural
     if spare > 0 then
         local half = math.floor(spare / 2)
@@ -1831,13 +1751,6 @@ function RankingsUI:FitColumns(rows)
     end
 
     return math.max(shared, self.columns.total + CHROME)
-end
-
---- The window's shared width, grown to `width` when that is more (see
---- UI:Claim); just `width` before the window is built.
-function RankingsUI.Claim(width)
-    if ns.UI and ns.UI.Claim then return ns.UI:Claim(width) end
-    return width
 end
 
 --- Widen the World Drops columns to fit these rows and the tiles, and
@@ -1876,7 +1789,7 @@ function RankingsUI:FitWorldColumns(rows)
 
     local want = math.max(WorldColumns(widths).total + CHROME, tiles, ns.UI and ns.UI.BASE_WIDTH or 0)
     -- Every tab shares one width; the chance column takes what is spare.
-    want = RankingsUI.Claim(math.max(want, self:HeadWidth()))
+    want = ns.UI:Claim(math.max(want, self:HeadWidth()))
     local room = ns.UI and ns.UI.ScreenRoom and ns.UI:ScreenRoom()
     if type(room) == "number" then want = math.max(math.min(want, room), WorldColumns(widths).total + CHROME) end
 
@@ -2026,7 +1939,6 @@ function RankingsUI:Draw(board, rows)
     self.arriving = false
     self.drawn = true
     if fresh then self.list:Arrive() end
-    self.summary:SetText("")
 
     -- The window grows to fit, never narrower than the search tab's base.
     if ns.UI and ns.UI.frame and ns.UI.tab == "rankings" then ns.UI:ApplySize() end
@@ -2058,8 +1970,6 @@ function RankingsUI:Render(arrive)
     if self.board and (arrive or self.shownGroup ~= self.group) then
         self:Draw(self.board)
     end
-
-    self.summary:SetText("")
 
     local mobs = {}
     ns.Rankings:BuildSoon(function(board)

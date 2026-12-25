@@ -12,9 +12,7 @@ local suite = env.NewSuite("hidelist")
 local ns = env.Load({ ui = true })
 local DB, Search, Tracker, Value = ns.DB, ns.Search, ns.Tracker, ns.Value
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 _G.C_Item = { GetItemInfo = function() return "item", nil, 1, 1, 1, "", "", 1, "", "", 10 end }
 
@@ -240,7 +238,5 @@ suite.check("a spot's right-click offers its mob and its item", choices and #cho
 
 ns.HandleSlash("unhide Kobold Vermin")
 suite.check("all shown again", #DB:HiddenEntries() == 0)
-
-DB.hideWatchers.test = nil
 
 return suite

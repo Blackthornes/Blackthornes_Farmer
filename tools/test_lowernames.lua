@@ -8,7 +8,6 @@ local ns = env.Load()
 local DB = ns.DB
 
 suite.check("lowers a name", DB.Lower("Elwynn Forest") == "elwynn forest")
-suite.check("the same answer twice", DB.Lower("Elwynn Forest") == DB.Lower("Elwynn Forest"))
 
 local item = DB:RegisterItem({ name = "Lower Test Item", category = "Cloth" })
 DB:AddSource(item or "Lower Test Item", { name = "Case Mob", zone = "Durotar", location = "Razor Hill", minLevel = 1, maxLevel = 2 })

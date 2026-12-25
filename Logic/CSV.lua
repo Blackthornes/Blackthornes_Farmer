@@ -78,18 +78,9 @@ local function Percent(part, whole)
     return math.floor(part / whole * 10000 + 0.5) / 100
 end
 
-local function Zone(zone)
-    if ns.Spots and ns.Spots.Show then return ns.Spots.Show(zone) end
-    return zone
-end
-
 local function Coord(coords, index)
     if type(coords) ~= "table" or type(coords[index]) ~= "number" then return nil end
     return math.floor(coords[index] * 10 + 0.5) / 10
-end
-
-local function HidesItem(name)
-    return ns.DB ~= nil and ns.DB:HidesItem(name)
 end
 
 local function HidesSource(name)
@@ -120,13 +111,35 @@ local function SortedNames(map)
     local names = {}
     if type(map) == "table" then
         for name, entry in pairs(map) do
-            if type(name) == "string" and entry ~= nil and not HidesItem(name) then
+            if type(name) == "string" and entry ~= nil and not ns.DB:HidesItem(name) then
                 names[#names + 1] = name
             end
         end
     end
     table.sort(names)
     return names
+end
+
+-- A row for each item of `record`, after the first `width` cells of `base`:
+-- its name, ID, how often and how many, its share of the record's own
+-- `field`, and its price. With no items, `base` alone, so the record counts.
+local function ItemRows(base, width, record, field, price, add)
+    local any = false
+    for _, name in ipairs(SortedNames(record.items)) do
+        local entry = record.items[name]
+        if type(entry) == "table" then
+            any = true
+            local row = { unpack(base, 1, width) }
+            row[width + 1] = name
+            row[width + 2] = entry.id
+            row[width + 3] = tonumber(entry[field]) or 0
+            row[width + 4] = tonumber(entry.count) or 0
+            row[width + 5] = Percent(entry[field], record[field])
+            row[width + 6] = price(name, entry.id)
+            add(row)
+        end
+    end
+    if not any then add(base) end
 end
 
 --------------------------------------------------------------------------------
@@ -159,26 +172,10 @@ SHEETS.loot = {
         return list
     end,
     rows = function(record, price, add)
-        local base = { record.mob, Zone(record.zone), record.location, record.minLevel,
+        local base = { record.mob, ns.Spots.Show(record.zone), record.location, record.minLevel,
             record.maxLevel or record.minLevel, Coord(record.coords, 1), Coord(record.coords, 2),
             tonumber(record.corpses) or 0 }
-        local any = false
-        for _, name in ipairs(SortedNames(record.items)) do
-            local entry = record.items[name]
-            if type(entry) == "table" then
-                any = true
-                local row = { unpack(base, 1, 8) }
-                row[9] = name
-                row[10] = entry.id
-                row[11] = tonumber(entry.corpses) or 0
-                row[12] = tonumber(entry.count) or 0
-                row[13] = Percent(entry.corpses, record.corpses)
-                row[14] = price(name, entry.id)
-                add(row)
-            end
-        end
-        -- Coin alone, or nothing: the corpses still count.
-        if not any then add(base) end
+        ItemRows(base, 8, record, "corpses", price, add)
     end,
 }
 
@@ -238,24 +235,9 @@ SHEETS.gathering = {
         return list
     end,
     rows = function(node, price, add)
-        local base = { node.node, node.kind, Zone(node.zone), node.location,
+        local base = { node.node, node.kind, ns.Spots.Show(node.zone), node.location,
             Coord(node.coords, 1), Coord(node.coords, 2), tonumber(node.gathers) or 0 }
-        local any = false
-        for _, name in ipairs(SortedNames(node.items)) do
-            local entry = node.items[name]
-            if type(entry) == "table" then
-                any = true
-                local row = { unpack(base, 1, 7) }
-                row[8] = name
-                row[9] = entry.id
-                row[10] = tonumber(entry.gathers) or 0
-                row[11] = tonumber(entry.count) or 0
-                row[12] = Percent(entry.gathers, node.gathers)
-                row[13] = price(name, entry.id)
-                add(row)
-            end
-        end
-        if not any then add(base) end
+        ItemRows(base, 7, node, "gathers", price, add)
     end,
 }
 
@@ -282,36 +264,17 @@ SHEETS.fishing = {
         local school = spot.school
         if school == nil or school == "" or school == "open water" then school = L["open water"] end
         if school == "fishing school" then school = L["fishing school"] end
-        local base = { school, Zone(spot.zone), spot.location, Coord(spot.coords, 1),
+        local base = { school, ns.Spots.Show(spot.zone), spot.location, Coord(spot.coords, 1),
             Coord(spot.coords, 2), tonumber(spot.casts) or 0 }
-        local any = false
-        for _, name in ipairs(SortedNames(spot.items)) do
-            local entry = spot.items[name]
-            if type(entry) == "table" then
-                any = true
-                local row = { unpack(base, 1, 6) }
-                row[7] = name
-                row[8] = entry.id
-                row[9] = tonumber(entry.casts) or 0
-                row[10] = tonumber(entry.count) or 0
-                row[11] = Percent(entry.casts, spot.casts)
-                row[12] = price(name, entry.id)
-                add(row)
-            end
-        end
-        if not any then add(base) end
+        ItemRows(base, 6, spot, "casts", price, add)
     end,
 }
-
-CSV.Sheets = SHEETS
 
 --------------------------------------------------------------------------------
 -- Building
 --------------------------------------------------------------------------------
 
-local function InCombat()
-    return type(InCombatLockdown) == "function" and InCombatLockdown() == true
-end
+local InCombat = ns.Util.InCombat
 
 --- Cut `lines` (heading first) into parts of about PART_CHARS, each led by
 --- the heading row.
@@ -370,7 +333,6 @@ function CSV.SheetFor(text)
         if key:sub(1, #text) == text then return key end
     end
     if text == "drops" or text == "harvest" then return "loot" end
-    if text == "fish" then return "fishing" end
     return nil
 end
 

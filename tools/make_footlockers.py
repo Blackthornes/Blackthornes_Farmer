@@ -40,10 +40,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from classic_maps import forever_spot  # noqa: E402
-from make_classic_drops import NAME, lua_string  # noqa: E402
+from make_classic_drops import ITEM_BLOCK, NAME, lua_string  # noqa: E402
+from make_known_drops import unescape, zone_tables  # noqa: E402
 
 OUT = Path("Data/Data_Footlockers.lua")
-ZONES = Path("Data/Zones.lua")
 
 CHEST = 3
 RESPAWN = 300
@@ -51,12 +51,7 @@ LOCKPICKING_TYPE, LOCKPICKING_INDEX = "2", "1"
 LANGUAGES = ["deDE", "esES", "frFR", "ruRU", "zhCN"]
 
 TEMPLATE = re.compile(r"^\((\d+),(\d+),\d+,'((?:[^'\\]|\\.)*)',\d+,\d+,[-\d.]+,(\d+),", re.M)
-BLOCK = re.compile(r"\n  \[(\d+)\] = \{\n(.*?)\n  \},", re.S)
 POINT = re.compile(r"\{ (-?[\d.]+), (-?[\d.]+), (\d+), (\d+) \}")
-
-
-def unescape(text):
-    return text.replace("\\'", "'").replace('\\"', '"').replace("\\\\", "\\")
 
 
 def lock_skills(tables):
@@ -89,15 +84,6 @@ def names(db, language):
     return {int(i): unescape(n) for i, n in NAME.findall(path.read_text(encoding="utf-8"))}
 
 
-def zone_maps():
-    """{ English zone: map ID } and the instance names, from Data/Zones.lua."""
-    text = ZONES.read_text(encoding="utf-8")
-    maps = re.search(r"maps = \{(.*?)\n    \}", text, re.S).group(1)
-    inside = re.search(r"instances = \{(.*?)\n    \}", text, re.S).group(1)
-    return ({n: int(i) for n, i in re.findall(r'\["([^"]+)"\] = (\d+),', maps)},
-            set(re.findall(r'\["([^"]+)"\] = "', inside)))
-
-
 def main():
     if len(sys.argv) != 4:
         sys.exit(__doc__)
@@ -106,12 +92,13 @@ def main():
     needs = chests(world, lock_skills(tables))
     english = names(db, "enUS")
     zones = {int(i): unescape(n) for i, n in NAME.findall((db / "enUS" / "zones.lua").read_text(encoding="utf-8"))}
-    maps, inside = zone_maps()
+    by_id, inside = zone_tables()
+    maps = {zone: map_id for map_id, zone in by_id.items()}
 
     # (name, need, map) -> spots
     found = defaultdict(set)
     ids = defaultdict(set)
-    for thing, body in BLOCK.findall((db / "objects.lua").read_text(encoding="utf-8")):
+    for thing, body in ITEM_BLOCK.findall((db / "objects.lua").read_text(encoding="utf-8")):
         thing = int(thing)
         name = english.get(thing)
         if thing not in needs or not name or "'s " in name + " ":

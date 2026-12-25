@@ -54,12 +54,7 @@ local nameOf = {}      -- [unit token] = the mob's name, as its kills are kept
 
 local GOLD = "ffffe7a0"
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
+local Field = ns.Util.Field
 
 function KillPlates:IsEnabled()
     return not (ns.db and ns.db.killPlates == false)
@@ -126,13 +121,7 @@ end
 -- The labels
 --------------------------------------------------------------------------------
 
-local function PlateFor(unit)
-    local forUnit = Field(_G.C_NamePlate, "GetNamePlateForUnit")
-    if type(forUnit) ~= "function" then return nil end
-    local ok, plate = pcall(forUnit, unit)
-    if ok and type(plate) == "table" then return plate end
-    return nil
-end
+local PlateFor = ns.QuestMobs.PlateFor
 
 --- The nameplate's name text, when the game lets us read it.
 local function NameText(plate)
@@ -313,11 +302,7 @@ function KillPlates.CastTextRoom(bar, frame)
 end
 
 --- Whether a fight is on, read in a pcall; no when the client won't say.
-local function InCombat()
-    if type(InCombatLockdown) ~= "function" then return false end
-    local ok, value = pcall(InCombatLockdown)
-    return ok and value == true
-end
+local InCombat = ns.Util.InCombat
 
 --- How many points the frame stands on, or nil when the client won't say.
 local function Points(frame)

@@ -19,7 +19,6 @@ local check = suite.check
 
 local ns = env.Load({ ui = true })
 local DB, Tracker, UI, Theme, RankUp = ns.DB, ns.Tracker, ns.TrackerUI, ns.Theme, ns.RankUp
-local fire = ns.eventFrame:GetScript("OnEvent")
 
 -- The game's timers: nothing runs until the next frame.
 local queue = {}
@@ -214,6 +213,5 @@ UI.rankDrawn = nil
 redraws = 0
 RankUp:Changed()
 check("a panel never drawn is drawn", redraws >= 1, redraws)
-UI.Redraw = redraw
 
 suite.done()

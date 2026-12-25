@@ -146,7 +146,6 @@ CastAndCatch(OddBobber(), SMALLFISH)
 suite.check("a new object each cast is never a school", Fishing:SchoolStore()[99999] == nil)
 
 -- An English school moused over teaches its ID on the second cast.
-env.world.zone = "Westfall"
 CastAndCatch("GameObject-0-1-0-0-180657-00000000CC", OILY, "Firefin Snapper School")
 CastAndCatch("GameObject-0-1-0-0-180657-00000000CC", OILY, "Firefin Snapper School")
 suite.check("an English school keeps its English name",
@@ -163,10 +162,8 @@ CastAndCatch("GameObject-0-1-0-0-500001-00000000EE", OILY, "Neue Schule")
 suite.check("a real name replaces the stand-in", Fishing:SchoolStore()[500001] == "Neue Schule")
 
 -- The sparkles call a learned school a school by its guid.
-if ns.NodeSparkle and ns.NodeSparkle.Kind then
-    suite.check("the sparkle knows the school in any language",
-        ns.NodeSparkle:Kind("Irgendwas", POOL2) == "school")
-end
+suite.check("the sparkle knows the school in any language",
+    ns.NodeSparkle:Kind("Irgendwas", POOL2) == "school")
 
 -- A client that will not say where loot came from keeps the old way.
 _G.GetLootSourceInfo = nil

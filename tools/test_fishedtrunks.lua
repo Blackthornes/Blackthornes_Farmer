@@ -130,15 +130,11 @@ suite.check("worth per cast counts what's inside the trunk",
 --------------------------------------------------------------------------------
 
 local panel = ns.FishingPanel
-if panel then
-    panel.SetEnabled(panel, true)
-    local session = panel:Session()
-    local before = session.copper or 0
-    panel:Caught(SPOT, { FISH.name, TRUNK.name }, { [FISH.name] = 1, [TRUNK.name] = 1 })
-    local gained = (panel:Session().copper or 0) - before
-    suite.check("the Fishing Panel counts what's inside the trunk", math.abs(gained - 502) < 0.01, gained)
-else
-    suite.check("the Fishing Panel loads", false)
-end
+panel.SetEnabled(panel, true)
+local session = panel:Session()
+local before = session.copper or 0
+panel:Caught(SPOT, { FISH.name, TRUNK.name }, { [FISH.name] = 1, [TRUNK.name] = 1 })
+local gained = (panel:Session().copper or 0) - before
+suite.check("the Fishing Panel counts what's inside the trunk", math.abs(gained - 502) < 0.01, gained)
 
 suite.done()

@@ -56,7 +56,6 @@ XP.NEAR = 3
 
 XP.session = nil
 XP.mobs = {}
-XP.version = 0
 
 --------------------------------------------------------------------------------
 -- Reading the client
@@ -343,7 +342,6 @@ end
 
 --- Tell the bar something moved.
 function XP:Changed(kind, amount, extra)
-    self.version = self.version + 1
     local ui = ns.XPBarUI
     if ui and ui.Changed then
         local ok, err = pcall(ui.Changed, ui, kind, amount, extra)
@@ -512,12 +510,7 @@ end
 -- The quest log
 --------------------------------------------------------------------------------
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
+local Field = ns.Util.Field
 
 --- True for a value the game keeps from addons (a secret). Joining one
 --- works and gives a secret back, so the game is asked.
@@ -700,7 +693,6 @@ function XP.Comma(value)
     local out = digits:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
     return sign .. out
 end
-
 
 --------------------------------------------------------------------------------
 -- Lifecycle

@@ -25,9 +25,7 @@ _G.GetPlayerFacing = function() return 0 end
 
 ns.MapMarkers.ReadKnown = function() return { Herbalism = true, Lockpicking = true } end
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 env.world.mapID = 37
 env.world.position = { 0.45, 0.68 }
@@ -66,6 +64,5 @@ suite.check("the chest is not green", not Same(chest, FarmHUD.COLORS.herb))
 suite.check("nor an ore's or a fish's color",
     not Same(chest, FarmHUD.COLORS.ore) and not Same(chest, FarmHUD.COLORS.fish))
 suite.check("it is the Theme's pale gold", Same(chest, Theme.colors.gilt))
-suite.check("the color table names it", FarmHUD.COLORS.chest == Theme.colors.gilt)
 
 suite.done()

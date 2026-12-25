@@ -44,12 +44,7 @@ for _ = 1, 20 do
     Loot("Plain Bear", { { name = "Thick Hide", id = 7002 } })
 end
 
-local function Find(list, mob)
-    for _, entry in ipairs(list) do
-        if entry.mob == mob then return entry end
-    end
-    return nil
-end
+local Find = env.FindMob
 
 suite.check("off by default", not Rankings.SkipUncommon())
 local board = Rankings:Build()
@@ -76,7 +71,7 @@ suite.check("ticked, the mob's own worth is untouched", (ns.Value:ForMob("Green 
 -- A drop whose quality is not known yet stays in.
 QUALITY[7001] = nil
 suite.check("an unknown quality stays in",
-    not Rankings.IsUncommonOrBetter({ name = "Mystery", id = 7001 }))
+    (Rankings.QualityOf({ name = "Mystery", id = 7001 }) or 0) < 2)
 QUALITY[7001] = 2
 
 ns.HandleSlash("rankings uncommon off")
@@ -158,13 +153,11 @@ suite.check("/farm rankings uncommon off goes back to Nothing", Rankings.Exclude
 
 local box = env.SettingsControl(ns, "farmer", "tally", "Leave Out Drops:")
 suite.check("Settings has the pick", box ~= nil and box.choose ~= nil)
-if box then
-    box.choose("epic")
-    suite.check("picking Epic and Above in Settings sets it", Rankings.Exclude() == "epic")
-    ns.HandleSlash("rankings exclude rare")
-    ns.SettingsUI:Refresh()
-    suite.check("Settings follows the command", box:GetValue() == "rare")
-end
+box.choose("epic")
+suite.check("picking Epic and Above in Settings sets it", Rankings.Exclude() == "epic")
+ns.HandleSlash("rankings exclude rare")
+ns.SettingsUI:Refresh()
+suite.check("Settings follows the command", box:GetValue() == "rare")
 ns.SettingsUI:Hide()
 
 -- A rarity the game hasn't sent yet (the owner, 2026-11-24: with Uncommon

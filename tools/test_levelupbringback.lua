@@ -43,7 +43,6 @@ local YARDS = { ["Bb Wolf"] = 100, ["Bb Spider"] = 200, ["Bb Bear"] = 300 }
 LevelUp.Measure = function(row) return YARDS[row.name], YARDS[row.name] and 0 or nil end
 ns.ZoneBoard:List(ZONE, true)
 
-local realOpen = ns.HideMenu.Open
 local opened
 ns.HideMenu.Open = function(_, items, most) opened = { items = items, most = most } return true end
 local function Texts()
@@ -150,5 +149,4 @@ local most = ns.LevelUpSkipped.HEAD_H + ns.LevelUpSkipped.ROWS * ns.LevelUpSkipp
 check("the window stops growing", Win():GetHeight() == most, tostring(Win():GetHeight()))
 check("and keeps every row to scroll", #ns.LevelUpSkipped.list.data == 21)
 
-ns.HideMenu.Open = realOpen
 suite.done()

@@ -47,11 +47,6 @@ suite.check("North America sends", Contribute:InRegion())
 
 local shipped = Contribute.RECIPIENTS
 Contribute.RECIPIENTS = {}
-local tip
-for _, card in ipairs(ns.WHATS_NEW_TIPS or {}) do
-    if card.key == "shareDrops" then tip = card end
-end
-suite.check("no What's New card offers it", tip == nil)
 
 --------------------------------------------------------------------------------
 -- Pretend accounts

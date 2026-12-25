@@ -250,11 +250,8 @@ suite.check("one run for all of it", twice.SavedFarms:Runs()[1].got == 5
 twice.SavedFarms:Start(id)
 clock = clock + 100
 Fire(twice, "PLAYER_LOGOUT")
-local name = _G.UnitName
-_G.UnitName = nil
 local other = env.Load({ ui = true })
 _G.UnitName = function(unit) if unit == "player" then return "Another" end end
-_G.UnitGUID = function(unit) return unit == "player" and "Player-1-Another" or nil end
 _G.BlackthornesFarmerDB = twice.db
 other.LoadSavedVariables()
 for _, module in ipairs(other.moduleOrder) do
@@ -262,7 +259,6 @@ for _, module in ipairs(other.moduleOrder) do
 end
 Fire(other, "PLAYER_ENTERING_WORLD", false, true)
 suite.check("another character gets no run", other.SavedFarms.run == nil and #other.SavedFarms:Runs() == 0)
-_G.UnitName = name
 
 --------------------------------------------------------------------------------
 -- 4. How long ago

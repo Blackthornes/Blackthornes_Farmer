@@ -1,25 +1,18 @@
 -- Blackthornes Farmer -- UI/NodeSparkle.lua
 -- Sparkles over the herb or ore node you are facing.
 --
--- Colours (the owner, 2026-10-24): herbs and ore take your skill's colour,
--- as recipes do (orange a sure point, yellow likely, green now and then,
--- grey not yet gatherable, which still sparkles); quest objects are blue;
--- chests, schools and the bobber white; gold when no skill can be read or
--- "Sparkle Colors" is unticked (`nodeSparkleColors`, on unless unticked;
--- never rename it). "Skinnable Corpses" (`nodeSparkleCorpses`, off unless
--- ticked; never rename it) sparkles a dead beast you could skin, in your
--- Skinning's colour, until you skin it. "Bobber Beam" (`nodeSparkleBobber`,
--- on unless unticked; never rename it) is the bobber's own switch, since a
--- player found the beam hid the bob (2026-11-07).
+-- Loot beacons are a beam on a dead creature the interact key picks while
+-- it still has loot, in their own colour, height and width. They need the
+-- same game settings as the sparkles, so those are kept on while either is
+-- ticked (`Active`). Once the body is looted, a skinnable corpse's sparkle
+-- takes over.
 --
--- Loot beacons (a player asked, the owner said build it, 2026-11-09): a
--- beam on a dead creature the interact key picks while it still has loot,
--- whatever "Sparkle Look" says, in its own colour, height and width
--- (`lootBeacon`, off unless ticked; `lootBeaconColor`, nil for gold;
--- `lootBeaconHeight` and `lootBeaconWidth`, percent, nil for 100; all
--- account wide, never rename them). It needs the same game settings as the
--- sparkles, so they are kept on while either is ticked (`Active`). Once the
--- body is looted, a skinnable corpse's sparkle takes over.
+-- Settings, account wide, never rename them: `nodeSparkle`,
+-- `nodeSparkleColors` and `nodeSparkleBobber` (on unless unticked),
+-- `nodeSparkleCorpses` and `lootBeacon` (off unless ticked),
+-- `nodeSparkleHideIcon` (on unless unticked), `lootBeaconColor` (nil for
+-- gold), `lootBeaconHeight` and `lootBeaconWidth` (percent, nil for 100),
+-- `nodeSparkleCVars` and `nodeSparkleCVarsLeft`.
 --
 -- The game tells addons nothing about the nodes around you: not where they
 -- are, not where they sit on screen. The one it does name is the node the
@@ -28,20 +21,15 @@
 -- nameplate is a frame that follows the node in the world, so a few
 -- sparkles anchored above it stay on the node as you move.
 --
--- The game's own icon over the object (SoftTargetIconGameObject,
--- SoftTargetIconInteract) is turned on with them; the sparkles gather round
--- it when the nameplate lets us read where it is.
---
--- So, while "Sparkles in the world" is ticked (`nodeSparkle`, on unless
--- unticked; never rename it), Farmer turns on, out of combat, the two game
+-- So, while "Sparkles in the world" is ticked, Farmer turns on, out of combat, the two game
 -- settings that make that nameplate (SoftTargetInteract to "always",
 -- SoftTargetNameplateInteract on) and lets it look farther and all the way
 -- round (SoftTargetInteractRange, SoftTargetInteractArc), keeping what each was in
--- `nodeSparkleCVars` (never rename it) and putting them back when the box
+-- `nodeSparkleCVars` and putting them back when the box
 -- is unticked. Nothing is set that the player had already set that way.
 -- A setting the player turns back themselves after Farmer set it (the
 -- game's Interact Key unticked, a player's report, 2026-11-05) is theirs:
--- Farmer notes it in `nodeSparkleCVarsLeft` (never rename it) and never sets
+-- Farmer notes it in `nodeSparkleCVarsLeft` and never sets
 -- it again, until the player ticks the sparkles box again.
 -- At logout they all go back as the player had them, and the next login
 -- turns them on again (NodeSparkle:RestoreForLogout), so a game started
@@ -56,23 +44,10 @@
 -- objective counts, so its tooltip's objective line and what it gave when
 -- looted before count as well as its name.
 --
--- Without a game controller the game's icon is left out of sight (the
--- owner asked 2026-10-13): it is only there because Farmer turned it on to
--- get the nameplate, and on a keyboard it says nothing the beacon does not.
--- It is made see-through (SetAlpha), never hidden, and put back as it was;
--- see NodeSparkle:VeilIcon. "Hide the game's icon" (`nodeSparkleHideIcon`,
--- on unless unticked; never rename it). A player who had the icon on before
--- Farmer, or who plays with a controller, keeps it.
---
--- The nameplates themselves are Farmer's doing too: with them on, the game
--- puts a name, a health bar and a level over every NPC and object the
--- interact key picks. On an NPC the game then takes the name off its head
--- for a white, cut-short one on the plate, so while the interact key picks
--- a creature that setting goes back to the player's own
--- (NodeSparkle:FitPlateToTarget). While Farmer is the one that turned them on, the
--- plate's pieces other than the icon are see-through the same way (a
--- creature you could attack, or any with friendly nameplates on, keeps its
--- plate). The beacon is anchored to the plate, not parented, so it shows.
+-- The nameplates bring the game's icon, and a name, a health bar and a
+-- level over every NPC and object the interact key picks. What Farmer
+-- turned on is made see-through, never hidden, and put back as it was: see
+-- NodeSparkle:VeilIcon and NodeSparkle:FitPlateToTarget.
 --
 -- Smooth play: no OnUpdate and no timer. The soft target and nameplate
 -- events say when to look again, the anchor makes it follow the node, and
@@ -185,22 +160,13 @@ function NodeSparkle:SetStyle(style)
     end
 end
 
-local function Field(object, key)
-    if type(object) ~= "table" then return nil end
-    local ok, value = pcall(function() return object[key] end)
-    if ok then return value end
-    return nil
-end
+local Field = ns.Util.Field
 
 local function Readable(value)
     return ns.Harvest and ns.Harvest.Readable(value) or nil
 end
 
-local function InCombat()
-    if type(InCombatLockdown) ~= "function" then return false end
-    local ok, value = pcall(InCombatLockdown)
-    return ok and value == true
-end
+local InCombat = ns.Util.InCombat
 
 function NodeSparkle:IsEnabled()
     return not (ns.db and ns.db.nodeSparkle == false)
@@ -601,9 +567,19 @@ end
 NodeSparkle.MAX_LEADING_WORDS = 3
 local bases, basesKey = {}, nil
 
---- The node a name stands for, in lower case: the name itself when Farmer
---- knows it, else the known node it ends with once up to
+--- The key of `set` that a lower case name is, or ends with once up to
 --- MAX_LEADING_WORDS words come off the front. Nil when neither.
+local function KnownEnd(rest, set)
+    for _ = 1, NodeSparkle.MAX_LEADING_WORDS do
+        if set[rest] then return rest end
+        rest = rest:match("^%S+%s+(.+)$")
+        if not rest then return nil end
+    end
+    return set[rest] and rest or nil
+end
+
+--- The node a name stands for, in lower case: the name itself when Farmer
+--- knows it, else the known node it ends with. Nil when neither.
 function NodeSparkle:BaseKey(name)
     if type(name) ~= "string" or name == "" then return nil end
     local set = self:Names()
@@ -611,15 +587,7 @@ function NodeSparkle:BaseKey(name)
     local lower = name:lower()
     local kept = bases[lower]
     if kept ~= nil then return kept or nil end
-    local found = set[lower] and lower or nil
-    local rest = lower
-    for _ = 1, self.MAX_LEADING_WORDS do
-        if found then break end
-        local after = rest:match("^%S+%s+(.+)$")
-        if not after then break end
-        rest = after
-        if set[rest] then found = rest end
-    end
+    local found = KnownEnd(lower, set)
     bases[lower] = found or false
     return found
 end
@@ -629,20 +597,10 @@ end
 function NodeSparkle:NodeNeeds(name)
     if type(name) ~= "string" or name == "" then return nil end
     self:Names()
-    local lower = name:lower()
-    local entry = needs and needs[lower]
-    if not entry then
-        -- A gathered "Wilted Peacebloom" is known by name but not its need:
-        -- take the need of the node it ends with.
-        local rest = lower
-        for _ = 1, self.MAX_LEADING_WORDS do
-            local after = rest:match("^%S+%s+(.+)$")
-            if not after then break end
-            rest = after
-            entry = needs and needs[rest]
-            if entry then break end
-        end
-    end
+    -- A gathered "Wilted Peacebloom" is known by name but not its need:
+    -- take the need of the node it ends with.
+    local key = KnownEnd(name:lower(), needs or {})
+    local entry = key and needs[key]
     if not entry then return nil end
     return entry.skill, entry.need
 end
@@ -1201,7 +1159,6 @@ local function MakeSpark(parent, spec)
     holder:SetSize(spec.size * 2, spec.size * 2)
     holder:SetPoint("CENTER", parent, "CENTER", spec.x, spec.y)
 
-    local r, g, b = NodeSparkle.GOLD[1], NodeSparkle.GOLD[2], NodeSparkle.GOLD[3]
     local tinted = {}
     local pieces = {
         { file = NodeSparkle.GLOW, w = spec.size, h = spec.size, a = 0.45 },
@@ -1213,7 +1170,6 @@ local function MakeSpark(parent, spec)
         texture:SetSize(piece.w, piece.h)
         texture:SetPoint("CENTER")
         pcall(texture.SetBlendMode, texture, "ADD")
-        texture:SetVertexColor(r, g, b, piece.a)
         tinted[#tinted + 1] = { texture = texture, a = piece.a }
     end
 
@@ -1226,21 +1182,18 @@ function NodeSparkle:MakeBeacon(parent)
     local holder = CreateFrame("Frame", nil, parent)
     holder:SetSize(self.BEACON_WIDTH * 3, self.BEACON_HEIGHT)
     holder:SetPoint("BOTTOM", parent, "CENTER", 0, -6)
-    local r, g, b = self.GOLD[1], self.GOLD[2], self.GOLD[3]
 
     local beam = holder:CreateTexture(nil, "OVERLAY")
     beam:SetTexture(self.BEAM)
     beam:SetSize(self.BEACON_WIDTH, self.BEACON_HEIGHT)
     beam:SetPoint("BOTTOM")
     pcall(beam.SetBlendMode, beam, "ADD")
-    beam:SetVertexColor(r, g, b, 1)
 
     local flare = holder:CreateTexture(nil, "OVERLAY")
     flare:SetTexture(self.GLOW)
     flare:SetSize(self.BEACON_WIDTH * 3, self.BEACON_WIDTH * 1.4)
     flare:SetPoint("CENTER", holder, "BOTTOM", 0, 4)
     pcall(flare.SetBlendMode, flare, "ADD")
-    flare:SetVertexColor(r, g, b, 0.8)
 
     local pulse
     local ok, group = pcall(holder.CreateAnimationGroup, holder)
@@ -1363,15 +1316,14 @@ end
 --- Size the beacon, in percent of the usual one; only when it changed.
 function NodeSparkle:SizeBeacon(width, height)
     local light = self.beacon
-    if not light then return end
     local key = width .. ":" .. height
     if light.size == key then return end
     light.size = key
     local w = self.BEACON_WIDTH * width / 100
     local h = self.BEACON_HEIGHT * height / 100
     pcall(light.holder.SetSize, light.holder, w * 3, h)
-    if light.beam then pcall(light.beam.SetSize, light.beam, w, h) end
-    if light.flare then pcall(light.flare.SetSize, light.flare, w * 3, w * 1.4) end
+    pcall(light.beam.SetSize, light.beam, w, h)
+    pcall(light.flare.SetSize, light.flare, w * 3, w * 1.4)
 end
 
 --- Show the light on the plate. With `loot`, the loot beacon: always the
@@ -1402,14 +1354,12 @@ function NodeSparkle:ShowSparkle(plate, guid, color, loot)
     local moving = Moving()
     local beacon = loot or self.Style(self) == "beacon"
     local light = self.beacon
-    if light then
-        light.holder:SetShown(beacon)
-        if beacon and light.pulse and moving then
-            local ok, playing = pcall(light.pulse.IsPlaying, light.pulse)
-            if not (ok and playing == true) then pcall(light.pulse.Play, light.pulse) end
-        elseif light.pulse then
-            pcall(light.pulse.Stop, light.pulse)
-        end
+    light.holder:SetShown(beacon)
+    if beacon and light.pulse and moving then
+        local ok, playing = pcall(light.pulse.IsPlaying, light.pulse)
+        if not (ok and playing == true) then pcall(light.pulse.Play, light.pulse) end
+    elseif light.pulse then
+        pcall(light.pulse.Stop, light.pulse)
     end
     for _, spark in ipairs(self.sparks) do
         local twinkle = spark.twinkle
@@ -1450,16 +1400,11 @@ end
 
 -- The game's tooltip line on a beast that can be skinned, and the English
 -- word, in case a client has no global for it.
-NodeSparkle.SKINNABLE_WORDS = { "Skinnable" }
-
 local function SaysSkinnable(text)
     if type(text) ~= "string" or text == "" then return false end
     local own = Readable(_G.UNIT_SKINNABLE_LEATHER)
     if type(own) == "string" and own ~= "" and text == own then return true end
-    for _, word in ipairs(NodeSparkle.SKINNABLE_WORDS) do
-        if text == word then return true end
-    end
-    return false
+    return text == "Skinnable"
 end
 
 --- The tooltip of what the interact key picks says it can be skinned.
@@ -1902,47 +1847,33 @@ function NodeSparkle:Skinned(guid)
     if guid and self.shownGuid == guid then self:SafeRefresh() end
 end
 
+-- "on" and "off" as typed; anything else turns a switch the other way.
+local function Wanted(word, now)
+    if word == "on" or word == "off" then return word == "on" end
+    return not now
+end
+
+local SWITCHES = {
+    colors = { get = "ColorsOn", set = "SetColors",
+        on = L["sparkles show your skill color."], off = L["sparkles are all gold."] },
+    corpses = { get = "CorpsesOn", set = "SetCorpses",
+        on = L["corpses you can skin sparkle."], off = L["corpses don't sparkle."] },
+    mine = { get = "MineOnly", set = "SetMine",
+        on = L["only herbs, ore and fish for your professions light up."],
+        off = L["every herb, vein and fish school lights up."] },
+    bobber = { get = "BobberOn", set = "SetBobber",
+        on = L["your bobber lights up."], off = L["your bobber stays plain."] },
+}
+SWITCHES.colours = SWITCHES.colors
+
 ns.RegisterCommand("sparkle", L["turn sparkles on or off for the node, school, chest or quest object you face (beacon, sparkles, colors, corpses, mine, bobber, icon, check)"], function(rest)
     local argument = ns.Util.Trim(rest or ""):lower()
     local word, value = argument:match("^(%a+)%s*(%a*)$")
-    if word == "colors" or word == "colours" then
-        local on
-        if value == "on" then on = true
-        elseif value == "off" then on = false
-        else on = not NodeSparkle:ColorsOn() end
-        NodeSparkle:SetColors(on)
-        ns.Print(on and L["sparkles show your skill color."] or L["sparkles are all gold."])
-        if ns.SettingsUI then ns.SettingsUI:Refresh() end
-        return
-    end
-    if word == "corpses" then
-        local on
-        if value == "on" then on = true
-        elseif value == "off" then on = false
-        else on = not NodeSparkle:CorpsesOn() end
-        NodeSparkle:SetCorpses(on)
-        ns.Print(on and L["corpses you can skin sparkle."] or L["corpses don't sparkle."])
-        if ns.SettingsUI then ns.SettingsUI:Refresh() end
-        return
-    end
-    if word == "mine" then
-        local on
-        if value == "on" then on = true
-        elseif value == "off" then on = false
-        else on = not NodeSparkle:MineOnly() end
-        NodeSparkle:SetMine(on)
-        ns.Print(on and L["only herbs, ore and fish for your professions light up."]
-            or L["every herb, vein and fish school lights up."])
-        if ns.SettingsUI then ns.SettingsUI:Refresh() end
-        return
-    end
-    if word == "bobber" then
-        local on
-        if value == "on" then on = true
-        elseif value == "off" then on = false
-        else on = not NodeSparkle:BobberOn() end
-        NodeSparkle:SetBobber(on)
-        ns.Print(on and L["your bobber lights up."] or L["your bobber stays plain."])
+    local switch = SWITCHES[word]
+    if switch then
+        local on = Wanted(value, NodeSparkle[switch.get](NodeSparkle))
+        NodeSparkle[switch.set](NodeSparkle, on)
+        ns.Print(on and switch.on or switch.off)
         if ns.SettingsUI then ns.SettingsUI:Refresh() end
         return
     end
@@ -1973,10 +1904,8 @@ ns.RegisterCommand("sparkle", L["turn sparkles on or off for the node, school, c
         return
     end
     if argument == "icon" or argument == "icon show" or argument == "icon hide" then
-        local hide
-        if argument == "icon show" then hide = false
-        elseif argument == "icon hide" then hide = true
-        else hide = ns.db.nodeSparkleHideIcon == false end
+        local hide = argument ~= "icon show"
+            and (argument == "icon hide" or ns.db.nodeSparkleHideIcon == false)
         NodeSparkle:SetHideIcon(hide)
         ns.Print(hide and L["the game's interact icon is hidden unless you play with a controller."]
             or L["the game's interact icon shows."])
@@ -1987,10 +1916,7 @@ ns.RegisterCommand("sparkle", L["turn sparkles on or off for the node, school, c
         ns.KeepCheck("sparkle check", NodeSparkle.Check, NodeSparkle)
         return
     end
-    local on
-    if argument == "on" then on = true
-    elseif argument == "off" then on = false
-    else on = not NodeSparkle:IsEnabled() end
+    local on = Wanted(argument, NodeSparkle:IsEnabled())
     NodeSparkle:SetEnabled(on)
     ns.Print(on and L["sparkles on."] or L["sparkles off."])
     if ns.SettingsUI then ns.SettingsUI:Refresh() end
@@ -2027,10 +1953,7 @@ ns.RegisterCommand("lootbeacon", L["light a beam over the body you can loot (on,
         if ns.SettingsUI then ns.SettingsUI:Refresh() end
         return
     end
-    local on
-    if argument == "on" then on = true
-    elseif argument == "off" then on = false
-    else on = not NodeSparkle:LootOn() end
+    local on = Wanted(argument, NodeSparkle:LootOn())
     NodeSparkle:SetLoot(on)
     ns.Print(on and L["loot beacons on."] or L["loot beacons off."])
     if ns.SettingsUI then ns.SettingsUI:Refresh() end

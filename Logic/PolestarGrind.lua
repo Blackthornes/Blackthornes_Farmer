@@ -1,7 +1,5 @@
 -- Blackthornes Farmer -- Logic/PolestarGrind.lua
--- Grind to 60 as its own tab in Polestar's guide panel (the owner,
--- 2026-12-06: at the mob, Polestar said "Guide complete" in place of the
--- kill count).
+-- Grind to 60 as its own tab in Polestar's guide panel.
 --
 -- With Polestar picked under "Arrow:" and a Grind to 60 lead followed, the
 -- lead goes to a "Grind to 60" tab, not the shared Blackthornes tab
@@ -20,12 +18,8 @@
 -- Polestar will not open (six tabs open) leaves the arrow as it was and is
 -- asked again after RETRY seconds.
 --
--- Polestar is GPL; nothing of it is copied. The calls are the ones
--- Logic/Polestar.lua already uses, all inside a pcall:
---   Polestar.Lookup.RegisterPlanner(kind, build), Polestar.Lookup.Guide,
---   Polestar.API.ReplaceSteps (API.version 1), Polestar.Engine.TabIds,
---   Engine.GetTabs and Engine.CloseTab. A goal `{ t = "kill", target }`
---   with no quest is one the player ticks: it never ends by itself.
+-- The calls into Polestar are in Logic/PolestarGoals.lua
+-- (PolestarGoals.Tab). A goal `{ t = "kill", target }` with no quest is one the player ticks: it never ends by itself.
 --
 -- Smooth play: steps are made again only when their short key (the lead,
 -- its kills, the rows after it) changed. Nothing runs on a timer.
@@ -41,24 +35,7 @@ PolestarGrind.GUIDE = GUIDE
 PolestarGrind.RETRY = 10
 PolestarGrind.NEXT = 4   -- steps after the lead
 
-local function Now()
-    local ok, now = pcall(function() return GetTime() end)
-    return ok and tonumber(now) or 0
-end
-
-local function Polestar()
-    local link = ns.Polestar
-    if not (link and link.board and link.board.api) then return nil end
-    return link.board.api.Polestar()
-end
-
---- True when Polestar is the arrow picked and there.
-function PolestarGrind.Picked()
-    local link = ns.Polestar
-    if not (link and type(link.ArrowBy) == "function") then return false end
-    local ok, by = pcall(link.ArrowBy)
-    return ok and by == "polestar"
-end
+local Tab = ns.PolestarGoals.Tab(PolestarGrind, KIND, GUIDE)
 
 --------------------------------------------------------------------------------
 -- The steps
@@ -97,19 +74,7 @@ end
 local function RowPoint(row)
     local spot = type(row.spots) == "table" and row.spots[1] or nil
     if type(spot) ~= "table" then return nil end
-    local Arrow = ns.Arrow
-    local okHere, here = pcall(Arrow.Here, Arrow)
-    local ok, target = pcall(Arrow.SpotTarget, Arrow, spot, okHere and here or nil, 1)
-    if ok and type(target) == "table" and type(target.map) == "number"
-        and type(target.x) == "number" and type(target.y) == "number" then
-        return target.map, target.x * 100, target.y * 100
-    end
-    -- Only a far one: in the zone you stand in, a spot with no coords has
-    -- nothing to point at, and its step names the zone instead.
-    if not (ok and type(target) == "table" and target.far) then return nil end
-    local okZone, map, x, y = pcall(ns.Spots.ZonePoint, spot)
-    if not (okZone and map) then return nil end
-    return map, x * 100, y * 100
+    return ns.PolestarGoals.Point(spot)
 end
 
 --- The arrow's own place for the lead (the nearest spot): map, x, y.
@@ -211,32 +176,6 @@ function PolestarGrind.Build()
     return { title = L["Grind to 60"], steps = steps }
 end
 
-local function Plan(polestar)
-    if PolestarGrind.planned then return end
-    local ok = pcall(polestar.Lookup.RegisterPlanner, KIND, function()
-        return PolestarGrind.Build()
-    end)
-    PolestarGrind.planned = ok or nil
-end
-
-local function IsOpen(polestar)
-    local ok, ids = pcall(function() return polestar.Engine.TabIds() end)
-    if not (ok and type(ids) == "table") then return nil end
-    return ids[GUIDE] ~= nil and ids[GUIDE] ~= false
-end
-
-local function CloseTab(polestar)
-    pcall(function()
-        local engine = polestar.Engine
-        for index, tab in ipairs(engine.GetTabs()) do
-            if tab.guideId == GUIDE then
-                engine.CloseTab(index, true)
-                return
-            end
-        end
-    end)
-end
-
 --- Is `state` a Grind to 60 lead Polestar should show here?
 function PolestarGrind.Fits(state)
     if type(state) ~= "table" then return false end
@@ -246,8 +185,8 @@ function PolestarGrind.Fits(state)
     local camp = Arrow and Arrow.grind
     if not (type(camp) == "table" and camp.levelUp ~= nil) then return false end
     if Arrow.pinned or Arrow.pinnedZone then return false end
-    if not PolestarGrind.Picked() then return false end
-    if PolestarGrind.refusedAt and Now() - PolestarGrind.refusedAt < PolestarGrind.RETRY then return false end
+    if not ns.PolestarGoals.Picked() then return false end
+    if PolestarGrind.refusedAt and Tab.Now() - PolestarGrind.refusedAt < PolestarGrind.RETRY then return false end
     return true
 end
 
@@ -258,12 +197,12 @@ function PolestarGrind:Take(state)
         self:Clear()
         return false
     end
-    local polestar = Polestar()
+    local polestar = Tab.Polestar()
     if not polestar then return false end
-    Plan(polestar)
+    Tab.Plan(polestar)
 
     -- The player closed the tab: Forget Arrow.
-    if self.open and IsOpen(polestar) == false then
+    if self.open and Tab.IsOpen(polestar) == false then
         self.open, self.key, self.lead = nil, nil, nil
         if ns.LevelUp then ns.LevelUp:ForgetArrow() end
         return true
@@ -283,7 +222,7 @@ function PolestarGrind:Take(state)
     end
 
     -- A new lead: open the tab again on it, so Polestar starts at its step.
-    if self.open then CloseTab(polestar) end
+    if self.open then Tab.Close(polestar) end
     self.open = nil
     if #PolestarGrind.Steps(state) == 0 then return false end
     PolestarGrind.stamp = ns.PolestarGoals.NewStamp()
@@ -293,7 +232,7 @@ function PolestarGrind:Take(state)
         if ns.Polestar then ns.Polestar:Clear() end
         return true
     end
-    PolestarGrind.refusedAt = Now()
+    PolestarGrind.refusedAt = Tab.Now()
     if ns.Debug then ns.Debug("Polestar would not open the Grind to 60 tab:", tostring(opened)) end
     return false
 end
@@ -302,6 +241,6 @@ end
 function PolestarGrind:Clear()
     if not self.open then return end
     self.open, self.key, self.lead = nil, nil, nil
-    local polestar = Polestar()
-    if polestar then CloseTab(polestar) end
+    local polestar = Tab.Polestar()
+    if polestar then Tab.Close(polestar) end
 end

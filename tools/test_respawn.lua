@@ -32,9 +32,7 @@ _G.GameTooltip.GetUnit = function() return tooltip.unit end
 _G.GameTooltip.GetItem = function() return nil end
 _G.GameTooltipTextLeft1 = { GetText = function() return tooltip.text end }
 
-for _, module in ipairs(ns.moduleOrder) do
-    if module.OnEnable then module:OnEnable() end
-end
+env.Enable(ns)
 
 local MAP = 37
 env.world.zone, env.world.subZone = "Elwynn Forest", "Goldshire"

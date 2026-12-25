@@ -376,10 +376,7 @@ end
 --- Kept per pair: a map's place never moves.
 local rects = {}
 
-local function Read(value)
-    local read = ns.Harvest and ns.Harvest.ReadableNumber or tonumber
-    return read(value)
-end
+local Read = ns.Harvest.ReadableNumber
 
 --- A map point in the world: continent, then the two world axes. A map's
 --- x runs along the world's second axis and its y along the first.

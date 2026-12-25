@@ -82,7 +82,7 @@ Why: Hitches while crafting and a once-a-second minimap redraw (2026-10-09).
   A window that waited for a fight to end and never heard it (2026-11-20).
 
 ## A list that filters by rarity
-Lines: QualityOf|ItemQuality|EXCLUDE_FROM|IsUncommonOrBetter
+Lines: QualityOf|ItemQuality|EXCLUDE_FROM
 Check: An item's rarity can come in late. A list that leaves items out by
   rarity must ask through `Util.ItemQuality` (it asks the game) and build
   again in its `Util.OnRarity` watcher, not only take the new colour.

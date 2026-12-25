@@ -74,13 +74,6 @@ FishingBar.LURES = {
 -- What each lure's enchant on the pole adds, by the enchant's ID.
 FishingBar.LURE_ENCHANTS = { [263] = 25, [264] = 50, [265] = 75, [266] = 100 }
 
-local PLACES = {
-    MERCHANT_SHOW = "MERCHANT_CLOSED",
-    BANKFRAME_OPENED = "BANKFRAME_CLOSED",
-    MAIL_SHOW = "MAIL_CLOSED",
-    AUCTION_HOUSE_SHOW = "AUCTION_HOUSE_CLOSED",
-    TRADE_SHOW = "TRADE_CLOSED",
-}
 -- The game's window for each, read only: a close the client never said
 -- (walking away from a mailbox) left the window hidden until a /reload.
 local PLACE_FRAMES = {
@@ -99,21 +92,9 @@ FishingBar.needs = {}
 -- Client calls
 --------------------------------------------------------------------------------
 
-local function Number(value)
-    local ok, n = pcall(function()
-        local n = tonumber(value)
-        if n then return n + 0 end
-    end)
-    if ok and type(n) == "number" then return n end
-    return nil
-end
+local Number = ns.Util.Number
 
-local function InCombat()
-    local fn = rawget(_G, "InCombatLockdown")
-    if type(fn) ~= "function" then return false end
-    local ok, fighting = pcall(fn)
-    return ok and fighting and true or false
-end
+local InCombat = ns.Util.InCombat
 
 --- Is a fishing pole in the main hand?
 function FishingBar.HoldsPole()
@@ -455,7 +436,6 @@ function FishingBar:Build()
     cast:SetLines(L["Cast"])
     Tooltip(cast, L["Cast your line."])
     self.cast = cast
-    self.castSecure = cast
 
     local lure = ns.Plaque.Create(frame, {
         width = half,
@@ -899,12 +879,7 @@ end
 
 function FishingBar:SetUseLure(on)
     if not ns.db then return end
-    if ns.OneKeyFishing then
-        ns.OneKeyFishing:SetSkipsLures(not on)
-    else
-        ns.db.oneKeyFishingNoLure = not on
-        self:ShowUseLure()
-    end
+    ns.OneKeyFishing:SetSkipsLures(not on)
 end
 
 --- Show the choice as saved, from either place it is changed.
@@ -952,8 +927,8 @@ function FishingBar:Update()
     end
 
     local frame = self:Build()
-    self.castSecure:SetAttribute("type", "spell")
-    self.castSecure:SetAttribute("spell", self.SpellName())
+    self.cast:SetAttribute("type", "spell")
+    self.cast:SetAttribute("spell", self.SpellName())
     if not frame:IsShown() then frame:Show() end
     self:DrawLines()
     self:DrawList()
@@ -999,7 +974,7 @@ function FishingBar:OnEnable()
         FishingBar:Update()
     end)
 
-    for open, close in pairs(PLACES) do
+    for open, close in pairs(ns.Util.PLACES) do
         ns.RegisterEvent(self, open, function()
             FishingBar.at[open] = true
             FishingBar:Update()

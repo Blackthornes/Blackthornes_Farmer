@@ -166,7 +166,6 @@ check("no spots, no spot sentence", not UIPath.SubText(herbs, herbs.stops[herbs.
 ns.HandleSlash("grind 20-30 ore")
 check("the path shows on Ore", UIPath.frame:IsShown() and GrindingUI.pathRoom > 0)
 check("its heading", UIPath.head:GetText() == "Mining: 87 / 150" and UIPath.note:GetText() == "Gather to cap")
-check("no gold footer: it sits on the row's hover", not UIPath.foot:IsShown())
 local rows = UIPath.rows
 check("a done row, then the one you're on", rows[1]:IsShown() and rows[1].stop.state == "done"
     and rows[1].done:IsShown() and not rows[1].button:IsShown())
@@ -178,16 +177,13 @@ check("the list moves down under it", GrindingUI.headings.mob._point[3] == -8 - 
 check("Set Goal shows", UIPath.goalButton:IsShown())
 
 local aimed
-local grind0 = ns.Arrow.Grind
 ns.Arrow.Grind = function(_, camp) aimed = camp return true end
-local print0 = ns.Print
 ns.Print = function() end
 rows[2].button:GetScript("OnClick")(rows[2].button, "LeftButton")
 check("Show the Way aims the arrow at your spots", aimed and aimed.zone == "Wetlands" and #aimed.mobs == 4
     and aimed.mobs[1].name == "Tin Vein", aimed and #aimed.mobs)
 
 local set, opened
-local setGoal0, show0 = ns.Goals.Set, ns.GoalsUI.Show
 ns.Goals.Set = function(_, name, amount)
     set = { name, amount }
     return { item = name, target = amount, have = 0 }
@@ -198,7 +194,6 @@ local current = GatherToCap:Path("ore").stops[GatherToCap:Path("ore").current]
 check("Set Goal asks for the main item", set and set[1] == "Tin Ore"
     and set[2] >= math.max(20, current.gathers), set and set[2])
 check("and opens the goals", opened)
-ns.Goals.Set, ns.GoalsUI.Show = setGoal0, show0
 
 ns.HandleSlash("grind herbs")
 check("Herbs has its own", UIPath.frame:IsShown() and UIPath.head:GetText() == "Herbalism: 12 / 75")
@@ -262,7 +257,5 @@ check("Show the Way follows the camp", aimed == onSkin.camp)
 ns.HandleSlash("grind leather")
 check("the Leather view shows it", UIPath.frame:IsShown()
     and UIPath.head:GetText() == "Skinning: 94 / 150")
-
-ns.Arrow.Grind, ns.Print = grind0, print0
 
 suite.done()

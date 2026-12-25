@@ -61,8 +61,6 @@ DEFAULT_OUTPUT = os.path.join(ROOT, "Data", "Data_Harvested.lua")
 # SavedVariables fix. A saved file without its stamp predates that login and
 # holds only part of the total.
 CARRYOVER = os.path.join(ROOT, "Data", "Harvest_Carryover.lua")
-TOC = os.path.join(ROOT, "Blackthornes_Farmer.toc")
-TOC_LINE = "Data\\Data_Harvested.lua"
 
 # Where a Windows install usually lives. The owner's is the first one; the rest are
 # ordinary defaults, so this works on someone else's machine too.
@@ -142,35 +140,16 @@ def carryover_id(lua):
     return carryover["id"] if carryover is not None else None
 
 
-def published_corpses(path):
-    """How many corpses the data file about to be replaced was built from.
-
-    Read off the header ExportAll writes, so it is None for a file this script
-    did not write.
-    """
+def published_count(path, pattern):
+    """The number `pattern` finds in the header ExportAll wrote on the data
+    file about to be replaced, or None when it is not there."""
     if not os.path.isfile(path):
         return None
 
     with open(path, encoding="utf-8") as handle:
-        match = re.search(r"^-- \d+ mobs, (\d+) corpses looted\.",
-                          handle.read(), re.M)
+        match = re.search(pattern, handle.read(), re.M)
 
     return int(match.group(1)) if match else None
-
-
-def published_casts(path):
-    """How many fishing casts the data file about to be replaced was built from.
-
-    0 for a file with no fishing line (written before fishing was recorded, or
-    with nothing caught), None for a file that is not there.
-    """
-    if not os.path.isfile(path):
-        return None
-
-    with open(path, encoding="utf-8") as handle:
-        match = re.search(r"^-- (\d+) fishing casts\.", handle.read(), re.M)
-
-    return int(match.group(1)) if match else 0
 
 
 def load_addon(lua, records, fishing=None, creature_types=None, tracker=None):
@@ -464,7 +443,7 @@ CASTS_LINE = re.compile(r"^-- \d+ fishing casts\.$", re.M)
 
 def keep_fishing(text, path, casts_now, casts_before):
     """Fishing keeps whole, from whichever side made more casts."""
-    if casts_before is None or casts_now >= casts_before:
+    if casts_now >= casts_before:
         return text
 
     with open(path, encoding="utf-8") as handle:
@@ -504,40 +483,15 @@ def describe(ns):
     return "\n".join(lines)
 
 
-def ensure_toc_line():
-    """Add the generated file to the TOC if it is not already there.
-
-    A file missing from the TOC never loads and the client says nothing about
-    it, which is the single easiest way to lose an afternoon on this project.
-    """
-    with open(TOC, encoding="utf-8") as handle:
-        content = handle.read()
-
-    if TOC_LINE in content:
-        return False
-
-    # Last in load order: it registers items the seed files may also register,
-    # and merging onto an existing item is what DB:RegisterItem does.
-    content = content.rstrip("\n") + "\n" + TOC_LINE + "\n"
-
-    with open(TOC, "w", encoding="utf-8") as handle:
-        handle.write(content)
-
-    return True
-
-
 def node_items():
     """Names of every herb and ore the data knows as a node, from the Classic drops file."""
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Data", "Data_ClassicDrops.lua")
     names = set()
-    try:
-        with open(path, encoding="utf-8") as handle:
-            for line in handle:
-                found = re.search(r'name = "([^"]+)", id = \d+, category = "(Herbalism|Mining)"', line)
-                if found:
-                    names.add(found.group(1))
-    except OSError:
-        pass
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            found = re.search(r'name = "([^"]+)", id = \d+, category = "(Herbalism|Mining)"', line)
+            if found:
+                names.add(found.group(1))
     return names
 
 
@@ -659,7 +613,7 @@ def main():
     # wrong in game -- a reset, or a client that has stopped reading saved
     # variables back again. Either way the repository keeps what it has until
     # someone says otherwise.
-    before = published_corpses(output)
+    before = published_count(output, r"^-- \d+ mobs, (\d+) corpses looted\.")
     now = int(harvest.CountCorpses(harvest))
 
     if (before is not None and now < before and not args.allow_smaller
@@ -671,11 +625,11 @@ def main():
             "use --allow-smaller. If not, send this to Claude."
             % (now, os.path.basename(output), before))
 
-    # The same for fishing casts.
-    casts_before = published_casts(output)
+    # The same for fishing casts; a file with nothing caught has no line for them.
+    casts_before = published_count(output, r"^-- (\d+) fishing casts\.") or 0
     casts_now = int(ns.Fishing.CountCasts(ns.Fishing))
 
-    if (casts_before is not None and casts_now < casts_before and not args.allow_smaller
+    if (casts_now < casts_before and not args.allow_smaller
             and not args.keep_published and not (args.list or args.stdout)):
         raise SystemExit(
             "\nthe saved fishing record has %d casts but %s was built from %d.\n"
@@ -713,10 +667,6 @@ def main():
         handle.write(packed)
 
     print("\nwrote %s" % output)
-
-    if output == os.path.abspath(DEFAULT_OUTPUT) and ensure_toc_line():
-        print("added %s to Blackthornes_Farmer.toc" % TOC_LINE)
-        print("that is a TOC change, so restart WoW rather than /reload.")
 
     return 0
 

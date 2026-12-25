@@ -104,13 +104,15 @@ end
 -- Your skill
 --------------------------------------------------------------------------------
 
+-- Is `name`, as the client gives it, the skill `english`?
+local function Named(name, english)
+    name = ns.Harvest.Readable(name)
+    return name and ns.Gathering.SkillOf(name, { english }) == english
+end
+
 --- Your skill and cap in `english` ("Mining"), or nil when you lack it or
 --- the client will not say. Read in a pcall, every call.
 function GatherToCap.ReadSkill(english)
-    local function Match(name)
-        name = ns.Harvest.Readable(name)
-        return name and ns.Gathering.SkillOf(name, { english }) == english
-    end
 
     if type(GetProfessions) == "function" and type(GetProfessionInfo) == "function" then
         -- Two main professions, then Archaeology, Fishing and Cooking:
@@ -121,7 +123,7 @@ function GatherToCap.ReadSkill(english)
                 Number(third) or false, Number(fourth) or false, Number(fifth) or false }) do
                 if index then
                     local got, name, _, rank, most = pcall(GetProfessionInfo, index)
-                    if got and Match(name) then
+                    if got and Named(name, english) then
                         local skill = Number(rank)
                         if skill then return skill, Number(most) end
                     end
@@ -137,7 +139,7 @@ function GatherToCap.ReadSkill(english)
         local ok, lines = pcall(GetNumSkillLines)
         for index = 1, ok and Number(lines) or 0 do
             local got, name, header, _, rank, _, _, most = pcall(GetSkillLineInfo, index)
-            if got and not header and Match(name) then
+            if got and not header and Named(name, english) then
                 local skill = Number(rank)
                 if skill and skill > 0 and (not best or skill > best) then
                     best, bestMost = skill, Number(most)
@@ -153,16 +155,12 @@ end
 --- won't say. Read in a pcall, every call; the highest line named for the
 --- skill wins, as in ReadSkill.
 function GatherToCap.ReadBonus(english)
-    local function Match(name)
-        name = ns.Harvest.Readable(name)
-        return name and ns.Gathering.SkillOf(name, { english }) == english
-    end
     local best
     if type(GetNumSkillLines) == "function" and type(GetSkillLineInfo) == "function" then
         local ok, lines = pcall(GetNumSkillLines)
         for index = 1, ok and Number(lines) or 0 do
             local got, name, header, _, rank, _, bonus = pcall(GetSkillLineInfo, index)
-            if got and not header and Match(name) then
+            if got and not header and Named(name, english) then
                 rank, bonus = Number(rank), Number(bonus)
                 if rank and rank > 0 and bonus and (not best or bonus > best) then best = bonus end
             end
@@ -285,12 +283,8 @@ GatherToCap.SIDE_ZONES = {
 
 --- The player's side, "Alliance" or "Horde", or nil when the client won't say.
 function GatherToCap.PlayerSide()
-    if type(UnitFactionGroup) ~= "function" then return nil end
-    local ok, side = pcall(UnitFactionGroup, "player")
-    if not ok or type(side) ~= "string" then return nil end
-    local same, readable = pcall(function() return side == "Alliance" or side == "Horde" end)
-    if same and readable then return side end
-    return nil
+    local side = ns.Travel.Side()
+    return side == "A" and "Alliance" or side == "H" and "Horde" or nil
 end
 
 --- Of `zones` ({ zone, minLevel, maxLevel }), the one for a player of `level`

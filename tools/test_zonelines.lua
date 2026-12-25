@@ -98,7 +98,6 @@ local mobs = Tracker:Store()
 mobs["Old Bat"] = { kills = 30, items = { ["Large Fang"] = 30 }, qty = {}, stacks = {},
     copper = 300, coinKills = 30,
     places = { ["Ruins, Duskwood"] = 20, ["Hill, Redridge Mountains"] = 10 } }
-ns.Harvest.records = ns.Harvest.records or {}
 ns.Harvest.records["Old Bat|Duskwood|Ruins"] = { mob = "Old Bat", zone = "Duskwood", location = "Ruins",
     corpses = 20, items = { ["Large Fang"] = { count = 20, corpses = 20 } } }
 ns.Harvest.records["Old Bat|Redridge Mountains|Hill"] = { mob = "Old Bat", zone = "Redridge Mountains",

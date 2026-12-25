@@ -10,13 +10,13 @@ local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("version")
 
 --- Load the addon with the TOC's Version field reading `value`.
-local function LoadWith(value)
+local function LoadWith(value, opts)
     _G.C_AddOns = {
         GetAddOnMetadata = function(_, field)
             if field == "Version" then return value end
         end,
     }
-    local ns = env.Load()
+    local ns = env.Load(opts)
     _G.C_AddOns = nil
     return ns
 end
@@ -44,13 +44,7 @@ suite.check("no version at all is the released one", ns.VERSION == ns.RELEASED_V
 
 -- Shown in the window's corner and at the top of Settings (2026-10-09: a
 -- player asked to see at a glance which version he runs).
-_G.C_AddOns = {
-    GetAddOnMetadata = function(_, field)
-        if field == "Version" then return "v0.20.0" end
-    end,
-}
-ns = env.Load({ ui = true })
-_G.C_AddOns = nil
+ns = LoadWith("v0.20.0", { ui = true })
 ns.UI:Build()
 suite.check("the main window shows the version",
     ns.UI.versionLabel and ns.UI.versionLabel:GetText() == "v0.20.0",

@@ -89,18 +89,9 @@ local function Number(value)
     return value
 end
 
-local function Now()
-    if type(GetTime) ~= "function" then return nil end
-    local ok, now = pcall(GetTime)
-    return ok and type(now) == "number" and now or nil
-end
+local Now = ns.Util.Now
 
-local function Clock()
-    local fn = _G.time or (os and os.time)
-    if type(fn) ~= "function" then return nil end
-    local ok, now = pcall(fn)
-    return ok and type(now) == "number" and now or nil
-end
+local Clock = ns.Stats.Clock
 
 local function InCombat()
     if type(InCombatLockdown) ~= "function" then return false end
@@ -181,7 +172,6 @@ end
 local function OneIn(chance)
     return math.max(2, math.floor(1 / chance + 0.5))
 end
-Moments.OneIn = OneIn
 
 local function Hidden(name)
     return ns.DB and ns.DB.HidesItem and ns.DB:HidesItem(name) or false
@@ -201,7 +191,6 @@ local function Green(name)
     local q = FX and FX.QualityOf and FX.QualityOf(name)
     return type(q) == "number" and q >= Moments.MIN_QUALITY
 end
-Moments.Green = Green
 
 --------------------------------------------------------------------------------
 -- A kill
@@ -323,13 +312,11 @@ function Moments:Corpse(mobName, items, quantities, copper, run)
                     run.bestDrop = { name = name, unit = unit }
                 end
                 -- What each drop came to over the run, for the recap's rows.
-                if run then
-                    run.items = run.items or {}
-                    local kept = run.items[name] or { count = 0, worth = 0 }
-                    kept.count = kept.count + count
-                    kept.worth = kept.worth + unit * count
-                    run.items[name] = kept
-                end
+                run.items = run.items or {}
+                local kept = run.items[name] or { count = 0, worth = 0 }
+                kept.count = kept.count + count
+                kept.worth = kept.worth + unit * count
+                run.items[name] = kept
             end
         end
     end

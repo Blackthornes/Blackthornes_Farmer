@@ -50,7 +50,6 @@ GatherRoute.MAX_SKIN_SPOTS = 500
 
 -- The kind the Grind page shows the route for (herb, ore or skin), or nil
 -- for every ticked kind.
-GatherRoute.page = nil
 
 GatherRoute.version = 0
 
@@ -595,6 +594,20 @@ function GatherRoute.Order(mapID, spots, x, y, now, dist)
     return first
 end
 
+-- The nearest `count` of `list` to (x, y), leaving out `skip` and done ones.
+local function NearestOf(map, list, x, y, count, skip, done)
+    local sorted = {}
+    for _, spot in ipairs(list) do
+        if spot ~= skip and not (done and done[spot]) then
+            sorted[#sorted + 1] = { spot = spot, yards = (GatherRoute.Yards(map, x, y, spot.x, spot.y)) }
+        end
+    end
+    table.sort(sorted, function(a, b) return a.yards < b.yards end)
+    local out = {}
+    for i = 1, math.min(count, #sorted) do out[i] = sorted[i].spot end
+    return out
+end
+
 --- The nearest MAX_STOPS of `spots` to (x, y).
 local function Nearest(mapID, spots, x, y)
     if #spots <= GatherRoute.MAX_STOPS or not (x and y) then
@@ -602,14 +615,7 @@ local function Nearest(mapID, spots, x, y)
         for i = 1, math.min(#spots, GatherRoute.MAX_STOPS) do list[i] = spots[i] end
         return list
     end
-    local sorted = {}
-    for i, spot in ipairs(spots) do
-        sorted[i] = { spot = spot, yards = (GatherRoute.Yards(mapID, x, y, spot.x, spot.y)) }
-    end
-    table.sort(sorted, function(a, b) return a.yards < b.yards end)
-    local list = {}
-    for i = 1, GatherRoute.MAX_STOPS do list[i] = sorted[i].spot end
-    return list
+    return NearestOf(mapID, spots, x, y, GatherRoute.MAX_STOPS)
 end
 
 --------------------------------------------------------------------------------
@@ -666,34 +672,12 @@ function GatherRoute.WalkEngine()
     return engine
 end
 
---- Where a map point (0 to 1) is in the world, as Polestar's router reads
---- it: instance map ID, x, y; nil when the client won't say.
-function GatherRoute.WorldOf(map, x, y)
-    if type(C_Map) ~= "table" or type(C_Map.GetWorldPosFromMapPos) ~= "function"
-        or type(CreateVector2D) ~= "function" then
-        return nil
-    end
-    local ok, c, position = pcall(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(x, y))
-    if not ok or type(position) ~= "table" then return nil end
-    local wx, wy
-    if type(position.GetXY) == "function" then
-        local read, a, b = pcall(position.GetXY, position)
-        if read then wx, wy = a, b end
-    else
-        wx, wy = position.x, position.y
-    end
-    local Readable = ns.Harvest.ReadableNumber
-    c, wx, wy = Readable(c), Readable(wx), Readable(wy)
-    if not (c and wx and wy) then return nil end
-    return c, wx, wy
-end
-
 local function SpotWorld(spot)
     local walks = GatherRoute.walks
     local key = KeyOf(spot)
     local known = walks.worlds[key]
     if known == nil then
-        local c, wx, wy = GatherRoute.WorldOf(spot.map, spot.x, spot.y)
+        local c, wx, wy = ns.Travel.WorldPos(spot.map, spot.x, spot.y)
         known = c and { c, wx, wy } or false
         walks.worlds[key] = known
     end
@@ -751,20 +735,6 @@ function GatherRoute.WalkFrom(map, x, y, spot)
     return Priced(straight, nil)
 end
 
--- The nearest `count` of `list` to (x, y), leaving out `skip` and done ones.
-local function NearestOf(map, list, x, y, count, skip, done)
-    local sorted = {}
-    for _, spot in ipairs(list) do
-        if spot ~= skip and not (done and done[spot]) then
-            sorted[#sorted + 1] = { spot = spot, yards = (GatherRoute.Yards(map, x, y, spot.x, spot.y)) }
-        end
-    end
-    table.sort(sorted, function(a, b) return a.yards < b.yards end)
-    local out = {}
-    for i = 1, math.min(count, #sorted) do out[i] = sorted[i].spot end
-    return out
-end
-
 local function Keep(walks, key, got)
     if walks.count > GatherRoute.WALK_KEEP then
         walks.costs, walks.count, walks.priced, walks.settled = {}, 0, {}, {}
@@ -792,7 +762,7 @@ function GatherRoute:SendWalks(engine, map, source, targets, key, now)
         return false
     end
     local c, sx, sy
-    if key then c, sx, sy = SpotWorld(source) else c, sx, sy = GatherRoute.WorldOf(map, source.x, source.y) end
+    if key then c, sx, sy = SpotWorld(source) else c, sx, sy = ns.Travel.WorldPos(map, source.x, source.y) end
     if not c then return Failed() end
     if type(engine.Available) == "function" then
         local ok, can = pcall(engine.Available, c)
@@ -1008,7 +978,6 @@ function GatherRoute:Layout(map, x, y, now)
     local fresh = layout and layout.key == key and layout.at and now and now - layout.at < GatherRoute.LAYOUT_KEEP
     local opened = ns.Value and ns.Value.BeginPass and ns.Value:BeginPass()
     if not fresh then
-        GatherRoute.layouts = (GatherRoute.layouts or 0) + 1
         local byMap = self:SpotsByMap(kinds)
         local gathered = {}
         -- Spots another addon saved, on the map you stand on and the one the
@@ -1029,7 +998,6 @@ function GatherRoute:Layout(map, x, y, now)
         layout = {
             key = key, at = now, kinds = kinds, zones = zones,
             hereZone = map and GatherRoute.ZoneOf(map) or nil,
-            spotsHere = map and byMap[map] and #byMap[map] or 0,
         }
         -- The zone the route is for: where you stand, or with Current Zone
         -- Only unticked the best zone you know.
@@ -1039,10 +1007,7 @@ function GatherRoute:Layout(map, x, y, now)
         layout.map = routeMap
         layout.gathered = routeMap and gathered[routeMap] or 0
         layout.zone = routeMap and GatherRoute.ZoneOf(routeMap) or layout.hereZone
-        for _, entry in ipairs(zones) do
-            if entry.map ~= map then layout.best = entry; break end
-        end
-        if layout.best and zones[1] and zones[1].map == map then layout.best = nil end
+        if zones[1] and zones[1].map ~= map then layout.best = zones[1] end
         layout.spots = routeMap and byMap[routeMap] or {}
         self.layout = layout
     end
@@ -1601,13 +1566,7 @@ function GatherRoute:Look()
 end
 
 function GatherRoute:Watch(on)
-    if self.ticker then
-        pcall(self.ticker.Cancel, self.ticker)
-        self.ticker = nil
-    end
-    if on and type(C_Timer) == "table" and type(C_Timer.NewTicker) == "function" then
-        self.ticker = C_Timer.NewTicker(GatherRoute.LOOK, function() GatherRoute:Look() end)
-    end
+    ns.Util.Watch(self, GatherRoute.LOOK, on and function() GatherRoute:Look() end)
 end
 
 --------------------------------------------------------------------------------

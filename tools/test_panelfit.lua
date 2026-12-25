@@ -124,8 +124,6 @@ ns.db.trackerWidth, ns.db.trackerHeight = nil, nil
 
 local FISH = "Raw Slitherskin Mackerel"
 Tracker:Reset()
-ns.db.tracker = ns.db.tracker or {}
-ns.db.tracker.looks = ns.db.tracker.looks or {}
 ns.db.tracker.looks[FISH] = { id = 6303 }
 
 -- Two hours of fishing, a fish a minute: 120s.
@@ -198,16 +196,13 @@ Loot("Kobold Vermin", {
 TUI:SetTab("loot")
 suite.check("sorted by value", TUI:Sort("loot") == "value")
 suite.check("the best earner wears a medal", TUI.lines[1].medal:IsShown())
-TUI:NextSort()
+TUI:SetSort("count")
 suite.check("sorted by count, no medals", TUI:Sort("loot") == "count" and not TUI.lines[1].medal:IsShown())
-TUI:NextSort()
+TUI:SetSort("name")
 suite.check("sorted by name, no medals", TUI:Sort("loot") == "name" and not TUI.lines[1].medal:IsShown())
 suite.check("the rank is still there", TUI.lines[1].rank:GetText() == "1")
-TUI:NextSort()
+TUI:SetSort("value")
 suite.check("back to value, medals again", TUI:Sort("loot") == "value" and TUI.lines[1].medal:IsShown())
 TUI:SetTab("farm")
-
-_G.GetTime = nil
-_G.C_Item = nil
 
 suite.done()
