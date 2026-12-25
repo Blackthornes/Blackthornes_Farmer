@@ -36,7 +36,9 @@
 -- `sharedDrops`, `sharedIn` and `sharedLog` (only on a receiving character's
 -- account; the log is each finished share, for `/farm share drops log`).
 -- The first two hold their records as lines of text (Logic/DropPack.lua);
--- `sharedUnpacked` is true once `/farm share drops unpack` was typed.
+-- `sharedUnpacked` is true once `/farm share drops unpack` was typed, and
+-- `sharedPacked` says how the last packing went ({ asked, loaded,
+-- began, at, made, stayed, failed }).
 
 local _, ns = ...
 local L = ns.L
@@ -338,7 +340,8 @@ local function Clock()
 end
 
 --- Run `work(tick)` a little a frame, out of fights, until it is done or
---- `stop()` says so; `done` is called only when it finished.
+--- `stop()` says so. `done(err)` is called at the end, with what went wrong
+--- if something did.
 local function OverFrames(work, stop, done)
     local started, count
     local job = coroutine.create(function()
@@ -364,7 +367,7 @@ local function OverFrames(work, stop, done)
         if not ok then ns.Debug("packing sent drops:", tostring(err)) end
         if not ok or coroutine.status(job) == "dead" then
             Contribute.packing = nil
-            if ok and done then done() end
+            done(not ok and tostring(err) or nil)
             return
         end
         C_Timer.After(0, Step)
@@ -372,15 +375,26 @@ local function OverFrames(work, stop, done)
     C_Timer.After(0, Step)
 end
 
---- Pack what is still in tables. Waits for a sync under way to end: Finish
---- asks again.
+--- Pack what is still in tables. A sync may run beside it: a record is
+--- packed or opened whole, never across two frames. Only the ledger of the
+--- sender being heard is left for when that sync ends (Finish).
 function Contribute:PackSoon()
     local db = ns.db
-    if self.packing or self.current or not ns.DropPack or type(db) ~= "table" or db.sharedUnpacked
-        or type(db.sharedDrops) ~= "table" or type(C_Timer) ~= "table" then return end
-    self.packing = true
-    OverFrames(function(tick) ns.DropPack.PackAll(db, tick) end,
-        function() return self.current or db.sharedUnpacked or ns.db ~= db end)
+    if type(db) ~= "table" or db.sharedUnpacked or type(db.sharedDrops) ~= "table" then return end
+    if self.packing then self.packAgain = true return end
+    -- Noted from the start, so a save tells how far a run came.
+    local note = { asked = time(), loaded = ns.DropPack ~= nil }
+    db.sharedPacked = note
+    if not ns.DropPack or type(C_Timer) ~= "table" then return end
+    self.packing, self.packAgain = true, nil
+    local made, stayed
+    OverFrames(function(tick)
+        note.began = time()
+        made, stayed = ns.DropPack.PackAll(db, tick, self.current and self.current.key)
+    end, function() return db.sharedUnpacked or ns.db ~= db end, function(err)
+        note.at, note.made, note.stayed, note.failed = time(), made, stayed, err
+        if self.packAgain and not err then self:PackSoon() end
+    end)
 end
 
 --- `/farm share drops unpack` puts the tables back, for an older Farmer to
@@ -400,7 +414,8 @@ function Contribute:SetPacked(on)
     OverFrames(function(tick)
         local _
         _, failed = ns.DropPack.OpenAll(db, tick)
-    end, function() return not db.sharedUnpacked or ns.db ~= db end, function()
+    end, function() return not db.sharedUnpacked or ns.db ~= db end, function(err)
+        if err then return end
         ns.Print(failed == 0 and L["The drops players sent you are stored the old way again."]
             or L.Format("%d of the drops players sent you could not be read. They were left as they are.", failed))
     end)

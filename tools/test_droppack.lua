@@ -135,17 +135,36 @@ _G.InCombatLockdown = function() return true end
 Contribute:PackSoon()
 Run(5)
 check("nothing is packed in a fight", type(ns.db.sharedDrops[KEY]) == "table")
+check("and the note says it waits", ns.db.sharedPacked.asked == 1000 and ns.db.sharedPacked.began == nil)
 _G.InCombatLockdown = function() return false end
 Run(2)
 check("one frame does not do it all", Contribute.packing == true)
-Contribute.current = { key = "player:0a" }
+-- One sender after another kept a sync under way for a whole session, and
+-- nothing was packed (2026-12-25): packing goes on beside a sync, and only
+-- the ledger of the sender being heard waits for its end.
+Contribute.current = { key = "player:0a", name = "Ana Smith", online = true, syncStart = time() }
 Run()
-check("a sync starting stops it", not Contribute.packing)
-Contribute.current = nil
+check("a sync does not hold it up", type(ns.db.sharedDrops[KEY]) == "string" and not Contribute.packing)
+Contribute.current = { key = "player:0b", name = "Bob Smith", online = true, syncStart = time() }
+ns.db.sharedDrops[KEY] = Pack.Open(ns.db.sharedDrops[KEY])
+ns.db.sharedIn["player:0a"] = Save().sharedIn["player:0a"]
 Contribute:PackSoon()
 Run()
-check("and it goes on after", type(ns.db.sharedDrops[KEY]) == "string" and type(ns.db.sharedIn["player:0a"].hashes.h) == "string"
+check("nor one that began before it", type(ns.db.sharedDrops[KEY]) == "string"
+    and type(ns.db.sharedIn["player:0a"].credit.h[KEY]) == "string")
+Contribute.current = { key = "player:0a", name = "Ana Smith", online = true, syncStart = time() }
+ns.db.sharedIn["player:0a"] = Save().sharedIn["player:0a"]
+Contribute:PackSoon()
+Run()
+check("the ledger of the sender being heard waits", type(ns.db.sharedIn["player:0a"].hashes.h) == "table")
+Contribute:PackSoon()
+check("a sync that ends while it runs", Contribute.packing == true)
+Contribute:Finish(Contribute.current)
+Run()
+check("and has its ledger packed after", type(ns.db.sharedDrops[KEY]) == "string" and type(ns.db.sharedIn["player:0a"].hashes.h) == "string"
     and not Contribute.packing)
+check("what was packed is noted", type(ns.db.sharedPacked) == "table" and ns.db.sharedPacked.at == 1000
+    and ns.db.sharedPacked.loaded and ns.db.sharedPacked.began == 1000 and ns.db.sharedPacked.stayed == 1 and ns.db.sharedPacked.failed == nil)
 
 ns.HandleSlash("share drops unpack")
 Run(2)
