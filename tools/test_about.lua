@@ -23,16 +23,14 @@ end
 local ok, holder = pcall(About.Info, About, CreateFrame("Frame"), 300)
 ns.Theme.CreateLabel = makeLabel
 suite.check("the Info column builds", ok, holder)
-local words = ok and holder.words or ""
-suite.check("headings in Title Case", words:find("Report a Bug", 1, true) and words:find("Thank You", 1, true)
-    and words:find("Blackthornes Addons", 1, true) and not words:find("REPORT A BUG", 1, true), words)
 
 local drawn = {}
 for _, label in ipairs(labels) do
     local text = label:GetText()
     if text then drawn[text] = label end
 end
-suite.check("the walk finds the labels", drawn["Discord"] ~= nil)
+suite.check("headings in Title Case", drawn["Discord"] and drawn["Report a Bug"] and drawn["Thank You"]
+    and drawn["Blackthornes Addons"] and not drawn["REPORT A BUG"])
 suite.check("no Ctrl+C line under the box",
     drawn["Click the box, then press Ctrl+C to copy the link."] == nil)
 local sisterLine = false
