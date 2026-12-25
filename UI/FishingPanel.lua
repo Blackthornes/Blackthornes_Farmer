@@ -87,8 +87,9 @@ end
 -- Fish are food and trade goods; anything else (a crate, a lockbox, junk)
 -- goes under Other Catches.
 function FishingPanel.IsFish(id)
-    if not (id and type(GetItemInfoInstant) == "function") then return true end
-    local ok, _, _, _, _, _, classID = pcall(GetItemInfoInstant, id)
+    local info = (type(C_Item) == "table" and C_Item.GetItemInfoInstant) or rawget(_G, "GetItemInfoInstant")
+    if not (id and type(info) == "function") then return true end
+    local ok, _, _, _, _, _, classID = pcall(info, id)
     if not ok or classID == nil then return true end
     return classID == 0 or classID == 7
 end

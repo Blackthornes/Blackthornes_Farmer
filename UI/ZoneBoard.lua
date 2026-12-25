@@ -935,6 +935,20 @@ function ZoneBoardUI:FillBest(row, item, rank)
     self:FillEye(row)
 end
 
+--- Put `rows` in the order `kept` had them, for a fight: nothing moves
+--- under the mouse. A mob that wasn't there goes last, A to Z.
+function ZoneBoardUI.HoldOrder(rows, kept)
+    local place = {}
+    for index, entry in ipairs(kept) do place[entry.name] = index end
+    local last = #kept + 1
+    table.sort(rows, function(a, b)
+        local x, y = place[a.name] or last, place[b.name] or last
+        if x ~= y then return x < y end
+        return a.name < b.name
+    end)
+    return rows
+end
+
 --- The rows for the tab showing, in order: FINISH entries, or BEST's ranked
 --- then mysteries.
 function ZoneBoardUI:Data(tab, list)
@@ -947,10 +961,13 @@ function ZoneBoardUI:Data(tab, list)
         return data, best
     end
     local rows, unlocked, total = board:Rows(list)
-    if not Fighting() or not self.order then
+    local kept = self.order
+    if Fighting() and kept and list and self.orderZone == list.zone then
+        ZoneBoardUI.HoldOrder(rows, kept)
+    else
         board.Order(rows, board.Position())
     end
-    self.order = rows
+    self.order, self.orderZone = rows, list and list.zone
     local target, after = self:HuntPair(list)
     local data = {}
     if target then data[#data + 1] = { item = target, role = "target" } end

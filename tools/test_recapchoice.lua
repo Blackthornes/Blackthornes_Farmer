@@ -146,4 +146,23 @@ Timer:Start()
 Timer:Stop()
 suite.check("Stop follows Chat Line once it is picked", Said("Your run:") ~= nil and not Recap:IsShown())
 
+-- A new run's card while the last one fades out: it stays, full and lit.
+do
+    local level = ns.Motion.Level
+    ns.Motion.Level = function() return "full" end
+    ns.db.recapShow = "card"
+    Recap:Show(summary, "Your Run:")
+    ns.Motion:Step(5)
+    Recap:FadeOut()
+    ns.Motion:Step(Recap.FADE / 2)
+    Recap:Show(summary, "Your Run:")
+    ns.Motion:Step(Recap.FADE)
+    ns.Motion:Step(5)
+    suite.check("the new card is not faded out with the old", Recap:IsShown(), tostring(Recap.frame:IsShown()))
+    suite.check("and is not see-through", Recap.frame:GetAlpha() == 1, tostring(Recap.frame:GetAlpha()))
+    Recap:Hide()
+    ns.db.recapShow = nil
+    ns.Motion.Level = level
+end
+
 suite.done()

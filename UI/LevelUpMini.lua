@@ -950,6 +950,8 @@ function LevelUpMini:ResetPlace()
     else
         self.frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 20, -120)
     end
+    -- The rows were laid out for the width it had.
+    if self.frame:IsShown() then self:Draw() end
 end
 
 function LevelUpMini:OnEnable()

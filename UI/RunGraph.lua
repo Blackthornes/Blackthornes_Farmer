@@ -66,15 +66,15 @@ end
 -- The points
 --------------------------------------------------------------------------------
 
---- The run as the panel times it: seconds and copper, or nil before it
---- has a clock. The session timer's run while it is on.
+--- The run as the panel times it: seconds, copper and whose clock it is, or
+--- nil before it has a clock. The session timer's run while it is on.
 function RunGraph.Read()
     local timer = ns.SessionTimer
     if timer and timer.On and timer.On() and timer.state ~= "ready" then
         local ok, seconds = pcall(timer.Seconds, timer)
         local okGain, copper = pcall(timer.Gained, timer)
         if ok and okGain and type(seconds) == "number" and type(copper) == "number" then
-            return seconds, copper
+            return seconds, copper, "timer"
         end
         return nil
     end
@@ -86,7 +86,7 @@ function RunGraph.Read()
     end
     local ok, now = pcall(GetTime)
     if not (ok and type(now) == "number") then return nil end
-    return math.max(0, now - started), total
+    return math.max(0, now - started), total, "panel"
 end
 
 --- The zone you are in, or nil inside a pcall's refusal.
@@ -149,18 +149,22 @@ end
 --- numbers kept in the minute's point. A green or better drop gets a
 --- dot, kept as { s = seconds, q = quality }.
 function RunGraph:Note()
-    local seconds, copper = RunGraph.Read()
+    local seconds, copper, clock = RunGraph.Read()
     if not seconds then
         if self.points then self:Forget() end
         return
     end
     local points = self.points
     local last = points and points[#points]
-    if last and (seconds < last.s or copper < last.c) then
+    if last and (clock ~= self.clock or seconds < last.s or copper < last.c) then
         self:Forget()
         points, last = nil, nil
     end
+    -- A run first seen well under way (the session timer just stopped, or a
+    -- /reload with the panel kept) was counted for the zone as it was played.
+    local counted = not points and seconds >= RunGraph.STEP
     if not points then
+        self.clock = clock
         points = { { s = 0, c = 0 } }
         self.points = points
         last = points[1]
@@ -184,7 +188,7 @@ function RunGraph:Note()
         return
     end
     local gap = seconds - last.s
-    if gap > 0 and gap <= RunGraph.GAP then AddPace(RunGraph.Zone(), gap, copper - last.c) end
+    if not counted and gap > 0 and gap <= RunGraph.GAP then AddPace(RunGraph.Zone(), gap, copper - last.c) end
     points[#points + 1] = { s = seconds, c = copper }
     self.version = (self.version or 0) + 1
 end

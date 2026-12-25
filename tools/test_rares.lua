@@ -370,4 +370,14 @@ Grinding:SetGives("cloth")
 GrindingUI:Render()
 _G.CreateFrame, _G.C_TooltipInfo, _G.GetTime = create, nil, nil
 
+-- An item's name on a client that keeps the call in C_Item alone.
+do
+    local plain, api = rawget(_G, "GetItemInfo"), rawget(_G, "C_Item")
+    _G.GetItemInfo = nil
+    _G.C_Item = { GetItemInfo = function(id) if id == 99401 then return "Client Name" end end }
+    local _, name = Rares.ItemName(99401)
+    check("the client's own name is read from C_Item", name == "Client Name", tostring(name))
+    _G.GetItemInfo, _G.C_Item = plain, api
+end
+
 suite.done()

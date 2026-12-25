@@ -219,4 +219,106 @@ suite.check("picking Slim Bar in Settings turns it on", Slim.On() and Slim:Folde
 choice.choose(1)
 suite.check("and Full Panel off", not Slim.On())
 
+--------------------------------------------------------------------------------
+-- Room for the gems and the Open button
+--------------------------------------------------------------------------------
+
+Slim:Set(2)
+do
+    local gems = TUI.gems
+    local taken = 12 + 6
+    for _, key in ipairs({ "close", "fold", "lock", "see" }) do
+        suite.check("the title line has its " .. key .. " gem", gems[key] ~= nil)
+        taken = taken + 16 + (key == "close" and 0 or 4)
+    end
+    local text = "abc"
+    suite.check("the words end clear of the last gem",
+        Slim.WidthFor(text) >= taken + ns.Theme.TextWidth("normal", text) + 8, Slim.WidthFor(text))
+
+    local Open = ns.OpenButton
+    local queue, total, enabled = Open.queue, Open.total, ns.db.openButton
+    ns.db.openButton = nil
+    Slim.wide = nil
+    TUI:Refresh()
+    local before = TUI.frame:GetWidth()
+    Open.queue, Open.total = { { bag = 0, slot = 1, itemID = 5523 } }, 1
+    Open:Draw()
+    suite.check("the Open button shows on the bar", Open.button and Open.button:IsShown())
+    suite.check("and the bar makes room for it", TUI.frame:GetWidth() >= before + Open.SIZE + 6,
+        before .. " then " .. TUI.frame:GetWidth())
+    Open.queue, Open.total = queue, 0
+    Open:Draw()
+    Open.total, ns.db.openButton = total, enabled
+end
+
+--------------------------------------------------------------------------------
+-- A milestone on the bar: no banner hanging under it
+--------------------------------------------------------------------------------
+
+do
+    local FX = ns.TrackerFX
+    local level = FX.Level
+    FX.Level = function() return "full" end
+    if FX.banner then FX.banner:Hide() end
+    FX:Unlocked({ title = "CHAMPION", subject = "Boar", key = "mob:Boar", champion = true })
+    suite.check("no banner while folded to the bar", not (FX.banner and FX.banner:IsShown()))
+
+    -- Open, with the timer's strip on: the banner starts under the strip.
+    Slim:Set(1)
+    TUI:Refresh()
+    local kept = TUI.timerHeight
+    TUI.timerHeight = 30
+    FX:Unlocked({ title = "CHAMPION", subject = "Boar", key = "mob:Boar" })
+    suite.check("the full panel has its banner", FX.banner and FX.banner:IsShown())
+    suite.check("at the top of the list, under the timer", FX.banner and FX.banner._point
+        and FX.banner._point[5] == -(TUI:Top() + 4), FX.banner and FX.banner._point and FX.banner._point[5])
+    TUI.timerHeight = kept
+    FX.banner:Hide()
+    FX.Level = level
+end
+
+--------------------------------------------------------------------------------
+-- Grow Upward: folding keeps the bottom edge
+--------------------------------------------------------------------------------
+
+do
+    local frame = TUI.frame
+    local point, bottom = ns.db.trackerGrowUp, ns.db.trackerBottom
+    frame.GetLeft = function() return 40 end
+    ns.db.trackerGrowUp, ns.db.trackerBottom = true, 300
+    Slim:Set(2)
+    TUI:Refresh()
+    suite.check("the bar sits on the panel's bottom edge",
+        frame._point[3] == "BOTTOMLEFT" and frame._point[5] == 300 + Slim.HEIGHT, tostring(frame._point[5]))
+    -- The list opens up from there, so the mouse is on its bottom line: a
+    -- click where the bar was keeps the list open.
+    local cursor, y = rawget(_G, "GetCursorPosition"), 310
+    _G.GetCursorPosition = function() return 60, y end
+    frame.GetEffectiveScale = function() return 1 end
+    frame.GetTop = function() return 700 end
+    frame.GetBottom = function() return 300 end
+    local up = frame:GetScript("OnMouseUp")
+    Slim.pinned, Slim.hovered, Slim.dragged = nil, true, nil
+    y = 500
+    up(frame, "LeftButton")
+    suite.check("a click in the middle of the list pins nothing", not Slim.pinned)
+    y = 310
+    up(frame, "LeftButton")
+    suite.check("a click where the bar was keeps the list open", Slim.pinned == true)
+    up(frame, "LeftButton")
+    suite.check("another one there leaves it open", Slim.pinned == true)
+    y = 690
+    up(frame, "LeftButton")
+    suite.check("a click on the title line lets it fold", not Slim.pinned)
+    ns.db.trackerGrowUp = nil
+    y = 310
+    up(frame, "LeftButton")
+    suite.check("with Grow Upward off the bottom line is only the list", not Slim.pinned)
+    Slim.hovered, _G.GetCursorPosition = nil, cursor
+    frame.GetEffectiveScale, frame.GetTop, frame.GetBottom = nil, nil, nil
+    ns.db.trackerGrowUp, ns.db.trackerBottom = point, bottom
+    frame.GetLeft = nil
+    Slim:Set(1)
+end
+
 suite.done()

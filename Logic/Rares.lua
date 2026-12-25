@@ -96,8 +96,9 @@ end
 --- else the shipped English one. With its quality colour when known.
 function Rares.ItemName(id)
     local name, quality
-    if type(GetItemInfo) == "function" then
-        local ok, n, _, q = pcall(GetItemInfo, id)
+    local info = (type(C_Item) == "table" and C_Item.GetItemInfo) or rawget(_G, "GetItemInfo")
+    if type(info) == "function" then
+        local ok, n, _, q = pcall(info, id)
         if ok and type(n) == "string" and n ~= "" then name, quality = n, q end
     end
     name = name or (ns.RareData and ns.RareData.items and ns.RareData.items[id])
@@ -337,6 +338,7 @@ end
 function Rares:SetPins(kind, on)
     ns.db[kind == "treasure" and "treasurePins" or "rarePins"] = on and true or nil
     Changed()
+    if ns.MapToggle then ns.MapToggle:Paint() end
 end
 
 function Rares.SoundOn()

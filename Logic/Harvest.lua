@@ -1475,6 +1475,11 @@ function Harvest:NameLooksLikeMoney(name)
     return copper ~= nil and clean
 end
 
+-- Per record: its items with each item's suffixes put together
+-- (Harvest:GroupedItems), kept until the record's corpses move or a second
+-- look at a corpse adds an item.
+local groupedCache = setmetatable({}, { __mode = "k" })
+
 --- One looted corpse: the denominator of every rate this module reports.
 function Harvest:RecordCorpse()
     if not self.enabled then return end
@@ -1573,6 +1578,7 @@ function Harvest:RecordCorpse()
         local already = name and counted[name] and not seenHere[name]
 
         if name and not already and not self:IsMoney(slot, name) then
+            groupedCache[record] = nil
             local entry = record.items[name]
 
             if not entry then
@@ -1730,10 +1736,6 @@ function Harvest.RollBase(name, id)
     end
     return base
 end
-
--- Per record: its items with each item's suffixes put together, kept until
--- the record's corpses move.
-local groupedCache = setmetatable({}, { __mode = "k" })
 
 --- A record's items with random suffixes counted as their item, as
 --- `record.items` is shaped ({ [name] = { name, id, count, corpses } }).

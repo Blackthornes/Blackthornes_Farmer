@@ -120,6 +120,10 @@ check("plural lynx", CampWorth.Plural("Lynx") == "Lynxes")
 -- A shaman is not a man: "Frostmane Shamen" showed on the Grind tab.
 check("plural shaman", CampWorth.Plural("Frostmane Shaman") == "Frostmane Shamans", CampWorth.Plural("Frostmane Shaman"))
 check("plural human", CampWorth.Plural("Human") == "Humans", CampWorth.Plural("Human"))
+check("plural calf", CampWorth.Plural("Kodo Calf") == "Kodo Calves", CampWorth.Plural("Kodo Calf"))
+check("plural hoof", CampWorth.Plural("Haren Swifthoof") == "Haren Swifthooves", CampWorth.Plural("Haren Swifthoof"))
+check("plural giraffe", CampWorth.Plural("Barrens Giraffe") == "Barrens Giraffes", CampWorth.Plural("Barrens Giraffe"))
+check("plural mastiff", CampWorth.Plural("Black Ravager Mastiff") == "Black Ravager Mastiffs")
 
 --------------------------------------------------------------------------------
 -- The worker and the Grind tab

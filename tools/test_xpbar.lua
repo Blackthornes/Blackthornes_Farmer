@@ -491,4 +491,22 @@ suite.check("under a minute", XP.Duration(20) == "under a minute")
 suite.check("commas", XP.Comma(1234567) == "1,234,567", XP.Comma(1234567))
 
 _G.time = realTime
+-- A second level while the first one's banner fades: the new one stays.
+do
+    local level = ns.Motion.Level
+    ns.Motion.Level = function() return "full" end
+    Bar:Cheer({ level = 11 })
+    ns.Motion:Step(5)
+    Bar:FadeCheer()
+    ns.Motion:Step(Bar.FADE / 2)
+    Bar:Cheer({ level = 12 })
+    ns.Motion:Step(Bar.FADE)
+    ns.Motion:Step(5)
+    suite.check("the new level's banner stays up", Bar.cheer:IsShown() and Bar.cheer:GetAlpha() == 1,
+        tostring(Bar.cheer:IsShown()) .. " " .. tostring(Bar.cheer:GetAlpha()))
+    suite.check("with its hold still running", type(Bar.cheerHold) == "number")
+    Bar:HideCheer()
+    ns.Motion.Level = level
+end
+
 suite.done()

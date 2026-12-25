@@ -305,24 +305,39 @@ end
 -- Words
 --------------------------------------------------------------------------------
 
-local IRREGULAR = { wolf = "wolves", thief = "thieves", elf = "elves", dwarf = "dwarves",
-    mouse = "mice", sheep = "sheep", deer = "deer", fish = "fish",
-    -- Not men: without these the "man" rule below wrote "Shamen".
-    shaman = "shamans", human = "humans", talisman = "talismans" }
+local IRREGULAR = { mouse = "mice", sheep = "sheep", deer = "deer", fish = "fish" }
+
+-- Words that end this way take "ves": "Kodo Calves", "Dire Wolves". Any
+-- other f takes a plain "s" (Mastiffs, Giraffes, Chiefs).
+local VES = { "wolf", "calf", "elf", "dwarf", "thief", "hoof", "leaf", "knife" }
+
+-- Not men: without these the "man" rule below wrote "Shamen".
+local NOT_MEN = { "shaman", "human", "talisman" }
+
+local function EndsWith(word, endings)
+    for _, ending in ipairs(endings) do
+        if word:sub(-#ending) == ending then return true end
+    end
+    return false
+end
 
 --- More than one of a mob, in words: "Mottled Boars" on an English client.
---- Other clients keep the name, since their plurals can't be guessed.
+--- Other clients keep the name, since their plurals can't be guessed. The
+--- milestone titles use it too (TrackerFX.Plural).
 function CampWorth.Plural(name)
     if type(name) ~= "string" or name == "" then return name end
     local Util = ns.Util
     if Util and Util.EnglishClient and not Util.EnglishClient() then return name end
     local head, last = name:match("^(.-)(%S+)$")
+    if not last then return name end
     local lower = last:lower()
     local word
     if IRREGULAR[lower] then
         word = IRREGULAR[lower]
         if last:sub(1, 1):match("%u") then word = word:sub(1, 1):upper() .. word:sub(2) end
-    elseif lower:match("man$") then
+    elseif EndsWith(lower, VES) then
+        word = last:gsub("fe?$", "ves")
+    elseif lower:match("man$") and not EndsWith(lower, NOT_MEN) then
         word = last:sub(1, -3) .. "en"
     elseif lower:match("[^aeiou]y$") then
         word = last:sub(1, -2) .. "ies"
