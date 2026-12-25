@@ -174,6 +174,14 @@ function RankUp:Changed()
     end
 end
 
+--- The hide list (or the dungeon tick box) moved since the order was laid
+--- out: lay it out again. The kills panel asks once a redraw, since its
+--- folded cards no longer ask for their rank.
+function RankUp:KeepFresh()
+    local snapshot = self.snapshot
+    if snapshot and snapshot.hidden ~= Stamp() and not self.building then self:Build() end
+end
+
 --- Where `mobName` stands on your measured board, and how many are on it;
 --- nil when it is not on it or the order is not laid out yet.
 function RankUp:RankOf(mobName)

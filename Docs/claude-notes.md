@@ -4934,6 +4934,58 @@ each loot of a goal item with the Search tab up cost 130 ms on a big save.
 A list made stale by anything else is still drawn in full. Tested in
 `tools/test_goalsearchredraw.lua`.
 
+## Kills kept cheap with many mobs (2026-12-24)
+
+The Farm tab worked out every mob's worth and rank on each kill, folded
+cards too, and drew the panel again a second later when any rank had moved.
+No words, looks, settings or saved keys changed. Tested in
+`tools/test_playcost.lua`.
+
+- **Only open cards are priced.** `TrackerUI:Lines` gives a folded card its
+  name and kills. It is priced once when first folded, so the client loads
+  its items, and when it is opened. Its data hangs on the summary table
+  (`foldKept`, weak keys), which `Tracker:KeptSummary` replaces when the
+  tally or a hide changes. `foldsMade` counts for the tests.
+- **An open card's worth adds up without lists.** `Value:KillWorth` gives the
+  same sum as `Value:ForMob` with no detail tables. It keeps nothing past
+  one value pass, so a price that moves is seen at once.
+  The kill's chat line reads the kept summary the cards use.
+- **A moved rank is written on its own line.** `RankUp:Changed` tries
+  `TrackerUI:RewriteRanks` first. The panel is still drawn when a rank
+  comes or goes, the new words have another width, a price was still on
+  its way (`pricesDue`) or the "+N" chip is due to change
+  (`TrackerFX:ChipDue`).
+- **The rank check reads only mobs whose kills moved.**
+  `RankUp:ChangedLines` walks every line again for a new order, another
+  store, a mob gone or a new `zonesVersion`. `RankUp:KeepFresh` has the
+  order built again after a hide, since folded cards no longer ask for it.
+- **Icons and bars.** A row hides and places only those that change
+  (`minisOut`, `slotsOut`, `barShown`).
+- **An item's places** on the Loot tab keep their words until a count
+  moves (`KeptSourcesText`).
+- **Tables used again.** `TrackerFX` swaps two sets each redraw. The loot
+  feed makes no table a frame and sets a row's fade only when it changes.
+
+Measured in the fake game on a real-sized save, 200 kills, garbage
+collector held off, Lua time and garbage per kill:
+
+| | Before | After |
+|---|---|---|
+| Farm tab, 25 kinds of mob: redraw | 4.6 to 5.0 ms, 601 KB | 2.4 ms, 140 KB |
+| Farm tab, 25 kinds: rank check | 4.6 to 4.9 ms, 393 KB | 0.9 ms, 32 KB |
+| Farm tab, 51 kinds: redraw | 6.8 ms, 986 KB | 3.2 ms, 165 KB |
+| Farm tab, 51 kinds: rank check | 6.3 ms, 683 KB | 1.1 ms, 41 KB |
+| Loot tab, 51 kinds: redraw | 2.1 to 2.2 ms, 234 KB | 1.7 to 1.8 ms, 164 KB |
+| Loot tab, 51 kinds: rank check | 2.0 to 2.1 ms, 37 KB | 0.8 to 0.9 ms, 37 KB |
+
+Two small differences in timing. The "+N" chip can come back after a card
+is folded or a tab is picked, where it stayed away until a rank moved.
+After two hides within about a second, a Rank line can be missing for about
+a second at another moment than before.
+
+Still as it was: the rank check reads one number for every mob, and
+`Rankings:Entry` runs about twice a kill (about 0.55 ms).
+
 ## Grind to 60 on the Zone Board (taken out 2026-12-01)
 
 Taken out the same day, before any release (the owner, 2026-12-01: FINISH

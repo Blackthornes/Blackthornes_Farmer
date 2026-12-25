@@ -2294,6 +2294,12 @@ function TrackerUI:KillLines(Add, mobs, first)
     for _, summary in ipairs(self:SortMobs(rest)) do ordered[#ordered + 1] = summary end
 
     if #ordered > 0 then self:ColumnLine(Add) end
+    for _, summary in ipairs(ordered) do
+        if summary.rated and ns.RankUp then
+            ns.RankUp:KeepFresh()
+            break
+        end
+    end
 
     for _, summary in ipairs(ordered) do
         local isCurrent = summary.mob == current
