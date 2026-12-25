@@ -322,4 +322,23 @@ RankingsUI.group = nil
 RankingsUI:Render()
 suite.check("the mob board hides them again", not RankingsUI.tiles:IsShown())
 
+-- The rated mobs are kept between openings, never past a change of the
+-- drop list.
+do
+    local function Named(name)
+        for _, each in ipairs(Rankings:Names()) do if each == name then return true end end
+        return false
+    end
+    local DB = ns.DB
+    Rankings:Names()
+    local kept = Rankings.rated
+    Rankings:Names()
+    suite.check("the rated mobs are read once", kept ~= nil and Rankings.rated == kept)
+    local item = DB:RegisterItem({ name = "Rated Fang", id = 98801 })
+    local row = DB:AddSource(item, { name = "Late Rated Boar", zone = "Westfall", chance = 12, provenance = "forever" })
+    suite.check("a mob rated later joins the names", Named("Late Rated Boar"))
+    DB:RemoveSource(item, row)
+    suite.check("and goes with its row", not Named("Late Rated Boar"))
+end
+
 suite.done()

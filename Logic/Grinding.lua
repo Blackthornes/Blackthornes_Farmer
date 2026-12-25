@@ -435,10 +435,20 @@ end
 -- The mobs
 --------------------------------------------------------------------------------
 
+--- The parts as one key, in small letters. Two or three parts, the usual
+--- ones, are joined without a table: the list asks for thousands.
 local function Key(...)
+    local count = select("#", ...)
+    if count == 2 then
+        local first, second = ...
+        return (tostring(first or "") .. "|" .. tostring(second or "")):lower()
+    elseif count == 3 then
+        local first, second, third = ...
+        return (tostring(first or "") .. "|" .. tostring(second or "") .. "|" .. tostring(third or "")):lower()
+    end
     local parts = {}
-    for index = 1, select("#", ...) do
-        parts[#parts + 1] = tostring(select(index, ...) or "")
+    for index = 1, count do
+        parts[index] = tostring(select(index, ...) or "")
     end
     return table.concat(parts, "|"):lower()
 end
@@ -606,7 +616,8 @@ local function BuildMobs(tick)
 
     for key, mob in pairs(all) do
         tick()
-        if (not mob.forever and confirmed[Key(mob.name, mob.zone)]) or strays[Key(mob.name, mob.zone)] then
+        local place = Key(mob.name, mob.zone)
+        if (not mob.forever and confirmed[place]) or strays[place] then
             all[key] = nil
         else
             -- A table of its own for what is kept: the one it was gathered

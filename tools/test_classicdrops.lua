@@ -92,6 +92,8 @@ Search.found = nil
 Search:Run("linen cloth")
 
 local shown = Search:WithYourSpots(linen)
+suite.check("the copy keeps its category and aliases", shown ~= linen and shown.category == linen.category
+    and shown.category ~= nil and shown.aliases == linen.aliases and shown.aliases ~= nil)
 local gnolls, mine = 0, nil
 for _, source in ipairs(shown.sources) do
     if source.name == "Riverpaw Gnoll" and source.zone == "Westfall" then
