@@ -698,8 +698,29 @@ function Search:FoundItems()
     local function SpotKey(kind, name, zone)
         return ("%s|%s|%s"):format(kind or "", (name or ""):lower(), (zone or ""):lower())
     end
+    -- A spot of the data's, put together once for all the items it drops.
+    local keyOf = {}
+    local function KeyOf(source)
+        local spot = DB.SpotOf(source)
+        local key = keyOf[spot]
+        if not key then
+            key = SpotKey(DB.KindOf(source), source.name, source.zone)
+            keyOf[spot] = key
+        end
+        return key
+    end
 
-    local function AddKnown(known, source)
+    -- One spot of yours: `place` is the record, node or school it is from,
+    -- and `part` in `whole` how often it gave the item. Only a mob's and a
+    -- clam's have `levels`.
+    local function Source(kind, name, zone, place, part, whole, levels)
+        return { kind = kind, name = name, zone = zone, location = Text(place.location),
+            coords = Coords(place.coords), minLevel = levels and tonumber(place.minLevel) or nil,
+            maxLevel = levels and tonumber(place.maxLevel) or nil,
+            chance = Rate(part, whole), dropText = Count(part, whole), provenance = "forever" }
+    end
+
+    local function AddKnown(known, kind, name, zone, ...)
         local entry = extra[known.name]
         if not entry then
             entry = { item = known, has = {}, sources = {}, mine = {} }
@@ -707,28 +728,28 @@ function Search:FoundItems()
                 -- A Classic row is no reason to leave your own spot out:
                 -- yours shows and the Classic one goes (WithYourSpots).
                 if type(have) == "table" and have.provenance ~= "classic" then
-                    entry.has[SpotKey(ns.DB.KindOf(have), have.name, have.zone)] = true
+                    entry.has[KeyOf(have)] = true
                 end
             end
             extra[known.name] = entry
         end
-        local key = SpotKey(ns.DB.KindOf(source), source.name, source.zone)
+        local key = SpotKey(kind, name, zone)
         if entry.has[key] then return end
         entry.has[key] = true
         entry.mine[key] = true
-        source.provenance = "forever"
-        entry.sources[#entry.sources + 1] = source
+        entry.sources[#entry.sources + 1] = Source(kind, name, zone, ...)
     end
 
-    local function Add(name, id, source)
-        if type(name) ~= "string" or name == "" or type(source.zone) ~= "string" then return end
+    -- `name` (item `id`) came from a spot of yours; the rest is Source's.
+    local function Add(name, id, kind, spot, zone, ...)
+        if type(name) ~= "string" or name == "" or not zone then return end
         local item = byName[name]
         if item == nil then
             local known = DB:GetItem(name)
             if known then
                 byName[name] = false
                 knownOf[name] = known
-                return AddKnown(known, source)
+                return AddKnown(known, kind, spot, zone, ...)
             end
             if Harvest and Harvest.NameLooksLikeMoney and Harvest:NameLooksLikeMoney(name) then
                 byName[name] = false
@@ -740,26 +761,22 @@ function Search:FoundItems()
             items[#items + 1] = item
         elseif item == false then
             local known = knownOf[name]
-            if known then AddKnown(known, source) end
+            if known then AddKnown(known, kind, spot, zone, ...) end
             return
         end
         item.id = item.id or tonumber(id)
-        source.provenance = "forever"
-        item.sources[#item.sources + 1] = source
+        item.sources[#item.sources + 1] = Source(kind, spot, zone, ...)
     end
 
     for _, record in pairs(Harvest and Harvest.records or {}) do
         if type(record) == "table" and type(record.items) == "table" then
-            local mob = Harvest.ShowName and Harvest.ShowName(record.mob) or record.mob
+            local mob = Text(Harvest.ShowName and Harvest.ShowName(record.mob) or record.mob)
+            local zone = Text(record.zone)
             -- An item's random suffixes count as the item (Harvest:GroupedItems).
             local grouped = Harvest.GroupedItems and Harvest:GroupedItems(record) or record.items
             for name, entry in pairs(grouped) do
                 if type(entry) == "table" then
-                    Add(name, entry.id, { kind = "mob", name = Text(mob), zone = Text(record.zone),
-                        location = Text(record.location), coords = Coords(record.coords),
-                        minLevel = tonumber(record.minLevel), maxLevel = tonumber(record.maxLevel),
-                        chance = Rate(entry.corpses, record.corpses),
-                        dropText = Count(entry.corpses, record.corpses) })
+                    Add(name, entry.id, "mob", mob, zone, record, entry.corpses, record.corpses, true)
                 end
             end
         end
@@ -770,11 +787,8 @@ function Search:FoundItems()
         if type(node) == "table" and type(node.items) == "table" then
             for name, entry in pairs(node.items) do
                 if type(entry) == "table" then
-                    Add(name, entry.id, { kind = GATHER_KIND[node.kind] or "container",
-                        name = Text(node.node), zone = Text(node.zone),
-                        location = Text(node.location), coords = Coords(node.coords),
-                        chance = Rate(entry.gathers, node.gathers),
-                        dropText = Count(entry.gathers, node.gathers) })
+                    Add(name, entry.id, GATHER_KIND[node.kind] or "container", Text(node.node),
+                        Text(node.zone), node, entry.gathers, node.gathers)
                 end
             end
         end
@@ -786,10 +800,8 @@ function Search:FoundItems()
             local school = ns.Fishing and ns.Fishing.SpotName and ns.Fishing.SpotName(spot) or spot.school
             for name, entry in pairs(spot.items) do
                 if type(entry) == "table" then
-                    Add(name, entry.id, { kind = "fishing", name = Text(school), zone = Text(spot.zone),
-                        location = Text(spot.location), coords = Coords(spot.coords),
-                        chance = Rate(entry.casts, spot.casts),
-                        dropText = Count(entry.casts, spot.casts) })
+                    Add(name, entry.id, "fishing", Text(school), Text(spot.zone), spot,
+                        entry.casts, spot.casts)
                 end
             end
         end
@@ -812,16 +824,19 @@ function Search:FoundItems()
                     seen[zone:lower()] = true
                     for name, got in pairs(entry.items) do
                         if type(got) == "table" then
-                            Add(name, got.id, { kind = "container", name = container, zone = zone,
-                                location = Text(record.location), coords = Coords(record.coords),
-                                minLevel = tonumber(record.minLevel), maxLevel = tonumber(record.maxLevel),
-                                chance = Rate(got.opens, entry.opens),
-                                dropText = Count(got.opens, entry.opens) })
+                            Add(name, got.id, "container", container, zone, record,
+                                got.opens, entry.opens, true)
                         end
                     end
                 end
             end
         end
+    end
+
+    -- Only an item with spots of yours to add is asked about again.
+    for name, entry in pairs(extra) do
+        entry.has = nil
+        if #entry.sources == 0 then extra[name] = nil end
     end
 
     table.sort(items, function(a, b) return a.name < b.name end)
@@ -1361,23 +1376,27 @@ end
 function Search:ForLevelNow(level, skills)
     local player = skills and { skills = skills } or nil
 
-    local best = {}
+    -- Only what can be suggested is counted: a few hundred of the items.
+    local best, offered = {}, {}
+    for _, category in ipairs(self.SUGGEST_CATEGORIES) do offered[category] = true end
 
     for item in ns.DB:Iterate() do
-        local fits = 0
-        if ns.DB:HidesItem(item) then fits = -1 end
-        for _, source in ipairs(item.sources) do
-            local low = tonumber(source.minLevel)
-            local high = tonumber(source.maxLevel) or (low and low + 10)
-            local profession, needed, have
-            if player then profession, needed, have = ns.Spots.SkillNeed(source, player) end
-            local canGather = not profession or have == nil or have >= needed
-            if fits >= 0 and canGather and low and low <= level and level <= high then fits = fits + 1 end
-        end
+        if offered[item.category] and not ns.DB:HidesItem(item) then
+            local fits = 0
+            for _, source in ipairs(item.sources) do
+                local low = tonumber(source.minLevel)
+                local high = tonumber(source.maxLevel) or (low and low + 10)
+                if low and low <= level and level <= high then
+                    local profession, needed, have
+                    if player then profession, needed, have = ns.Spots.SkillNeed(source, player) end
+                    if not profession or have == nil or have >= needed then fits = fits + 1 end
+                end
+            end
 
-        local pick = best[item.category]
-        if fits > 0 and (not pick or fits > pick.fits) then
-            best[item.category] = { item = item, fits = fits }
+            local pick = best[item.category]
+            if fits > 0 and (not pick or fits > pick.fits) then
+                best[item.category] = { item = item, fits = fits }
+            end
         end
     end
 
