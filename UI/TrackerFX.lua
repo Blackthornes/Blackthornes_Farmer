@@ -384,6 +384,13 @@ function TrackerFX:Shown()
     self.hiddenLoot = nil
 end
 
+--- Is the "+38s" still due though the title lost it? A card folded or a tab
+--- picked draws without it; the redraw a second after a kill brings it back.
+function TrackerFX:ChipDue(titleLine)
+    local chip = self.chips.total
+    return chip ~= nil and self.clock < chip.until_ and titleLine ~= nil and not titleLine.badge
+end
+
 --- Before the panel draws `shown` (the lines that fit, out of `all`): work
 --- out what went up since the last redraw, and give the value line its
 --- "+38s". Returns what Play needs, or nil when there is nothing to play.

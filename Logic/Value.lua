@@ -527,6 +527,12 @@ end
 function Value:UnitPriceNow(itemID)
     local vendor = self:VendorPrice(itemID)
     local isPoor, sure = self:IsPoor(itemID)
+    -- The client has yet to say all it will of this item, so a redraw soon
+    -- may price it otherwise (TrackerUI:RanksStand).
+    if self.pass and (not sure or (vendorPrice[itemID] == nil
+        and (vendor == nil or (C_TooltipInfo and C_TooltipInfo.GetItemByID)))) then
+        self.pass.due = true
+    end
     -- Not known yet counts as grey: right after login a grey the client
     -- had not loaded took a thin market's auction price (a 3c fang at 50s).
     -- Asking has the client load it, and the next draw has its quality.

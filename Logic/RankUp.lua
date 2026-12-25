@@ -164,6 +164,11 @@ function RankUp:Changed()
         -- none): nothing to draw. Every kill came here a second later and
         -- drew the whole panel a second time (smooth play).
         if ui.RanksStand and ui:RanksStand() then return end
+        -- A place moved on an open card: that line alone is written again.
+        if ui.RewriteRanks then
+            local ok, done = pcall(ui.RewriteRanks, ui)
+            if ok and done then return end
+        end
         local ok, err = pcall(ui.Refresh, ui)
         if not ok then ns.Debug("rank on the cards:", tostring(err)) end
     end

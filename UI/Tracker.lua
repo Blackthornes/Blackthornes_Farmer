@@ -2051,6 +2051,10 @@ function TrackerUI.FoldOf(card)
     return { minis = minis, hidden = hidden }
 end
 
+local function RankText(rank, ranked)
+    return L.Format("#%d of %d", rank, ranked)
+end
+
 -- Folds worked out, so a test can count them.
 TrackerUI.foldsMade = 0
 
@@ -2129,8 +2133,8 @@ function TrackerUI:CardLines(Add, card)
 
     -- Its place on your Rankings board (2026-10-13), once it is on it.
     if card.rank then
-        Add({ style = "value", left = L["Rank"],
-            right = L.Format("#%d of %d", card.rank, card.ranked), rightColor = "accent" })
+        Add({ style = "value", left = L["Rank"], rankOf = card.mob,
+            right = RankText(card.rank, card.ranked), rightColor = "accent" })
     end
 
     -- Your kills since its best drop last fell (Logic/Moments.lua).
@@ -3229,6 +3233,8 @@ function TrackerUI:Render()
     end
 
     self.arranged = { all = all, width = width, counts = counts, titleLine = titleLine }
+    local pass = ns.Value and ns.Value.pass
+    self.pricesDue = pass and pass.due or false
     self:Arrange(true)
 end
 
@@ -3386,14 +3392,69 @@ function TrackerUI:Arrange(effects)
     if effects then self:NoteRanks(shown) end
 end
 
+--- Has the panel more to show than new ranks? An item the client had not
+--- loaded when the panel was drawn may have its price by now, and the title
+--- may have lost its "+38s" to a card being folded.
+function TrackerUI:DrawDue()
+    return self.pricesDue or (ns.TrackerFX and ns.TrackerFX:ChipDue(self.titleLine)) or false
+end
+
 --- Do the cards still show the ranks the board gives? False before the
---- first drawing, and once a card's rank or the board's size moved.
+--- first drawing, once a card's rank or the board's size moved, and while
+--- there is more to draw (DrawDue).
 function TrackerUI:RanksStand()
     local drawn = self.rankDrawn
     if not drawn or not ns.RankUp then return false end
+    if self:DrawDue() then return false end
     for mob, was in pairs(drawn) do
         local rank, ranked = ns.RankUp:RankOf(mob)
         if (rank or false) ~= was[1] or (ranked or false) ~= was[2] then return false end
+    end
+    return true
+end
+
+--- A second after a kill the board's places moved: write the new ones on
+--- the open cards' Rank lines and nothing else. True when that was all there
+--- was to do. False when the panel must be drawn again: a card gains or
+--- loses its Rank line, the new words need another width, or the panel
+--- shows no lines (folded away, the Slim Bar).
+function TrackerUI:RewriteRanks()
+    local arranged, drawn = self.arranged, self.rankDrawn
+    if not (arranged and drawn and ns.RankUp) or ns.db.trackerHidden or self.folded or self.sizing
+        or self:IsFoldedAway() or (ns.SlimBar and ns.SlimBar.On())
+        or self:DrawDue() then
+        return false
+    end
+
+    local moved
+    for mob, was in pairs(drawn) do
+        local rank, ranked = ns.RankUp:RankOf(mob)
+        if (rank or false) ~= was[1] or (ranked or false) ~= was[2] then
+            if not (rank and was[1]) then return false end
+            moved = moved or {}
+            moved[mob] = { rank, ranked }
+        end
+    end
+    if not moved then return true end
+
+    local lines = {}
+    for _, line in ipairs(arranged.all) do
+        local now = line.rankOf and moved[line.rankOf]
+        if now then
+            local before, was = line.right, self:Needs(line)
+            line.right = RankText(now[1], now[2])
+            local needs = self:Needs(line)
+            line.right = before
+            if needs ~= was then return false end
+            lines[line] = now
+        end
+    end
+    for line, now in pairs(lines) do
+        line.right = RankText(now[1], now[2])
+        drawn[line.rankOf] = now
+    end
+    for index, line in ipairs(self.shown or {}) do
+        if lines[line] and self.lines[index] then self:DrawLine(self.lines[index], line) end
     end
     return true
 end
