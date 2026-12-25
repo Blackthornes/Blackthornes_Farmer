@@ -529,6 +529,7 @@ function LootFeed:Layout()
             line:ClearAllPoints()
             line:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -(index - 1) * ROW)
             line:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -(index - 1) * ROW)
+            line.alphaNow = 1
             line:SetAlpha(1)
             line:Show()
         else
@@ -547,6 +548,7 @@ function LootFeed:Layout()
         foot:ClearAllPoints()
         foot:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -height)
         foot:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -height)
+        foot.alphaNow = 1
         foot:SetAlpha(1)
         foot:Show()
         height = height + ROW
@@ -570,6 +572,16 @@ function LootFeed:Alpha(at, now)
     return 1 - (age - hold) / LootFeed.FADE
 end
 
+local function MouseIsOver(frame) return frame:IsMouseOver() == true end
+
+--- How solid a row or the foot is, set only when it moves: the feed holds
+--- still for seconds between a drop and its fade.
+local function Fade(piece, alpha)
+    if piece.alphaNow == alpha then return end
+    piece.alphaNow = alpha
+    piece:SetAlpha(alpha)
+end
+
 function LootFeed:Tick()
     if self.moving then return end
     local now = Now()
@@ -577,9 +589,8 @@ function LootFeed:Tick()
     local newest = 0
 
     -- The mouse on it keeps every row up and holds them again from now.
-    local over = false
-    pcall(function() over = self.frame:IsMouseOver() == true end)
-    if over then
+    local ok, over = pcall(MouseIsOver, self.frame)
+    if ok and over then
         for _, row in ipairs(self.rows) do row.at = now end
         if self.coinAt then self.coinAt = now end
     end
@@ -589,7 +600,7 @@ function LootFeed:Tick()
         local alpha = self:Alpha(row.at, now)
         if alpha then
             local line = self.lines[index]
-            if line then line:SetAlpha(alpha) end
+            if line then Fade(line, alpha) end
             newest = math.max(newest, alpha)
         else
             table.remove(self.rows, index)
@@ -612,7 +623,7 @@ function LootFeed:Tick()
     if gone then
         self:Layout()
     elseif self.foot:IsShown() then
-        self.foot:SetAlpha(newest)
+        Fade(self.foot, newest)
     end
 end
 

@@ -1563,6 +1563,9 @@ function TrackerUI:CreateLine(parent, index)
 
     -- A folded card's loot, as small icons before its kills.
     row.minis = {}
+    -- How many small icons and slots are out, and whether the bar is (not
+    -- known yet: a new texture shows), so a redraw hides only those.
+    row.minisOut, row.slotsOut, row.barShown = 0, 0, "new"
 
     -- An open card's loot, as bag slots (made as needed).
     row.slots = {}
@@ -1924,8 +1927,9 @@ function TrackerUI:Lines()
         return line
     end
 
-    -- The ranks the cards show, so a rank check that moved none of them
-    -- draws nothing (RanksStand). The Loot tab shows none.
+    -- The ranks the open cards show, so a rank check that moved none of
+    -- them draws nothing (RanksStand). A folded card and the Loot tab show
+    -- none.
     self.rankDrawn = {}
 
     if self:Tab() == "loot" then
@@ -2029,6 +2033,41 @@ function TrackerUI:ProgressLines(Add, key, have, target, more)
         tipColor = final and "good" or nil })
 end
 
+--- What a folded card shows and counts of its loot: `minis`, the names of
+--- its small icons, and `hidden`, what its progress bar and icons would
+--- count, open. A kill on this mob opens the card in the same redraw, and
+--- the effects need the counts from before it to slide the bar from where it
+--- was, cheer the marks it passes and flash the icon that went up. Read by
+--- the effects, never changed.
+function TrackerUI.FoldOf(card)
+    local minis, hidden = {}, {}
+    for index = 1, math.min(#card.items, MINIS) do minis[index] = card.items[index].name end
+    if not card.rated then
+        local have, fraction, milestone = TrackerUI.ProgressOf(card.total, card.target)
+        hidden[1] = { key = card.key .. ":progress", count = have,
+            progress = fraction, milestone = milestone }
+    end
+    for _, item in ipairs(card.items) do
+        hidden[#hidden + 1] = { key = ("%s:%s"):format(card.key, item.name), count = item.n }
+    end
+    TrackerUI.foldsMade = TrackerUI.foldsMade + 1
+    return { minis = minis, hidden = hidden }
+end
+
+local function RankText(rank, ranked)
+    return L.Format("#%d of %d", rank, ranked)
+end
+
+-- Folds worked out, so a test can count them.
+TrackerUI.foldsMade = 0
+
+--- FoldOf for a mob's summary, kept as long as the summary is the same one
+--- (Tracker:KeptSummary makes a new one when anything in it moves), so a
+--- kill lays out its own card and not every folded one (smooth play). The
+--- summary is a weak key: a fold goes with it.
+local foldKept = setmetatable({}, { __mode = "k" })
+local foldCard = {}
+
 --- One card: a mob, a fishing spot or a node (2026-09-28: every
 --- item it has given as bag icons, not just the top three).
 --
@@ -2037,7 +2076,8 @@ end
 -- icons, so a long session still fits. `card` is:
 -- { key, name, mob, total, session, rated, target, more, place, placeMore,
 --   worth, worthLabel, rank, ranked, items = { { name, n, chance } }, noun,
---   open, default, live }
+--   open, default, live }, or for a folded one no more than the band needs,
+-- with `fold` (FoldOf) in place of `items`.
 function TrackerUI:CardLines(Add, card)
     local open = self:IsOpen(card.key, card.default)
 
@@ -2077,25 +2117,8 @@ function TrackerUI:CardLines(Add, card)
             band.bar = card.target > 0 and card.total / card.target or 0
             band.barColor = TrackerUI.Final(card.total, card.target) and "good" or "accent"
         end
-        band.minis = {}
-        for index = 1, math.min(#card.items, MINIS) do
-            band.minis[index] = card.items[index].name
-        end
-
-        -- What its progress bar and icons would count, open. A kill on this
-        -- mob opens the card in the same redraw, and the effects need the
-        -- counts from before it to slide the bar from where it was, cheer
-        -- the marks it passes and flash the icon that went up.
-        band.hidden = {}
-        if not card.rated then
-            local have, fraction, milestone = TrackerUI.ProgressOf(card.total, card.target)
-            band.hidden[1] = { key = card.key .. ":progress", count = have,
-                progress = fraction, milestone = milestone }
-        end
-        for _, item in ipairs(card.items) do
-            band.hidden[#band.hidden + 1] = { key = ("%s:%s"):format(card.key, item.name),
-                count = item.n }
-        end
+        local fold = card.fold or TrackerUI.FoldOf(card)
+        band.minis, band.hidden = fold.minis, fold.hidden
         return
     end
 
@@ -2114,8 +2137,8 @@ function TrackerUI:CardLines(Add, card)
 
     -- Its place on your Rankings board (2026-10-13), once it is on it.
     if card.rank then
-        Add({ style = "value", left = L["Rank"],
-            right = L.Format("#%d of %d", card.rank, card.ranked), rightColor = "accent" })
+        Add({ style = "value", left = L["Rank"], rankOf = card.mob,
+            right = RankText(card.rank, card.ranked), rightColor = "accent" })
     end
 
     -- Your kills since its best drop last fell (Logic/Moments.lua).
@@ -2197,7 +2220,7 @@ function TrackerUI:SortMobs(mobs)
         if sort == "kills" then
             value = summary.session
         elseif sort == "worth" then
-            value = ns.Value and ns.Value:ForMob(summary.mob) or 0
+            value = ns.Value and ns.Value:KillWorth(summary.mob) or 0
         elseif sort == "value" then
             value = self:MobLootValue(ns.Tracker.NameOf(summary.mob))
         end
@@ -2271,40 +2294,78 @@ function TrackerUI:KillLines(Add, mobs, first)
     for _, summary in ipairs(self:SortMobs(rest)) do ordered[#ordered + 1] = summary end
 
     if #ordered > 0 then self:ColumnLine(Add) end
+    for _, summary in ipairs(ordered) do
+        if summary.rated and ns.RankUp then
+            ns.RankUp:KeepFresh()
+            break
+        end
+    end
 
     for _, summary in ipairs(ordered) do
-        local worth, details
-        if ns.Value then worth, details = ns.Value:ForMob(summary.mob) end
-
-        local top = summary.places[1]
-        local items = {}
-        for _, item in ipairs(summary.items) do
-            items[#items + 1] = { name = item.name, n = item.corpses, chance = item.chance }
-        end
-
-        -- Your board only: a mob is ranked from its own kills, never an
-        -- estimate.
-        local rank, ranked
-        if ns.RankUp and summary.rated and details and details.basis == "tally" then
-            rank, ranked = ns.RankUp:RankOf(summary.mob)
-            self.rankDrawn[summary.mob] = { rank or false, ranked or false }
-        end
-
         local isCurrent = summary.mob == current
-        self:CardLines(Add, {
-            key = "mob:" .. summary.mob, name = summary.mob, mob = summary.mob,
-            total = summary.kills, session = summary.session,
-            rated = summary.rated, target = Tracker.MIN_KILLS,
-            more = summary.needed == 1 and L["%d more kill for drop rates"] or L["%d more kills for drop rates"],
-            place = top and top.name,
-            placeMore = top and #summary.places > 1 and L.Format("+%d more", #summary.places - 1) or nil,
-            worth = worth,
-            worthLabel = details and details.basis == "tally" and L["Worth per kill"] or L["Worth per kill (est.)"],
-            rank = rank, ranked = ranked,
-            items = items, noun = L["kills"],
-            default = isCurrent, live = isCurrent and first,
-        })
+        local key = "mob:" .. summary.mob
+        local open = self:IsOpen(key, isCurrent)
+        -- A folded card's table is filled again for the next one: CardLines
+        -- only reads it.
+        local card = not open and foldCard or {}
+        card.key, card.name, card.mob = key, summary.mob, summary.mob
+        card.total, card.session = summary.kills, summary.session
+        card.rated, card.target = summary.rated, Tracker.MIN_KILLS
+        card.default, card.live = isCurrent, isCurrent and first
+        if open then
+            self:OpenCard(card, summary)
+        else
+            self:FoldedCard(card, summary)
+        end
+        self:CardLines(Add, card)
     end
+end
+
+--- A mob's drops as a card lists them.
+local function CardItems(summary)
+    local items = {}
+    for _, item in ipairs(summary.items) do
+        items[#items + 1] = { name = item.name, n = item.corpses, chance = item.chance }
+    end
+    return items
+end
+
+--- What an open card says beyond its band: where, what a kill is worth and
+--- its place on your board.
+function TrackerUI:OpenCard(card, summary)
+    local worth, basis
+    if ns.Value then worth, basis = ns.Value:KillWorth(summary.mob) end
+
+    -- Your board only: a mob is ranked from its own kills, never an
+    -- estimate.
+    if ns.RankUp and summary.rated and basis == "tally" then
+        card.rank, card.ranked = ns.RankUp:RankOf(summary.mob)
+        self.rankDrawn[summary.mob] = { card.rank or false, card.ranked or false }
+    end
+
+    local top = summary.places[1]
+    card.more = summary.needed == 1 and L["%d more kill for drop rates"] or L["%d more kills for drop rates"]
+    card.place = top and top.name
+    card.placeMore = top and #summary.places > 1 and L.Format("+%d more", #summary.places - 1) or nil
+    card.worth = worth
+    card.worthLabel = basis == "tally" and L["Worth per kill"] or L["Worth per kill (est.)"]
+    card.items, card.noun = CardItems(summary), L["kills"]
+end
+
+--- A folded card shows neither its worth nor its rank, so neither is worked
+--- out for it: pricing every card's drops was most of a kill's redraw.
+function TrackerUI:FoldedCard(card, summary)
+    local fold = foldKept[summary]
+    if not fold then
+        card.items = CardItems(summary)
+        fold = TrackerUI.FoldOf(card)
+        card.items = nil
+        foldKept[summary] = fold
+        -- Its drops are still priced once, which has the client load the
+        -- ones it has not yet: opened, the card has its number at once.
+        if ns.Value then ns.Value:KillWorth(summary.mob) end
+    end
+    card.fold = fold
 end
 
 --- What everything gathered this session is worth (2026-09-25): coin,
@@ -2431,6 +2492,34 @@ local function SourcesText(sources)
     return Text(SOURCES_SHOWN), Text(1)
 end
 
+-- [item] = { count of sources, copy of them, the two texts }. In memory only.
+local sourcesKept = {}
+-- Texts put together, so a test can count them.
+TrackerUI.sourcesMade = 0
+
+--- SourcesText for the item `name`, kept while it came from the same places
+--- as often: a kill moves an item or two of the whole session's.
+local function KeptSourcesText(name, sources)
+    local kept = sourcesKept[name]
+    if kept then
+        local count, same = 0, true
+        for source, n in pairs(sources) do
+            count = count + 1
+            if kept.sources[source] ~= n then same = false break end
+        end
+        if same and count == kept.count then return kept.sub, kept.short end
+    end
+    kept = { count = 0, sources = {} }
+    for source, n in pairs(sources) do
+        kept.count = kept.count + 1
+        kept.sources[source] = n
+    end
+    kept.sub, kept.short = SourcesText(sources)
+    sourcesKept[name] = kept
+    TrackerUI.sourcesMade = TrackerUI.sourcesMade + 1
+    return kept.sub, kept.short
+end
+
 --- This session's items: { name, count, value (copper or nil), sources }.
 function TrackerUI:SessionItems()
     local byName = {}
@@ -2438,19 +2527,31 @@ function TrackerUI:SessionItems()
     local function Take(counts, fromTable, label)
         for name, count in pairs(counts or {}) do
             local entry = byName[name]
-            if not entry then
-                entry = { name = name, count = 0, sources = {} }
-                byName[name] = entry
-            end
-            entry.count = entry.count + count
-
             local from = fromTable and fromTable[name]
-            if type(from) == "table" and next(from) then
-                for source, n in pairs(from) do
-                    entry.sources[source] = (entry.sources[source] or 0) + n
+            if not (type(from) == "table" and next(from)) then from = nil end
+
+            if not entry and from then
+                -- From one kind of play alone, the session's own table of
+                -- places is read as it is; a second kind adds to a copy.
+                byName[name] = { name = name, count = count, sources = from, borrowed = true }
+            else
+                if not entry then
+                    entry = { name = name, count = 0, sources = {} }
+                    byName[name] = entry
+                elseif entry.borrowed then
+                    local own = {}
+                    for source, n in pairs(entry.sources) do own[source] = n end
+                    entry.sources, entry.borrowed = own, nil
                 end
-            elseif label then
-                entry.sources[label] = (entry.sources[label] or 0) + count
+                entry.count = entry.count + count
+
+                if from then
+                    for source, n in pairs(from) do
+                        entry.sources[source] = (entry.sources[source] or 0) + n
+                    end
+                elseif label then
+                    entry.sources[label] = (entry.sources[label] or 0) + count
+                end
             end
         end
     end
@@ -2496,7 +2597,7 @@ function TrackerUI:LootLines(Add)
     end
 
     for rank, entry in ipairs(items) do
-        local sub, short = SourcesText(entry.sources)
+        local sub, short = KeptSourcesText(entry.name, entry.sources)
         Add({ style = "loot", item = entry.name, left = entry.name,
             sub = sub, subShort = short, rank = rank,
             -- The count sits on the icon's corner (UI/ItemLook.lua).
@@ -2566,10 +2667,27 @@ function TrackerUI:SlotsPerRow(width)
     return math.max(1, math.floor((width - 2 - PADDING * 2 - 4 + SLOT_GAP) / (SLOT + SLOT_GAP)))
 end
 
+--- The parts of a row's progress bar, shown or hidden. Every line drawn asks,
+--- and only a "progress" one has a bar, so what already is so is left alone.
+local function ShowBar(row, shown)
+    if row.barShown == shown then return end
+    row.barShown = shown
+    for _, part in ipairs(row.progress.parts) do part:SetShown(shown) end
+end
+
+--- Put away a folded card's small icons past the first `keep`, of those out.
+local function HideMinis(row, keep)
+    for index = keep + 1, row.minisOut do row.minis[index]:Hide() end
+    row.minisOut = math.min(row.minisOut, keep)
+end
+
 --- Hide everything a line style may have shown, before drawing another.
-local function ClearExtras(row)
-    for _, slot in ipairs(row.slots) do slot:Hide() end
-    for _, mini in ipairs(row.minis) do mini:Hide() end
+--- Icons already put away are not hidden again, and the small ones the line
+--- shows too stay out.
+local function ClearExtras(row, line)
+    for index = 1, row.slotsOut do row.slots[index]:Hide() end
+    row.slotsOut = 0
+    HideMinis(row, line.style ~= "icons" and line.minis and #line.minis or 0)
     row.sub:Hide()
     row.below:Hide()
     row.medal:Hide()
@@ -2590,7 +2708,7 @@ local function ItemColor(name)
 end
 
 function TrackerUI:DrawLine(row, line)
-    ClearExtras(row)
+    ClearExtras(row, line)
     row.line = line
 
     -- A line measured before any Stripe (Needs) takes plain glass.
@@ -2743,11 +2861,11 @@ function TrackerUI:DrawLine(row, line)
         bar.track:ClearAllPoints()
         bar.track:SetPoint("LEFT", indent, 0)
         bar.track:SetPoint("RIGHT", -stop, 0)
-        for _, part in ipairs(bar.parts) do part:Show() end
+        ShowBar(row, true)
         -- Drawn at its real width once the panel's width is settled.
         self:SetProgress(row, line.progress, line.final)
     else
-        for _, part in ipairs(bar.parts) do part:Hide() end
+        ShowBar(row, false)
     end
 
     row.right:ClearAllPoints()
@@ -2874,14 +2992,26 @@ function TrackerUI:DrawMinis(row, names, stop)
             mini = row:CreateTexture(nil, "ARTWORK")
             mini:SetSize(MINI, MINI)
             mini:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            mini.at, mini.art = false, false
             row.minis[index] = mini
         end
 
-        mini:ClearAllPoints()
-        mini:SetPoint("RIGHT", row, "RIGHT", -(stop + 2 + (#names - index) * (MINI + 2)), 0)
-        mini:SetTexture(ns.Tracker:LookOf(name).icon or FALLBACK_ICON)
-        mini:Show()
+        -- Moved, painted and shown only when that differs from last time: a
+        -- redraw asks this of every folded card, and one or two changed.
+        local at = stop + 2 + (#names - index) * (MINI + 2)
+        if mini.at ~= at then
+            mini.at = at
+            mini:ClearAllPoints()
+            mini:SetPoint("RIGHT", row, "RIGHT", -at, 0)
+        end
+        local icon = ns.Tracker:LookOf(name).icon or FALLBACK_ICON
+        if mini.art ~= icon then
+            mini.art = icon
+            mini:SetTexture(icon)
+        end
+        if index > row.minisOut then mini:Show() end
     end
+    row.minisOut = #names
 
     return #names * (MINI + 2) + 4
 end
@@ -2896,7 +3026,7 @@ function TrackerUI:DrawIcons(row, line)
     row.badge:Hide()
     row.track:Hide()
     row.fill:Hide()
-    for _, part in ipairs(row.progress.parts) do part:Hide() end
+    ShowBar(row, false)
 
     row.needs = PADDING * 2 + SLOT + 8
     row:EnableMouse(false)
@@ -2932,7 +3062,7 @@ function TrackerUI:DrawIcons(row, line)
         slot:Show()
     end
 
-    for index = #line.icons + 1, #row.slots do row.slots[index]:Hide() end
+    row.slotsOut = #line.icons
 
     row:Show()
 end
@@ -3188,6 +3318,8 @@ function TrackerUI:Render()
     end
 
     self.arranged = { all = all, width = width, counts = counts, titleLine = titleLine }
+    local pass = ns.Value and ns.Value.pass
+    self.pricesDue = pass and pass.due or false
     self:Arrange(true)
 end
 
@@ -3345,14 +3477,69 @@ function TrackerUI:Arrange(effects)
     if effects then self:NoteRanks(shown) end
 end
 
+--- Has the panel more to show than new ranks? An item the client had not
+--- loaded when the panel was drawn may have its price by now, and the title
+--- may have lost its "+38s" to a card being folded.
+function TrackerUI:DrawDue()
+    return self.pricesDue or (ns.TrackerFX and ns.TrackerFX:ChipDue(self.titleLine)) or false
+end
+
 --- Do the cards still show the ranks the board gives? False before the
---- first drawing, and once a card's rank or the board's size moved.
+--- first drawing, once a card's rank or the board's size moved, and while
+--- there is more to draw (DrawDue).
 function TrackerUI:RanksStand()
     local drawn = self.rankDrawn
     if not drawn or not ns.RankUp then return false end
+    if self:DrawDue() then return false end
     for mob, was in pairs(drawn) do
         local rank, ranked = ns.RankUp:RankOf(mob)
         if (rank or false) ~= was[1] or (ranked or false) ~= was[2] then return false end
+    end
+    return true
+end
+
+--- A second after a kill the board's places moved: write the new ones on
+--- the open cards' Rank lines and nothing else. True when that was all there
+--- was to do. False when the panel must be drawn again: a card gains or
+--- loses its Rank line, the new words need another width, or the panel
+--- shows no lines (folded away, the Slim Bar).
+function TrackerUI:RewriteRanks()
+    local arranged, drawn = self.arranged, self.rankDrawn
+    if not (arranged and drawn and ns.RankUp) or ns.db.trackerHidden or self.folded or self.sizing
+        or self:IsFoldedAway() or (ns.SlimBar and ns.SlimBar.On())
+        or self:DrawDue() then
+        return false
+    end
+
+    local moved
+    for mob, was in pairs(drawn) do
+        local rank, ranked = ns.RankUp:RankOf(mob)
+        if (rank or false) ~= was[1] or (ranked or false) ~= was[2] then
+            if not (rank and was[1]) then return false end
+            moved = moved or {}
+            moved[mob] = { rank, ranked }
+        end
+    end
+    if not moved then return true end
+
+    local lines = {}
+    for _, line in ipairs(arranged.all) do
+        local now = line.rankOf and moved[line.rankOf]
+        if now then
+            local before, was = line.right, self:Needs(line)
+            line.right = RankText(now[1], now[2])
+            local needs = self:Needs(line)
+            line.right = before
+            if needs ~= was then return false end
+            lines[line] = now
+        end
+    end
+    for line, now in pairs(lines) do
+        line.right = RankText(now[1], now[2])
+        drawn[line.rankOf] = now
+    end
+    for index, line in ipairs(self.shown or {}) do
+        if lines[line] and self.lines[index] then self:DrawLine(self.lines[index], line) end
     end
     return true
 end
@@ -3385,7 +3572,6 @@ function TrackerUI:Needs(line)
     self:DrawLine(row, line)
     TrackerUI.linesMeasured = TrackerUI.linesMeasured + 1
     row:Hide()
-    for _, slot in ipairs(row.slots) do slot:Hide() end
     local needs = row.needs or 0
     -- A font the client has yet to load measures nothing: asked again.
     if needs > 0 and Theme.TextWidth("small", "W") > 0 then
@@ -3723,6 +3909,7 @@ function TrackerUI:ResetState()
     self.tabNeeds = nil
     self.open = nil
     self.ranks = nil
+    sourcesKept = {}
     self.scroll = 0
     self.dots = nil
 end

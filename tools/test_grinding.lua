@@ -320,7 +320,7 @@ check("the window has a Grind tab", UI.tabs.grind ~= nil)
 Grinding:SetRange(22, 26)
 UI:ShowTab("grind")
 check("its view shows", UI.grindView:IsShown() and not UI.searchView:IsShown()
-    and not UI.rankingsView:IsShown())
+    and not (UI.rankingsView and UI.rankingsView:IsShown()))
 
 local rows = GrindingUI.list.data
 local campRow, mobRow

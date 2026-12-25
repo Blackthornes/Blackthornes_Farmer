@@ -4934,6 +4934,58 @@ each loot of a goal item with the Search tab up cost 130 ms on a big save.
 A list made stale by anything else is still drawn in full. Tested in
 `tools/test_goalsearchredraw.lua`.
 
+## Kills kept cheap with many mobs (2026-12-24)
+
+The Farm tab worked out every mob's worth and rank on each kill, folded
+cards too, and drew the panel again a second later when any rank had moved.
+No words, looks, settings or saved keys changed. Tested in
+`tools/test_playcost.lua`.
+
+- **Only open cards are priced.** `TrackerUI:Lines` gives a folded card its
+  name and kills. It is priced once when first folded, so the client loads
+  its items, and when it is opened. Its data hangs on the summary table
+  (`foldKept`, weak keys), which `Tracker:KeptSummary` replaces when the
+  tally or a hide changes. `foldsMade` counts for the tests.
+- **An open card's worth adds up without lists.** `Value:KillWorth` gives the
+  same sum as `Value:ForMob` with no detail tables. It keeps nothing past
+  one value pass, so a price that moves is seen at once.
+  The kill's chat line reads the kept summary the cards use.
+- **A moved rank is written on its own line.** `RankUp:Changed` tries
+  `TrackerUI:RewriteRanks` first. The panel is still drawn when a rank
+  comes or goes, the new words have another width, a price was still on
+  its way (`pricesDue`) or the "+N" chip is due to change
+  (`TrackerFX:ChipDue`).
+- **The rank check reads only mobs whose kills moved.**
+  `RankUp:ChangedLines` walks every line again for a new order, another
+  store, a mob gone or a new `zonesVersion`. `RankUp:KeepFresh` has the
+  order built again after a hide, since folded cards no longer ask for it.
+- **Icons and bars.** A row hides and places only those that change
+  (`minisOut`, `slotsOut`, `barShown`).
+- **An item's places** on the Loot tab keep their words until a count
+  moves (`KeptSourcesText`).
+- **Tables used again.** `TrackerFX` swaps two sets each redraw. The loot
+  feed makes no table a frame and sets a row's fade only when it changes.
+
+Measured in the fake game on a real-sized save, 200 kills, garbage
+collector held off, Lua time and garbage per kill:
+
+| | Before | After |
+|---|---|---|
+| Farm tab, 25 kinds of mob: redraw | 4.6 to 5.0 ms, 601 KB | 2.4 ms, 140 KB |
+| Farm tab, 25 kinds: rank check | 4.6 to 4.9 ms, 393 KB | 0.9 ms, 32 KB |
+| Farm tab, 51 kinds: redraw | 6.8 ms, 986 KB | 3.2 ms, 165 KB |
+| Farm tab, 51 kinds: rank check | 6.3 ms, 683 KB | 1.1 ms, 41 KB |
+| Loot tab, 51 kinds: redraw | 2.1 to 2.2 ms, 234 KB | 1.7 to 1.8 ms, 164 KB |
+| Loot tab, 51 kinds: rank check | 2.0 to 2.1 ms, 37 KB | 0.8 to 0.9 ms, 37 KB |
+
+Two small differences in timing. The "+N" chip can come back after a card
+is folded or a tab is picked, where it stayed away until a rank moved.
+After two hides within about a second, a Rank line can be missing for about
+a second at another moment than before.
+
+Still as it was: the rank check reads one number for every mob, and
+`Rankings:Entry` runs about twice a kill (about 0.55 ms).
+
 ## Grind to 60 on the Zone Board (taken out 2026-12-01)
 
 Taken out the same day, before any release (the owner, 2026-12-01: FINISH
@@ -6730,6 +6782,38 @@ restarted since the art came.
   17 ms and one 30 ms redraw; Fish 279 ms to 1 ms; a letter in Search 49 to
   74 ms, now 29 to 44 ms, with the same results in the same order.
 - **Tests:** `tools/test_hitches.lua`.
+
+## Windows and tabs made when first opened (2026-12-24)
+
+- **The main window** is made the first time it is shown (`UI:Build`), not at
+  login, and each tab's page the first time it is picked (`UI:TabView`). Code
+  outside a tab must bear with its page not being there: `GrindingUI.view`,
+  `StatsUI.view` and `UI.frame` are nil until then. A window kept folded
+  comes back as its round button after a /reload without being made; before,
+  making it at login lost the button.
+- **Search** asks each mob spot once (`Search:SpotList`), then the items. The
+  next letter looks only through what the last one matched
+  (`lastRun.from`), dropped when the data, the hide list, your finds or the
+  names moved. A result's `sources` are picked when first read, so read the
+  field and never walk a result with `pairs`.
+- **Names as you type** keeps the names in a few flat lists; a kill does not
+  lay them out again, the data and the hide list do.
+- **The Stats tab** draws once when it opens. Your pace over every mob
+  (`Stats.sharedPace`) is added up once and dropped by the next timed kill.
+- **The Level Up page** checks a mob's levels before the skip and hide lists.
+- **Search, Stats and Level Up** each draw in one `Value:BeginPass`, always
+  ended, so a drop shared by many mobs is priced once.
+- Timed in the fake game with a large save: the window at login 9.5 ms and
+  2.7 MB, now 0.1 ms; its first opening 61 to 33 ms; searching "s" 219 to
+  81 ms, "linen" 41 to 18 ms and 0 ms when typed on from "line"; the names
+  85 to 54 ms the first time, 12 to 4 ms a letter, and 5.5 to 1.4 MB kept;
+  Stats' first opening about 270 to 120 ms; Level Up with All Zones 106 to
+  68 ms. Every screen and search was written out before and after and came
+  out the same.
+- **Tried and left alone:** one list of items by ID for the item tooltip (the
+  names that share an ID need a walk through all items on each new hover).
+  The mob tooltip and the map pins cost too little to change.
+- **Tests:** `tools/test_windowspeed.lua`.
 
 ## The packed drop list (2026-12-22)
 

@@ -1960,10 +1960,12 @@ end
 --- The Grind Style menu shows the saved style, left of the switch.
 function GrindingUI:PaintStyle()
     local menu = self.styleMenu
-    if not menu then return end
-    menu:ClearAllPoints()
-    menu:SetPoint("RIGHT", self.miniSwitch, "LEFT", -18, 0)
-    if menu:GetValue() ~= ns.LevelUp.Style() then menu:SetValue(ns.LevelUp.Style()) end
+    -- No menu until the tab is first picked; the mini window has its own.
+    if menu then
+        menu:ClearAllPoints()
+        menu:SetPoint("RIGHT", self.miniSwitch, "LEFT", -18, 0)
+        if menu:GetValue() ~= ns.LevelUp.Style() then menu:SetValue(ns.LevelUp.Style()) end
+    end
     if ns.LevelUpMini and ns.LevelUpMini.PaintStyle then ns.LevelUpMini:PaintStyle() end
 end
 

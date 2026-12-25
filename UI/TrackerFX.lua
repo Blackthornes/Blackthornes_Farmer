@@ -277,9 +277,11 @@ function TrackerFX:Step(elapsed)
     elapsed = tonumber(elapsed) or 0
     self.clock = self.clock + elapsed
 
-    local live = {}
+    -- Two lists take turns, so a frame of an effect makes no table.
+    local list, live = self.effects, self.spare or {}
+    self.spare = nil
 
-    for _, effect in ipairs(self.effects) do
+    for _, effect in ipairs(list) do
         effect.age = effect.age + elapsed
 
         if Moved(effect) then
@@ -300,6 +302,8 @@ function TrackerFX:Step(elapsed)
     end
 
     self.effects = live
+    for index = #list, 1, -1 do list[index] = nil end
+    self.spare = list
     if #live == 0 and self.driver then self.driver:Hide() end
 end
 
@@ -341,13 +345,17 @@ end
 
 --- Every item gathered this session, by source: kills, fishing, gathering.
 -- Skinning while it is hidden, and items on the hide list, are left out
--- (Tracker.Counts), as the panel leaves them out.
-local function SessionItems()
-    local items = {}
+-- (Tracker.Counts), as the panel leaves them out. An item whose count
+-- stands keeps its entry from `before`, the last answer; `into` is an empty
+-- table to fill.
+local function SessionItems(before, into)
+    local items = into or {}
     local function Take(prefix, counts)
         for name, count in pairs(counts or {}) do
             if ns.Tracker.Counts(name) then
-                items[prefix .. name] = { name = name, count = count }
+                local key = prefix .. name
+                local was = before and before[key]
+                items[key] = was and was.count == count and was or { name = name, count = count }
             end
         end
     end
@@ -384,6 +392,22 @@ function TrackerFX:Shown()
     self.hiddenLoot = nil
 end
 
+--- Is the "+38s" still due though the title lost it? A card folded or a tab
+--- picked draws without it; the redraw a second after a kill brings it back.
+function TrackerFX:ChipDue(titleLine)
+    local chip = self.chips.total
+    return chip ~= nil and self.clock < chip.until_ and titleLine ~= nil and not titleLine.badge
+end
+
+--- An empty table to fill, `old` emptied when there is one: what a redraw
+--- notes is as long as the last one's, and grown anew it was a third of the
+--- effects' garbage.
+local function Emptied(old)
+    if not old then return {} end
+    for key in pairs(old) do old[key] = nil end
+    return old
+end
+
 --- Before the panel draws `shown` (the lines that fit, out of `all`): work
 --- out what went up since the last redraw, and give the value line its
 --- "+38s". Returns what Play needs, or nil when there is nothing to play.
@@ -391,29 +415,35 @@ end
 -- The first redraw after login, or after the panel was hidden, only takes
 -- note: that is where the counts start, not something that just happened.
 function TrackerFX:Prepare(all, shown)
-    local seen = {}
+    -- What each key counted (`count`, `bar`, `progress`, `milestone`): the
+    -- line, icon or folded entry itself, since a redraw makes new ones and
+    -- never changes the old. A copy of each was a hundred tables and more a
+    -- kill.
+    -- The last two redraws' tables take turns.
+    local seen = Emptied(self.seenSpare)
+    self.seenSpare = nil
     for _, line in ipairs(all) do
         if line.key and line.count then
-            seen[line.key] = { count = line.count, bar = line.bar,
-                progress = line.progress, milestone = line.milestone }
+            seen[line.key] = line
         end
         -- A card's loot icons are counted one by one.
         for _, icon in ipairs(line.icons or {}) do
-            if icon.key and icon.count then seen[icon.key] = { count = icon.count } end
+            if icon.key and icon.count then seen[icon.key] = icon end
         end
         -- A folded card counts its bar and icons too, though they are not
         -- drawn: the kill that opens it must find where they were.
         for _, hidden in ipairs(line.hidden or {}) do
-            seen[hidden.key] = { count = hidden.count, progress = hidden.progress,
-                milestone = hidden.milestone }
+            seen[hidden.key] = hidden
         end
     end
 
-    local items = SessionItems()
     local previous, previousItems = self.seen, self.loot
+    local items = SessionItems(previousItems, Emptied(self.lootSpare))
+    self.lootSpare = previousItems
     self.seen, self.loot = seen, items
 
     if not previous then return nil end
+    self.seenSpare = previous
 
     local plan = { lines = {}, items = {}, icons = {}, shown = shown }
 

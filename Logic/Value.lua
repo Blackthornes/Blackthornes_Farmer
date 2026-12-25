@@ -527,6 +527,12 @@ end
 function Value:UnitPriceNow(itemID)
     local vendor = self:VendorPrice(itemID)
     local isPoor, sure = self:IsPoor(itemID)
+    -- The client has yet to say all it will of this item, so a redraw soon
+    -- may price it otherwise (TrackerUI:RanksStand).
+    if self.pass and (not sure or (vendorPrice[itemID] == nil
+        and (vendor == nil or (C_TooltipInfo and C_TooltipInfo.GetItemByID)))) then
+        self.pass.due = true
+    end
     -- Not known yet counts as grey: right after login a grey the client
     -- had not loaded took a thin market's auction price (a 3c fang at 50s).
     -- Asking has the client load it, and the next draw has its quality.
@@ -616,16 +622,21 @@ function Value:WorthOf(name, id)
     -- Inside a pass each item is worked out once, like UnitPrice.
     local pass = self.pass
     if pass and name then
-        local kept = pass.worth
+        -- By ID, then by name: no text is built to look one up.
+        local worth = pass.worth
+        if not worth then
+            worth = {}
+            pass.worth = worth
+        end
+        local kept = worth[id or 0]
         if not kept then
             kept = {}
-            pass.worth = kept
+            worth[id or 0] = kept
         end
-        local key = tostring(id or "") .. ":" .. tostring(name)
-        local seen = kept[key]
+        local seen = kept[name]
         if not seen then
             seen = { self:WorthOfNow(name, id) }
-            kept[key] = seen
+            kept[name] = seen
         end
         return seen[1], seen[2]
     end
@@ -844,6 +855,88 @@ function Value:ForMob(mobName)
     return self:FromDatabase(mobName)
 end
 
+--- Is the item named `name` left out (DB:HidesItem)? Inside a pass each
+--- name is looked up once: a redraw asks for every item of the session
+--- three times over.
+function Value:Hides(name)
+    local DB = ns.DB
+    if not (DB and DB.HidesItem) then return false end
+    local pass = self.pass
+    if not pass or name == nil then return DB:HidesItem(name) end
+    local kept = pass.hides
+    if not kept then
+        kept = {}
+        pass.hides = kept
+    end
+    local known = kept[name]
+    if known == nil then
+        known = DB:HidesItem(name) and true or false
+        kept[name] = known
+    end
+    return known
+end
+
+--- What a drop called `name` adds to a kill's worth, per one: its unit
+--- price, or false when it is left out (DB:HidesItem) or has no price.
+--- Inside a pass each name is worked out once.
+function Value:CountedUnit(name)
+    local pass = self.pass
+    local kept = pass and pass.counted
+    if pass and not kept then
+        kept = {}
+        pass.counted = kept
+    end
+    if kept and kept[name] ~= nil then return kept[name] end
+
+    local unit = false
+    if not self:Hides(name) then unit = self:WorthOf(name) or false end
+    if kept then kept[name] = unit end
+    return unit
+end
+
+--- ForMob's number and where it came from ("tally" or "database"), without
+--- the lists of drops: the kills panel asks for every card on every kill and
+--- shows the number alone. Always the same sum as FromTally and
+--- FromDatabase, worked out again each time, so no price can go stale here.
+function Value:KillWorth(mobName)
+    local Tracker = ns.Tracker
+    local mob = Tracker and Tracker:Tally(mobName)
+    local kills = type(mob) == "table" and tonumber(mob.kills) or 0
+    if type(mob) == "table" and kills >= Tracker.MIN_KILLS then
+        local coin = Tracker:CoinPerKill(mobName) or 0
+        local total, priced = coin, false
+        -- Tracker:StackSize, with the tally's tables read once.
+        local counted = mob.coinKills ~= nil
+        local qty = counted and type(mob.qty) == "table" and mob.qty or nil
+        local stacks = counted and type(mob.stacks) == "table" and mob.stacks or nil
+        for name, corpses in pairs(type(mob.items) == "table" and mob.items or {}) do
+            local unit = corpses and self:CountedUnit(name)
+            if unit then
+                local perCorpse = 1
+                local amount = qty and tonumber(qty[name])
+                local held = amount and stacks and tonumber(stacks[name])
+                if held and held > 0 then perCorpse = amount / held end
+                total = total + (tonumber(corpses) or 0) / kills * perCorpse * unit
+                priced = true
+            end
+        end
+        if priced or coin ~= 0 then return total, "tally" end
+    end
+
+    if not (ns.DB and mobName) then return nil end
+    local total, priced = 0, false
+    for _, pair in ipairs(self:RatedRows(mobName)) do
+        local item, source = pair[1], pair[2]
+        local unit = self:WorthOf(item.name, item.id)
+        if unit then
+            total = total + source.chance / 100 * unit
+            priced = true
+        end
+    end
+    if priced then return total, "database" end
+    return nil
+end
+
 --------------------------------------------------------------------------------
 -- This session's haul
 --------------------------------------------------------------------------------
@@ -892,7 +985,7 @@ function Value:SessionNow()
     local counts = {}
     local function Take(list)
         for name, count in pairs(list or {}) do
-            if not (ns.DB and ns.DB:HidesItem(name)) then
+            if not self:Hides(name) then
                 counts[name] = (counts[name] or 0) + count
             end
         end

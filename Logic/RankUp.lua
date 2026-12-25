@@ -164,9 +164,22 @@ function RankUp:Changed()
         -- none): nothing to draw. Every kill came here a second later and
         -- drew the whole panel a second time (smooth play).
         if ui.RanksStand and ui:RanksStand() then return end
+        -- A place moved on an open card: that line alone is written again.
+        if ui.RewriteRanks then
+            local ok, done = pcall(ui.RewriteRanks, ui)
+            if ok and done then return end
+        end
         local ok, err = pcall(ui.Refresh, ui)
         if not ok then ns.Debug("rank on the cards:", tostring(err)) end
     end
+end
+
+--- The hide list (or the dungeon tick box) moved since the order was laid
+--- out: lay it out again. The kills panel asks once a redraw, since its
+--- folded cards no longer ask for their rank.
+function RankUp:KeepFresh()
+    local snapshot = self.snapshot
+    if snapshot and snapshot.hidden ~= Stamp() and not self.building then self:Build() end
 end
 
 --- Where `mobName` stands on your measured board, and how many are on it;
@@ -227,6 +240,104 @@ local function InCombat()
     return ok and fighting and true or false
 end
 
+-- Lines looked at, so a test can see a kill reads its own mob's.
+RankUp.linesLooked = 0
+
+--- The lines whose kill count is not the one `snapshot` was made from, on
+--- the board or with the kills to be: { [key] = kills }, 0 for a line that is
+--- gone, and whether there are any.
+--
+-- A line's kills never move without its mob's own count (Tracker:Record adds
+-- to both; a share or an import adds to the mob's alone), so a look goes by
+-- that one number a mob and reads the lines of the mobs where it moved.
+-- `snapshot.looked` holds the counts as last read. Every line is read when
+-- there is none (a new order), a mob is gone, the tallies are another table
+-- or the zones were laid out again (Tracker.zonesVersion).
+function RankUp:ChangedLines(snapshot)
+    local Tracker = ns.Tracker
+    local byMob, kills = snapshot.byMob, snapshot.kills
+    local changed, any = {}, false
+
+    local function Read(name, record)
+        RankUp.linesLooked = RankUp.linesLooked + 1
+        local count = KillsOf(record)
+        if count ~= (kills[name] or 0) and (count >= Tracker.MIN_KILLS or byMob[name]) then
+            changed[name] = count
+            any = true
+        end
+    end
+
+    local store, zonesVersion = Tracker:Store(), Tracker.zonesVersion or 0
+    local looked = snapshot.looked
+    if looked and looked.store == store and looked.zonesVersion == zonesVersion then
+        local counts, known = looked.counts, 0
+        local moved
+        -- A thousand mobs and more on every kill: a name looked at before
+        -- is not asked its type again.
+        for name, mob in next, store do
+            local was = counts[name]
+            if was == nil then
+                if type(name) == "string" and type(mob) == "table" then
+                    moved = moved or {}
+                    moved[#moved + 1] = name
+                end
+            else
+                known = known + 1
+                if was ~= mob.kills then
+                    moved = moved or {}
+                    moved[#moved + 1] = name
+                end
+            end
+        end
+        if known == looked.mobs then
+            for _, name in ipairs(moved or {}) do
+                local mob = store[name]
+                if counts[name] == nil then looked.mobs = looked.mobs + 1 end
+                counts[name] = mob.kills or 0
+                local lines = {}
+                for _, key in ipairs(Tracker:Lines(name)) do
+                    lines[key] = true
+                    Read(key, Tracker:Tally(key))
+                end
+                -- A name now split by zone has no line of its own any more.
+                local function Gone(key)
+                    if byMob[key] and not lines[key] then
+                        changed[key] = 0
+                        any = true
+                    end
+                end
+                Gone(name)
+                for zone in pairs(type(mob.zones) == "table" and mob.zones or {}) do
+                    if type(zone) == "string" then Gone(Tracker.ZoneKey(name, zone)) end
+                end
+            end
+            return changed, any
+        end
+    end
+
+    local seen = {}
+    Tracker:EachLine(function(name, record)
+        seen[name] = true
+        Read(name, record)
+    end)
+    for name in pairs(byMob) do
+        if not seen[name] then
+            changed[name] = 0
+            any = true
+        end
+    end
+
+    local counts, mobs = {}, 0
+    for name, mob in pairs(store) do
+        if type(name) == "string" and type(mob) == "table" then
+            counts[name] = mob.kills or 0
+            mobs = mobs + 1
+        end
+    end
+    snapshot.looked = { store = store, zonesVersion = zonesVersion, counts = counts, mobs = mobs }
+    return changed, any
+end
+
 --- What the kills since the last look did to the order. Returns the move
 --- for the pop-up, or nil: { before, after (the top TOP each, then the one
 --- pushed out), mob, from (nil when it is new to the board), to, new }.
@@ -243,26 +354,9 @@ function RankUp:Compare()
     end
 
     -- Only mobs whose kill count moved are valued again: yours, and any a
-    -- share, an import or a reset changed. Every line is looked at, but
-    -- nothing is built for the ones that stand as they were.
+    -- share, an import or a reset changed.
     local byMob, kills = snapshot.byMob, snapshot.kills
-    local seen, changed, any = self.seen or {}, {}, false
-    self.seen = seen
-    for name in pairs(seen) do seen[name] = nil end
-    ns.Tracker:EachLine(function(name, record)
-        seen[name] = true
-        local count = KillsOf(record)
-        if count ~= (kills[name] or 0) and (count >= ns.Tracker.MIN_KILLS or byMob[name]) then
-            changed[name] = count
-            any = true
-        end
-    end)
-    for name in pairs(byMob) do
-        if not seen[name] then
-            changed[name] = 0
-            any = true
-        end
-    end
+    local changed, any = self:ChangedLines(snapshot)
     -- Nothing on the board moved (a mob still short of its kills): the
     -- order stands.
     if not any then return nil end
@@ -332,7 +426,8 @@ function RankUp:Compare()
         entry.rank = index
     end
     local after = list
-    self.snapshot = { byMob = byMob, kills = kills, hidden = snapshot.hidden, list = after }
+    self.snapshot = { byMob = byMob, kills = kills, hidden = snapshot.hidden, list = after,
+        looked = snapshot.looked }
     if moved then self:Changed() end
 
     -- The kill that moved its mob furthest up into the top: one new to the

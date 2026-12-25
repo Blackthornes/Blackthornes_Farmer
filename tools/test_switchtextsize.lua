@@ -94,6 +94,9 @@ do
             env.SettingsRows(ns, addon, page.key)
         end
     end
+    -- The Grind tab's switches, made when the tab is first picked.
+    ns.UI:Show()
+    ns.UI:ShowTab("grind")
     local named = 0
     for _, control in ipairs(made) do
         -- Words set when it was made; a row that names its switch later
