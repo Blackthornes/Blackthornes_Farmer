@@ -145,7 +145,7 @@ function DropPack.Open(value)
     if type(value) ~= "string" then return value end
     local kind = value:sub(1, 2)
     local ok, opened
-    if kind == "1|" then ok, opened = pcall(OpenRecord, value)
+    if value == "1" or kind == "1|" then ok, opened = pcall(OpenRecord, value)
     elseif value == "2" or kind == "2|" then ok, opened = pcall(OpenHashes, value) end
     return ok and opened or nil
 end

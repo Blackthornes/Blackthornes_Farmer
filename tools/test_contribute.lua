@@ -192,7 +192,7 @@ ana.db.gathering.nodes["Elwynn Forest|Northshire|Peacebloom"] = {
 }
 
 local function Check(label, ok, detail) suite.check(label, ok, detail) end
-local function Shared(account) return account.db.sharedDrops and account.db.sharedDrops[WOLF] end
+local function Shared(account) return ns.DropPack.Open(account.db.sharedDrops and account.db.sharedDrops[WOLF]) end
 
 -- With no names, ticking it sends nothing.
 Switch(ana) Contribute:SetOn(true)
@@ -228,6 +228,10 @@ Check("a sound and a note on screen go with it", tia.alerts == 1, tia.alerts)
 Check("the share is kept in the log", type(tia.db.sharedLog) == "table" and #tia.db.sharedLog == 1
     and tia.db.sharedLog[1].name == "Ana Smith" and tia.db.sharedLog[1].mobs == 1)
 do
+    -- Once a sync ends the records are packed as text, and open to the same.
+    Check("the drops are kept as text", type(tia.db.sharedDrops[WOLF]) == "string")
+    local _, held = next(tia.db.sharedIn)
+    Check("and so is what was taken", type(held.credit.h[WOLF]) == "string" and type(held.hashes.h) == "string")
     local lines = Contribute:LogLines()
     Check("the log reads back newest first", #lines == 1 and lines[1]:find("drops for 1 mob from Ana Smith.", 1, true) ~= nil,
         lines[1])

@@ -368,6 +368,35 @@ def main():
     finally:
         shutil.rmtree(sandbox, ignore_errors=True)
 
+    # The same drops kept as a line of text (Logic/DropPack.lua) write the
+    # very same file; a line that can't be read stops the run.
+    start = shared_text.index('\t["sharedDrops"]')
+    for line, reads in (("1|c12|mRot Hide Gnoll|zSilverpine Forest|a19|b22|i|5:7:2592:=Wool Cloth", True),
+                        ("1|cbroken", False)):
+        packed_text = shared_text[:start] + """\t["sharedDrops"] = {
+\t\t["Rot Hide Gnoll|Silverpine Forest|"] = "%s",
+\t},
+\t["sharedIn"] = {
+\t\t["player:abcdef123456"] = { ["name"] = "Zed Sender" },
+\t},
+}
+""" % line
+        sandbox, repo, client = build_sandbox(stamped(packed_text))
+        try:
+            generated = os.path.join(repo, "Data", "Data_Harvested.lua")
+            before = harvest_pack.read_plain(generated) if os.path.isfile(generated) else ""
+            result = run_import(repo, client, "--shared")
+            now = harvest_pack.read_plain(generated) if os.path.isfile(generated) else ""
+            if reads:
+                check("drops kept as text import too", result.returncode == 0, result.stderr)
+                check("and write the same file", now == text)
+            else:
+                check("a line that can't be read stops the run", result.returncode != 0
+                      and "could not be read" in result.stderr, result.stderr)
+                check("and nothing is written", now == before)
+        finally:
+            shutil.rmtree(sandbox, ignore_errors=True)
+
     # -- Fishing ----------------------------------------------------------------
     #
     # Catches go into the same file as fishing rows, and their casts are held
