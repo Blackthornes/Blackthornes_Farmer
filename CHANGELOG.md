@@ -4,6 +4,19 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.64.1
+
+**This round of updates is all about making the Blackthornes addons faster and lighter on memory.** Here is what got better, along with a few fixes.
+
+For WoW: Forever (interface 16001). Restart the game fully after updating.
+
+- **Memory:** On a fresh install, Farmer uses about 45% less memory.
+- **Login:** Farmer's part of logging in takes about 70% less time.
+- **Kills:** Kills & Loot redraws in about 50% less time after each kill.
+- **Windows:** Farmer's window and the Stats tab open in about 50% less time.
+- **Search:** Results show in about 50% less time as you type.
+- **Fix.** Farmer's window stays folded into its round button after a `/reload`.
+
 ## 1.64.0
 
 For WoW: Forever (interface 16001). Restart the game fully after updating.

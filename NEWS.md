@@ -23,6 +23,19 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.64.1
+
+**This round of updates is all about making the Blackthornes addons faster and lighter on memory.** Here is what got better, along with a few fixes.
+
+- Memory: On a fresh install, Farmer uses about 45% less memory.
+- Login: Farmer's part of logging in takes about 70% less time.
+- Kills: Kills & Loot redraws in about 50% less time after each kill.
+- Windows: Farmer's window and the Stats tab open in about 50% less time.
+- Search: Results show in about 50% less time as you type.
+
+Fixes and changes:
+- Farmer's window stays folded into its round button after a `/reload`.
+
 ## 1.64.0
 
 - Kills & Loot Key: Set a key to open and close Kills & Loot. It is Open or Close Kills & Loot, under Blackthornes Farmer in the game's Options, Keybindings. No key is set to start.
