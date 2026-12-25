@@ -1454,7 +1454,18 @@ function UI:RefreshActive()
     if ns.GoalsUI and ns.GoalsUI.RedrawSearch then ns.GoalsUI:RedrawSearch() end
 end
 
+--- Draw the search. Every row's mob is priced, and the same drops come up
+--- under hundreds of them, so it is one pass (Value:BeginPass), always ended.
 function UI:Render()
+    local Value = ns.Value
+    local mine = Value and Value.BeginPass and Value:BeginPass()
+    local ok, problem = pcall(self.RenderNow, self)
+    if mine then Value:EndPass() end
+    if not ok then error(problem, 0) end
+end
+
+--- Render, done now.
+function UI:RenderNow()
     local query = self.lastQuery or ""
     -- Drawn now, so whatever went stale out of sight is caught up.
     self.searchStale = nil
