@@ -3905,9 +3905,10 @@ function TrackerUI:SetGrowUp(on)
     end
 end
 
---- `dropped`: the player just dragged it here, so the mouse says which end
---- the bar goes to (BarTop). Any other save leaves the bar on its end.
-function TrackerUI:SavePosition(dropped)
+--- `moved` is true when the player just dragged it here: the mouse says which
+--- end the bar goes to (BarTop). It is "placed" from Move Windows, where the
+--- mouse is not on the panel. Any other save leaves the bar on its end.
+function TrackerUI:SavePosition(moved)
     if not (ns.db and self.frame) then return end
 
     local point, _, relativePoint, x, y = self.frame:GetPoint()
@@ -3922,8 +3923,8 @@ function TrackerUI:SavePosition(dropped)
 
     local low
     if BarHasEnds() then
-        if dropped then
-            low = not ns.SlimBar:Folded() and MouseIsLow(self.frame)
+        if moved then
+            low = moved ~= "placed" and not ns.SlimBar:Folded() and MouseIsLow(self.frame)
         else
             low = not self:BarTop()
         end

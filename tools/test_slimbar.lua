@@ -411,6 +411,18 @@ do
     suite.check("a list left at the top before has its bar there",
         frame:GetTop() == SCREEN, tostring(frame:GetTop()))
 
+    -- Put at the top with Move Windows, the list held open by a click.
+    Drop(100 + Slim.HEIGHT, 110)
+    Slim.pinned, mouse = true, 5
+    TUI:Refresh()
+    for _, piece in ipairs(ns.MoveWindows.PIECES) do
+        if piece.key == "tracker" then piece.put(40, SCREEN, nil, nil, frame) end
+    end
+    Slim.pinned = nil
+    Mouse(false)
+    suite.check("put at the top with Move Windows, the bar stays there",
+        frame:GetTop() == SCREEN, tostring(frame:GetTop()))
+
     db.trackerBarLow = true
     ns.SettingsUI:ResetTrackerSpot()
     suite.check("Set Default forgets which end the bar was on", db.trackerBarLow == nil)
