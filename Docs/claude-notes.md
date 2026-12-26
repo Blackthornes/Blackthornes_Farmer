@@ -4819,6 +4819,14 @@ Window Locations: Set Default and Kills & Loot's own Set Default clear
 `KeepBottom` with none kept takes the bottom the panel has now. Before,
 the panel went back to its old height on screen (bug pass, 2026-12-01).
 
+With Slim Bar on too, the bar folds to the list's bottom edge (1.64.1). A list
+at the top of the screen (its kept top within 48) has no room to open up, so
+there the bar folds to the top edge and the list opens down
+(`TrackerUI:BarTop`, 2026-12-26). The exception is a list the player let go of
+with the mouse on its lower half: `trackerBarLow` (true or nil, never rename)
+keeps that bar at the bottom. Sizing never moves the bar to its other end.
+Both Set Defaults clear the key. Tested in `tools/test_slimbar.lua`.
+
 ## Work kept out of one frame (2026-12-01)
 
 The owner asked for a look at hitches, then said build all six fixes.

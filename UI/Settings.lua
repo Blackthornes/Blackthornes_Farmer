@@ -319,6 +319,7 @@ function SettingsUI:ResetTrackerSpot()
     -- Grow Upward's kept bottom edge goes too, or the panel went back to
     -- its old height on screen (UI/Tracker.lua, KeepBottom).
     db.trackerBottom = nil
+    db.trackerBarLow = nil
     -- Not in the defaults: the tally anchors to its own point when this is
     -- absent, which is where it started.
     db.trackerRelativePoint = nil

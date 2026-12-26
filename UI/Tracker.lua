@@ -644,7 +644,7 @@ function TrackerUI:Build()
         self:StopMovingOrSizing()
         TrackerUI.dragging = false
         TrackerUI:AnchorTop()
-        TrackerUI:SavePosition()
+        TrackerUI:SavePosition(true)
         -- Dropped over a loose goals panel, it hangs under (UI/PanelSnap.lua).
         if ns.PanelSnap then ns.PanelSnap:TrackerDropped() end
     end)
@@ -3573,8 +3573,8 @@ function TrackerUI:DrawTitle(line)
     row.line = line or false
     self.titleBadgeNeeds = nil
 
-    -- Top line: the title, a gap, and the X with its margins.
-    local top = PADDING + 4 + Theme.TextWidth("normal", self.title:GetText()) + 8 + 6 + 18 + 4 + 18 + 6
+    -- Top line: the title, a gap, and every gem.
+    local top = ns.SlimBar.WidthFor(self.title:GetText())
 
     local value = line and line.right or (ns.Value and ns.Value.Coins(0) or "0c")
     local valueWidth = Theme.TextWidth("normal", Util.StripColor(value)) + 2
@@ -3831,9 +3831,54 @@ function TrackerUI:GrowUpOn()
     return ns.db ~= nil and ns.db.trackerGrowUp == true
 end
 
+-- How near the top of the screen counts as at the top.
+local AT_TOP = 48
+
+--- Slim Bar with Grow Upward on: the list has a bottom end and a top end the
+--- bar can fold to.
+local function BarHasEnds()
+    return ns.SlimBar ~= nil and ns.SlimBar.On() and TrackerUI:GrowUpOn()
+end
+
+--- The kept top edge when Slim Bar folds to it, or nil. With Grow Upward the
+--- bar folds to the list's bottom edge, but a list at the top of the screen
+--- has no room to open up from there, so the bar takes its top edge and the
+--- list opens down. `trackerBarLow` (never rename it): the player held that
+--- list by its lower half, so its bar stays at the bottom.
+function TrackerUI:BarTop()
+    local db = ns.db
+    if not (self.frame and BarHasEnds()) or db.trackerBarLow then return nil end
+    if (db.trackerPoint or "TOPLEFT") ~= "TOPLEFT" or type(db.trackerY) ~= "number" then return nil end
+    local ok, screen = pcall(function()
+        return UIParent:GetHeight() * UIParent:GetEffectiveScale() / self.frame:GetEffectiveScale()
+    end)
+    if not (ok and type(screen) == "number") then return nil end
+    local top = db.trackerY
+    if (db.trackerRelativePoint or "TOPLEFT") == "TOPLEFT" then top = screen + top end
+    return top >= screen - AT_TOP and top or nil
+end
+
+--- The mouse is on the panel's lower half.
+local function MouseIsLow(frame)
+    local ok, low = pcall(function()
+        local _, y = GetCursorPosition()
+        return y / frame:GetEffectiveScale() < (frame:GetTop() + frame:GetBottom()) / 2
+    end)
+    return ok and low == true
+end
+
 function TrackerUI:KeepBottom()
     local frame = self.frame
     if not (frame and self:GrowUpOn()) or self.grouped or self.dragging or self.sizing then return end
+
+    local barTop = self:BarTop()
+    if barTop then
+        local found, x = pcall(frame.GetLeft, frame)
+        if not (found and type(x) == "number") then return end
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, barTop)
+        return
+    end
 
     local bottom = ns.db.trackerBottom
     if type(bottom) ~= "number" then
@@ -3860,7 +3905,9 @@ function TrackerUI:SetGrowUp(on)
     end
 end
 
-function TrackerUI:SavePosition()
+--- `dropped`: the player just dragged it here, so the mouse says which end
+--- the bar goes to (BarTop). Any other save leaves the bar on its end.
+function TrackerUI:SavePosition(dropped)
     if not (ns.db and self.frame) then return end
 
     local point, _, relativePoint, x, y = self.frame:GetPoint()
@@ -3872,6 +3919,16 @@ function TrackerUI:SavePosition()
         ns.db.trackerGroupY = y
         return
     end
+
+    local low
+    if BarHasEnds() then
+        if dropped then
+            low = not ns.SlimBar:Folded() and MouseIsLow(self.frame)
+        else
+            low = not self:BarTop()
+        end
+    end
+    ns.db.trackerBarLow = low or nil
 
     ns.db.trackerPoint = point
     ns.db.trackerRelativePoint = relativePoint

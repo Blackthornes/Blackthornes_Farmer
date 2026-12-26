@@ -137,7 +137,7 @@ local KEPT = {
     whatsNewPopup = true, whatsNewMotion = true,
     point = true, relativePoint = true, x = true, y = true,
     trackerX = true, trackerY = true, trackerPoint = true,
-    trackerRelativePoint = true, trackerBottom = true,
+    trackerRelativePoint = true, trackerBottom = true, trackerBarLow = true,
     gathering = true, goals = true, arrowFollow = true,
     nodeSparkleCVars = true, nodeSparkleCVarsLeft = true,
     exportId = true, guildIn = true,
