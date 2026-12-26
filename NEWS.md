@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.64.3
+
+Fixes and changes:
+- The gold banner plays on Kills & Loot again when a mob's drop rates unlock, and no plain gold box is left on the panel.
+
 ## 1.64.2
 
 Fixes and changes:

@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.64.3
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** The gold banner plays on Kills & Loot again when a mob's drop rates unlock, and no plain gold box is left on the panel.
+
 ## 1.64.2
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
