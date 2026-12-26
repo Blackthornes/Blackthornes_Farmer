@@ -456,6 +456,7 @@ end
 --- measure, then best Per Kill first (UsualFor).
 function LevelUpView.SortFor(style)
     local saved = ns.db and ns.db.levelUpSort
+    style = style or "newmobs"
     if type(saved) ~= "table" or not saved.key then return nil, false end
     if not LevelUpView.HasColumn(style, saved.key) then return nil, false end
     return saved.key, saved.ascending and true or false
