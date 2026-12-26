@@ -122,4 +122,8 @@ suite.check("a wide one has the count too", FX.banner.subject:GetText() == "Mang
     FX.banner.subject:GetText())
 Settle()
 
+-- The shine crosses the panel's top: the title bar, tabs and toolbar.
+suite.check("the shine is as tall as the panel's top", FX.banner.shine:GetHeight() == TUI.TOP,
+    FX.banner.shine:GetHeight())
+
 suite.done()

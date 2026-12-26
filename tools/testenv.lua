@@ -16,6 +16,15 @@ local ROOT = lfs_cwd or "."
 -- Widgets
 --------------------------------------------------------------------------------
 
+-- The game raises when a size is not a number; so does the fake one, or a
+-- size read from a name that is gone passes here and breaks there.
+local function Size(value, method)
+    if not tonumber(value) then
+        error(("bad argument #1 to '%s' (number expected, got %s)"):format(method, type(value)), 3)
+    end
+    return tonumber(value)
+end
+
 -- Any method a test does not care about answers as a no-op, so the window can
 -- build its panels, labels and anchors undisturbed.
 local function Stub(fields)
@@ -30,9 +39,9 @@ local function Stub(fields)
     function frame:IsShown() return self._shown end
     function frame:SetShown(value) self._shown = value and true or false end
 
-    function frame:SetHeight(value) self._height = value end
+    function frame:SetHeight(value) self._height = Size(value, "SetHeight") end
     function frame:GetHeight() return self._height end
-    function frame:SetWidth(value) self._width = value end
+    function frame:SetWidth(value) self._width = Size(value, "SetWidth") end
     function frame:GetWidth() return self._width or 500 end
 
     function frame:SetText(value) self._text = tostring(value or "") end

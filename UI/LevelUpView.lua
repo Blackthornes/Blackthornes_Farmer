@@ -896,7 +896,6 @@ end
 function LevelUpView.Sorted(rows, key, ascending)
     local list = {}
     for i, row in ipairs(rows or {}) do list[i] = row end
-    style = style or "newmobs"
     if not key then return list end
     local function Value(row)
         if key == "mob" then return row.name end
