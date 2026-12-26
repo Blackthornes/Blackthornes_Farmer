@@ -1070,7 +1070,7 @@ function TrackerFX:Banner()
     -- it sits over the header: the header is a frame above the panel, so a
     -- texture of the panel's would draw underneath it.
     local shine = banner:CreateTexture(nil, "OVERLAY")
-    shine:SetHeight(header)
+    shine:SetHeight(ns.TrackerUI.TOP)
     shine:SetWidth(SHINE_WIDTH)
     shine:SetColorTexture(BRIGHT_GOLD[1], BRIGHT_GOLD[2], BRIGHT_GOLD[3], 1)
     pcall(shine.SetBlendMode, shine, "ADD")

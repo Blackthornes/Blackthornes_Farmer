@@ -103,6 +103,7 @@ suite.check("New Mobs First has an order of its own", View.SortFor("newmobs") ==
 suite.check("which is not changed", View.Sorted(rows, nil, false, "newmobs")[1].name == "Near")
 suite.check("a click on Per Kill puts the best on top",
     View.Sorted(rows, "perkill", false, "newmobs")[1].name == "Best", View.Sorted(rows, "perkill", false, "newmobs")[1].name)
+suite.check("and sorting leaves no name behind in the game's own", rawget(_G, "style") == nil)
 suite.check("and a second click the worst", View.Sorted(rows, "perkill", true, "newmobs")[1].name ~= "Best")
 local key, ascending = View.UsualFor("newmobs", rows)
 suite.check("the arrow is on Distance, nearest first, while mobs are unmeasured", key == "distance" and ascending == true)
