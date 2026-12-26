@@ -190,7 +190,7 @@ MoveWindows.PIECES = {
             if not frame then return end
             -- As a drag would: placed, then kept for solo or for groups.
             PutFrame(frame, left, top)
-            pcall(ui.SavePosition, ui)
+            pcall(ui.SavePosition, ui, "placed")
             if ns.PanelSnap and ns.PanelSnap.TrackerDropped then pcall(ns.PanelSnap.TrackerDropped, ns.PanelSnap) end
         end,
     },

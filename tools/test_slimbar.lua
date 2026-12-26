@@ -321,4 +321,144 @@ do
     Slim:Set(1)
 end
 
+--------------------------------------------------------------------------------
+-- Grow Upward at the top of the screen: the bar can stay up there
+--------------------------------------------------------------------------------
+
+do
+    local frame, db = TUI.frame, ns.db
+    local kept = {}
+    for _, key in ipairs({ "trackerGrowUp", "trackerBottom", "trackerBarLow", "trackerPoint",
+        "trackerRelativePoint", "trackerX", "trackerY" }) do kept[key] = db[key] end
+    local SCREEN = 768
+    local over, cursor, screen = frame.IsMouseOver, rawget(_G, "GetCursorPosition"), UIParent.GetHeight
+    local mouse = 0
+    _G.GetCursorPosition = function() return 60, mouse end
+    UIParent.GetHeight = function() return SCREEN end
+    -- The frame answers from where it was last put, kept on the screen as
+    -- the game keeps it (SetClampedToScreen).
+    frame.GetEffectiveScale = function() return 1 end
+    frame.GetLeft = function() return frame._point[4] end
+    frame.GetTop = function()
+        local p = frame._point
+        local top = p[3] == "BOTTOMLEFT" and p[5] or SCREEN + p[5]
+        return math.min(SCREEN, math.max(top, frame:GetHeight()))
+    end
+    frame.GetBottom = function() return frame:GetTop() - frame:GetHeight() end
+    local function Mouse(on)
+        Slim.hovered = on or nil
+        TUI:Refresh()
+    end
+    local function Drop(top, y)
+        frame:GetScript("OnDragStart")(frame)
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", 40, top)
+        mouse = y
+        frame:GetScript("OnDragStop")(frame)
+        TUI:Refresh()
+    end
+
+    Slim:Set(2)
+    db.trackerGrowUp = true
+    Mouse(true)
+    local tall = frame:GetHeight()
+    suite.check("the open list is taller than the bar", tall > 2 * Slim.HEIGHT, tostring(tall))
+
+    -- Pulled up by the bar as far as it goes: the mouse ends at the top.
+    Drop(SCREEN + 60, SCREEN - 2)
+    suite.check("the list is at the top of the screen", frame:GetTop() == SCREEN, tostring(frame:GetTop()))
+    Mouse(false)
+    suite.check("folded, the bar stays at the top", frame:GetTop() == SCREEN, tostring(frame:GetTop()))
+    Mouse(true)
+    suite.check("opened again, the list is still there", frame:GetTop() == SCREEN, tostring(frame:GetTop()))
+    -- There the list opens down, so its bottom line is only the list.
+    Slim.pinned, Slim.dragged, mouse = nil, nil, frame:GetBottom() + 5
+    frame:GetScript("OnMouseUp")(frame, "LeftButton")
+    suite.check("a click on its bottom line pins nothing", not Slim.pinned)
+    Slim.pinned = nil
+    -- A new size for the panel is not a new spot for the bar.
+    TUI:AnchorTop()
+    TUI:SavePosition()
+    Mouse(false)
+    TUI:Place()
+    suite.check("the bar is there after a new size and at the next login",
+        frame:GetTop() == SCREEN, tostring(frame:GetTop()))
+
+    -- A bar low on the screen stays where it is.
+    Drop(100 + Slim.HEIGHT, 110)
+    suite.check("a bar put low is low", frame:GetBottom() == 100, tostring(frame:GetBottom()))
+    Mouse(true)
+    suite.check("its list opens up from it", frame:GetBottom() == 100, tostring(frame:GetBottom()))
+    Mouse(false)
+    suite.check("and folds back to it", frame:GetBottom() == 100, tostring(frame:GetBottom()))
+
+    -- A low bar whose list reaches the top, moved sideways by the bar: the
+    -- mouse is still low, and so is the bar.
+    local low = SCREEN - tall
+    Mouse(true)
+    Drop(SCREEN, low + 10)
+    Mouse(false)
+    suite.check("a list held by its bottom line folds to it",
+        frame:GetBottom() == low, tostring(frame:GetBottom()))
+    Mouse(true)
+    TUI:AnchorTop()
+    TUI:SavePosition()
+    Mouse(false)
+    suite.check("a new size leaves that bar low too", frame:GetBottom() == low, tostring(frame:GetBottom()))
+
+    -- Put at the top before the bar's end was kept.
+    db.trackerBarLow = nil
+    TUI:Place()
+    suite.check("a list left at the top before has its bar there",
+        frame:GetTop() == SCREEN, tostring(frame:GetTop()))
+
+    -- Put at the top with Move Windows, the list held open by a click.
+    Drop(100 + Slim.HEIGHT, 110)
+    Slim.pinned, mouse = true, 5
+    TUI:Refresh()
+    for _, piece in ipairs(ns.MoveWindows.PIECES) do
+        if piece.key == "tracker" then piece.put(40, SCREEN, nil, nil, frame) end
+    end
+    Slim.pinned = nil
+    Mouse(false)
+    suite.check("put at the top with Move Windows, the bar stays there",
+        frame:GetTop() == SCREEN, tostring(frame:GetTop()))
+
+    db.trackerBarLow = true
+    ns.SettingsUI:ResetTrackerSpot()
+    suite.check("Set Default forgets which end the bar was on", db.trackerBarLow == nil)
+
+    -- Full Panel keeps its bottom edge up there, as it always has.
+    db.trackerPoint, db.trackerRelativePoint, db.trackerX, db.trackerY = "TOPLEFT", "BOTTOMLEFT", 40, SCREEN
+    db.trackerBottom = 500
+    Slim:Set(1)
+    TUI:KeepBottom()
+    suite.check("Full Panel still keeps its bottom edge",
+        frame._point[5] == 500 + frame:GetHeight(), tostring(frame._point[5]))
+
+    for _, key in ipairs({ "trackerGrowUp", "trackerBottom", "trackerBarLow", "trackerPoint",
+        "trackerRelativePoint", "trackerX", "trackerY" }) do db[key] = kept[key] end
+    frame.IsMouseOver, _G.GetCursorPosition, UIParent.GetHeight = over, cursor, screen
+    frame.GetEffectiveScale, frame.GetLeft, frame.GetTop, frame.GetBottom = nil, nil, nil, nil
+end
+
+--------------------------------------------------------------------------------
+-- Open, the clock ends clear of the gems too
+--------------------------------------------------------------------------------
+
+do
+    local ReadNumbers, Text = Slim.ReadNumbers, Slim.Text
+    local long = "12g 34s 56c an hour      12g 34s 56c this run      123 kills      1:09:21"
+    Slim.ReadNumbers, Slim.Text = function() return {} end, function() return long end
+    Slim.flash = nil
+    Slim:Set(2)
+    Slim.hovered, TUI.tabNeeds = true, nil
+    TUI:Refresh()
+    suite.check("the open list is as wide as the bar's words and every gem",
+        TUI.title:GetText() == long and TUI.frame:GetWidth() >= Slim.WidthFor(long),
+        TUI.frame:GetWidth() .. " of " .. Slim.WidthFor(long))
+    Slim.ReadNumbers, Slim.Text = ReadNumbers, Text
+    Slim.hovered, TUI.tabNeeds = nil, nil
+    Slim:Set(1)
+end
+
 suite.done()

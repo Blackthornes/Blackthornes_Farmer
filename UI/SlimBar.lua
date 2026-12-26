@@ -319,7 +319,8 @@ function SlimBar:Draw(ui)
     self.wide = math.max(self.wide or 0, SlimBar.WidthFor(text))
     frame:SetWidth(self.wide)
     frame:SetHeight(SlimBar.HEIGHT)
-    -- With Grow Upward on, the bar sits on the panel's bottom edge.
+    -- With Grow Upward on, the bar sits on the panel's bottom edge, or on
+    -- its top edge at the top of the screen (TrackerUI:BarTop).
     ui:KeepBottom()
     self:Tip(ui, false)
     self.shape = "bar"
@@ -436,7 +437,7 @@ end
 --- opened it is on the list's bottom line, where the bar was.
 local function CursorWhereBarWas(frame)
     local ui = ns.TrackerUI
-    if SlimBar.pinned or not (ui and ui:GrowUpOn()) or ui.grouped then return false end
+    if SlimBar.pinned or not (ui and ui:GrowUpOn()) or ui.grouped or ui:BarTop() then return false end
     local ok, on = pcall(function()
         local _, y = GetCursorPosition()
         return y / frame:GetEffectiveScale() - frame:GetBottom() <= SlimBar.HEIGHT
