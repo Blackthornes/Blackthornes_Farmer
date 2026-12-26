@@ -23,6 +23,30 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.64.2
+
+Fixes and changes:
+- Gather Route carries on when you walk into another zone. Stops you reach or skip there are marked done.
+- The step box goes away with the arrow.
+- Gather Route's key on the map goes away with the route.
+- The gem on the map button follows its switches.
+- Quest sparkles show for new items.
+- `/farm heat` names the item the glow is for.
+- Slim Bar has room for all of its gems and for the Open button. With Grow Upward on, its bottom edge stays put.
+- The unlock banner sits under the timer and the run graph.
+- A new run card or level banner no longer vanishes with the one before it.
+- The Zone Board keeps its order in a fight, and shows new prices once the fight ends.
+- Grind to 60's small panel lays out its rows again when you put it back.
+- A chest or node nearby no longer takes the credit for another one's loot.
+- The run graph counts each minute in a zone once.
+- Catches an hour counts only the casts that were timed.
+- A saved farm keeps its own zone when you edit it.
+- Rare drops show their names in your game's language, and junk no longer counts as fish.
+- Names for more than one mob read right, like Calves and Deer.
+- Find a Setting leaves out Colors: when your Window Style hides it.
+- Floating panels close the gap when the step box moves off their shelf.
+- What's New uses the font you picked.
+
 ## 1.64.1
 
 **This round of updates is all about making the Blackthornes addons faster and lighter on memory.** Here is what got better, along with a few fixes.
