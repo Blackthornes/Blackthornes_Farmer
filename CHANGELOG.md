@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.64.4
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Fix.** With Slim Bar and Grow Upward on, Kills & Loot folds to a bar at the top of the screen when you put it there. The list opens down from it.
+- **Fix.** The run clock on Kills & Loot no longer runs under the see-through gem.
+
 ## 1.64.3
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

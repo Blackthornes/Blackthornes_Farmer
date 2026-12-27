@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.64.4
+
+Fixes and changes:
+- With Slim Bar and Grow Upward on, Kills & Loot folds to a bar at the top of the screen when you put it there. The list opens down from it.
+- The run clock on Kills & Loot no longer runs under the see-through gem.
+
 ## 1.64.3
 
 Fixes and changes:
