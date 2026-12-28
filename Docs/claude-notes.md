@@ -2920,6 +2920,24 @@ at login moves a mob already split under its name with the most kills
 name two IDs share, and the shipped English name of an ID (kept from an
 English client, or standing in inside a dungeon). Tested in
 `tools/test_onename.lua`.
+Dungeon mobs in the client's language (2026-12-28): a dungeon hides its
+mobs' names, so the shipped English name stood in for good. Outside, 15
+seconds after a loading screen, `Harvest:AskNames` asks the client for each
+such mob by ID (the unit link `UI/MobFaces.lua` uses; not yet seen to answer
+on a German client for a dungeon mob), and `Harvest:KeepName` takes the
+name when one is met where it can be read. It is kept in `npcOneName`, and
+`Harvest:NameStandIns` moves the records and the tally at the next login
+(the English name goes in `npcOtherNames`, and a hide list entry is added
+for the new name). Until then the English line goes on. Left alone: a name
+two IDs share, a name another ID already goes by, and a mob with any record
+outside a dungeon (an English client's, `Harvest.leftAlone`). A partner's
+record under the English name follows the move (`MobHere` in
+`Logic/Share.lua`), and `skinLog`, `farmStats`,
+`bestCorpses` and `dropWaits` move too. The shipped rows take the new name
+in memory each login (`DB:NameMobs`), so a mob is listed once. The export and guildmates still
+get the English name (`Harvest.ExportName`, `Harvest.GuildName`,
+`dataNames` on a guild state), and a guildmate's record is read under this
+client's name (`Harvest:NameHere`). Tested in `tools/test_dungeonnames.lua`.
 A live mob's other name (bug pass 2026-12-10): the tooltip and nameplate
 said "Kills: 0/20" over the second name, a kill goal New Goal started on
 it never counted, Kill Time and the XP line kept it apart and the Zone
