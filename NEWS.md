@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.64.5
+
+Fixes and changes:
+- Dungeon mobs saved with English names should change to your game's language. After you update, spend a minute or so outside a dungeon, then type `/reload`. Your kills and drops stay. Some names may stay in English.
+
 ## 1.64.4
 
 Fixes and changes:
