@@ -26,7 +26,7 @@ tool prints a note for a shipped line that reads like an advert.
 ## 1.64.5
 
 Fixes and changes:
-- Dungeon mobs saved with English names change to your game's language. After you update, spend a minute or so outside a dungeon, then type `/reload`. Your kills and drops stay. A few names may stay in English.
+- Dungeon mobs saved with English names should change to your game's language. After you update, spend a minute or so outside a dungeon, then type `/reload`. Your kills and drops stay. Some names may stay in English.
 
 ## 1.64.4
 

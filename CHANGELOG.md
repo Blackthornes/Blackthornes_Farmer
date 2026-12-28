@@ -8,7 +8,7 @@ the top; a release is refused if its version has no section here.
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
 
-- **Fix.** Dungeon mobs saved with English names change to your game's language. After you update, spend a minute or so outside a dungeon, then type `/reload`. Your kills and drops stay. A few names may stay in English.
+- **Fix.** Dungeon mobs saved with English names should change to your game's language. After you update, spend a minute or so outside a dungeon, then type `/reload`. Your kills and drops stay. Some names may stay in English.
 
 ## 1.64.4
 
