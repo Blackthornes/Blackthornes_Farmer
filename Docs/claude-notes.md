@@ -2930,7 +2930,9 @@ name when one is met where it can be read. It is kept in `npcOneName`, and
 (the English name goes in `npcOtherNames`, and a hide list entry is added
 for the new name). Until then the English line goes on. Left alone: a name
 two IDs share, a name another ID already goes by, and a mob with any record
-outside a dungeon (an English client's). The export and guildmates still
+outside a dungeon (an English client's, `Harvest.leftAlone`). A partner's
+record under the English name follows the move (`MobHere` in
+`Logic/Share.lua`), and `skinLog` moves too. The export and guildmates still
 get the English name (`Harvest.ExportName`, `Harvest.GuildName`,
 `dataNames` on a guild state), and a guildmate's record is read under this
 client's name (`Harvest:NameHere`). Tested in `tools/test_dungeonnames.lua`.
