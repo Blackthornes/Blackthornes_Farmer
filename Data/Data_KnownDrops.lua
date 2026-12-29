@@ -475,11 +475,6 @@ DB:RegisterItem({ name = "Twilight Cultist Robe", id = 20407, sources = {
     { name = "Twilight Stonecaller", zone = "Silithus", location = "Twilight Base Camp", coords = { 38.7, 42.5 }, minLevel = 60, maxLevel = 60, searchOnly = true },
     { name = "Twilight Overlord", zone = "Silithus", coords = { 67.6, 16.9 }, minLevel = 60, maxLevel = 61, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Unearthed Bands", id = 9428, sources = {
-    { name = "Shadowforge Digger", zone = "Badlands", location = "Uldaman", coords = { 38.6, 15.5 }, minLevel = 35, maxLevel = 36, searchOnly = true },
-    { name = "Shadowforge Surveyor", zone = "Badlands", location = "The Maker's Terrace", coords = { 47.5, 10.5 }, minLevel = 35, maxLevel = 36, searchOnly = true },
-    { name = "Shadowforge Ruffian", zone = "Badlands", location = "Dig One", coords = { 35.3, 14.9 }, minLevel = 36, maxLevel = 37, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Venom Web Fang", id = 899, sources = {
     { name = "Venom Web Spider", zone = "Duskwood", location = "The Darkened Bank", coords = { 31.8, 27.2 }, minLevel = 19, maxLevel = 20, searchOnly = true },
 } })
