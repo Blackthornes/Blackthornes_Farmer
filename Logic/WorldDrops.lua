@@ -203,12 +203,22 @@ function WorldDrops:RecordSum(record)
     return sum
 end
 
---- The player's own bands, from the harvest.
-function WorldDrops:Own()
-    local bands = {}
-    local records = ns.Harvest and ns.Harvest.records or {}
+-- Own, Shipped and Bands take `tick`, called once for each row read, so
+-- Rankings can lay the bands out over frames (Rankings:BuildSoon); without
+-- it they do it in one go.
+local function Nothing() end
 
-    for _, record in pairs(records) do
+--- The player's own bands, from the harvest.
+function WorldDrops:Own(tick)
+    tick = tick or Nothing
+    local bands = {}
+    -- Listed first: a kill between two frames may add a record, and a table
+    -- must not grow while it is walked.
+    local records = {}
+    for _, record in pairs(ns.Harvest and ns.Harvest.records or {}) do records[#records + 1] = record end
+
+    for _, record in ipairs(records) do
+        tick()
         local sum = self:RecordSum(record)
         if sum and sum.band and sum.corpses > 0 then
             local band = bands[sum.band] or NewBand(sum.band)
@@ -228,7 +238,8 @@ function WorldDrops:Own()
 end
 
 --- The shipped bands, from the owner's kills (DB:WorldDrops).
-function WorldDrops:Shipped()
+function WorldDrops:Shipped(tick)
+    tick = tick or Nothing
     local data = ns.DB and ns.DB.worldDrops
     local bands = {}
     if type(data) ~= "table" then return bands end
@@ -253,6 +264,7 @@ function WorldDrops:Shipped()
     end
 
     for _, row in ipairs(type(data.drops) == "table" and data.drops or {}) do
+        tick()
         local band, id, quality, n = tonumber(row[1]), tonumber(row[2]), tonumber(row[3]), tonumber(row[4])
         local entry = band and bands[band]
         local isGear = entry and id and quality and quality >= 2 and n and WorldDrops.IsGear(id)
@@ -275,14 +287,14 @@ local kept
 
 --- Every band with kills, lowest first: the player's own where they have
 --- killed more there than the shipped data has, else the shipped ones.
-function WorldDrops:Bands()
+function WorldDrops:Bands(tick)
     local changes = ns.Harvest and ns.Harvest.changes or 0
     local now = type(GetTime) == "function" and GetTime() or 0
     if kept and kept.changes == changes and now - kept.at < WorldDrops.KEEP_FOR then
         return kept.list, kept.byBand
     end
 
-    local own, shipped = self:Own(), self:Shipped()
+    local own, shipped = self:Own(tick), self:Shipped(tick)
     local byBand, list = {}, {}
     for band, entry in pairs(shipped) do byBand[band] = entry end
     for band, entry in pairs(own) do

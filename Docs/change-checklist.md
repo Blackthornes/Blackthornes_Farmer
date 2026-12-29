@@ -433,3 +433,13 @@ Check: Slim Bar's `WidthFor` counts it. The words on the bar end where the
   last gem starts.
 Why: The see-through gem and the Open button came later, and the clock ran up
   against one and under the other (2026-12-25, `tools/test_slimbar.lua`).
+
+## A build over frames that is asked for again
+Lines: BuildSoon|MobsSoon|:Choices\(|OnRarity\(
+Check: News that comes in while a build runs (a rarity, a price, a kill)
+  waits for it to end. Only a changed choice drops it. A new choice that
+  changes the board is in `Rankings:Choices()`. A mob the list leaves out
+  is left out before it is priced.
+Why: Late rarities began the first Rankings list again 12 times, and Near
+  My Level priced 1,680 mobs to keep 174: 8 seconds over a blank window
+  (2026-12-28, `tools/test_loadingbar.lua`).
