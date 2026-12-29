@@ -23,6 +23,11 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.66.1
+
+Fixes and changes:
+- Farmer no longer reads your whole drop history again after every kill. With a long history, the longest pause on a kill, and on your first loot after you log in, is about 90% shorter.
+
 ## 1.66.0
 
 - Drop Sound: Pick Off, Green, Blue or Epic on the Sounds page in Settings. The sound plays for drops that rare or better. It takes the place of the Green or Better Drop switch, and your old choice stays.

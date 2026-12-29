@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.66.1
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Kills and Loot:** Farmer no longer reads your whole drop history again after every kill. With a long history, the longest pause on a kill, and on your first loot after you log in, is about 90% shorter.
+
 ## 1.66.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
