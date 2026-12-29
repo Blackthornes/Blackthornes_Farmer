@@ -692,12 +692,14 @@ end
 --- How much of a long job one frame does. `pace:Begin()` starts a frame's
 --- slice; `pace:Full()`, asked after each step, says when it is over: after
 --- `steps` steps, or by the clock while the player waits (`pace.hurried`).
-function Grinding.Pace(steps)
+--- `needed()`, when given, says whether that wait is for this job.
+function Grinding.Pace(steps, needed)
     local pace = {}
     function pace:Begin()
         local View = ns.LevelUpView
         self.count = 0
-        self.started = View and View.Waiting and View.Waiting() and Clock() or nil
+        local waiting = View and View.Waiting and View.Waiting() and (not needed or needed())
+        self.started = waiting and Clock() or nil
         self.hurried = self.started ~= nil
     end
     function pace:Full()
@@ -755,7 +757,9 @@ function Grinding:MobsSoon(done)
 
     if not self.job then
         local job = { stamp = stamp, shape = shape, read = 0, rows = ns.DB:CountSources() }
-        local pace = Grinding.Pace(Grinding.SLICE)
+        -- With spots kept, the view waits for the zone's list alone, made
+        -- from those (ZoneBoard:Build): two quick jobs would share a frame.
+        local pace = Grinding.Pace(Grinding.SLICE, function() return not Grinding.cache end)
         job.work = coroutine.create(function()
             return BuildMobs(function()
                 job.read = job.read + 1

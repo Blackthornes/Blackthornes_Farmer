@@ -7049,7 +7049,9 @@ longest frame is still the one that draws the list, no longer than before.
   steps, or by the clock (`SLICE_MS`, 5) while `LevelUpView.Waiting()`. It
   asks each frame, so opening the tab speeds up a job begun at login.
 - **Only while the player waits at the empty view.** The same work runs in
-  play (after login, on a new zone, behind a list that shows). There it stays
+  play (after login, on a new zone, behind a list that shows). With spots
+  kept from before, only the zone's own list is hurried, so two quick jobs
+  never share a frame. Elsewhere it stays
   at `SLICE` rows and `BUDGET` spots a frame: "Work kept out of one frame
   (2026-12-01)".
 - After a slice by the clock, the list is handed over or drawn in the next

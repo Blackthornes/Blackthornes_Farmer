@@ -461,6 +461,19 @@ Tick()
 check("behind a list that shows it stays at SLICE", shown ~= "wait" and Grinding.job
     and Grinding.job.read - read == Grinding.SLICE, tostring(shown) .. " " .. tostring(Grinding.job and Grinding.job.read))
 
+-- A new zone with the mobs kept from before: the view waits for the zone's
+-- list alone, and the mobs laid out again behind it stay gentle.
+Grinding.job, Grinding.cacheStamp = nil, nil
+Board.list, Board.building, ns.LevelUp.kept = nil, nil, nil
+Grinding:MobsSoon(Board.OnMobs)
+View:Draw()
+check("the view waits with the mobs kept", grindBar.running and Grinding:Kept() and Board.building)
+local job, ms = Grinding.job, clock
+read = job.read
+Tick()
+check("the mobs behind it stay at SLICE", job.read - read == Grinding.SLICE, job.read - read)
+check("and the frame holds one quick job", clock - ms <= Grinding.SLICE_MS + 1, clock - ms)
+
 _G.debugprofilestop = nil
 
 suite.done()
