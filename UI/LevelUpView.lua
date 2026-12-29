@@ -957,6 +957,12 @@ function LevelUpView.Share()
     return LevelUpView.SPOTS_SHARE + list * (1 - LevelUpView.SPOTS_SHARE)
 end
 
+--- Is the player looking at the empty view, waiting for its mobs?
+function LevelUpView.Waiting()
+    local bar = LevelUpView.loading
+    return bar and bar.running and bar:IsVisible() and true or false
+end
+
 --- Show the loading bar while the view waits, or put it away.
 function LevelUpView:ShowLoading(waiting)
     if waiting then

@@ -4860,7 +4860,8 @@ works differently. Tested in `tools/test_hitches.lua`.
   `Harvest:CountCorpses`). The Zone Board asked for it on
   `ZONE_CHANGED_NEW_AREA` and on a mob's 20th kill with the board put
   away: 110 to 145 ms in one frame. Now `Grinding:MobsSoon(done)` lays it
-  out `Grinding.SLICE` (600) rows a frame in a coroutine and calls `done`;
+  out `Grinding.SLICE` (600) rows a frame in a coroutine and calls `done`
+  (quicker while the player waits: "Grind to 60 comes sooner (2026-12-29)");
   `Grinding:Kept()` is the last list however old, and
   `Grinding:KeptFits()` says whether it is only kills behind (false once
   the data, the hide list, the mob types or Skinning moved).
@@ -7034,4 +7035,27 @@ The rows and their order are the same.
   the zone's list back.
 - Rankings puts it on the list's first line, pinned by both top corners.
   `list:Arrive(true)` then keeps the first row at full strength.
+- Tested in `tools/test_loadingbar.lua`.
+
+## Grind to 60 comes sooner (2026-12-29)
+
+The first opening after login waited 3.2 seconds (194 frames) for about
+0.15 seconds of work: 600 rows a frame, then 150 spots a frame. It now
+takes 0.5 seconds (32 frames), with the same mobs in the same order. Times
+are from the fake game with a real-sized save, 60 frames a second. The
+longest frame is still the one that draws the list, no longer than before.
+
+- `Grinding.Pace(steps)` says when a frame's slice is over: after `steps`
+  steps, or by the clock (`SLICE_MS`, 5) while `LevelUpView.Waiting()`. It
+  asks each frame, so opening the tab speeds up a job begun at login.
+- **Only while the player waits at the empty view.** The same work runs in
+  play (after login, on a new zone, behind a list that shows). With spots
+  kept from before, only the zone's own list is hurried, so two quick jobs
+  never share a frame. Elsewhere it stays
+  at `SLICE` rows and `BUDGET` spots a frame: "Work kept out of one frame
+  (2026-12-01)".
+- After a slice by the clock, the list is handed over or drawn in the next
+  frame, so no frame holds both.
+- The fake game has no `IsVisible`: a test gives the bar one, or the quick
+  slices never run.
 - Tested in `tools/test_loadingbar.lua`.
