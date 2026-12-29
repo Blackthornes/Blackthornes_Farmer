@@ -424,7 +424,7 @@ function RankingsUI:Build(frame)
     -- In the first line's place until there is a first board.
     local bar = Widgets.CreateLoadingBar(list, function() return ns.Rankings:Share() or false end)
     bar:SetPoint("TOPLEFT", list, "TOPLEFT", 0, 0)
-    bar:SetPoint("RIGHT", list.scrollbar, "LEFT", -6, 0)
+    bar:SetPoint("TOPRIGHT", list.scrollbar, "TOPLEFT", -6, 0)
     self.loading = bar
 
     view:Hide()

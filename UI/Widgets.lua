@@ -1659,19 +1659,25 @@ function Widgets.CreateLoadingBar(parent, share)
     -- Every color by its key, each time the bar comes up.
     local function Paint()
         track:SetColorTexture(Theme.Unpack("glassAlt"))
-        line:SetColorTexture(Theme.Unpack("border"))
-        stripe:SetColorTexture(Theme.Unpack("accent"))
+        -- As the list's own lines and headings draw them.
+        line:SetColorTexture(Theme.Unpack("border", 0.6))
+        stripe:SetColorTexture(Theme.Unpack("accent", 0.8))
         edge:SetColorTexture(Theme.Unpack("accentHi"))
         words:SetTextColor(Theme.Unpack("accentHi"))
+        bar.past = nil
+    end
+
+    -- The gold, softer while its bright end is still under the words.
+    local function Gold(past)
+        if past == bar.past then return end
+        bar.past = past
         local game = ns.BlizzardLook and ns.BlizzardLook.On()
-        Theme.LightGradient(fill, "HORIZONTAL", "accent", game and 0.34 or 0.20, game and 0.74 or 0.52, 1)
+        Theme.LightGradient(fill, "HORIZONTAL", "accent", game and 0.34 or 0.20, game and past and 0.74 or 0.52, 1)
     end
 
     -- The fill moves every frame; the words only with the whole number.
     local function Draw()
         local width = (tonumber(bar:GetWidth()) or 0) * bar.done
-        fill:SetShown(width >= 1)
-        if width >= 1 then fill:SetWidth(width) end
         local percent = math.floor(bar.done * 100 + 0.0001)
         if percent ~= bar.percent then
             bar.percent = percent
@@ -1680,7 +1686,11 @@ function Widgets.CreateLoadingBar(parent, share)
             bar.wordsEnd = 8 + Theme.TextWidth("small", text) + 8
         end
         -- No bright line through the words.
-        edge:SetShown(width > bar.wordsEnd)
+        local past = width > bar.wordsEnd
+        Gold(past)
+        edge:SetShown(past)
+        fill:SetShown(width >= 1)
+        if width >= 1 then fill:SetWidth(width) end
     end
 
     -- The quiet start and the pace are counted from here.

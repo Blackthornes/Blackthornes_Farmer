@@ -4496,6 +4496,8 @@ and no frame of the build runs past about 14 ms.
   `worth` and hands them to each slice's pass. The slice stays 5 ms, so no
   frame holds longer. My Data Only only rebuilds the board; it never cost
   more than any other build.
+- A build under way for the same choices now runs on, and the last mob is
+  no longer the last step: see "The loading bar (2026-12-28)".
 
 ## Rares and Treasures (2026-11-27)
 
@@ -6993,3 +6995,40 @@ each sender's hash list, as a line of text: 54 MB less memory, the save file
   save folded both ways writes the same file, byte for byte. For that the
   world drop rows are now sorted by count and quality too, so the first fold
   after this moves about 60 of those lines without changing them.
+
+## The loading bar (2026-12-28)
+
+The first Rankings list of a session took about 8 seconds over a blank
+window, and Grind to 60 about 3. The owner asked for a bar and approved it
+from a mockup, with two speed fixes. Times are from the fake game with a
+real-sized save, 60 frames a second and 0.3 ms for each item's tooltip (a
+guess): Near My Level on, 7.9 s before and 0.7 after; off, 7.9 and 3.6.
+The rows and their order are the same.
+
+- **Two causes.** The game sends item rarities late, and each batch dropped
+  the half-done build and began again (12 builds for one list). And
+  `AddTo` priced every mob before it asked whether the mob was near.
+- **A build runs on.** `Rankings:Choices()` is a text of all that decides
+  what the board holds (the tab's choices, the level with Near My Level on,
+  hidden mobs, skinning). `RankingsUI:Render` leaves a build with the same
+  text alone, sets `self.again` and asks once more after it lands. A new
+  switch that changes the board must be in `Choices()`, or the player sees
+  the old list first.
+- **Near first, price after.** `Rankings:Home(name)` gives a mob's spot and
+  level without a price. `AddTo` asks it before `Entry`.
+- **`last(tick)`** is `BuildSoon`'s third argument: work after the last mob,
+  in slices (`WorldDrops:Bands(tick)`), so the frame that draws the list
+  is no longer than before. A failure there goes to `ns.Debug` and the
+  board still lands.
+- **The first list may move once.** Rarities that came in while it was
+  built are read in the second build, about a second later. In the save
+  tried, no line of the top 25 moved.
+- **The bar** is `Widgets.CreateLoadingBar(parent, share)`. `share()` gives 0 to
+  1, nil for "can't say", false for "nothing is being built". It stays away
+  for a quarter second, comes only when half a second or more is left, never goes
+  back, and stops at 99% until the list is there. Rankings counts mobs
+  (`Rankings:Share`); Grind to 60 counts source rows, then the zone's spots
+  (`Grinding:Share`, `ZoneBoard:Share`).
+- Rankings puts it on the list's first line, pinned by both top corners.
+  `list:Arrive(true)` then keeps the first row at full strength.
+- Tested in `tools/test_loadingbar.lua`.
