@@ -6,7 +6,7 @@ local _, ns = ...
 
 ns.WHATS_NEW = {
     { version = "1.65.0", lines = {
-        "Loading Bar: Rankings and Grind to 60 show how far along the list is while it loads, like \"Loading: 53%\".",
+        "Loading Bar: When Rankings or Grind to 60 takes a moment to load, a bar shows how far along the list is, like \"Loading: 53%\".",
         "Rankings: The first list after you log in takes about 90% less time with Near My Level on, and about 50% less with it off.",
         "Grind to 60: The first list after you log in takes about 80% less time.",
     } },

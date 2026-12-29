@@ -8,7 +8,7 @@ the top; a release is refused if its version has no section here.
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
 
-- **Loading Bar:** Rankings and Grind to 60 show how far along the list is while it loads, like "Loading: 53%".
+- **Loading Bar:** When Rankings or Grind to 60 takes a moment to load, a bar shows how far along the list is, like "Loading: 53%".
 - **Rankings:** The first list after you log in takes about 90% less time with Near My Level on, and about 50% less with it off.
 - **Grind to 60:** The first list after you log in takes about 80% less time.
 
