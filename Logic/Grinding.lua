@@ -672,10 +672,43 @@ end
 
 -- How many rows MobsSoon reads a frame, and who waits for it.
 Grinding.SLICE = 600
+-- With the player looking at an empty Grind to 60 a frame's slice goes by
+-- time instead: SLICE_MS, the clock read every CLOCK_EVERY steps. SLICE rows
+-- are about 1 ms, so most of a 3 second wait was idle (2026-12-29). In play,
+-- with nobody waiting, SLICE stands: the work must not be felt.
+Grinding.SLICE_MS = 5
+Grinding.CLOCK_EVERY = 25
 -- Reading the rows is about three quarters of the work; the steps after it
 -- go over the mobs found, three times (Grinding:Share).
 Grinding.ROWS_SHARE = 0.75
 local waiters = {}
+
+local function Clock()
+    if type(debugprofilestop) ~= "function" then return nil end
+    local ok, now = pcall(debugprofilestop)
+    return ok and tonumber(now) or nil
+end
+
+--- How much of a long job one frame does. `pace:Begin()` starts a frame's
+--- slice; `pace:Full()`, asked after each step, says when it is over: after
+--- `steps` steps, or by the clock while the player waits (`pace.hurried`).
+function Grinding.Pace(steps)
+    local pace = {}
+    function pace:Begin()
+        local View = ns.LevelUpView
+        self.count = 0
+        self.started = View and View.Waiting and View.Waiting() and Clock() or nil
+        self.hurried = self.started ~= nil
+    end
+    function pace:Full()
+        self.count = self.count + 1
+        if not self.started then return self.count >= steps end
+        if self.count % Grinding.CLOCK_EVERY ~= 0 then return false end
+        local now = Clock()
+        return not now or now - self.started >= Grinding.SLICE_MS
+    end
+    return pace
+end
 
 local function Built(self, cache, stamp, shape)
     self.cache, self.cacheStamp, self.cacheShape = cache, stamp, shape
@@ -711,7 +744,7 @@ function Grinding:KeptFits()
 end
 
 --- The list without the hitch: the kept one when it is still right, else
---- it is laid out over frames, SLICE rows each, and `done(list)` is called
+--- it is laid out over frames (Grinding.Pace), and `done(list)` is called
 --- when it is ready. Until then this returns the old list and true, or nil
 --- when there is none yet. It is as fresh as the frame the work began: a
 --- kill since then shows the next time someone asks.
@@ -722,20 +755,17 @@ function Grinding:MobsSoon(done)
 
     if not self.job then
         local job = { stamp = stamp, shape = shape, read = 0, rows = ns.DB:CountSources() }
-        local left = Grinding.SLICE
+        local pace = Grinding.Pace(Grinding.SLICE)
         job.work = coroutine.create(function()
             return BuildMobs(function()
                 job.read = job.read + 1
-                left = left - 1
-                if left <= 0 then
-                    left = Grinding.SLICE
-                    coroutine.yield()
-                end
+                if pace:Full() then coroutine.yield() end
             end)
         end)
         self.job = job
         local function Step()
             if Grinding.job ~= job then return end
+            pace:Begin()
             local ok, cache = coroutine.resume(job.work)
             if not ok then
                 -- Laid out in one go instead, so the readers still get it.
@@ -745,7 +775,11 @@ function Grinding:MobsSoon(done)
                 return
             end
             if coroutine.status(job.work) == "dead" then
-                Built(Grinding, cache, job.stamp, job.shape)
+                local function Hand()
+                    if Grinding.job == job then Built(Grinding, cache, job.stamp, job.shape) end
+                end
+                -- A full slice has had its frame: the readers take the next.
+                if pace.hurried then C_Timer.After(0, Hand) else Hand() end
                 return
             end
             C_Timer.After(0, Step)
