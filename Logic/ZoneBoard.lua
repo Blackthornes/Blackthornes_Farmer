@@ -393,6 +393,12 @@ function ZoneBoard:Freshen()
     if ZoneBoard.IsOn() then ns.Grinding:MobsSoon(ZoneBoard.OnMobs) end
 end
 
+--- How much of the zone's list is laid out, 0 to 1. Nil when none is being
+--- laid out.
+function ZoneBoard:Share()
+    return self.building and self.share or nil
+end
+
 --- Lay out the zone's list over frames.
 function ZoneBoard:Build(zone, stamp)
     if self.building == stamp then return end
@@ -419,6 +425,7 @@ function ZoneBoard:Build(zone, stamp)
     local byName, index = {}, 1
     local function Step()
         if ZoneBoard.building ~= stamp then return end
+        ZoneBoard.share = (index - 1) / math.max(1, #keys)
         local last = math.min(#keys, index + ZoneBoard.BUDGET - 1)
         for i = index, last do
             local mob = all[keys[i]]

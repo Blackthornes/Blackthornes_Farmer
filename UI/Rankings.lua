@@ -421,6 +421,12 @@ function RankingsUI:Build(frame)
     list:SetPoint("BOTTOMRIGHT", -8, 8)
     self.list = list
 
+    -- In the first line's place until there is a first board.
+    local bar = Widgets.CreateLoadingBar(list, function() return ns.Rankings:Share() or false end)
+    bar:SetPoint("TOPLEFT", list, "TOPLEFT", 0, 0)
+    bar:SetPoint("RIGHT", list.scrollbar, "LEFT", -6, 0)
+    self.loading = bar
+
     view:Hide()
     return view
 end
@@ -1918,8 +1924,9 @@ function RankingsUI.SameRows(old, new)
     return true
 end
 
---- Draw `board`. Returns the window width it wants.
-function RankingsUI:Draw(board, rows)
+--- Draw `board`. Returns the window width it wants. `afterBar`: it takes
+--- the place of the loading bar.
+function RankingsUI:Draw(board, rows, afterBar)
     self.board = board
     rows = rows or self:Rows(board)
 
@@ -1938,7 +1945,7 @@ function RankingsUI:Draw(board, rows)
     self.list:SetData(rows, not fresh and not searched)
     self.arriving = false
     self.drawn = true
-    if fresh then self.list:Arrive() end
+    if fresh then self.list:Arrive(afterBar) end
 
     -- The window grows to fit, never narrower than the search tab's base.
     if ns.UI and ns.UI.frame and ns.UI.tab == "rankings" then ns.UI:ApplySize() end
@@ -1949,7 +1956,13 @@ end
 --- Rebuild the board and draw it. The board is built a slice a frame
 --- (Rankings:BuildSoon), so opening the tab never holds the game: the
 --- board from last time is drawn at once and the new one takes its place
---- when it is ready, if anything on it changed.
+--- when it is ready, if anything on it changed. With none from last time a
+--- loading bar shows how far it is.
+---
+--- A board under way for the same choices is let run to its end, and one
+--- more is built after it. The game sends the rarity of a few thousand items
+--- in bits, each asking for a redraw, and dropping the build for each one
+--- started the first list over a dozen times (2026-12-28).
 function RankingsUI:Render(arrive)
     if not self.view then return end
 
@@ -1971,9 +1984,17 @@ function RankingsUI:Render(arrive)
         self:Draw(self.board)
     end
 
+    local job = ns.Rankings.job
+    if job and job == self.building and job.choices == ns.Rankings:Choices() then
+        self.again = true
+        return
+    end
+    self.again = nil
+
     local mobs = {}
-    ns.Rankings:BuildSoon(function(board)
+    local function Land(board)
         local self = RankingsUI
+        local afterBar = self.loading:Finish()
         -- The ranks are known only now; the rest was measured on the way.
         for _, group in ipairs({ "measured", "estimate" }) do
             for _, entry in ipairs(board[group]) do
@@ -2003,8 +2024,21 @@ function RankingsUI:Render(arrive)
             return
         end
         self.fitted = fitted
-        self:Draw(board, rows)
+        self:Draw(board, rows, afterBar)
+    end
+
+    self.loading:Restart()
+    ns.Rankings:BuildSoon(function(board)
+        local self = RankingsUI
+        self.building = nil
+        Land(board)
+        if self.again then
+            self.again = nil
+            self:Refresh()
+        end
     end, function(entry) RankingsUI.Measure(mobs, entry) end)
+    self.building = ns.Rankings.job
+    if self.building and not self.board then self.loading:Begin() end
 end
 
 -- "Hide skinning" moved: leather counts toward a kill's worth or not.

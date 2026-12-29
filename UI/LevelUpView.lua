@@ -614,6 +614,12 @@ function LevelUpView:Build(panel)
     empty:Hide()
     self.empty = empty
 
+    -- Where "Kill Now:" will be, until the mobs are laid out.
+    local bar = Widgets.CreateLoadingBar(frame, LevelUpView.Share)
+    bar:SetPoint("TOPLEFT", 0, 0)
+    bar:SetPoint("TOPRIGHT", 0, 0)
+    self.loading = bar
+
     local since = 0
     frame:SetScript("OnUpdate", function(_, elapsed)
         since = since + (elapsed or 0)
@@ -930,6 +936,34 @@ function LevelUpView:Toggle(grinding, on)
     self.key = nil
 end
 
+-- The mobs of every zone are laid out first (Grinding:MobsSoon), about
+-- three quarters of the wait, then the zone's own list (ZoneBoard:Build).
+LevelUpView.SPOTS_SHARE = 0.75
+
+--- How much of the wait is over, 0 to 1. A wait that began with the mobs
+--- already laid out is the zone's list alone.
+function LevelUpView.Share()
+    local grind, board = ns.Grinding, ns.ZoneBoard
+    if not grind:Kept() then
+        LevelUpView.waitedForMobs = true
+        local spots = grind:Share()
+        return spots and spots * LevelUpView.SPOTS_SHARE
+    end
+    local list = board:Share()
+    if not (list and LevelUpView.waitedForMobs) then return list end
+    return LevelUpView.SPOTS_SHARE + list * (1 - LevelUpView.SPOTS_SHARE)
+end
+
+--- Show the loading bar while the view waits, or put it away.
+function LevelUpView:ShowLoading(waiting)
+    if waiting then
+        self.loading:Begin()
+    else
+        self.waitedForMobs = nil
+        self.loading:Finish()
+    end
+end
+
 --- Draw the view from Logic/LevelUp.lua's rows. Returns the view.
 function LevelUpView:Draw()
     if not (self.frame and self.frame:IsShown()) then return nil end
@@ -946,6 +980,7 @@ function LevelUpView:Draw()
     self.list:SetShown(hasRows or away)
     self.empty:SetShown(text ~= nil)
     self.empty:SetText(text or "")
+    self:ShowLoading(view.state == "wait")
     if away then
         local sort = LevelUpView.zoneSort
         self.list:SetData(LevelUpView.SortedZones(view.zones, sort.key, sort.ascending), true)

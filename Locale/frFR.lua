@@ -2583,3 +2583,6 @@ L["Adds the herb and ore spots your other gathering addon saved."] = "Ajoute les
 -- An off switch for every window that opens by itself (2026-12-23)
 L["Mob Unlocked Banner:"] = "Bannière monstre débloqué :"
 L["Goal Done Window:"] = "Fenêtre d'objectif atteint :"
+
+-- The bar while a list loads (2026-12-28)
+L["Loading: %d%%"] = "Chargement : %d%%"
