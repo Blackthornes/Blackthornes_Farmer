@@ -1854,11 +1854,11 @@ local function OnOff(rest, on)
     return argument ~= "off" and not on
 end
 
-ns.RegisterCommand("voice", L["spoken lines for a blue drop or a goal reached (on/off)"], function(rest)
+ns.RegisterCommand("voice", L["spoken lines for a big drop or a goal reached (on/off)"], function(rest)
     ns.db.trackerVoice = OnOff(rest, ns.db.trackerVoice ~= false)
 
     ns.Print(TrackerFX.VoiceOn()
-        and L["voice lines on: a goblin cheers a blue or better drop, and a peon says \"Work complete!\" when a goal is done. /farm voice off to stop."]
+        and L["voice lines on: a goblin cheers a big drop, and a peon says \"Work complete!\" when a goal is done. /farm voice off to stop."]
         or L["voice lines off. /farm voice on to bring them back."])
 
     if ns.SettingsUI and ns.SettingsUI.Refresh then ns.SettingsUI:Refresh() end
