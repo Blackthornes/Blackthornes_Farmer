@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.66.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Drop Sound:** Pick Off, Green, Blue or Epic on the Sounds page in Settings. The sound plays for drops that rare or better. It takes the place of the Green or Better Drop switch, and your old choice stays.
+- **Goblin's Voice:** With Epic picked for Drop Sound, the goblin stays quiet on blue drops.
+
 ## 1.65.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

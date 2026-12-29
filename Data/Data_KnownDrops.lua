@@ -142,16 +142,6 @@ DB:RegisterItem({ name = "Flawless Draenethyst Sphere", id = 8244, category = "Q
 DB:RegisterItem({ name = "Foamspittle Staff", id = 1405, sources = {
     { name = "Murloc Oracle", zone = "Westfall", location = "Longshore", coords = { 26.7, 55.5 }, minLevel = 17, maxLevel = 18, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Frostmane Chain Vest", id = 2109, sources = {
-    { name = "Grik'nir the Cold", zone = "Dun Morogh", location = "Coldridge Valley", coords = { 30.2, 79.4 }, minLevel = 5, maxLevel = 5, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Frostmane Club", id = 2259, sources = {
-    { name = "Frostmane Snowstrider", zone = "Dun Morogh", coords = { 41.3, 44.2 }, minLevel = 8, maxLevel = 9, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Frostmane Hand Axe", id = 2260, sources = {
-    { name = "Frostmane Headhunter", zone = "Dun Morogh", coords = { 23.4, 51.4 }, minLevel = 8, maxLevel = 9, searchOnly = true },
-    { name = "Frostmane Hideskinner", zone = "Dun Morogh", coords = { 21.7, 52.9 }, minLevel = 9, maxLevel = 10, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Frostmane Shortsword", id = 2258, sources = {
     { name = "Frostmane Troll", zone = "Dun Morogh", coords = { 26.7, 51.4 }, minLevel = 7, maxLevel = 8, searchOnly = true },
 } })
@@ -239,9 +229,6 @@ DB:RegisterItem({ name = "Light Silithid Carapace", id = 20500, category = "Leat
 DB:RegisterItem({ name = "Lumbering Ogre Axe", id = 1521, sources = {
     { name = "Dustbelcher Lord", zone = "Badlands", coords = { 7.8, 94.3 }, minLevel = 44, maxLevel = 45, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Lumberjack Jerkin", id = 2112, sources = {
-    { name = "Scarred Crag Boar", zone = "Dun Morogh", location = "Helm's Bed Lake", coords = { 73.3, 53.8 }, minLevel = 9, maxLevel = 9, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Lupine Axe", id = 1220, sources = {
     { name = "Redridge Drudger", zone = "Redridge Mountains", location = "Rethban Caverns", coords = { 11.0, 17.3 }, minLevel = 20, maxLevel = 21, searchOnly = true },
 } })
@@ -302,9 +289,6 @@ DB:RegisterItem({ name = "Petrified Shinbone", id = 1958, sources = {
 DB:RegisterItem({ name = "Rat Cloth Belt", id = 2283, sources = {
     { name = "Tunnel Rat Surveyor", zone = "Loch Modan", coords = { 34.4, 26.8 }, minLevel = 14, maxLevel = 14, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Redridge Machete", id = 1219, sources = {
-    { name = "Redridge Poacher", zone = "Redridge Mountains", location = "Lakeridge Highway", coords = { 36.4, 71.5 }, minLevel = 16, maxLevel = 17, searchOnly = true },
-} })
 DB:RegisterItem({ name = "Ring of the Shadow", id = 1462, sources = {
     { name = "Shadowhide Darkweaver", zone = "Redridge Mountains", location = "Galardell Valley", coords = { 75.4, 37.7 }, minLevel = 25, maxLevel = 25, searchOnly = true },
 } })
@@ -327,10 +311,6 @@ DB:RegisterItem({ name = "Sacrificial Robes", id = 2566, sources = {
 } })
 DB:RegisterItem({ name = "Sapper's Gloves", id = 2274, sources = {
     { name = "Dark Iron Sapper", zone = "Loch Modan", coords = { 56.4, 13.2 }, minLevel = 17, maxLevel = 17, searchOnly = true },
-} })
-DB:RegisterItem({ name = "Scimitar of Atun", id = 1469, sources = {
-    { name = "Squiddic", zone = "Redridge Mountains", coords = { 38.7, 56.3 }, minLevel = 19, maxLevel = 19, searchOnly = true },
-    { name = "Murloc Scout", zone = "Redridge Mountains", coords = { 40.5, 49.0 }, minLevel = 19, maxLevel = 20, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Shadow Weaver Leggings", id = 2233, sources = {
     { name = "Nightbane Shadow Weaver", zone = "Duskwood", coords = { 61.9, 52.1 }, minLevel = 27, maxLevel = 28, searchOnly = true },
