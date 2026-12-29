@@ -221,6 +221,15 @@ Why: With the Zone Board on, a new zone after any kill laid 33,000 rows
   out in one frame (110 to 145 ms), and the guild's drops arriving laid the
   index by name out again (35 to 42 ms) (2026-12-01).
 
+## A sum not kept while an item is unnamed
+Lines: unsure|IsGear|GetItemQualityByID
+Check: The client may never name some items. A sum that is only kept once
+  every item is known is then worked out in full each time. Keep it, note
+  which items it waits for, and work it out again when one comes in.
+Why: One unnamed item in a drop record had the whole record read again on
+  every kill, 60,000 questions to the client in one frame (2026-12-29).
+  Guarded by `tools/test_lootfreeze.lua`.
+
 ## A hover color on the HIGHLIGHT layer
 Lines: CreateTexture\([^)]*"HIGHLIGHT"
 Check: The game draws HIGHLIGHT above every layer, labels too. A solid

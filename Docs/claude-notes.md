@@ -2191,8 +2191,8 @@ The import writes the counts after the creature types
 (`if DB.WorldDrops then DB:WorldDrops(...) end`, `ExportBlock`;
 `tools/harvest_import.py` passes the save's `tracker` for the colours), and
 a band uses whichever has more kills, the player's own or those, never the
-two added. Sums are kept per record until its corpses move and per band
-until `Harvest.changes` moves (each corpse) or `KEEP_FOR` passes.
+two added. How the sums are kept is under "World drops on a kill
+(2026-12-29)".
 
 It shows as "World drops, level N" and "You've had here" under the open
 mob in the kills panel (`WorldDrops:CardLines`), a WORLD DROPS chip and
@@ -7059,3 +7059,39 @@ longest frame is still the one that draws the list, no longer than before.
 - The fake game has no `IsVisible`: a test gives the bar one, or the quick
   slices never run.
 - Tested in `tools/test_loadingbar.lua`.
+
+## World drops on a kill (2026-12-29)
+
+A player's game froze on some loots. An open card on the Farm tab, and the
+mob tooltip's "Greens" line, asked `WorldDrops:Bands`, which added up the
+whole drop history again after every kill. A record holding one item the
+client had not named was never kept, so it was read in full each time, and
+each world drop was priced again. It is not proven that this was that
+player's freeze. No words, settings or saved keys changed.
+
+- **Only what moved is read.** `FindMoved` compares each record's corpses
+  with its sum (no question to the client), and `CountRecord` swaps the old
+  sum for the new one in the live bands (`own.bands`). `Own` hands back the
+  live tables: never change them.
+- **An item named late.** `own.waiting[id]` holds the records it is in.
+  `GET_ITEM_INFO_RECEIVED`, a loot link that teaches a colour
+  (`Tracker:NoteLook`), or asking again once a minute has those records read
+  again (`WorldDrops:ItemArrived`).
+- **The first read is over frames,** `WorldDrops.LOOKS` (300) items a
+  frame, begun `WARM` (6) seconds after login. Until it is done a card and
+  the tooltip leave their line out, then the panel is drawn once.
+  `Bands(nil, true)` is that way of asking. Rankings, the search and
+  `/farm worlddrops` still read it all at once if they come first.
+- **Prices only where they show.** `WorldDrops.Price(entry, quality)` prices
+  a band for the Rankings line, kept until the band moves or `KEEP_FOR`.
+
+Fake game, 4,071 records, 5% of items unnamed, garbage collector held off:
+
+| | Before | After |
+|---|---|---|
+| Longest frame of a kill, average | 76 ms | 7 ms |
+| The session's first loot | 131 ms | 10 ms |
+| Item qualities asked for on a kill | about 60,000 | almost none |
+
+Tested in `tools/test_lootfreeze.lua`, which also checks the kept bands
+against a fresh read after 400 kills.
