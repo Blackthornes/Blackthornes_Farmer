@@ -153,6 +153,10 @@ local RARE_GAP = 1
 -- Uncommon (green) and better.
 local RARE_QUALITY = 2
 
+-- What the drop sound can be set to, in order. Each plays for that rarity
+-- and up.
+TrackerFX.RARE_PICKS = { "off", "green", "blue", "epic" }
+
 -- Rare (blue) and better: the goblin's line instead of the chime.
 local VOICE_QUALITY = 3
 
@@ -188,8 +192,31 @@ function TrackerFX.Level()
     return "full"
 end
 
+--- The lowest quality the drop sound plays for (2 green, 3 blue, 4 epic),
+--- or nil when it is off. trackerRareSound was on or off until 2026-12-29:
+--- off is still false, and anything but 3 or 4 is green, as on was.
+function TrackerFX.RareSoundFrom()
+    local saved = ns.db and ns.db.trackerRareSound
+    if saved == false then return nil end
+    if saved == 3 or saved == 4 then return saved end
+    return RARE_QUALITY
+end
+
 function TrackerFX.RareSoundOn()
-    return not (ns.db and ns.db.trackerRareSound == false)
+    return TrackerFX.RareSoundFrom() ~= nil
+end
+
+--- Pick the drop sound: a word from RARE_PICKS. Green is saved as true.
+function TrackerFX.SetRareSound(pick)
+    local saved = { off = false, green = true, blue = 3, epic = 4 }
+    if saved[pick] == nil then return end
+    ns.db.trackerRareSound = saved[pick]
+end
+
+--- The word picked: "off", "green", "blue" or "epic".
+function TrackerFX.RareSoundPick()
+    local words = { [2] = "green", [3] = "blue", [4] = "epic" }
+    return words[TrackerFX.RareSoundFrom()] or "off"
 end
 
 --- Voice lines: on unless unticked.
@@ -1749,10 +1776,16 @@ end
 
 --- A green or better drop. Blue and better say the goblin's line when it
 --- has not played lately; otherwise (or with voice lines off) the chime.
+--- Neither plays for a drop below the rarity picked for the drop sound. With
+--- the drop sound off, the goblin still answers to its own switch.
 function TrackerFX:PlayRare(quality)
-    if (quality or 0) >= VOICE_QUALITY and self:Say("drop") then return end
+    quality = quality or 0
+    local from = TrackerFX.RareSoundFrom()
+    if from and quality < from then return end
 
-    if not TrackerFX.RareSoundOn() then return end
+    if quality >= VOICE_QUALITY and self:Say("drop") then return end
+
+    if not from then return end
     local now = type(GetTime) == "function" and GetTime() or self.clock
     if self.rareAt and now - self.rareAt < RARE_GAP then return end
 
@@ -1821,22 +1854,42 @@ local function OnOff(rest, on)
     return argument ~= "off" and not on
 end
 
-ns.RegisterCommand("voice", L["spoken lines for a blue drop or a goal reached (on/off)"], function(rest)
+ns.RegisterCommand("voice", L["spoken lines for a big drop or a goal reached (on/off)"], function(rest)
     ns.db.trackerVoice = OnOff(rest, ns.db.trackerVoice ~= false)
 
     ns.Print(TrackerFX.VoiceOn()
-        and L["voice lines on: a goblin cheers a blue or better drop, and a peon says \"Work complete!\" when a goal is done. /farm voice off to stop."]
+        and L["voice lines on: a goblin cheers a big drop, and a peon says \"Work complete!\" when a goal is done. /farm voice off to stop."]
         or L["voice lines off. /farm voice on to bring them back."])
 
     if ns.SettingsUI and ns.SettingsUI.Refresh then ns.SettingsUI:Refresh() end
 end)
 
-ns.RegisterCommand("raresound", L["a sound when something green or better drops (on/off)"], function(rest)
-    ns.db.trackerRareSound = OnOff(rest, ns.db.trackerRareSound ~= false)
+ns.RegisterCommand("raresound", L["a sound for drops this rare or better (off, green, blue or epic)"], function(rest)
+    local argument = Util.Trim(rest):lower()
+    local current = TrackerFX.RareSoundPick()
+    local picks = TrackerFX.RARE_PICKS
+    local known = false
+    for _, pick in ipairs(picks) do known = known or pick == argument end
 
-    ns.Print(TrackerFX.RareSoundOn()
-        and L["a sound plays when something green or better drops. /farm raresound off to stop."]
-        or L["no sound for rare drops. /farm raresound on to bring it back."])
+    if argument == "on" then
+        -- Back on starts at green; a rarity already picked stays.
+        argument = current == "off" and "green" or current
+    elseif not known then
+        -- No word: step round off, green, blue, epic.
+        for index, pick in ipairs(picks) do
+            if pick == current then argument = picks[index % #picks + 1] end
+        end
+    end
+
+    TrackerFX.SetRareSound(argument)
+
+    local lines = {
+        off = L["no sound for rare drops. /farm raresound on to bring it back."],
+        green = L["a sound plays when something green or better drops. /farm raresound off to stop."],
+        blue = L["a sound plays when something blue or better drops. /farm raresound off to stop."],
+        epic = L["a sound plays when something epic or better drops. /farm raresound off to stop."],
+    }
+    ns.Print(lines[argument])
 
     if ns.SettingsUI and ns.SettingsUI.Refresh then ns.SettingsUI:Refresh() end
 end)

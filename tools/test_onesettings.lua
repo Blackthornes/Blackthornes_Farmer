@@ -78,7 +78,7 @@ for _, label in ipairs({ "Where to Farm:", "Craft or Sell:", "Kill Count:", "Kil
 end
 local sounds = Labels("all", "sounds")
 suite.check("Mute All Sounds is first on Sounds", sounds[1] == "Mute All Sounds:", sounds[1])
-for _, label in ipairs({ "Drop Rates Unlocked:", "Green or Better Drop:", "Every 10% of a Level:", "Node Found:",
+for _, label in ipairs({ "Drop Rates Unlocked:", "Drop Sound:", "Every 10% of a Level:", "Node Found:",
         "Rank-Up Sound:", "Best Session Cheer:", "Voice Lines:", "Rare Seen:", "Zone Board Target:" }) do
     suite.check("Sounds has Farmer's " .. label, Has(sounds, label), table.concat(sounds, ","))
 end
@@ -95,15 +95,26 @@ local function Control(addon, page, label, nth)
 end
 
 Window:ShowPage("all", "sounds")
-local green = Control("all", "sounds", "Green or Better Drop:")
+local drop = Control("all", "sounds", "Drop Sound:")
 local rare = Control("all", "sounds", "Rare Seen:")
 ns.db.trackerRareSound = false
 ns.Rares:SetSound(true)
 Window:ShowPage("all", "sounds")
-suite.check("Green or Better Drop reads the drop chime", green:GetChecked() == false)
+suite.check("Drop Sound reads an old off as Off", drop:GetValue() == "off", tostring(drop:GetValue()))
 suite.check("Rare Seen reads the rare sound", rare:GetChecked() == true)
-green:Click()
-suite.check("Green or Better Drop writes trackerRareSound", ns.db.trackerRareSound == true)
+ns.db.trackerRareSound = true
+Window:ShowPage("all", "sounds")
+suite.check("an old on reads as Green", drop:GetValue() == "green", tostring(drop:GetValue()))
+ns.db.trackerRareSound = nil
+Window:ShowPage("all", "sounds")
+suite.check("never touched reads as Green", drop:GetValue() == "green", tostring(drop:GetValue()))
+for _, pick in ipairs({ { "epic", 4 }, { "blue", 3 }, { "off", false }, { "green", true } }) do
+    drop.choose(pick[1])
+    suite.check("Drop Sound " .. pick[1] .. " is saved", ns.db.trackerRareSound == pick[2],
+        tostring(ns.db.trackerRareSound))
+    Window:ShowPage("all", "sounds")
+    suite.check("and reads back as " .. pick[1], drop:GetValue() == pick[1], tostring(drop:GetValue()))
+end
 
 Window:ShowPage("all", "tooltips")
 local questCount = Control("all", "tooltips", "Quest Count:")
