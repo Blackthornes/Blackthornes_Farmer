@@ -6999,8 +6999,8 @@ each sender's hash list, as a line of text: 54 MB less memory, the save file
 ## The loading bar (2026-12-28)
 
 The first Rankings list of a session took about 8 seconds over a blank
-window, and Grind to 60 about 3. The owner asked for a bar and approved it
-from a mockup, with two speed fixes. Times are from the fake game with a
+window, and Grind to 60 about 3. Now a bar shows how far each is (approved
+from a mockup), and Rankings is faster by two fixes. Times are from the fake game with a
 real-sized save, 60 frames a second and 0.3 ms for each item's tooltip (a
 guess): Near My Level on, 7.9 s before and 0.7 after; off, 7.9 and 3.6.
 The rows and their order are the same.
@@ -7013,7 +7013,9 @@ The rows and their order are the same.
   hidden mobs, skinning). `RankingsUI:Render` leaves a build with the same
   text alone, sets `self.again` and asks once more after it lands. A new
   switch that changes the board must be in `Choices()`, or the player sees
-  the old list first.
+  the old list first. Each slice reads it again: a switch flipped on and off
+  within the 0.2 s `Refresh` waits would leave a mixed board, so that job
+  is marked and the next `Render` starts over.
 - **Near first, price after.** `Rankings:Home(name)` gives a mob's spot and
   level without a price. `AddTo` asks it before `Entry`.
 - **`last(tick)`** is `BuildSoon`'s third argument: work after the last mob,
@@ -7028,7 +7030,8 @@ The rows and their order are the same.
   for a quarter second, comes only when half a second or more is left, never goes
   back, and stops at 99% until the list is there. Rankings counts mobs
   (`Rankings:Share`); Grind to 60 counts source rows, then the zone's spots
-  (`Grinding:Share`, `ZoneBoard:Share`).
+  (`Grinding:Share`, `ZoneBoard:Share`), and has no bar while a fight holds
+  the zone's list back.
 - Rankings puts it on the list's first line, pinned by both top corners.
   `list:Arrive(true)` then keeps the first row at full strength.
 - Tested in `tools/test_loadingbar.lua`.

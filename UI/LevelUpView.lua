@@ -950,6 +950,9 @@ function LevelUpView.Share()
         return spots and spots * LevelUpView.SPOTS_SHARE
     end
     local list = board:Share()
+    -- In a fight the zone's list waits for its end (ZoneBoard's Redraw): no
+    -- bar stands still over it.
+    if not list and board.waiting then return false end
     if not (list and LevelUpView.waitedForMobs) then return list end
     return LevelUpView.SPOTS_SHARE + list * (1 - LevelUpView.SPOTS_SHARE)
 end

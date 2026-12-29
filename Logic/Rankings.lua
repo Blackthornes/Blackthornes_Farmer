@@ -773,6 +773,10 @@ function Rankings:BuildSoon(done, each, last)
 
     local function Step()
         if self.job ~= job then return end
+        -- A choice that moved, even for a moment, leaves mobs worked out by
+        -- the old one and the new one on one board: it matches neither, so
+        -- the tab's next asking starts over.
+        if job.choices ~= self:Choices() then job.choices = false end
 
         -- Each slice is a pass of its own (Value:BeginPass), so no pass is
         -- left open between frames. The prices it learns are the build's,

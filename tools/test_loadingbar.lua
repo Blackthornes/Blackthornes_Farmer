@@ -1,6 +1,5 @@
 -- The loading bar on Rankings and Grind to 60, and the first list that no
--- longer starts over (the owner, 2026-12-28: the list took 5 seconds and
--- more to come, over a blank window).
+-- longer starts over (2026-12-28).
 --
 -- What must hold:
 --   1. An item's rarity, or a kill, that lands while the board is built
@@ -190,6 +189,25 @@ check("and is what the list shows", builds == 2 and #RankingsUI.board.estimate <
 Rankings:SetNearLevel(false)
 Settle()
 
+-- On and off again before the tab asks: the mobs in between went by the
+-- other choice, so the board is not kept.
+local full = #Rankings:Build().estimate
+RankingsUI:Render()
+for _ = 1, 20 do Tick() end
+ns.db.rankingsNearLevel = true
+for _ = 1, 8 do Tick() end
+ns.db.rankingsNearLevel = false
+builds = 0
+RankingsUI:Render()
+check("a switch on and off again starts the board over", builds == 1, builds)
+local waits = 0
+while Rankings.job and waits < 5000 do
+    waits = waits + 1
+    Tick()
+end
+check("and the list misses no mob", #RankingsUI.board.estimate == full, #RankingsUI.board.estimate .. " of " .. full)
+Settle()
+
 -- The hide list and a level up are new boards too.
 local choices = Rankings:Choices()
 ns.DB.hiddenVersion = ns.DB.hiddenVersion + 1
@@ -350,6 +368,32 @@ ns.Tracker.InInstance = function() return true end
 View:Draw()
 check("a dungeon takes the bar away", not grindBar.running and View.empty:IsShown())
 ns.Tracker.InInstance = inside
+
+Board:OnEnable()
+-- A fight as the mobs come in: the list waits for its end, and the bar does
+-- not stand still over it.
+Grinding.cache, Grinding.job, Board.list, Board.building, ns.LevelUp.kept = nil, nil, nil, nil, nil
+View:Draw()
+local fight = _G.InCombatLockdown
+_G.InCombatLockdown = function() return true end
+for _ = 1, 5000 do
+    if Grinding:Kept() then break end
+    Tick()
+    Look(grindBar)
+end
+for _ = 1, 10 do
+    Tick()
+    Look(grindBar)
+end
+check("the zone's list waits for the fight to end", Grinding:Kept() and Board.waiting and View.viewShown.state == "wait")
+check("and the bar is away", not grindBar.running)
+_G.InCombatLockdown = fight
+ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "PLAYER_REGEN_ENABLED")
+for _ = 1, 5000 do
+    if View.viewShown.state ~= "wait" then break end
+    Tick()
+end
+check("after it the mobs come", View.viewShown.state ~= "wait" and not grindBar.running, View.viewShown.state)
 
 _G.debugprofilestop = nil
 
