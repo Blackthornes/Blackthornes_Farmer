@@ -12,6 +12,8 @@
 --      and goes when the list comes.
 --   4. The list's first line is at full strength at once after the bar.
 --   5. Grind to 60 has the same bar while its mobs are laid out.
+--   6. While the player waits at an empty Grind to 60 a frame's slice goes by
+--      the clock; else it is SLICE rows. The mobs are the same.
 
 local env = dofile(lfs_cwd .. "/tools/testenv.lua")
 local suite = env.NewSuite("loadingbar")
@@ -394,6 +396,83 @@ for _ = 1, 5000 do
     Tick()
 end
 check("after it the mobs come", View.viewShown.state ~= "wait" and not grindBar.running, View.viewShown.state)
+
+-- While the player looks at the empty view a slice goes by the clock; with
+-- nobody waiting it is SLICE rows, so play stays smooth.
+local function Clear()
+    Grinding.cache, Grinding.job, Board.list, Board.building, ns.LevelUp.kept = nil, nil, nil, nil, nil
+end
+local seen = false
+grindBar.IsVisible = function() return seen end
+local function Wait()
+    Clear()
+    View:Draw()
+    local most, spent, count = 0, 0, 0
+    while View.viewShown.state == "wait" and count < 5000 do
+        local read, ms = Grinding.job and Grinding.job.read or 0, clock
+        Tick()
+        count = count + 1
+        spent = math.max(spent, clock - ms)
+        if Grinding.job then most = math.max(most, Grinding.job.read - read) end
+    end
+    local names = {}
+    for key in pairs(Grinding.cache.all) do names[#names + 1] = key end
+    table.sort(names)
+    local list = {}
+    for _, entry in ipairs(Board.list.entries) do list[#list + 1] = entry.name end
+    return { frames = count, most = most, spent = spent,
+        names = table.concat(names, "|"), list = table.concat(list, "|") }
+end
+local slow = Wait()
+check("off the screen it reads SLICE rows a frame", slow.most == Grinding.SLICE, slow.most)
+seen = true
+local fast = Wait()
+check("on the screen it uses the frame's time", fast.most > 5 * Grinding.SLICE and fast.frames < slow.frames / 4,
+    fast.most .. " rows, " .. fast.frames .. " frames for " .. slow.frames)
+check("and no more than its time", fast.spent <= Grinding.SLICE_MS + 1, fast.spent)
+check("the same mobs come of it", #fast.names > 0 and fast.names == slow.names)
+check("in the same order", #fast.list > 0 and fast.list == slow.list)
+
+-- The list is drawn in a frame of its own.
+Clear()
+View:Draw()
+local drawnWith
+local refresh = ns.LevelUp.Redraw
+ns.LevelUp.Redraw = function(...)
+    if Board.list and Board.list.ready and not drawnWith then drawnWith = clock end
+    return refresh(...)
+end
+local before
+for _ = 1, 5000 do
+    before = clock
+    Tick()
+    if drawnWith then break end
+end
+ns.LevelUp.Redraw = refresh
+check("no slice runs before the draw in its frame", drawnWith == before, tostring(drawnWith) .. " " .. tostring(before))
+
+-- A list is up: laying out the mobs again behind it stays gentle.
+Grinding.cacheStamp = nil
+local shown = View.viewShown.state
+Grinding.job = nil
+Grinding:MobsSoon(Board.OnMobs)
+local read = Grinding.job and Grinding.job.read or 0
+Tick()
+check("behind a list that shows it stays at SLICE", shown ~= "wait" and Grinding.job
+    and Grinding.job.read - read == Grinding.SLICE, tostring(shown) .. " " .. tostring(Grinding.job and Grinding.job.read))
+
+-- A new zone with the mobs kept from before: the view waits for the zone's
+-- list alone, and the mobs laid out again behind it stay gentle.
+Grinding.job, Grinding.cacheStamp = nil, nil
+Board.list, Board.building, ns.LevelUp.kept = nil, nil, nil
+Grinding:MobsSoon(Board.OnMobs)
+View:Draw()
+check("the view waits with the mobs kept", grindBar.running and Grinding:Kept() and Board.building)
+local job, ms = Grinding.job, clock
+read = job.read
+Tick()
+check("the mobs behind it stay at SLICE", job.read - read == Grinding.SLICE, job.read - read)
+check("and the frame holds one quick job", clock - ms <= Grinding.SLICE_MS + 1, clock - ms)
 
 _G.debugprofilestop = nil
 

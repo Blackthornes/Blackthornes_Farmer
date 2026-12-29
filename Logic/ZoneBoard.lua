@@ -423,27 +423,38 @@ function ZoneBoard:Build(zone, stamp)
     for key in pairs(all) do keys[#keys + 1] = key end
     local list = { zone = zone, stamp = stamp, entries = {}, leftOut = {} }
     local byName, index = {}, 1
-    local function Step()
+    -- BUDGET spots a frame, or by the clock while the player waits at an
+    -- empty Grind to 60 (Grinding.Pace).
+    local pace = grind.Pace(ZoneBoard.BUDGET)
+    local function Later(fn)
+        if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
+            C_Timer.After(0, fn)
+        else
+            fn()
+        end
+    end
+    local function Done()
         if ZoneBoard.building ~= stamp then return end
-        ZoneBoard.share = (index - 1) / math.max(1, #keys)
-        local last = math.min(#keys, index + ZoneBoard.BUDGET - 1)
-        for i = index, last do
-            local mob = all[keys[i]]
-            if mob then Collect(zone, list, byName, mob) end
-        end
-        index = last + 1
-        if index <= #keys then
-            if type(C_Timer) == "table" and type(C_Timer.After) == "function" then
-                C_Timer.After(0, Step)
-            else
-                Step()
-            end
-            return
-        end
         ZoneBoard.list = Finish(list)
         ZoneBoard.building = nil
         ZoneBoard.worth = nil
         Redraw()
+    end
+    local function Step()
+        if ZoneBoard.building ~= stamp then return end
+        ZoneBoard.share = (index - 1) / math.max(1, #keys)
+        pace:Begin()
+        while index <= #keys do
+            local mob = all[keys[index]]
+            index = index + 1
+            if mob then Collect(zone, list, byName, mob) end
+            if pace:Full() and index <= #keys then
+                Later(Step)
+                return
+            end
+        end
+        -- A full slice has had its frame: the draw takes the next.
+        if pace.hurried then Later(Done) else Done() end
     end
     Step()
 end
