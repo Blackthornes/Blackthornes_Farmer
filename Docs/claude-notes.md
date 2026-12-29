@@ -7089,8 +7089,8 @@ Fake game, 4,071 records, 5% of items unnamed, garbage collector held off:
 
 | | Before | After |
 |---|---|---|
-| Longest frame of a kill, average | 76 ms | 7 ms |
-| The session's first loot | 131 ms | 10 ms |
+| Longest frame of a kill, average | 77 ms | 6 ms |
+| The session's first loot | 127 ms | 8 ms |
 | Item qualities asked for on a kill | about 60,000 | almost none |
 
 Tested in `tools/test_lootfreeze.lua`, which also checks the kept bands

@@ -337,6 +337,7 @@ local function FindMoved()
     own.looked = true
     local records = ns.Harvest and ns.Harvest.records or NONE
     local sums, known = own.sums, 0
+    local unread = #own.todo > 0
     -- Thousands on every kill, so a record that stands costs two compares.
     for _, record in next, records do
         local sum = sums[record]
@@ -347,11 +348,17 @@ local function FindMoved()
             Queue(record)
         end
     end
-    if known == own.count then return end
+    if known == own.count and not unread then return end
 
     -- Some are gone (a reset, a mob's records put together).
     local here, gone = {}, {}
     for _, record in pairs(records) do here[record] = true end
+    -- One still to be read may be gone too.
+    local todo = {}
+    for _, record in ipairs(own.todo) do
+        if here[record] then todo[#todo + 1] = record else own.queued[record] = nil end
+    end
+    own.todo = todo
     for record in pairs(sums) do
         if not here[record] then gone[#gone + 1] = record end
     end
@@ -405,29 +412,10 @@ local function Work(tick, limit)
             if tick then tick() end
         end
     end
+    -- The last record may be the one that filled the frame.
+    if own.looked and #own.todo == 0 then own.whole = true end
     MendBest()
     if #own.todo > 0 or #own.asks > 0 then WorldDrops:Later() end
-end
-
---- Go on with the reading, a few items a frame.
-function WorldDrops:Later()
-    if self.reading or type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then return end
-    self.reading = true
-    C_Timer.After(0, function()
-        WorldDrops.reading = nil
-        local wasWhole = own.whole
-        -- A record that can't be read is left out, and the rest go on.
-        local ok, err = pcall(Work, nil, WorldDrops.LOOKS)
-        if not ok then
-            ns.Debug("world drops over frames:", tostring(err))
-            if #own.todo > 0 then WorldDrops:Later() end
-        end
-        -- An open card left its line out until now.
-        if own.whole and not wasWhole and WorldDrops.wanted then
-            WorldDrops.wanted = nil
-            if ns.TrackerUI and ns.TrackerUI.Refresh then pcall(ns.TrackerUI.Refresh, ns.TrackerUI) end
-        end
-    end)
 end
 
 --- Look for records that moved, when a corpse was opened or a minute has
@@ -448,6 +436,34 @@ local function Look(now)
         end
         own.askedAt = now
     end
+end
+
+--- Go on with the reading, a few items a frame.
+function WorldDrops:Later()
+    if self.reading or type(C_Timer) ~= "table" or type(C_Timer.After) ~= "function" then return end
+    self.reading = true
+    C_Timer.After(0, function()
+        WorldDrops.reading = nil
+        local wasWhole = own.whole
+        -- Records may have gone, or been put together, since the last frame.
+        Look(type(GetTime) == "function" and GetTime() or 0)
+        -- A record that can't be read is left out, and the rest go on.
+        local ok, err = pcall(Work, nil, WorldDrops.LOOKS)
+        if not ok then
+            ns.Debug("world drops over frames:", tostring(err))
+            if #own.todo > 0 then WorldDrops:Later() end
+        end
+        if own.whole and not wasWhole then
+            -- One more look: putting two records together moves no counter.
+            FindMoved()
+            if #own.todo > 0 then WorldDrops:Later() end
+        end
+        -- An open card left its line out until now.
+        if own.whole and not wasWhole and WorldDrops.wanted then
+            WorldDrops.wanted = nil
+            if ns.TrackerUI and ns.TrackerUI.Refresh then pcall(ns.TrackerUI.Refresh, ns.TrackerUI) end
+        end
+    end)
 end
 
 --- What one harvest record adds: its band, kills and world drops.
@@ -526,6 +542,7 @@ function WorldDrops:Bands(tick, soon)
     local now = type(GetTime) == "function" and GetTime() or 0
     Look(now)
     if #own.todo > 0 or #own.asks > 0 or next(own.arrived) then Work(tick, soon and WorldDrops.LOOKS) end
+    if own.looked and #own.todo == 0 then own.whole = true end
     if soon and not own.whole then
         self.wanted = true
         return nil
@@ -562,7 +579,9 @@ end
 
 --- Read the history once, over frames, before the first card asks for it.
 function WorldDrops:OnEnable()
-    ns.RegisterEvent(self, "GET_ITEM_INFO_RECEIVED", function(_, _, itemID)
+    ns.RegisterEvent(self, "GET_ITEM_INFO_RECEIVED", function(_, _, itemID, success)
+        -- No such item: reading its records again would only ask once more.
+        if success == false then return end
         WorldDrops:ItemArrived(ns.Harvest.ReadableNumber(itemID))
     end)
     if type(C_Timer) == "table" and type(C_Timer.After) == "function" then

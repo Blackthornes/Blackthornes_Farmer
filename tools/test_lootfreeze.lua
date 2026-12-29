@@ -113,6 +113,41 @@ check("each record is read once", WorldDrops.recordsRead == RECORDS, WorldDrops.
 check("the open card is drawn once more, with its line", refreshed == 1 and WorldDrops:CardLines("Mob 5") ~= nil,
     refreshed)
 
+-- The last record fills the frame to its limit: the line still comes.
+local allRecords = RECORDS
+for _, count in ipairs({ 25, 50, 75 }) do
+    RECORDS = count
+    Fill(false)
+    WorldDrops:CardLines("Mob 5")
+    for _ = 1, 50 do Frame() end
+    check(count .. " records of " .. ITEMS .. " items: the line comes", WorldDrops:Bands(nil, true) ~= nil)
+end
+RECORDS = allRecords
+
+-- No records at all: the shipped chances still show.
+Harvest.records = {}
+Harvest.changes = Harvest.changes + 1
+WorldDrops.Forget()
+check("no history is a read history", WorldDrops:Bands(nil, true) ~= nil)
+
+-- Records reset, or put together, while the first read runs.
+Fill(true)
+WorldDrops:Bands(nil, true)
+Harvest.records = {}
+for _ = 1, 500 do Frame() end
+check("a reset during the first read leaves nothing", #(WorldDrops:Bands()) == 0)
+Fill(true)
+WorldDrops:Bands(nil, true)
+for n = 1, 500 do
+    local from, into = Harvest.records["r" .. n], Harvest.records["r" .. n + 500]
+    into.corpses = into.corpses + from.corpses
+    Harvest.records["r" .. n] = nil
+end
+for _ = 1, 500 do Frame() end
+local total = 0
+for _, band in ipairs((WorldDrops:Bands())) do total = total + band.kills end
+check("records put together during it count once", total == RECORDS * 40, total)
+
 -- After login the history is read before anyone asks.
 Fill(true)
 WorldDrops:OnEnable()
@@ -159,6 +194,12 @@ WorldDrops:OnEnable()
 ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "GET_ITEM_INFO_RECEIVED", LATE, true)
 check("named, it counts in each record that holds it", Held(LATE) == 2 * RECORDS / 50, Held(LATE))
 check("and only those are read again", WorldDrops.recordsRead == RECORDS / 50, WorldDrops.recordsRead)
+
+-- "No such item" for one that is waited for: nothing is read again.
+WorldDrops.recordsRead = 0
+ns.eventFrame:GetScript("OnEvent")(ns.eventFrame, "GET_ITEM_INFO_RECEIVED", 9000 + 24, false)
+WorldDrops:Bands()
+check("an answer of no such item reads nothing", WorldDrops.recordsRead == 0, WorldDrops.recordsRead)
 
 -- One the client never tells us about is found within a minute.
 local QUIET = 9000 + 12
