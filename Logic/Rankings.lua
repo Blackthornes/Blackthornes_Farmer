@@ -721,8 +721,10 @@ end
 --- returns. Asking again drops the build under way: only the newest
 --- calls back. Without a timer it is Build, at once. `each(entry)`, when
 --- given, is called for every mob as it goes on the board, inside the
---- slice's time (the tab measures its texts there).
-function Rankings:BuildSoon(done, each)
+--- slice's time (the tab measures its texts there). `last(tick)`, when
+--- given, runs after the last mob: work of the caller's that `tick` lays out
+--- over frames in the same slices.
+function Rankings:BuildSoon(done, each, last)
     local after = C_Timer and C_Timer.After
     local job = {
         names = self:Names(),
@@ -737,23 +739,36 @@ function Rankings:BuildSoon(done, each)
     self.job = job
     local sliced = type(after) == "function"
 
-    -- One slice: mobs until the time is up.
+    -- Is this slice's time up? Asked after each piece of work.
+    local started, count
+    local function Full()
+        count = count + 1
+        if not sliced then return false end
+        if not started then return count >= self.SLICE_MOBS end
+        local now = Clock()
+        return not now or now - started >= self.SLICE_MS
+    end
+
+    local lastWork = last and coroutine.create(function()
+        last(function()
+            if Full() then coroutine.yield() end
+        end)
+    end)
+
+    -- One slice: mobs until the time is up, then the caller's last work.
+    -- True when all of it is done.
     local function Slice()
-        local started, count = Clock(), 0
+        started, count = Clock(), 0
         while job.at <= #job.names do
             local entry = self:AddTo(job.board, job.names[job.at], job.level)
             if entry and each then each(entry) end
             job.at = job.at + 1
-            count = count + 1
-            if sliced then
-                if started then
-                    local now = Clock()
-                    if not now or now - started >= self.SLICE_MS then break end
-                elseif count >= self.SLICE_MOBS then
-                    break
-                end
-            end
+            if Full() then return false end
         end
+        if not lastWork then return true end
+        local ok, err = coroutine.resume(lastWork)
+        if not ok then ns.Debug("rankings, after the mobs:", tostring(err)) end
+        return coroutine.status(lastWork) == "dead"
     end
 
     local function Step()
@@ -770,14 +785,14 @@ function Rankings:BuildSoon(done, each)
             Value.pass.units = job.units
             Value.pass.worth = job.worth
         end
-        local ok, err = pcall(Slice)
+        local ok, finished = pcall(Slice)
         if mine then Value:EndPass() end
         if not ok then
             self.job = nil
-            error(err, 0)
+            error(finished, 0)
         end
 
-        if job.at > #job.names then
+        if finished then
             self.job = nil
             done(self:Finish(job.board))
             return

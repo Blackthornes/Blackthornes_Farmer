@@ -221,6 +221,55 @@ RankingsUI:Render()
 Settle()
 
 --------------------------------------------------------------------------------
+-- Work after the last mob, over frames too
+--------------------------------------------------------------------------------
+
+-- The World Drops rows price every world drop; done as the list is drawn
+-- they held that frame twice as long.
+local ticks, doneAt, workDone = 0, nil, nil
+Rankings.job = nil
+Rankings:BuildSoon(function() doneAt = ticks end, nil, function(tick)
+    for _ = 1, 40 do ticks = ticks + 1 tick() end
+    workDone = true
+end)
+while Rankings.job and Rankings.job.at <= #Rankings.job.names do Tick() end
+frames = 0
+while not doneAt and frames < 100 do Tick() frames = frames + 1 end
+check("it takes frames of its own", workDone and doneAt == 40 and frames >= 5, frames)
+local landed
+Rankings:BuildSoon(function(board) landed = board end, nil, function() error("no") end)
+Settle()
+check("and the board comes even when it fails", landed ~= nil)
+
+local WorldDrops = ns.WorldDrops
+WorldDrops.Forget()
+RankingsUI:Render()
+local inDraw = 0
+local bands, sums = WorldDrops.Bands, WorldDrops.Shipped
+WorldDrops.Bands = function(self, tick) if not tick then inDraw = inDraw + 1 end return bands(self, tick) end
+local summed = {}
+WorldDrops.Shipped = function(self, tick) summed[#summed + 1] = tick and "slices" or "one go" return sums(self, tick) end
+Settle()
+WorldDrops.Bands, WorldDrops.Shipped = bands, sums
+check("the list reads the bands laid out before it", inDraw > 0 and #summed == 1 and summed[1] == "slices",
+    table.concat(summed, ","))
+-- A kill may add a record between two frames.
+local records = ns.Harvest.records
+for index = 1, 30 do
+    records["bar" .. index] = { mob = "Bar Ogre", zone = "Nowhere", corpses = 1, minLevel = 11, items = {} }
+end
+local walk = coroutine.wrap(function() return WorldDrops:Own(coroutine.yield) end)
+walk()
+for index = 31, 90 do records["bar" .. index] = { mob = "Bar Ogre", zone = "Nowhere", corpses = 1, minLevel = 11, items = {} } end
+local whole10
+for _ = 1, 200 do
+    local got = walk()
+    if got then whole10 = got break end
+end
+check("one between two frames does no harm", whole10 and whole10[10] and whole10[10].kills >= 30)
+for index = 1, 90 do records["bar" .. index] = nil end
+
+--------------------------------------------------------------------------------
 -- The bar on its own
 --------------------------------------------------------------------------------
 

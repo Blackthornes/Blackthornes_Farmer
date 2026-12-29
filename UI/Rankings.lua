@@ -2036,7 +2036,12 @@ function RankingsUI:Render(arrive)
             self.again = nil
             self:Refresh()
         end
-    end, function(entry) RankingsUI.Measure(mobs, entry) end)
+    end, function(entry) RankingsUI.Measure(mobs, entry) end, function(tick)
+        -- The World Drops rows price each world drop: read here, over
+        -- frames, not in the frame that draws the list.
+        local WorldDrops = ns.WorldDrops
+        if WorldDrops and WorldDrops:IsEnabled() then WorldDrops:Bands(tick) end
+    end)
     self.building = ns.Rankings.job
     if self.building and not self.board then self.loading:Begin() end
 end
