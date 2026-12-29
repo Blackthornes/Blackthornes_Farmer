@@ -4,6 +4,14 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.65.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Loading Bar:** Rankings and Grind to 60 show how far along the list is while it loads, like "Loading: 53%".
+- **Rankings:** The first list after you log in takes about 90% less time with Near My Level on, and about 50% less with it off.
+- **Grind to 60:** The first list after you log in takes about 80% less time.
+
 ## 1.64.5
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.

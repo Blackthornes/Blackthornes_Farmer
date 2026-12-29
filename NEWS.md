@@ -23,6 +23,12 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.65.0
+
+- Loading Bar: Rankings and Grind to 60 show how far along the list is while it loads, like "Loading: 53%".
+- Rankings: The first list after you log in takes about 90% less time with Near My Level on, and about 50% less with it off.
+- Grind to 60: The first list after you log in takes about 80% less time.
+
 ## 1.64.5
 
 Fixes and changes:
