@@ -639,9 +639,12 @@ SettingsUI.OneSettingsParts = {
         kit:Switch(L["Drop Rates Unlocked:"], nil,
             function() return ns.db.trackerCelebrate ~= false end,
             function(on) ns.db.trackerCelebrate = on end)
-        kit:Switch(L["Green or Better Drop:"], nil,
-            function() return ns.TrackerFX.RareSoundOn() end,
-            function(on) ns.db.trackerRareSound = on end)
+        local rareNames = { off = L["Off"], green = L["Green"], blue = L["Blue"], epic = L["Epic"] }
+        local rares = {}
+        for _, pick in ipairs(ns.TrackerFX.RARE_PICKS) do rares[#rares + 1] = { text = rareNames[pick], value = pick } end
+        kit:Pick(L["Drop Sound:"], L["Plays for drops this rare or better."], rares,
+            function() return ns.TrackerFX.RareSoundPick() end,
+            function(pick) ns.TrackerFX.SetRareSound(pick) end)
         kit:Switch(L["Every 10% of a Level:"], nil,
             function() return ns.XPBarUI and ns.XPBarUI.ChimeOn() end,
             function(on) ns.db.xpBarChime = on end)

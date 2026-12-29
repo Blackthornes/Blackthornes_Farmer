@@ -89,7 +89,7 @@ inside it. If they differ, the client ignores the folder and says nothing.
 | `/farm markers [on\|off]` | markers where you gathered herbs and ore, on the world map and minimap (on by default; `map on\|off` or `minimap on\|off` for one, `clear confirm` removes them) |
 | `/farm celebrate [on\|off]` | the fanfare when a mob reaches 20 kills, a fishing spot 20 casts or a node 20 gathers, and its rates unlock (on by default) |
 | `/farm effects [full\|subtle\|off]` | how much the addon moves: in the kill panel, glows, the value counting up and loot floating off the panel; in the windows, fading up as they open, results coming in row by row and bars growing (full by default; subtle drops the floats and the row-by-row; off stops it all) |
-| `/farm raresound [on\|off]` | a chime when something green or better drops (on by default) |
+| `/farm raresound [off\|green\|blue\|epic]` | a chime for drops this rare or better (green by default) |
 | `/farm rankup [on\|off\|sound on\|sound off\|show]` | a pop-up when a kill moves a mob up your top 15 by worth per kill, or onto it, with a short chime (both on by default); `show` holds up the top 15 as it stands |
 | `/farm goal <item> <amount>` | set a gathering goal, e.g. `/farm goal Copper Ore 40`; on its own, lists your goals (`remove <item>`, `clear` for finished ones, `bank on\|off` to count your bank) |
 | `/farm where <item>` | the best places near you to farm it, nearest first |
@@ -345,7 +345,8 @@ chime are the addon's own sounds, in `Media/Sounds` (made by
 cannot be found, and the fanfare falls back to the game's own. `/farm effects
 subtle` keeps the glows and the count-up and drops the floats and pops,
 `/farm effects off` stops it all, and `/farm raresound off` silences the
-chime. Both are in Settings too.
+chime (`blue` or `epic` keeps it for those drops and up). Both are in Settings
+too.
 
 A kill is a corpse you open. Skinning a corpse you already looted, or coming
 back for what you left, is still one kill. A corpse you only skin (someone

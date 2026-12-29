@@ -230,6 +230,47 @@ FX.rareAt, FX.saidAt = nil, {}
 Loot("Mangy Wolf", { CLOAK })
 suite.check("green still only chimes", #played == 4 and played[4].path == Tracker.SOUNDS.rare)
 
+-- The drop sound picked for blue or epic and up. Nothing plays below it,
+-- the goblin's line included.
+local function Heard(drops)
+    Settle()
+    FX.rareAt, FX.saidAt = nil, {}
+    local before = #played
+    Loot("Mangy Wolf", drops)
+    local heard
+    -- Only the drop's own sounds: a 20th kill plays its fanfare too.
+    for index = #played, before + 1, -1 do
+        local path = played[index].path
+        if path == Tracker.SOUNDS.rare or path == FX.VOICE.drop then heard = path end
+        played[index] = nil
+    end
+    return heard
+end
+ns.HandleSlash("raresound blue")
+suite.check("blue is saved", ns.db.trackerRareSound == 3, tostring(ns.db.trackerRareSound))
+suite.check("picked blue: a green drop is silent", Heard({ CLOAK }) == nil)
+suite.check("picked blue: a blue drop plays", Heard({ BRACERS }) == FX.VOICE.drop)
+ns.db.trackerVoice = false
+suite.check("picked blue, no voice: the chime", Heard({ BRACERS }) == Tracker.SOUNDS.rare)
+ns.db.trackerVoice = nil
+ns.HandleSlash("raresound on")
+suite.check("on keeps the rarity picked", FX.RareSoundPick() == "blue", FX.RareSoundPick())
+ns.HandleSlash("raresound epic")
+suite.check("epic is saved", ns.db.trackerRareSound == 4, tostring(ns.db.trackerRareSound))
+suite.check("picked epic: a green drop is silent", Heard({ CLOAK }) == nil)
+suite.check("picked epic: a blue drop is silent, the goblin too", Heard({ BRACERS }) == nil)
+FX.rareAt, FX.saidAt = nil, {}
+local beforeEpic = #played
+FX:PlayRare(4)
+suite.check("picked epic: an epic drop plays", #played == beforeEpic + 1)
+played[#played] = nil
+ns.HandleSlash("raresound")
+suite.check("no word steps from epic to off", ns.db.trackerRareSound == false)
+suite.check("off: the goblin still has its own switch", Heard({ BRACERS }) == FX.VOICE.drop)
+ns.HandleSlash("raresound")
+suite.check("then to green", ns.db.trackerRareSound == true)
+suite.check("green plays for green", Heard({ CLOAK }) == Tracker.SOUNDS.rare)
+
 -- The panel hidden: the chime has its own switch and still plays.
 ns.db.trackerHidden = true
 TUI:Refresh()
