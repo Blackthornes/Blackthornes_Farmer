@@ -17,6 +17,7 @@ _G.GetTime = function() return now end
 local timers = {}
 _G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
 local function Frame()
+    now = now + 0.016
     local due = timers
     timers = {}
     for _, fn in ipairs(due) do fn() end
@@ -98,6 +99,9 @@ check("the first loot reads a few records, not all", WorldDrops.recordsRead > 0 
     WorldDrops.recordsRead)
 check("the line waits until the history is read", first == nil)
 
+for n = 1, 20 do WorldDrops:CardLines("Mob " .. n) end
+check("many open cards in one frame share the limit", WorldDrops.recordsRead <= most, WorldDrops.recordsRead)
+
 local refreshed, realRefresh = 0, ns.TrackerUI.Refresh
 ns.TrackerUI.Refresh = function() refreshed = refreshed + 1 end
 local frames, worst = 0, 0
@@ -107,7 +111,6 @@ while #timers > 0 and frames < 500 do
     frames = frames + 1
     worst = math.max(worst, WorldDrops.recordsRead - before)
 end
-ns.TrackerUI.Refresh = realRefresh
 check("the rest follow over frames", frames > 10 and worst <= most, frames .. " frames, " .. worst .. " at most")
 check("each record is read once", WorldDrops.recordsRead == RECORDS, WorldDrops.recordsRead)
 check("the open card is drawn once more, with its line", refreshed == 1 and WorldDrops:CardLines("Mob 5") ~= nil,
@@ -157,6 +160,33 @@ check("the read after login starts in a frame of its own", WorldDrops.recordsRea
 for _ = 1, 500 do Frame() end
 check("and reads it all", WorldDrops.recordsRead == RECORDS and WorldDrops:CardLines("Mob 5") ~= nil,
     WorldDrops.recordsRead)
+
+-- Another reader may finish the first read: the open card is still drawn.
+Fill(true)
+refreshed = 0
+WorldDrops:CardLines("Mob 5")
+WorldDrops:Bands()
+for _ = 1, 10 do Frame() end
+check("the card is drawn when another reader finished", refreshed == 1, refreshed)
+ns.TrackerUI.Refresh = realRefresh
+
+-- Two records put together later on.
+local function Total()
+    local sum = 0
+    for _, band in ipairs((WorldDrops:Bands(nil, true))) do sum = sum + band.kills end
+    return sum
+end
+local before = Total()
+Harvest.records["Mob 3 old"] = { mob = "Old Name", zone = "The Barrens", minLevel = 4, corpses = 7, items = {} }
+Harvest.changes = Harvest.changes + 1
+check("a record more", Total() == before + 7)
+Harvest:MoveRecord("Mob 3 old", Harvest.records["Mob 3 old"], "New Name")
+Harvest.records["again"] = { mob = "Older Name", zone = "The Barrens", minLevel = 4, corpses = 5, items = {} }
+Harvest.changes = Harvest.changes + 1
+check("and another", Total() == before + 12)
+Harvest:MoveRecord("again", Harvest.records["again"], "New Name")
+WorldDrops:CardLines("New Name")
+check("put together they count once", Total() == before + 12, Total() - before)
 
 --------------------------------------------------------------------------------
 -- 2. A kill, with an unnamed item in every record

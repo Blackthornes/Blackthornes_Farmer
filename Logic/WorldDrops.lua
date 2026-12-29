@@ -416,6 +416,7 @@ local function Work(tick, limit)
     if own.looked and #own.todo == 0 then own.whole = true end
     MendBest()
     if #own.todo > 0 or #own.asks > 0 then WorldDrops:Later() end
+    return looks
 end
 
 --- Look for records that moved, when a corpse was opened or a minute has
@@ -458,8 +459,8 @@ function WorldDrops:Later()
             FindMoved()
             if #own.todo > 0 then WorldDrops:Later() end
         end
-        -- An open card left its line out until now.
-        if own.whole and not wasWhole and WorldDrops.wanted then
+        -- An open card left its line out until now, whoever read the last.
+        if own.whole and WorldDrops.wanted then
             WorldDrops.wanted = nil
             if ns.TrackerUI and ns.TrackerUI.Refresh then pcall(ns.TrackerUI.Refresh, ns.TrackerUI) end
         end
@@ -541,7 +542,16 @@ local kept
 function WorldDrops:Bands(tick, soon)
     local now = type(GetTime) == "function" and GetTime() or 0
     Look(now)
-    if #own.todo > 0 or #own.asks > 0 or next(own.arrived) then Work(tick, soon and WorldDrops.LOOKS) end
+    if #own.todo > 0 or #own.asks > 0 or next(own.arrived) then
+        if soon then
+            -- Every open card asks in the same frame: they share one limit.
+            if own.frame ~= now then own.frame, own.spent = now, 0 end
+            local left = WorldDrops.LOOKS - own.spent
+            if left > 0 then own.spent = own.spent + Work(nil, left) end
+        else
+            Work(tick)
+        end
+    end
     if own.looked and #own.todo == 0 then own.whole = true end
     if soon and not own.whole then
         self.wanted = true
