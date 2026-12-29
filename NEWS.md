@@ -23,6 +23,13 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.66.0
+
+- Drop Sound: Pick Off, Green, Blue or Epic on the Sounds page in Settings. The sound plays for drops that rare or better. It takes the place of the Green or Better Drop switch, and your old choice stays.
+
+Fixes and changes:
+- With Epic picked for Drop Sound, the goblin's voice stays quiet on blue drops.
+
 ## 1.65.0
 
 - Loading Bar: When Rankings or Grind to 60 takes a moment to load, a bar shows how far along the list is, like "Loading: 53%".
