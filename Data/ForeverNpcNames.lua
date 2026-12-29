@@ -3807,6 +3807,7 @@ ns.FOREVER_NPC_NAMES = {
     [15683] = "Auctioneer Naxxremis",
     [15684] = "Auctioneer Tricket",
     [15686] = "Auctioneer Rhyker",
+    [15732] = "Wonderform Operator",
     [15746] = "Great-father Winter's Helper",
     [15760] = "Winter Reveler",
     [16014] = "Mux Manascrambler",
