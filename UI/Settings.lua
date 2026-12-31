@@ -208,7 +208,7 @@ SettingsUI.SETTING_KEYS = {
     "goalSpotsDockMap", "goalSpotsSeeThrough", "goalsSeeThrough", "grindPins",
     "harvestPaused", "heatLevel", "heatMinimap", "heatWorld", "hideSkinning",
     "itemTooltip", "itemTooltipCraft", "keepPanel", "killGoalWindow", "killPlates",
-    "killPlatesSide", "killPlatesWorth", "killTimeTooltip", "killTooltip", "killTooltipDrops",
+    "killPlatesHideDone", "killPlatesSide", "killPlatesWorth", "killTimeTooltip", "killTooltip", "killTooltipDrops",
     "lastFarmOnSearch", "levelUpAllZones", "levelUpMini", "levelUpMiniSeeThrough", "levelUpMoveOnAlert", "levelUpStyle", "levelUpTab", "lockedPanels", "lootBeacon", "lootBeaconColor", "lootBeaconHeight",
     "lootBeaconWidth", "lootFeed", "lootFeedHold", "lootFeedHoldPicked",
     "lootFeedSeeThrough", "lootFeedWorth", "mapButton", "markerSize",
@@ -630,6 +630,9 @@ SettingsUI.OneSettingsParts = {
             function(on) ns.KillPlates:SetEnabled(on) end,
             function() return ns.KillPlates:Side() end,
             function(side) ns.KillPlates:SetSide(side) end, ns.KillPlates.SIDES)
+        kit:Switch(L["Hide Count After 20 Kills:"], L["20 kills of that mob, by all your characters."],
+            function() return ns.KillPlates:HidesDone() end,
+            function(on) ns.KillPlates:SetHideDone(on) end)
         kit:Switch(L["Kill Worth:"], L["Shows once you have 20 kills."],
             function() return ns.db.killPlatesWorth == true end,
             function(on) ns.KillPlates:SetWorthEnabled(on) end)

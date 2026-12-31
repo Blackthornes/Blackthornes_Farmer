@@ -13,6 +13,10 @@
 -- (`killPlates`, on unless unticked) and "Worth on nameplates"
 -- (`killPlatesWorth`, off unless ticked) on the Map & goals page, account
 -- wide, never rename either; `/farm plates [on|off|worth on|off]`.
+-- "Hide Count After 20 Kills:" (`killPlatesHideDone`, off unless picked,
+-- account wide, never rename it; a player asked, the owner said yes
+-- 2026-12-31) takes the count and its crown off once the mob's drop rates
+-- unlock. The worth, a choice of its own, stays.
 -- "Counter Position" picks where it sits (a player asked, the owner said
 -- yes 2026-10-18, since it covered another nameplate addon's text):
 -- `killPlatesSide`, "above", "below", "left" or "right", "left" unless
@@ -74,11 +78,17 @@ function KillPlates:WorthEnabled()
     return self:IsEnabled() and ns.db and ns.db.killPlatesWorth == true or false
 end
 
+--- Whether a mob's count goes away once its drop rates unlock.
+function KillPlates:HidesDone()
+    return ns.db ~= nil and ns.db.killPlatesHideDone == true
+end
+
 --------------------------------------------------------------------------------
 -- The text
 --------------------------------------------------------------------------------
 
---- What to show for a mob of this name, from its kills.
+--- What to show for a mob of this name, from its kills, or nil when the
+--- count is put away and no worth stands in its place.
 function KillPlates:TextFor(name)
     local Tooltip = ns.KillTooltip
     local kills = Tooltip.Kills(name)
@@ -86,13 +96,16 @@ function KillPlates:TextFor(name)
     if kills < need then
         return ("|c%s%d/%d|r"):format(GOLD, kills, need)
     end
-    local text = ("|c%s%d|r"):format(GOLD, kills)
+    local worth
     if self:WorthEnabled() then
         local ok, entry = pcall(Tooltip.Read, Tooltip, name, kills)
         if ok and type(entry) == "table" and entry.text and not entry.estimate then
-            text = text .. "  " .. entry.text
+            worth = entry.text
         end
     end
+    if self:HidesDone() then return worth end
+    local text = ("|c%s%d|r"):format(GOLD, kills)
+    if worth then text = text .. "  " .. worth end
     -- The crown you earned on this mob, next to its name.
     local crown = Tooltip.Crown(kills)
     if crown then text = text .. " " .. crown end
@@ -501,7 +514,9 @@ function KillPlates:Killed(name)
         if shown == name then
             local before = self:Shown(plateOf[unit])
             local text = self:Update(unit)
-            if before and text and text ~= before then
+            -- With the count put away only the worth is left, and it moves
+            -- a little on most kills: nothing pops for that.
+            if before and text and text ~= before and text:find("^|c" .. GOLD) then
                 self:Cheer(labels[plateOf[unit]])
             end
         end
@@ -524,6 +539,11 @@ end
 
 function KillPlates:SetWorthEnabled(on)
     ns.db.killPlatesWorth = on and true or false
+    self:UpdateAll()
+end
+
+function KillPlates:SetHideDone(on)
+    ns.db.killPlatesHideDone = on and true or false
     self:UpdateAll()
 end
 
