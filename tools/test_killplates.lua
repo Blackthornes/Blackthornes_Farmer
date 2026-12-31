@@ -179,6 +179,50 @@ suite.check("the legendary crown at 1000", bane:find(ns.TrackerUI.LEGENDARY_CROW
 Kills("Plainstrider", 65)
 Mob("nameplate1", "Plainstrider")
 
+-- Hide Count After 20 Kills: the count and its crown go once the drop
+-- rates unlock, and the worth, a choice of its own, stays.
+do
+    local plate = plates.nameplate1
+    suite.check("the count stays after 20 kills unless picked", ns.DEFAULTS.killPlatesHideDone == false
+        and Plain(KillPlates:Shown(plate)) == "65")
+    KillPlates:SetHideDone(true)
+    suite.check("picked, a mob past 20 kills loses its count at once", KillPlates:Shown(plate) == nil)
+    Kills("Plainstrider", 100)
+    KillPlates:Killed("Plainstrider")
+    suite.check("a crown goes with its count", KillPlates:Shown(plate) == nil)
+
+    Kills("Plainstrider", 18)
+    Mob("nameplate1", "Plainstrider")
+    Kills("Plainstrider", 19)
+    KillPlates:Killed("Plainstrider")
+    suite.check("a mob under 20 still counts up", Plain(KillPlates:Shown(plate)) == "19/20")
+    Kills("Plainstrider", 20)
+    KillPlates:Killed("Plainstrider")
+    suite.check("the 20th kill takes the count off", KillPlates:Shown(plate) == nil
+        and not KillPlates:LabelOf(plate).frame:IsShown())
+    KillPlates:Killed("Plainstrider")
+    suite.check("and the next kill leaves it off", KillPlates:Shown(plate) == nil)
+
+    KillPlates:SetWorthEnabled(true)
+    local worth = ns.KillTooltip:Read("Plainstrider", 20).text
+    suite.check("the worth stands on its own", worth ~= nil and KillPlates:Shown(plate) == worth, KillPlates:Shown(plate))
+    local cheered = 0
+    local realCheer, realForMob = KillPlates.Cheer, ns.Value.ForMob
+    KillPlates.Cheer = function() cheered = cheered + 1 end
+    ns.Value.ForMob = function() return 10250, { basis = "tally", priced = {} } end
+    Kills("Plainstrider", 21)
+    KillPlates:Killed("Plainstrider")
+    suite.check("a worth that moves shows, with no pop", KillPlates:Shown(plate) ~= worth
+        and KillPlates:Shown(plate) ~= nil and cheered == 0, cheered)
+    KillPlates.Cheer, ns.Value.ForMob = realCheer, realForMob
+    KillPlates:SetWorthEnabled(false)
+
+    KillPlates:SetHideDone(false)
+    suite.check("turned off, the count is back", Plain(KillPlates:Shown(plate)) == "21")
+    Kills("Plainstrider", 65)
+    Mob("nameplate1", "Plainstrider")
+end
+
 KillPlates:Removed("nameplate2")
 suite.check("a plate going away takes its count", KillPlates:Shown(plates.nameplate2) == nil)
 
@@ -204,6 +248,12 @@ local worthBox = env.SettingsControl(ns, "all", "tooltips", "Kill Worth:")
 suite.check("the worth switch starts off", not worthBox:GetChecked())
 env.Click(worthBox)
 suite.check("a click turns the worth on", ns.db.killPlatesWorth == true)
+local hideBox = env.SettingsControl(ns, "all", "tooltips", "Hide Count After 20 Kills:")
+suite.check("the hide switch starts off", not hideBox:GetChecked())
+env.Click(hideBox)
+suite.check("a click hides counts past 20", ns.db.killPlatesHideDone == true and hideBox:GetChecked())
+env.Click(hideBox)
+suite.check("and another brings them back", ns.db.killPlatesHideDone == false)
 ns.SettingsUI:Hide()
 
 -- Counter Position: where the count sits beside the plate.

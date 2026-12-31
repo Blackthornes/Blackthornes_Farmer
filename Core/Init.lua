@@ -491,6 +491,9 @@ local DEFAULTS = {
     killPlates = true,
     killPlatesWorth = false,
     killPlatesSide = "left",
+    -- Takes that count off once you have 20 kills of the mob (a player
+    -- asked, the owner said yes 2026-12-31). Never rename it.
+    killPlatesHideDone = false,
     -- Skinning spots and leather left out of what Farmer lists, drops only
     -- (DB:ShowsSkinning). The owner asked for it on by default.
     hideSkinning = true,

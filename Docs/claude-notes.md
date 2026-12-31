@@ -2534,6 +2534,12 @@ yes 2026-10-18: it covered another nameplate addon's text) picks Above
 (over the name), Below (under the cast bar, else the health bar), Left
 or Right (past the quest count when one shows, `QuestMobs:LabelFor`):
 `killPlatesSide`, "left" unless picked, account wide, never rename it.
+"Hide Count After 20 Kills:" under it (a player asked, the owner said yes
+2026-12-31; `killPlatesHideDone`, off to start, account wide, never rename
+it) takes the count and its crown off a mob from `Tracker.MIN_KILLS` kills,
+by the same count the plate shows: all the account's characters, all time.
+Kill Worth stays when it is on, with no pop as it moves, and the quest count
+and the tooltip are left alone.
 A kill that moves the count pops it, a grow and settle with a gold glow
 (`KillPlates:Cheer`, the game's own animations, Window effects Full only);
 nothing floats off it (the owner, 2026-10-26: no "+1").

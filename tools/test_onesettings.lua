@@ -73,7 +73,7 @@ for _, label in ipairs({ "Lead Me There:", "Use Teleports:", "Walk Around Danger
 end
 local tips = Labels("all", "tooltips")
 for _, label in ipairs({ "Where to Farm:", "Craft or Sell:", "Kill Count:", "Kill Time:", "Best Drops:",
-        "Quest Count:", "Only My Quests:", "Kill Worth:" }) do
+        "Quest Count:", "Only My Quests:", "Hide Count After 20 Kills:", "Kill Worth:" }) do
     suite.check("Tooltips has Farmer's " .. label, Has(tips, label), table.concat(tips, ","))
 end
 local sounds = Labels("all", "sounds")
