@@ -102,6 +102,8 @@ do
     check("a treasure with no name has a word for it", spot and spot.name == "Schatz", spot and spot.name)
     local line = german.ItemTooltip:LineFor(german.DB:GetItem("Demons and You"), { level = 35, zone = "Desolace" })
     check("on the item's tooltip too", line and line:find("Schatz", 1, true) ~= nil, line)
+    line = german.Search:SourceLine(german.DB:GetItem("Demons and You").sources[1])
+    check("and in chat", line:find("Schatz", 1, true) ~= nil, line)
     ns = env.Load({ ui = true })
     Rares, DB = ns.Rares, ns.DB
     rares, treasures = Rares:Entries("rare"), Rares:Entries("treasure")

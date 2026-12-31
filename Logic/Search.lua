@@ -1116,8 +1116,8 @@ function Search:SourceLine(source)
     local line = ("%s %s"):format(
         Util.Colored("muted", "[" .. self:LevelText(source) .. "]"), source.zone)
 
-    if source.name then
-        line = line .. Util.Colored("muted", " - ") .. source.name
+    if source.name or source.kind == "container" then
+        line = line .. Util.Colored("muted", " - ") .. ns.DB:SourceName(source)
     end
 
     local where = ns.DB:WhereText(source)

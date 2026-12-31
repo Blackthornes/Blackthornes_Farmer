@@ -114,6 +114,8 @@ def chest_rows(treasures, items, by_id):
         out.append("DB:RegisterItem({ name = %s, id = %d, %ssources = {" % (lua_string(name), item, kind))
         for (zone, chest), (x, y) in sorted(by_item[item].items()):
             chest = "name = %s, " % lua_string(chest) if chest else ""
+            if zone not in bands:
+                sys.exit("%s has no levels in Data/TravelZones.lua" % zone)
             band = "minLevel = %d, maxLevel = %d, " % bands[zone]
             out.append('    { kind = "container", %szone = %s, coords = { %.1f, %.1f }, %ssearchOnly = true },' % (
                 chest, lua_string(zone), x, y, band))
