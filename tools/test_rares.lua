@@ -57,6 +57,52 @@ for _, item in pairs(DB.items) do
 end
 check("no rare row carries a rate", rated == 0, rated)
 
+-- What lies on the ground or in a chest is found by name too, in every zone
+-- it is in (a player searched Blood of Heroes and got nothing, 2026-12-31).
+local function Found(name)
+    for _, result in ipairs(ns.Search:Run(name)) do
+        if result.item.name == name then return result.item end
+    end
+end
+local blood = Found("Blood of Heroes")
+check("the search finds Blood of Heroes", blood ~= nil)
+local bloodZones = {}
+for _, source in ipairs(blood and blood.sources or {}) do
+    if source.kind == "container" and source.coords then bloodZones[source.zone] = true end
+end
+check("with the zone's levels", blood.sources[1].minLevel and blood.sources[1].minLevel > 50,
+    blood.sources[1].minLevel)
+check("in both Plaguelands",
+    bloodZones["Eastern Plaguelands"] and bloodZones["Western Plaguelands"])
+
+local unfound = {}
+for _, entry in ipairs(treasures) do
+    for _, id in ipairs(entry.items) do
+        local name = ns.RareData.items[id]
+        local item = Found(name)
+        for _, spot in ipairs(entry.spots) do
+            local there = false
+            for _, source in ipairs(item and item.sources or {}) do
+                if source.zone == spot.zone then there = true end
+            end
+            if not there then
+                unfound[#unfound + 1] = name .. " in " .. spot.zone
+                break
+            end
+        end
+    end
+end
+check("so is everything else in the treasure list", #unfound == 0,
+    #unfound .. ": " .. table.concat(unfound, ", "):sub(1, 300))
+
+local worth = 0
+for _, item in pairs(DB.items) do
+    for _, source in ipairs(item.sources) do
+        if source.kind == "container" and source.searchOnly and source.chance then worth = worth + 1 end
+    end
+end
+check("and none carries a drop rate", worth == 0, worth)
+
 --------------------------------------------------------------------------------
 -- The lists
 --------------------------------------------------------------------------------

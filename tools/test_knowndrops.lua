@@ -30,7 +30,8 @@ for _, id in ipairs(ids) do
     local item = byID[id]
     suite.check("item " .. id .. " is in the database", item ~= nil)
     for _, source in ipairs(item.sources) do
-        if source.searchOnly then
+        -- A chest's row on the same item is Data_Rares.lua's (test_rares.lua).
+        if source.searchOnly and DB.KindOf(source) == "mob" then
             rows = rows + 1
             if source.chance then rated = rated + 1 end
             if source.provenance ~= "classic" then measured = measured + 1 end

@@ -1108,3 +1108,222 @@ DB:RegisterItem({ name = "Wolfpack Medallion", id = 5754, sources = {
 DB:RegisterItem({ name = "Wyvern Tailspike", id = 5752, sources = {
     { name = "Pridewing Patriarch", zone = "Stonetalon Mountains", coords = { 44.8, 45.6 }, minLevel = 25, maxLevel = 25, searchOnly = true, rare = true },
 } })
+-- What each treasure holds, for the search.
+DB:RegisterItem({ name = "A Mind of Metal", id = 220352, sources = {
+    { kind = "container", zone = "Searing Gorge", coords = { 37.8, 49.3 }, minLevel = 45, maxLevel = 50, searchOnly = true },
+} })
+DB:RegisterItem({ name = "A Study of the Light", id = 228135, sources = {
+    { kind = "container", zone = "Eastern Plaguelands", coords = { 71.8, 48.3 }, minLevel = 53, maxLevel = 60, searchOnly = true },
+} })
+DB:RegisterItem({ name = "A Web of Lies: Debunking Myths and Legends", id = 215816, sources = {
+    { kind = "container", zone = "Arathi Highlands", coords = { 73.6, 65.2 }, minLevel = 30, maxLevel = 40, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Aged Envelope", id = 4881, category = "Quest item", sources = {
+    { kind = "container", name = "Benedict's Chest", zone = "Durotar", coords = { 59.3, 57.7 }, minLevel = 5, maxLevel = 11, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Amethyst Runestone", id = 4843, category = "Quest item", sources = {
+    { kind = "container", name = "Pillar of Amethyst", zone = "Badlands", coords = { 81.3, 64.3 }, minLevel = 35, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Arathi Echo", id = 215427, sources = {
+    { kind = "container", zone = "Arathi Highlands", coords = { 62.2, 54.3 }, minLevel = 30, maxLevel = 40, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Arcanic Systems Manual", id = 209847, sources = {
+    { kind = "container", zone = "The Barrens", coords = { 56.3, 8.8 }, minLevel = 12, maxLevel = 25, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Archmage Antonidas: The Unabridged Autobiography", id = 203754, sources = {
+    { kind = "container", zone = "Ironforge", coords = { 75.7, 10.5 }, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Archmage Theocritus' Research Journal", id = 203755, sources = {
+    { kind = "container", zone = "Elwynn Forest", coords = { 65.4, 70.1 }, minLevel = 3, maxLevel = 10, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Arena Bands", id = 18711, sources = {
+    { kind = "container", name = "Arena Treasure Chest", zone = "Stranglethorn Vale", coords = { 30.5, 47.8 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Arena Bracers", id = 18710, sources = {
+    { kind = "container", name = "Arena Treasure Chest", zone = "Stranglethorn Vale", coords = { 30.5, 47.8 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Arena Master", id = 18706, sources = {
+    { kind = "container", name = "Arena Treasure Chest", zone = "Stranglethorn Vale", coords = { 30.5, 47.8 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Arena Spoils", id = 277534, sources = {
+    { kind = "container", name = "Arena Treasure Chest", zone = "Stranglethorn Vale", coords = { 30.5, 47.8 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Arena Vambraces", id = 18712, sources = {
+    { kind = "container", name = "Arena Treasure Chest", zone = "Stranglethorn Vale", coords = { 30.5, 47.8 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Arena Wristguards", id = 18709, sources = {
+    { kind = "container", name = "Arena Treasure Chest", zone = "Stranglethorn Vale", coords = { 30.5, 47.8 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Ataeric: On Arcane Curiosities", id = 210177, sources = {
+    { kind = "container", zone = "Silverpine Forest", coords = { 43.4, 41.2 }, minLevel = 12, maxLevel = 21, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Basilisks: Should Petrification be Feared?", id = 213165, sources = {
+    { kind = "container", zone = "Stranglethorn Vale", coords = { 41.4, 50.9 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Baxtan: On Destructive Magics", id = 208800, sources = {
+    { kind = "container", zone = "The Barrens", coords = { 62.7, 36.3 }, minLevel = 12, maxLevel = 25, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Bewitchments and Glamours", id = 209845, sources = {
+    { kind = "container", zone = "Westfall", coords = { 45.4, 70.4 }, minLevel = 11, maxLevel = 19, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Big Iron Fishing Pole", id = 6367, sources = {
+    { kind = "container", name = "Shellfish Trap", zone = "Desolace", coords = { 18.1, 86.5 }, minLevel = 31, maxLevel = 40, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Blood of Heroes", id = 12938, category = "Quest item", sources = {
+    { kind = "container", name = "Blood of Heroes", zone = "Eastern Plaguelands", coords = { 7.1, 50.7 }, minLevel = 53, maxLevel = 60, searchOnly = true },
+    { kind = "container", name = "Blood of Heroes", zone = "Western Plaguelands", coords = { 35.9, 57.5 }, minLevel = 52, maxLevel = 58, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Blue Pearl", id = 4611, sources = {
+    { kind = "container", name = "Giant Clam", zone = "Stranglethorn Vale", coords = { 25.8, 28.0 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Brittle Key", id = 221324, sources = {
+    { kind = "container", zone = "Stonetalon Mountains", coords = { 40.7, 52.7 }, minLevel = 15, maxLevel = 27, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Carefully Folded Note", id = 4098, category = "Quest item", sources = {
+    { kind = "container", name = "Half-Buried Bottle", zone = "Stranglethorn Vale", coords = { 32.8, 78.7 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Conjurer's Codex", id = 220353, sources = {
+    { kind = "container", zone = "Blasted Lands", coords = { 55.4, 32.2 }, minLevel = 46, maxLevel = 60, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Crimes Against Anatomy", id = 209849, sources = {
+    { kind = "container", zone = "Duskwood", coords = { 16.4, 28.4 }, minLevel = 21, maxLevel = 29, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Crystallized Azsharite", id = 10714, category = "Quest item", sources = {
+    { kind = "container", name = "Azsharite Formation", zone = "Azshara", coords = { 50.0, 70.1 }, minLevel = 46, maxLevel = 55, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Crystallized Note", id = 10839, sources = {
+    { kind = "container", name = "Azsharite Formation", zone = "Azshara", coords = { 52.6, 78.3 }, minLevel = 46, maxLevel = 55, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Crystallized Note", id = 10840, sources = {
+    { kind = "container", name = "Azsharite Formation", zone = "Azshara", coords = { 50.0, 70.1 }, minLevel = 46, maxLevel = 55, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Defensive Magics 101", id = 215815, sources = {
+    { kind = "container", zone = "Alterac Mountains", coords = { 48.4, 57.7 }, minLevel = 31, maxLevel = 40, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Demons and You", id = 215817, sources = {
+    { kind = "container", zone = "Desolace", coords = { 55.1, 26.2 }, minLevel = 31, maxLevel = 40, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Diamond Runestone", id = 4845, category = "Quest item", sources = {
+    { kind = "container", name = "Pillar of Diamond", zone = "Badlands", coords = { 83.5, 32.9 }, minLevel = 35, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Draconic for Dummies", id = 21106, sources = {
+    { kind = "container", name = "Draconic for Dummies", zone = "Undercity", coords = { 77.0, 38.0 }, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Everyday Etiquette", id = 220348, sources = {
+    { kind = "container", zone = "Azshara", coords = { 20.8, 62.0 }, minLevel = 46, maxLevel = 55, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Fury of the Land", id = 209851, sources = {
+    { kind = "container", zone = "Stonetalon Mountains", coords = { 74.4, 85.7 }, minLevel = 15, maxLevel = 27, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Geomancy: The Stone-Cold Truth", id = 215683, sources = {
+    { kind = "container", zone = "Thousand Needles", coords = { 34.4, 40.1 }, minLevel = 25, maxLevel = 34, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Giant Clam Meat", id = 4655, sources = {
+    { kind = "container", name = "Giant Clam", zone = "Stranglethorn Vale", coords = { 25.8, 28.0 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Glowing Cat Figurine", id = 5332, sources = {
+    { kind = "container", name = "Cat Figurine", zone = "Darkshore", coords = { 58.9, 21.2 }, minLevel = 10, maxLevel = 21, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Goaz Scrolls", id = 209848, sources = {
+    { kind = "container", zone = "Wetlands", coords = { 33.6, 47.9 }, minLevel = 21, maxLevel = 32, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Henrig Lonebrow's Journal", id = 5791, category = "Quest item", sources = {
+    { kind = "container", name = "Henrig Lonebrow's Journal", zone = "Thousand Needles", coords = { 30.0, 24.0 }, minLevel = 25, maxLevel = 34, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Hippogryph Egg", id = 8564, category = "Quest item", sources = {
+    { kind = "container", name = "Hippogryph Egg", zone = "Feralas", coords = { 57.0, 78.2 }, minLevel = 41, maxLevel = 54, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Ka-Boom!", id = 228136, sources = {
+    { kind = "container", zone = "Winterspring", coords = { 60.7, 37.7 }, minLevel = 53, maxLevel = 60, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Keystone Fragment", id = 281350, sources = {
+    { kind = "container", zone = "Undercity", coords = { 23.0, 36.4 }, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Legends of the Tidesages", id = 220346, sources = {
+    { kind = "container", zone = "Tanaris", coords = { 72.6, 47.8 }, minLevel = 41, maxLevel = 50, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Magma or Lava?", id = 228133, sources = {
+    { kind = "container", zone = "Burning Steppes", coords = { 26.2, 22.4 }, minLevel = 51, maxLevel = 57, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Mummies: A Guide to the Unsavory Undead", id = 215820, sources = {
+    { kind = "container", zone = "Badlands", coords = { 56.7, 39.9 }, minLevel = 35, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Nar'thalas Almanac, Vol. 74", id = 209843, sources = {
+    { kind = "container", zone = "Darkshore", coords = { 59.6, 22.2 }, minLevel = 10, maxLevel = 21, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Necromancy 101", id = 228141, sources = {
+    { kind = "container", zone = "Western Plaguelands", coords = { 69.2, 72.4 }, minLevel = 52, maxLevel = 58, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Northern Kalimdor - A Comprehensive Guide", id = 228134, sources = {
+    { kind = "container", zone = "Felwood", coords = { 65.2, 3.3 }, minLevel = 49, maxLevel = 55, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Old Key", id = 287992, sources = {
+    { kind = "container", zone = "Feralas", coords = { 76.6, 48.0 }, minLevel = 41, maxLevel = 54, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Opal Runestone", id = 4844, category = "Quest item", sources = {
+    { kind = "container", name = "Pillar of Opal", zone = "Badlands", coords = { 72.4, 66.9 }, minLevel = 35, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Pamela's Doll's Head", id = 12886, sources = {
+    { kind = "container", name = "Pamela's Doll's Head", zone = "Eastern Plaguelands", coords = { 38.1, 92.5 }, minLevel = 53, maxLevel = 60, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Pamela's Doll's Left Side", id = 12887, category = "Quest item", sources = {
+    { kind = "container", name = "Pamela's Doll's Left Side", zone = "Eastern Plaguelands", coords = { 29.6, 90.2 }, minLevel = 53, maxLevel = 60, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Pamela's Doll's Right Side", id = 12888, category = "Quest item", sources = {
+    { kind = "container", name = "Pamela's Doll's Right Side", zone = "Eastern Plaguelands", coords = { 38.6, 92.7 }, minLevel = 53, maxLevel = 60, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Rumi of Gnomeregan: The Collected Works", id = 208860, sources = {
+    { kind = "container", zone = "Loch Modan", coords = { 35.5, 48.3 }, minLevel = 11, maxLevel = 36, searchOnly = true },
+    { kind = "container", zone = "Westfall", coords = { 52.6, 53.8 }, minLevel = 11, maxLevel = 19, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Runes of the Sorcerer-Kings", id = 209850, sources = {
+    { kind = "container", zone = "Loch Modan", coords = { 77.4, 14.0 }, minLevel = 11, maxLevel = 36, searchOnly = true },
+} })
+DB:RegisterItem({ name = "RwlRwlRwlRwl!", id = 215822, sources = {
+    { kind = "container", zone = "Dustwallow Marsh", coords = { 57.2, 20.8 }, minLevel = 35, maxLevel = 60, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Sanguine Sorcery", id = 220345, sources = {
+    { kind = "container", zone = "Swamp of Sorrows", coords = { 70.3, 51.7 }, minLevel = 36, maxLevel = 48, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Scourge: Undead Menace or Misunderstood?", id = 228140, sources = {
+    { kind = "container", zone = "Eastern Plaguelands", coords = { 31.2, 21.0 }, minLevel = 53, maxLevel = 60, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Shellfish", id = 13545, category = "Quest item", sources = {
+    { kind = "container", name = "Shellfish Trap", zone = "Desolace", coords = { 18.1, 86.5 }, minLevel = 31, maxLevel = 40, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Stonewrought Design", id = 220349, sources = {
+    { kind = "container", zone = "Burning Steppes", coords = { 29.1, 28.9 }, minLevel = 51, maxLevel = 57, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Swamp Echo", id = 215425, sources = {
+    { kind = "container", zone = "Swamp of Sorrows", coords = { 16.3, 53.1 }, minLevel = 36, maxLevel = 48, searchOnly = true },
+} })
+DB:RegisterItem({ name = "The Apothecary's Metaphysical Primer", id = 208185, sources = {
+    { kind = "container", zone = "Tirisfal Glades", coords = { 59.4, 52.3 }, minLevel = 2, maxLevel = 13, searchOnly = true },
+} })
+DB:RegisterItem({ name = "The Dalaran Digest, Vol. 23", id = 209844, sources = {
+    { kind = "container", zone = "Silverpine Forest", coords = { 63.4, 63.1 }, minLevel = 12, maxLevel = 21, searchOnly = true },
+} })
+DB:RegisterItem({ name = "The Knight and the Lady", id = 228138, sources = {
+    { kind = "container", zone = "Eastern Plaguelands", coords = { 47.2, 42.3 }, minLevel = 53, maxLevel = 60, searchOnly = true },
+} })
+DB:RegisterItem({ name = "The Lessons of Ta'zo", id = 207972, sources = {
+    { kind = "container", zone = "Orgrimmar", coords = { 38.7, 78.4 }, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Theramore Echo", id = 215428, sources = {
+    { kind = "container", zone = "Dustwallow Marsh", coords = { 63.7, 42.4 }, minLevel = 35, maxLevel = 60, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Torn Page", id = 281347, sources = {
+    { kind = "container", zone = "Stranglethorn Vale", coords = { 14.4, 27.2 }, minLevel = 32, maxLevel = 45, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Undead Potatoes", id = 228132, sources = {
+    { kind = "container", zone = "Western Plaguelands", coords = { 38.2, 54.6 }, minLevel = 52, maxLevel = 58, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Venomous Journeys", id = 220350, sources = {
+    { kind = "container", zone = "The Hinterlands", coords = { 36.0, 72.8 }, minLevel = 42, maxLevel = 51, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Wirt's Third Leg", id = 9359, sources = {
+    { kind = "container", name = "Captain's Chest", zone = "Tanaris", coords = { 76.5, 45.8 }, minLevel = 41, maxLevel = 50, searchOnly = true },
+} })
+DB:RegisterItem({ name = "Zaalanarr Sharp", id = 252023, sources = {
+    { kind = "container", zone = "Zephras Isle", coords = { 35.5, 22.5 }, minLevel = 3, maxLevel = 11, searchOnly = true },
+} })

@@ -3,7 +3,11 @@
 Run from the repository root:
 
     python tools/make_rares.py <rare list> <Classic data> <Forever tables folder>
+    python tools/make_rares.py --chests <Forever tables folder>
 
+  --chests                writes only the chests' search rows again, from the
+                          treasures already in the file, with nothing else
+                          changed
   rare list               a JSON file with `rares` (mob ID, map spots by
                           map ID, the items it can drop) and `treasures`
                           (object ID, map spots, the items inside)
@@ -18,11 +22,14 @@ written. No drop rates: the list names items, not how often they drop.
 
 A rare's levels come from our own looted rows for its name, else Classic's.
 Each item a rare drops also gets a `searchOnly` row, so the search names the
-rare; a looted row or any other row for that mob in that zone wins.
+rare; a looted row or any other row for that mob in that zone wins. So does
+each item a treasure holds, a thing picked up off the ground included, one row
+a zone, with the zone's levels (Data/TravelZones.lua; a city has none).
 
 Never edit the output by hand; rerun this.
 """
 
+import csv
 import json
 import re
 import sys
@@ -30,9 +37,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_package import PRIVATE  # noqa: E402
-from make_classic_drops import NAME, lua_string  # noqa: E402
+from make_classic_drops import NAME, category, lua_string  # noqa: E402
 from make_known_drops import (  # noqa: E402
-    classic_units, item_names, looted_spots, mob_names, unescape, zone_tables)
+    CHEST_ROWS, QUEST_ITEMS, classic_units, item_names, looted_spots, mob_names,
+    unescape, zone_tables)
 
 OUT = Path("Data/Data_Rares.lua")
 MAX_SPOTS = 12
@@ -75,7 +83,69 @@ def lua_ids(ids):
     return "{ %s }" % ", ".join(str(i) for i in ids) if ids else "{}"
 
 
+def zone_levels():
+    """{ zone: (low, high) } from Data/TravelZones.lua."""
+    text = Path("Data/TravelZones.lua").read_text(encoding="utf-8")
+    text = text[text.index("    levels = {"):]
+    return {z: (int(low), int(high)) for z, low, high in re.findall(
+        r'\["([^"]+)"\] = \{ (\d+), (\d+) \}', text)}
+
+
+def chest_rows(treasures, items, by_id):
+    """The search rows of what the treasures hold, as lines, and how many.
+    `treasures` is [(name or None, [(map ID, x, y)], item IDs)], `items`
+    { item ID: (name, category or None) }."""
+    by_item, bands = {}, zone_levels()
+    for name, spots, contents in treasures:
+        for item in contents:
+            rows = by_item.setdefault(item, {})
+            for map_id, x, y in spots:
+                rows.setdefault((by_id[map_id], name or ""), (x, y))
+    out, leads = [CHEST_ROWS], 0
+    for item in sorted(by_item, key=lambda i: (items[i][0], i)):
+        name, kind = items[item]
+        kind = "category = %s, " % lua_string(kind) if kind else ""
+        out.append("DB:RegisterItem({ name = %s, id = %d, %ssources = {" % (lua_string(name), item, kind))
+        for (zone, chest), (x, y) in sorted(by_item[item].items()):
+            chest = "name = %s, " % lua_string(chest) if chest else ""
+            band = "minLevel = %d, maxLevel = %d, " % bands[zone] if zone in bands else ""
+            out.append('    { kind = "container", %szone = %s, coords = { %.1f, %.1f }, %ssearchOnly = true },' % (
+                chest, lua_string(zone), x, y, band))
+            leads += 1
+        out.append("} })")
+    return out, leads
+
+
+def only_chests(tables):
+    """Write the chests' search rows again from the treasures in the file."""
+    text = OUT.read_text(encoding="utf-8")
+    listed = text[text.index("    treasures = {"):text.index("    items = {")]
+    quoted = r'"((?:[^"\\]|\\.)*)"'
+    treasures = []
+    for line in listed.splitlines():
+        m = re.match(r"        \{ \d+, (?:false|%s), \{ (.*) \}, \{([\d, ]*)\} \},$" % quoted, line)
+        if m:
+            spots = [(int(z), float(x), float(y)) for z, x, y in re.findall(
+                r"\{ (\d+), ([\d.]+), ([\d.]+) \}", m.group(2))]
+            treasures.append((m.group(1) and unescape(m.group(1)), spots,
+                              [int(i) for i in re.findall(r"\d+", m.group(3))]))
+    if len(treasures) != len(re.findall(r"^        \{", listed, re.M)):
+        sys.exit("%s: unexpected layout, rerun the full build" % OUT)
+    with open(tables / "Item.csv", encoding="utf-8", newline="") as f:
+        quest = {int(row["ID"]) for row in csv.DictReader(f) if row["ClassID"] == QUEST_ITEMS}
+    names = text[text.index("    items = {"):text.index("\n}\n")]
+    items = {int(i): (unescape(n), category(QUEST_ITEMS, None) if int(i) in quest else None)
+             for i, n in re.findall(r"\[(\d+)\] = %s" % quoted, names)}
+    rows, leads = chest_rows(treasures, items, zone_tables()[0])
+    head = text.split(CHEST_ROWS)[0].rstrip("\n")
+    OUT.write_text("\n".join([head] + rows + [""]), encoding="utf-8", newline="\n")
+    print("%s: %d treasures, %d chest search rows" % (OUT, len(treasures), leads))
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--chests":
+        only_chests(Path(sys.argv[2]))
+        return
     if len(sys.argv) != 4:
         sys.exit(__doc__)
     data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
@@ -181,10 +251,14 @@ def main():
                        "searchOnly = true, rare = true }," % (lua_string(mob), lua_string(zone), x, y, low, high))
             leads += 1
         out.append("} })")
-    out.append("")
+    rows, chests = chest_rows(
+        [(name, [(m, x, y) for m, _, x, y in spots], contents)
+         for name, _, spots, contents in sorted(treasures, key=lambda r: (r[2][0][1], r[0] or "", r[1]))],
+        items, by_id)
+    out += rows + [""]
     OUT.write_text("\n".join(out), encoding="utf-8", newline="\n")
     print("%s: %d rares, %d treasures, %d items, %d search rows" % (
-        OUT, len(rares), len(treasures), len(used), leads))
+        OUT, len(rares), len(treasures), len(used), leads + chests))
 
 
 if __name__ == "__main__":

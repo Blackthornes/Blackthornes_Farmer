@@ -4512,6 +4512,16 @@ else Classic's. Each named drop of a rare with levels also gets a
 the rare; any other row for that mob in that zone wins (`DB:AddSource`).
 354 rares, 68 chests, 150 search rows at first.
 
+What a treasure holds has `searchOnly` rows too (2026-12-31, a player searched
+Blood of Heroes, picked up off the ground, and found nothing: only the rares'
+drops had been given rows). One row a zone, `kind = "container"`, with the
+zone's levels from `Data/TravelZones.lua` (a city has none) and no `chance`.
+They sit at the end of the file under `CHEST_ROWS`; `make_rares.py --chests
+<Forever tables folder>` writes them again from the treasures in the file, with
+no other input. `make_known_drops.py` does not count them as another file's
+items, so an item a mob drops too keeps its mob. Tested in
+`tools/test_rares.lua`.
+
 `Logic/Rares.lua` reads it (`Rares:Entries`, `List`, `SeenText`,
 `ShowWay`). Last seen and Killed are your own play only, account wide in
 `rareLog` (never rename): `seen[mob ID]` from target, mouseover and
