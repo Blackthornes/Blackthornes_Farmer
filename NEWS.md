@@ -23,6 +23,13 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.67.0
+
+- Hide Count After 20 Kills: A new switch in Settings, on the Tooltips page under Farmer Nameplates. With it on, a mob's nameplate stops showing your kill count once your characters have killed 20 of that mob. It starts off.
+
+Fixes and changes:
+- Search finds items you pick up off the ground or find in treasure chests, like Blood of Heroes.
+
 ## 1.66.1
 
 Fixes and changes:

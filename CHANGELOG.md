@@ -4,6 +4,13 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.67.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Hide Count After 20 Kills:** A new switch in Settings, on the Tooltips page under Farmer Nameplates. With it on, a mob's nameplate stops showing your kill count once your characters have killed 20 of that mob. It starts off.
+- **Fix.** Search finds items you pick up off the ground or find in treasure chests, like Blood of Heroes.
+
 ## 1.66.1
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
