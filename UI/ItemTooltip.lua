@@ -167,7 +167,7 @@ function ItemTooltip:LineFor(item, player)
     local spot = ns.Spots:For(item.name, player)[1]
     if not spot then return nil end
 
-    local parts = { spot.name or ns.DB:KindLabel(spot.kind) or "?" }
+    local parts = { ns.DB:SourceName(spot) or "?" }
     if spot.minLevel then
         parts[1] = parts[1] .. (" (%s)"):format(ns.Search:LevelText(spot))
     end

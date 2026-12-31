@@ -1251,6 +1251,14 @@ function DB:KindLabel(kind)
     return self.KIND_LABEL[kind] or kind
 end
 
+--- What a row is called: its own name, else what kind of thing it is. A
+--- treasure with no name is a Treasure, as in the Treasures list.
+function DB:SourceName(source)
+    if source.name then return source.name end
+    if source.kind == "container" then return ns.L["Treasure"] end
+    return self:KindLabel(source.kind)
+end
+
 -- Short tag for the column view, where "mining node" is too wide to fit.
 DB.KIND_TAG = {
     mob       = "MOB",

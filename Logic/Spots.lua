@@ -465,7 +465,7 @@ function Spots:Candidates(itemName)
     local item = ns.DB:GetItem(itemName)
     for _, source in ipairs(item and item.sources or {}) do
         Add({
-            name = source.name or ns.DB:KindLabel(source.kind),
+            name = ns.DB:SourceName(source),
             kind = ns.DB.KindOf(source),
             zone = source.zone,
             location = source.location,

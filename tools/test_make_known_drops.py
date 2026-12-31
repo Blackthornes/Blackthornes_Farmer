@@ -32,6 +32,11 @@ DB:RegisterItem({ name = "Stays Here", id = 3, category = "Quest item", sources 
     { name = "Kobold", zone = "Elwynn Forest", minLevel = 5, maxLevel = 6, searchOnly = true },
 } })
 """
+# A chest's row in Data_Rares.lua must not take out the mob that drops it too.
+RARES = """DB:RegisterItem({ name = "Of A Rare", id = 8, sources = {} })
+%s
+DB:RegisterItem({ name = "Stays Here", id = 3, sources = {} })
+""" % tool.CHEST_ROWS
 HARVESTED = """DB:RegisterItem({ name = "Magic Dust", id = 2091, sources = {} })
 DB:RegisterItem({ name = "Mo'grosh Masher", id = 9999, sources = {} })
 """
@@ -53,7 +58,9 @@ with tempfile.TemporaryDirectory() as root:
         Path("Data").mkdir()
         Path("Data/Data_KnownDrops.lua").write_text(KNOWN, encoding="utf-8")
         Path("Data/Data_Harvested.lua").write_text(HARVESTED, encoding="utf-8")
+        Path("Data/Data_Rares.lua").write_text(RARES, encoding="utf-8")
         tool.prune()
+        check("a rare's own row still counts", 8 in tool.registered()[0])
         text = Path("Data/Data_KnownDrops.lua").read_text(encoding="utf-8")
         check("an item looted by ID is taken out", "Magic Dust" not in text)
         check("an item looted by name is taken out", "Masher" not in text)

@@ -80,7 +80,9 @@ local missing = {}
 for item in ns.DB:Iterate() do
     for _, source in ipairs(item.sources) do
         local zone = Spots.ZoneOf(source.zone)
-        if zone and not Spots.BORDERS[zone] then missing[zone] = true end
+        -- Zephras Isle has no border and no continent: only a skycutter goes
+        -- there, so it has no distance and ranks as a far place.
+        if zone and not Spots.BORDERS[zone] and zone ~= "Zephras Isle" then missing[zone] = true end
     end
 end
 local names = {}

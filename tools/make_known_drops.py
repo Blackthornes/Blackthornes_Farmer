@@ -60,6 +60,9 @@ ZONES = Path("Data/Zones.lua")
 HARVESTED = Path("Data/Data_Harvested.lua")
 NAME_FILES = [Path("Data/ForeverNpcNames.lua"), Path("Data/NpcNames.lua")]
 MAX_SPOTS = 8
+# The line above the chests' search rows in Data/Data_Rares.lua
+# (tools/make_rares.py). It is here because that tool imports this one.
+CHEST_ROWS = "-- What each treasure holds, for the search."
 
 ROW = re.compile(r'\{ name = "((?:[^"\\]|\\.)*)", zone = "((?:[^"\\]|\\.)*)"(.*?)\},?\n')
 FIELD_TEXT = re.compile(r'(\w+) = "((?:[^"\\]|\\.)*)"')
@@ -81,12 +84,13 @@ def zone_tables():
 
 
 def registered():
-    """Item IDs and names the other data files already register."""
+    """Item IDs and names the other data files already register. An item only
+    a chest holds is not counted: the mob that drops it too is still news."""
     ids, names = set(), set()
     for path in Path("Data").glob("Data_*.lua"):
         if path == OUT:
             continue
-        text = harvest_pack.read_plain(path)
+        text = harvest_pack.read_plain(path).split(CHEST_ROWS)[0]
         ids |= {int(x) for x in re.findall(r"\bid = (\d+)", text)}
         names |= {unescape(n).lower() for n in re.findall(
             r'RegisterItem\(\{\s*name = "((?:[^"\\]|\\.)*)"', text)}
