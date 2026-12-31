@@ -741,7 +741,7 @@ end
 local function SourceTexts(source)
     local where = ns.DB:WhereText(source)
 
-    return source.name or source.requires or ns.DB:KindLabel(source.kind),
+    return source.name or source.requires or ns.DB:SourceName(source),
         where and (ns.Spots.Show(source.zone) .. Util.Colored("dim", " / ") .. where) or ns.Spots.Show(source.zone),
         not source.chance and (source.dropText
             or (source.requires and source.name and source.requires)) or nil
@@ -1363,7 +1363,7 @@ function UI:OnRowClick(data, button)
     if data.type ~= "source" then return end
 
     local source = data.source
-    local parts = { source.name or ns.DB:KindLabel(source.kind), ns.Spots.Show(source.zone) }
+    local parts = { ns.DB:SourceName(source), ns.Spots.Show(source.zone) }
 
     local where = ns.DB:WhereText(source)
     if where then parts[#parts + 1] = where end

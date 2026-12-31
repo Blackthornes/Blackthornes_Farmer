@@ -24,7 +24,7 @@ A rare's levels come from our own looted rows for its name, else Classic's.
 Each item a rare drops also gets a `searchOnly` row, so the search names the
 rare; a looted row or any other row for that mob in that zone wins. So does
 each item a treasure holds, a thing picked up off the ground included, one row
-a zone, with the zone's levels (Data/TravelZones.lua; a city has none).
+a zone, with the zone's levels (Data/TravelZones.lua).
 
 Never edit the output by hand; rerun this.
 """
@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_package import PRIVATE  # noqa: E402
 from make_classic_drops import NAME, category, lua_string  # noqa: E402
 from make_known_drops import (  # noqa: E402
-    CHEST_ROWS, QUEST_ITEMS, classic_units, item_names, looted_spots, mob_names,
+    CHEST_ROWS, QUEST_ITEMS, RECIPES, TRADE_GOODS, classic_units, item_names, looted_spots, mob_names,
     unescape, zone_tables)
 
 OUT = Path("Data/Data_Rares.lua")
@@ -84,11 +84,16 @@ def lua_ids(ids):
 
 
 def zone_levels():
-    """{ zone: (low, high) } from Data/TravelZones.lua."""
+    """{ zone: (low, high) } from Data/TravelZones.lua, a city's the zone it
+    sits in."""
     text = Path("Data/TravelZones.lua").read_text(encoding="utf-8")
+    inside = text[text.index("    inside = {"):text.index("    aliases = {")]
     text = text[text.index("    levels = {"):]
-    return {z: (int(low), int(high)) for z, low, high in re.findall(
+    bands = {z: (int(low), int(high)) for z, low, high in re.findall(
         r'\["([^"]+)"\] = \{ (\d+), (\d+) \}', text)}
+    for city, zone in re.findall(r'\["([^"]+)"\] = "([^"]+)"', inside):
+        bands.setdefault(city, bands[zone])
+    return bands
 
 
 def chest_rows(treasures, items, by_id):
@@ -104,11 +109,12 @@ def chest_rows(treasures, items, by_id):
     out, leads = [CHEST_ROWS], 0
     for item in sorted(by_item, key=lambda i: (items[i][0], i)):
         name, kind = items[item]
-        kind = "category = %s, " % lua_string(kind) if kind else ""
+        # What no other kind fits is a "Mob drop" there, which a chest's is not.
+        kind = "category = %s, " % lua_string(kind) if kind and kind != "Mob drop" else ""
         out.append("DB:RegisterItem({ name = %s, id = %d, %ssources = {" % (lua_string(name), item, kind))
         for (zone, chest), (x, y) in sorted(by_item[item].items()):
             chest = "name = %s, " % lua_string(chest) if chest else ""
-            band = "minLevel = %d, maxLevel = %d, " % bands[zone] if zone in bands else ""
+            band = "minLevel = %d, maxLevel = %d, " % bands[zone]
             out.append('    { kind = "container", %szone = %s, coords = { %.1f, %.1f }, %ssearchOnly = true },' % (
                 chest, lua_string(zone), x, y, band))
             leads += 1
@@ -132,9 +138,10 @@ def only_chests(tables):
     if len(treasures) != len(re.findall(r"^        \{", listed, re.M)):
         sys.exit("%s: unexpected layout, rerun the full build" % OUT)
     with open(tables / "Item.csv", encoding="utf-8", newline="") as f:
-        quest = {int(row["ID"]) for row in csv.DictReader(f) if row["ClassID"] == QUEST_ITEMS}
+        kinds = {int(row["ID"]): category(row["ClassID"], row["SubclassID"]) for row in csv.DictReader(f)
+                 if row["ClassID"] in (QUEST_ITEMS, RECIPES, TRADE_GOODS)}
     names = text[text.index("    items = {"):text.index("\n}\n")]
-    items = {int(i): (unescape(n), category(QUEST_ITEMS, None) if int(i) in quest else None)
+    items = {int(i): (unescape(n), kinds.get(int(i)))
              for i, n in re.findall(r"\[(\d+)\] = %s" % quoted, names)}
     rows, leads = chest_rows(treasures, items, zone_tables()[0])
     head = text.split(CHEST_ROWS)[0].rstrip("\n")

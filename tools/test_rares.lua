@@ -95,6 +95,20 @@ end
 check("so is everything else in the treasure list", #unfound == 0,
     #unfound .. ": " .. table.concat(unfound, ", "):sub(1, 300))
 
+-- One with no name is a Treasure, as in the Treasures list, in your language.
+do
+    local german = env.Load({ ui = true, locale = "deDE" })
+    local spot = german.Spots:For("Demons and You", { level = 35, zone = "Desolace" })[1]
+    check("a treasure with no name has a word for it", spot and spot.name == "Schatz", spot and spot.name)
+    local line = german.ItemTooltip:LineFor(german.DB:GetItem("Demons and You"), { level = 35, zone = "Desolace" })
+    check("on the item's tooltip too", line and line:find("Schatz", 1, true) ~= nil, line)
+    ns = env.Load({ ui = true })
+    Rares, DB = ns.Rares, ns.DB
+    rares, treasures = Rares:Entries("rare"), Rares:Entries("treasure")
+    boahn = nil
+    for _, entry in ipairs(rares) do if entry.name == "Boahn" then boahn = entry end end
+end
+
 local worth = 0
 for _, item in pairs(DB.items) do
     for _, source in ipairs(item.sources) do

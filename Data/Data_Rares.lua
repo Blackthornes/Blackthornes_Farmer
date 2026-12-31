@@ -1131,7 +1131,7 @@ DB:RegisterItem({ name = "Arcanic Systems Manual", id = 209847, sources = {
     { kind = "container", zone = "The Barrens", coords = { 56.3, 8.8 }, minLevel = 12, maxLevel = 25, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Archmage Antonidas: The Unabridged Autobiography", id = 203754, sources = {
-    { kind = "container", zone = "Ironforge", coords = { 75.7, 10.5 }, searchOnly = true },
+    { kind = "container", zone = "Ironforge", coords = { 75.7, 10.5 }, minLevel = 3, maxLevel = 25, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Archmage Theocritus' Research Journal", id = 203755, sources = {
     { kind = "container", zone = "Elwynn Forest", coords = { 65.4, 70.1 }, minLevel = 3, maxLevel = 10, searchOnly = true },
@@ -1207,7 +1207,7 @@ DB:RegisterItem({ name = "Diamond Runestone", id = 4845, category = "Quest item"
     { kind = "container", name = "Pillar of Diamond", zone = "Badlands", coords = { 83.5, 32.9 }, minLevel = 35, maxLevel = 45, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Draconic for Dummies", id = 21106, sources = {
-    { kind = "container", name = "Draconic for Dummies", zone = "Undercity", coords = { 77.0, 38.0 }, searchOnly = true },
+    { kind = "container", name = "Draconic for Dummies", zone = "Undercity", coords = { 77.0, 38.0 }, minLevel = 2, maxLevel = 13, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Everyday Etiquette", id = 220348, sources = {
     { kind = "container", zone = "Azshara", coords = { 20.8, 62.0 }, minLevel = 46, maxLevel = 55, searchOnly = true },
@@ -1218,7 +1218,7 @@ DB:RegisterItem({ name = "Fury of the Land", id = 209851, sources = {
 DB:RegisterItem({ name = "Geomancy: The Stone-Cold Truth", id = 215683, sources = {
     { kind = "container", zone = "Thousand Needles", coords = { 34.4, 40.1 }, minLevel = 25, maxLevel = 34, searchOnly = true },
 } })
-DB:RegisterItem({ name = "Giant Clam Meat", id = 4655, sources = {
+DB:RegisterItem({ name = "Giant Clam Meat", id = 4655, category = "Cooking", sources = {
     { kind = "container", name = "Giant Clam", zone = "Stranglethorn Vale", coords = { 25.8, 28.0 }, minLevel = 32, maxLevel = 45, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Glowing Cat Figurine", id = 5332, sources = {
@@ -1237,7 +1237,7 @@ DB:RegisterItem({ name = "Ka-Boom!", id = 228136, sources = {
     { kind = "container", zone = "Winterspring", coords = { 60.7, 37.7 }, minLevel = 53, maxLevel = 60, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Keystone Fragment", id = 281350, sources = {
-    { kind = "container", zone = "Undercity", coords = { 23.0, 36.4 }, searchOnly = true },
+    { kind = "container", zone = "Undercity", coords = { 23.0, 36.4 }, minLevel = 2, maxLevel = 13, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Legends of the Tidesages", id = 220346, sources = {
     { kind = "container", zone = "Tanaris", coords = { 72.6, 47.8 }, minLevel = 41, maxLevel = 50, searchOnly = true },
@@ -1307,7 +1307,7 @@ DB:RegisterItem({ name = "The Knight and the Lady", id = 228138, sources = {
     { kind = "container", zone = "Eastern Plaguelands", coords = { 47.2, 42.3 }, minLevel = 53, maxLevel = 60, searchOnly = true },
 } })
 DB:RegisterItem({ name = "The Lessons of Ta'zo", id = 207972, sources = {
-    { kind = "container", zone = "Orgrimmar", coords = { 38.7, 78.4 }, searchOnly = true },
+    { kind = "container", zone = "Orgrimmar", coords = { 38.7, 78.4 }, minLevel = 5, maxLevel = 11, searchOnly = true },
 } })
 DB:RegisterItem({ name = "Theramore Echo", id = 215428, sources = {
     { kind = "container", zone = "Dustwallow Marsh", coords = { 63.7, 42.4 }, minLevel = 35, maxLevel = 60, searchOnly = true },

@@ -4515,7 +4515,8 @@ the rare; any other row for that mob in that zone wins (`DB:AddSource`).
 What a treasure holds has `searchOnly` rows too (2026-12-31, a player searched
 Blood of Heroes, picked up off the ground, and found nothing: only the rares'
 drops had been given rows). One row a zone, `kind = "container"`, with the
-zone's levels from `Data/TravelZones.lua` (a city has none) and no `chance`.
+zone's levels from `Data/TravelZones.lua` (a city has those of the zone it sits in) and no `chance`. A
+treasure with no name is called "Treasure" (`DB:SourceName`).
 They sit at the end of the file under `CHEST_ROWS`; `make_rares.py --chests
 <Forever tables folder>` writes them again from the treasures in the file, with
 no other input. `make_known_drops.py` does not count them as another file's

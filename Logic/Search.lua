@@ -1018,7 +1018,7 @@ function Search:SortSources(sources, sort, cache)
     for index, source in ipairs(sources) do
         local value, rank
         if key == "name" then
-            value = (source.name or source.requires or ns.DB:KindLabel(source.kind) or ""):lower()
+            value = (source.name or source.requires or ns.DB:SourceName(source) or ""):lower()
         elseif key == "where" then
             value = Search.Distance(source, level, zone)
         elseif key == "level" then
