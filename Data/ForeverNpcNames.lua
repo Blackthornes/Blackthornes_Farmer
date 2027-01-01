@@ -3815,6 +3815,7 @@ ns.FOREVER_NPC_NAMES = {
     [15732] = "Wonderform Operator",
     [15746] = "Great-father Winter's Helper",
     [15760] = "Winter Reveler",
+    [15908] = "Orgrimmar Reveler",
     [16014] = "Mux Manascrambler",
     [16094] = "Durik",
     [16096] = "Steamwheedle Bruiser",
