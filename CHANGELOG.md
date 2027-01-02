@@ -4,6 +4,12 @@ Versions follow [semantic versioning](https://semver.org): the middle number
 moves for new behaviour, the last for fixes alone. The newest version goes at
 the top; a release is refused if its version has no section here.
 
+## 1.68.0
+
+For WoW: Forever (interface 16001). `/reload` is enough after updating.
+
+- **Move Your Kill Count:** Two new sliders in Settings, on the Tooltips page under Farmer Nameplates, move the kill count on a mob's nameplate: Move Count Left or Right and Move Count Up or Down. Kill Worth moves with it. Both start at 0.
+
 ## 1.67.0
 
 For WoW: Forever (interface 16001). `/reload` is enough after updating.
