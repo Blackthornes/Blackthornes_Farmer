@@ -25,6 +25,10 @@
 -- text. On the side the quest count sits too ("Quest Count Position",
 -- right unless picked) it stands past the quest count, further from the
 -- name, so the two never sit on each other.
+-- "Move Count Left or Right" and "Move Count Up or Down" (a player asked,
+-- the owner said yes 2027-01-02) move the count, its worth and its crown
+-- from that spot: `killPlatesX` and `killPlatesY`, 0 unless moved, right and
+-- up above 0, up to MOVE_MAX each way, account wide, never rename either.
 --
 -- Which mobs: the same as the tooltip. A creature you can attack, or one
 -- you have killed; never a player, a pet or a critter, and never a hidden
@@ -72,6 +76,19 @@ function KillPlates:Side()
     local side = ns.db and ns.db.killPlatesSide
     if IS_SIDE[side] then return side end
     return "left"
+end
+
+KillPlates.MOVE_MAX = 100      -- how far the count can be moved each way
+
+local function Moved(value)
+    if type(value) ~= "number" or value ~= value then return 0 end
+    return math.max(-KillPlates.MOVE_MAX, math.min(KillPlates.MOVE_MAX, value))
+end
+
+--- How far the count is moved from its side's spot: right, up.
+function KillPlates:Offset()
+    if not ns.db then return 0, 0 end
+    return Moved(ns.db.killPlatesX), Moved(ns.db.killPlatesY)
 end
 
 function KillPlates:WorthEnabled()
@@ -381,12 +398,13 @@ end
 function KillPlates:Place(plate, entry)
     local side = self:Side()
     local frame = entry.frame
+    local right, up = self:Offset()
     local anchor, relative, x, y, beside = self:Spot(plate, frame, side)
-    local ok = pcall(frame.SetPoint, frame, "CENTER", anchor, relative, x, y)
+    local ok = pcall(frame.SetPoint, frame, "CENTER", anchor, relative, x + right, y + up)
     if not ok and anchor ~= plate then
         beside = nil
         relative, x, y = ByPlate(plate, side)
-        ok = pcall(frame.SetPoint, frame, "CENTER", plate, relative, x, y)
+        ok = pcall(frame.SetPoint, frame, "CENTER", plate, relative, x + right, y + up)
     end
     if not ok or Points(frame) == 0 then
         entry.placed, entry.beside, entry.waiting = nil, nil, true
@@ -528,13 +546,26 @@ function KillPlates:SetEnabled(on)
     self:UpdateAll()
 end
 
+--- Every count placed goes to where the settings now put it.
+local function MoveAll()
+    for plate, entry in pairs(labels) do
+        if entry.placed then KillPlates:Move(plate, entry) end
+    end
+end
+
 --- Moves every count to the side picked.
 function KillPlates:SetSide(side)
     if not IS_SIDE[side] then return end
     ns.db.killPlatesSide = side
-    for plate, entry in pairs(labels) do
-        if entry.placed then self:Move(plate, entry) end
-    end
+    MoveAll()
+end
+
+--- Moves every count this far right and up from its side's spot; nil leaves
+--- that way as it is.
+function KillPlates:SetOffset(right, up)
+    if right then ns.db.killPlatesX = Moved(right) end
+    if up then ns.db.killPlatesY = Moved(up) end
+    MoveAll()
 end
 
 function KillPlates:SetWorthEnabled(on)
