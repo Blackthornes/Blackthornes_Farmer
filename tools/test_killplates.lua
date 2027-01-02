@@ -426,6 +426,14 @@ do
     local function Drag(to) cursor = to track:GetScript("OnUpdate")(track, 0) end
     Press()
     suite.check("a click on the knob itself moves nothing", ns.db.killPlatesX == -2, ns.db.killPlatesX)
+    track:GetScript("OnMouseUp")(track, "LeftButton")
+    suite.check("the glass look draws the knob here", ns.GlassLook.On() == true)
+    cursor = 507
+    Press()
+    suite.check("nor does one near the diamond's tip", ns.db.killPlatesX == -2, ns.db.killPlatesX)
+    track:GetScript("OnMouseUp")(track, "LeftButton")
+    cursor = 500
+    Press()
     Drag(527)
     suite.check("the knob follows the mouse", ns.db.killPlatesX > 40 and ns.db.killPlatesX < 60, ns.db.killPlatesX)
     Drag(9000)

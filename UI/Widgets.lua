@@ -2977,6 +2977,15 @@ end
 -- Slider
 --------------------------------------------------------------------------------
 
+--- A gradient between two colors ({ r, g, b, a }), left to right or bottom
+--- to top, or all `to` where the client has none.
+local function Blend(texture, orientation, from, to)
+    texture:SetColorTexture(1, 1, 1, 1)
+    local ok = type(CreateColor) == "function" and type(texture.SetGradient) == "function"
+        and pcall(texture.SetGradient, texture, orientation, CreateColor(unpack(from)), CreateColor(unpack(to)))
+    if not ok then texture:SetColorTexture(unpack(to)) end
+end
+
 Widgets.SLIDER_TRACK = 120     -- the groove's length
 Widgets.SLIDER_SNAP = 4        -- a drag this near the middle lands on it
 
@@ -3023,13 +3032,25 @@ function Widgets.CreateSlider(parent, opts)
     local diamond = Glass and Glass.On and Glass.On() and Glass.HasArt("knob_on") and Glass.HasArt("knob_off")
     local knob = track:CreateTexture(nil, "ARTWORK")
     local fill = track:CreateTexture(nil, "BORDER", nil, 1)
-    local edge
+    local edge, groove
+    -- Half the knob as it shows: where its tip stops, and where it is held.
+    local half = (diamond and SWITCH_HEIGHT or KNOB) / 2
     if diamond then
-        local groove = track:CreateTexture(nil, "BACKGROUND", nil, 1)
+        groove = track:CreateTexture(nil, "BACKGROUND", nil, 1)
         groove:SetPoint("LEFT")
         groove:SetPoint("RIGHT")
         groove:SetHeight(SWITCH_HEIGHT / 3)
-        groove:SetColorTexture(unpack(Glass.COLORS.groove))
+        local shade = track:CreateTexture(nil, "BACKGROUND", nil, 2)
+        shade:SetPoint("TOPLEFT", groove, "TOPLEFT")
+        shade:SetPoint("TOPRIGHT", groove, "TOPRIGHT")
+        shade:SetHeight(SWITCH_HEIGHT / 10)
+        local dark = Glass.COLORS.grooveShade
+        Blend(shade, "VERTICAL", { dark[1], dark[2], dark[3], 0 }, dark)
+        local lip = track:CreateTexture(nil, "BACKGROUND", nil, 2)
+        lip:SetPoint("TOPLEFT", groove, "BOTTOMLEFT")
+        lip:SetPoint("TOPRIGHT", groove, "BOTTOMRIGHT")
+        lip:SetHeight(1)
+        lip:SetColorTexture(unpack(Glass.COLORS.grooveLight))
         fill:SetHeight(SWITCH_HEIGHT / 5)
         knob:SetSize(SWITCH_HEIGHT * 4 / 3, SWITCH_HEIGHT * 4 / 3)
     else
@@ -3044,7 +3065,12 @@ function Widgets.CreateSlider(parent, opts)
         knob:SetTexture(SWITCH_ROUND)
         knob:SetSize(KNOB, KNOB)
     end
-    fill:SetColorTexture(Theme.Unpack("accent"))
+    -- The gold runs pale toward the knob, as a switch's does.
+    local function PaintFill(leftward)
+        if not diamond then fill:SetColorTexture(Theme.Unpack("accent")) return end
+        local deep, pale = Glass.COLORS.switchFillFrom, Glass.COLORS.switchFillTo
+        Blend(fill, "HORIZONTAL", leftward and pale or deep, leftward and deep or pale)
+    end
     -- The middle, where the count stands unmoved.
     local notch = track:CreateTexture(nil, "BORDER")
     notch:SetPoint("CENTER")
@@ -3053,15 +3079,18 @@ function Widgets.CreateSlider(parent, opts)
     slider.knob, slider.fill = knob, fill
 
     --- How far the knob's middle can go each way from the groove's.
-    local reach = (Widgets.SLIDER_TRACK - KNOB) / 2
+    local reach = Widgets.SLIDER_TRACK / 2 - half
 
     local function Paint()
         local off = slider.value ~= middle
+        local hover = Motion:Value(slider, "hover")
         if diamond then
+            local r, g, b, a = unpack(Glass.COLORS.groove)
+            groove:SetColorTexture(r, g, b, a + 0.07 * hover)
             knob:SetTexture(Glass.MEDIA .. (off and "knob_on" or "knob_off"))
         else
             knob:SetVertexColor(Theme.Unpack(off and "accentHi" or "muted"))
-            TintSlices(edge, Motion.Mix("metal", "accent", Motion:Value(slider, "hover")))
+            TintSlices(edge, Motion.Mix("metal", "accent", hover))
         end
     end
 
@@ -3078,6 +3107,9 @@ function Widgets.CreateSlider(parent, opts)
         fill:SetPoint(x < 0 and "RIGHT" or "LEFT", track, "CENTER", 0, 0)
         fill:SetWidth(math.max(1, math.abs(x)))
         fill:SetShown(x ~= 0)
+        PaintFill(x < 0)
+        -- Only clear of the knob, or its ends stick out past the diamond.
+        notch:SetShown(math.abs(x) > half + 2)
         minus:SetLabelColor(value <= low and "dim" or nil)
         plus:SetLabelColor(value >= high and "dim" or nil)
         Paint()
@@ -3121,7 +3153,7 @@ function Widgets.CreateSlider(parent, opts)
         local x = CursorX()
         if not x then return end
         local at = (slider.value - middle) / (high - middle) * reach
-        slider.grabAt = math.abs(x - at) <= KNOB / 2 and x - at or 0
+        slider.grabAt = math.abs(x - at) <= half + 2 and x - at or 0
         if slider.grabAt == 0 then Follow() end
         local from = x
         track:SetScript("OnUpdate", function()
