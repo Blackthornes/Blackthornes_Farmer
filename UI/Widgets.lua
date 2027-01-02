@@ -2974,6 +2974,204 @@ function Widgets.CreateStepper(parent, opts)
 end
 
 --------------------------------------------------------------------------------
+-- Slider
+--------------------------------------------------------------------------------
+
+--- A gradient between two colors ({ r, g, b, a }), left to right or bottom
+--- to top, or all `to` where the client has none.
+local function Blend(texture, orientation, from, to)
+    texture:SetColorTexture(1, 1, 1, 1)
+    local ok = type(CreateColor) == "function" and type(texture.SetGradient) == "function"
+        and pcall(texture.SetGradient, texture, orientation, CreateColor(unpack(from)), CreateColor(unpack(to)))
+    if not ok then texture:SetColorTexture(unpack(to)) end
+end
+
+Widgets.SLIDER_TRACK = 120     -- the groove's length
+Widgets.SLIDER_SNAP = 4        -- a drag this near the middle lands on it
+
+--- Words, [-], a groove with a knob, [+]: for a number either side of a
+--- middle (a count moved left or right of its spot). The knob is dragged, a
+--- click on the groove moves it there, and the buttons go one step. At the
+--- middle the knob is grey; off it, gold, with gold from the middle to it.
+--- Drawn and dragged by hand like the scrollbar above, never with the
+--- game's Slider, in the look of the switches.
+--
+-- @param opts
+--   min, max, step  the range, in the stored unit, the same each way
+--   value           where it starts
+--   format          function(value) -> the words left of the buttons
+--   widest          the words' longest values, so nothing moves as they change
+--   onChange        function(value), told of each move the player makes
+function Widgets.CreateSlider(parent, opts)
+    local low, high, step = opts.min, opts.max, opts.step or 1
+    local middle = (low + high) / 2
+    local slider = CreateFrame("Frame", nil, parent)
+
+    local function Words(value) return opts.format and opts.format(value) or tostring(value) end
+    local text = Theme.CreateLabel(slider, "small", "text", "RIGHT")
+    local wordsWidth = 0
+    for _, value in ipairs(opts.widest or { low, high }) do
+        wordsWidth = math.max(wordsWidth, math.ceil(LabelWidth(text, Words(value))) + 2)
+    end
+
+    local plus = Widgets.CreateButton(slider, "+", nil, { width = 22, height = 20 })
+    plus:SetPoint("RIGHT")
+    local track = CreateFrame("Frame", nil, slider)
+    track:SetSize(Widgets.SLIDER_TRACK, 20)
+    track:SetPoint("RIGHT", plus, "LEFT", -6, 0)
+    track:EnableMouse(true)
+    local minus = Widgets.CreateButton(slider, "-", nil, { width = 22, height = 20 })
+    minus:SetPoint("RIGHT", track, "LEFT", -6, 0)
+    text:SetPoint("RIGHT", minus, "LEFT", -10, 0)
+    slider:SetSize(wordsWidth + 10 + 22 + 6 + Widgets.SLIDER_TRACK + 6 + 22, 20)
+    slider.minus, slider.plus, slider.track, slider.text = minus, plus, track, text
+
+    -- The switches' groove and knob: the diamond in glass, else the pill and
+    -- the round knob.
+    local Glass = ns.GlassLook
+    local diamond = Glass and Glass.On and Glass.On() and Glass.HasArt("knob_on") and Glass.HasArt("knob_off")
+    local knob = track:CreateTexture(nil, "ARTWORK")
+    local fill = track:CreateTexture(nil, "BORDER", nil, 1)
+    local edge, groove
+    -- Half the knob as it shows: where its tip stops, and where it is held.
+    local half = (diamond and SWITCH_HEIGHT or KNOB) / 2
+    if diamond then
+        groove = track:CreateTexture(nil, "BACKGROUND", nil, 1)
+        groove:SetPoint("LEFT")
+        groove:SetPoint("RIGHT")
+        groove:SetHeight(SWITCH_HEIGHT / 3)
+        local shade = track:CreateTexture(nil, "BACKGROUND", nil, 2)
+        shade:SetPoint("TOPLEFT", groove, "TOPLEFT")
+        shade:SetPoint("TOPRIGHT", groove, "TOPRIGHT")
+        shade:SetHeight(SWITCH_HEIGHT / 10)
+        local dark = Glass.COLORS.grooveShade
+        Blend(shade, "VERTICAL", { dark[1], dark[2], dark[3], 0 }, dark)
+        local lip = track:CreateTexture(nil, "BACKGROUND", nil, 2)
+        lip:SetPoint("TOPLEFT", groove, "BOTTOMLEFT")
+        lip:SetPoint("TOPRIGHT", groove, "BOTTOMRIGHT")
+        lip:SetHeight(1)
+        lip:SetColorTexture(unpack(Glass.COLORS.grooveLight))
+        fill:SetHeight(SWITCH_HEIGHT / 5)
+        knob:SetSize(SWITCH_HEIGHT * 4 / 3, SWITCH_HEIGHT * 4 / 3)
+    else
+        local pill = CreateFrame("Frame", nil, track)
+        pill:SetPoint("LEFT")
+        pill:SetPoint("RIGHT")
+        pill:SetHeight(8)
+        pill:SetFrameLevel(track:GetFrameLevel())
+        TintSlices(PillSlices(pill, SWITCH_ART .. "Pill", "BACKGROUND", 0, 8), Theme.Unpack("well"))
+        edge = PillSlices(pill, SWITCH_ART .. "PillEdge", "BACKGROUND", 1, 8)
+        fill:SetHeight(4)
+        knob:SetTexture(SWITCH_ROUND)
+        knob:SetSize(KNOB, KNOB)
+    end
+    -- The gold runs pale toward the knob, as a switch's does.
+    local function PaintFill(leftward)
+        if not diamond then fill:SetColorTexture(Theme.Unpack("accent")) return end
+        local deep, pale = Glass.COLORS.switchFillFrom, Glass.COLORS.switchFillTo
+        Blend(fill, "HORIZONTAL", leftward and pale or deep, leftward and deep or pale)
+    end
+    -- The middle, where the count stands unmoved.
+    local notch = track:CreateTexture(nil, "BORDER")
+    notch:SetPoint("CENTER")
+    notch:SetSize(1, 12)
+    notch:SetColorTexture(Theme.Unpack("muted"))
+    slider.knob, slider.fill = knob, fill
+
+    --- How far the knob's middle can go each way from the groove's.
+    local reach = Widgets.SLIDER_TRACK / 2 - half
+
+    local function Paint()
+        local off = slider.value ~= middle
+        local hover = Motion:Value(slider, "hover")
+        if diamond then
+            local r, g, b, a = unpack(Glass.COLORS.groove)
+            groove:SetColorTexture(r, g, b, a + 0.07 * hover)
+            knob:SetTexture(Glass.MEDIA .. (off and "knob_on" or "knob_off"))
+        else
+            knob:SetVertexColor(Theme.Unpack(off and "accentHi" or "muted"))
+            TintSlices(edge, Motion.Mix("metal", "accent", hover))
+        end
+    end
+
+    function slider:SetValue(value, silent)
+        value = tonumber(value) or middle
+        value = math.max(low, math.min(high, low + math.floor((value - low) / step + 0.5) * step))
+        local changed = value ~= self.value
+        self.value = value
+        text:SetText(Words(value))
+        local x = (value - middle) / (high - middle) * reach
+        knob:ClearAllPoints()
+        knob:SetPoint("CENTER", track, "CENTER", x, 0)
+        fill:ClearAllPoints()
+        fill:SetPoint(x < 0 and "RIGHT" or "LEFT", track, "CENTER", 0, 0)
+        fill:SetWidth(math.max(1, math.abs(x)))
+        fill:SetShown(x ~= 0)
+        PaintFill(x < 0)
+        -- Only clear of the knob, or its ends stick out past the diamond.
+        notch:SetShown(math.abs(x) > half + 2)
+        minus:SetLabelColor(value <= low and "dim" or nil)
+        plus:SetLabelColor(value >= high and "dim" or nil)
+        Paint()
+        if changed and not silent and opts.onChange then opts.onChange(value) end
+    end
+
+    function slider:GetValue() return self.value end
+
+    minus:SetScript("OnClick", function() slider:SetValue(slider.value - step) end)
+    plus:SetScript("OnClick", function() slider:SetValue(slider.value + step) end)
+
+    --- How far right of the groove's middle the cursor is, or nil.
+    local function CursorX()
+        local left = track:GetLeft()
+        if type(left) ~= "number" or type(GetCursorPosition) ~= "function" then return nil end
+        local x = GetCursorPosition()
+        local scale = track:GetEffectiveScale()
+        if type(x) ~= "number" then return nil end
+        if type(scale) ~= "number" or scale <= 0 then scale = 1 end
+        return x / scale - left - Widgets.SLIDER_TRACK / 2
+    end
+
+    local function Follow()
+        local x = CursorX()
+        if not x then return end
+        local value = middle + (x - (slider.grabAt or 0)) / reach * (high - middle)
+        if math.abs(value - middle) <= Widgets.SLIDER_SNAP then value = middle end
+        slider:SetValue(value)
+    end
+
+    local function LetGo()
+        slider.grabAt = nil
+        track:SetScript("OnUpdate", nil)
+    end
+
+    -- On the knob it is held where it was caught, so a click on it moves
+    -- nothing; off it, the knob comes to the cursor. It follows until the
+    -- button comes up (OnUpdate runs only then).
+    track:SetScript("OnMouseDown", function(_, button)
+        if button ~= nil and button ~= "LeftButton" then return end
+        local x = CursorX()
+        if not x then return end
+        local at = (slider.value - middle) / (high - middle) * reach
+        slider.grabAt = math.abs(x - at) <= half + 2 and x - at or 0
+        if slider.grabAt == 0 then Follow() end
+        local from = x
+        track:SetScript("OnUpdate", function()
+            local now = CursorX()
+            if now and now ~= from then from = now Follow() end
+        end)
+    end)
+    track:SetScript("OnMouseUp", LetGo)
+    -- Hidden mid-drag, the mouse-up never comes.
+    track:SetScript("OnHide", LetGo)
+    track:SetScript("OnEnter", function() Motion:Blend(slider, "hover", 1, 0.12, Paint) end)
+    track:SetScript("OnLeave", function() Motion:Blend(slider, "hover", 0, 0.18, Paint) end)
+
+    slider:SetValue(opts.value, true)
+    return slider
+end
+
+--------------------------------------------------------------------------------
 -- Sortable column headings
 --------------------------------------------------------------------------------
 

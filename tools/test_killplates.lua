@@ -383,6 +383,91 @@ sideStepper.choose("left")
 suite.check("and back to left", ns.db.killPlatesSide == "left")
 ns.SettingsUI:Hide()
 
+-- Move Count: small steps left, right, up and down from the side's spot,
+-- for a nameplate look that puts the name somewhere else (a player asked).
+do
+    local function Near(plate) local point = KillPlates:LabelOf(plate).frame._point return point[2], point[3], point[4], point[5] end
+    suite.check("the count starts unmoved", ns.DEFAULTS.killPlatesX == 0 and ns.DEFAULTS.killPlatesY == 0)
+    for _, side in ipairs(KillPlates.SIDES) do
+        KillPlates:SetSide(side)
+        KillPlates:SetOffset(0, 0)
+        local to, point, x, y = Near(namePlate)
+        KillPlates:SetOffset(12, nil)
+        KillPlates:SetOffset(nil, -7)
+        local to2, point2, x2, y2 = Near(namePlate)
+        suite.check(side .. ": moved right and down from its own spot",
+            to2 == to and point2 == point and x2 == x + 12 and y2 == y - 7, ("%s %s"):format(tostring(x2), tostring(y2)))
+    end
+    KillPlates:SetSide("left")
+    KillPlates:SetOffset(0, 0)
+    local _, _, homeX, homeY = Near(namePlate)
+
+    -- The two sliders in Settings.
+    local across = env.SettingsControl(ns, "all", "tooltips", "Move Count Left or Right:")
+    local upDown = env.SettingsControl(ns, "all", "tooltips", "Move Count Up or Down:")
+    suite.check("both sliders start at 0", across:GetValue() == 0 and upDown:GetValue() == 0
+        and across.text:GetText() == "0" and upDown.text:GetText() == "0")
+    env.Click(across.minus)
+    env.Click(across.minus)
+    env.Click(upDown.plus)
+    suite.check("the buttons move it a step at a time", ns.db.killPlatesX == -2 and ns.db.killPlatesY == 1)
+    suite.check("and say which way", across.text:GetText() == "Left 2" and upDown.text:GetText() == "Up 1", across.text:GetText())
+    local _, _, x, y = Near(namePlate)
+    suite.check("the count over a mob moves as you go", x == homeX - 2 and y == homeY + 1)
+
+    -- Dragging the knob.
+    local track = across.track
+    local cursor = 500
+    local realCursor = _G.GetCursorPosition
+    _G.GetCursorPosition = function() return cursor, 0 end
+    track.GetLeft = function() return 440 end
+    track.GetEffectiveScale = function() return 1 end
+    local function Press() track:GetScript("OnMouseDown")(track, "LeftButton") end
+    local function Drag(to) cursor = to track:GetScript("OnUpdate")(track, 0) end
+    Press()
+    suite.check("a click on the knob itself moves nothing", ns.db.killPlatesX == -2, ns.db.killPlatesX)
+    Drag(527)
+    suite.check("the knob follows the mouse", ns.db.killPlatesX > 40 and ns.db.killPlatesX < 60, ns.db.killPlatesX)
+    Drag(9000)
+    suite.check("and stops at the end", ns.db.killPlatesX == KillPlates.MOVE_MAX)
+    Drag(501)
+    suite.check("near the middle it lands on 0", ns.db.killPlatesX == 0, ns.db.killPlatesX)
+    track:GetScript("OnMouseUp")(track, "LeftButton")
+    suite.check("letting go ends the drag", track:GetScript("OnUpdate") == nil)
+    cursor = 473
+    Press()
+    suite.check("a click on the groove brings the knob there", ns.db.killPlatesX < -40 and ns.db.killPlatesX > -60, ns.db.killPlatesX)
+    track:GetScript("OnHide")(track)
+    suite.check("a window closed mid-drag ends it", track:GetScript("OnUpdate") == nil)
+
+    -- The glass look's diamond is wider than the round knob: a press near
+    -- its tip holds it too, and moves nothing.
+    local realOn, realArt = ns.GlassLook.On, ns.GlassLook.HasArt
+    ns.GlassLook.On, ns.GlassLook.HasArt = function() return true end, function() return true end
+    local moved = 0
+    local glass = ns.Widgets.CreateSlider(CreateFrame("Frame"), { min = -100, max = 100, value = 0, onChange = function() moved = moved + 1 end })
+    ns.GlassLook.On, ns.GlassLook.HasArt = realOn, realArt
+    glass.track.GetLeft, glass.track.GetEffectiveScale = track.GetLeft, track.GetEffectiveScale
+    cursor = 509
+    glass.track:GetScript("OnMouseDown")(glass.track, "LeftButton")
+    suite.check("glass: a click near the diamond's tip moves nothing", moved == 0 and glass:GetValue() == 0, glass:GetValue())
+    glass.track:GetScript("OnMouseUp")(glass.track, "LeftButton")
+    cursor = 530
+    glass.track:GetScript("OnMouseDown")(glass.track, "LeftButton")
+    suite.check("glass: one on the groove brings it there", moved == 1 and glass:GetValue() > 40, glass:GetValue())
+    glass.track:GetScript("OnMouseUp")(glass.track, "LeftButton")
+    _G.GetCursorPosition = realCursor
+
+    -- A save the sliders did not write never raises or sends it off.
+    ns.db.killPlatesX, ns.db.killPlatesY = "far", 5000
+    local right, up = KillPlates:Offset()
+    suite.check("an odd saved value is kept in range", right == 0 and up == KillPlates.MOVE_MAX)
+    KillPlates:SetOffset(0, 0)
+    ns.SettingsUI:Refresh()
+    suite.check("Settings shows the saved spot again", across:GetValue() == 0 and upDown:GetValue() == 0)
+    ns.SettingsUI:Hide()
+end
+
 -- A live mob's nameplate inside a dungeon: what it lets the kill count read.
 do
     local plate = CreateFrame("Frame")
@@ -468,6 +553,18 @@ do
     suite.check("a quest count moving in a fight leaves it in place", Spot(plates.nameplate22) == 1)
     fighting = false
     handler(_G.BlackthornesFarmerEventFrame, "PLAYER_REGEN_ENABLED")
+
+    -- Moved by the sliders in a fight, it waits for the fight's end.
+    local before = KillPlates:LabelOf(plates.nameplate22).frame._point[4]
+    fighting = true
+    KillPlates:SetOffset(9, nil)
+    suite.check("a slider moved in a fight leaves the count in place",
+        KillPlates:LabelOf(plates.nameplate22).frame._point[4] == before)
+    fighting = false
+    handler(_G.BlackthornesFarmerEventFrame, "PLAYER_REGEN_ENABLED")
+    suite.check("and it moves when the fight ends",
+        KillPlates:LabelOf(plates.nameplate22).frame._point[4] == before + 9)
+    KillPlates:SetOffset(0, nil)
 
     for _, token in ipairs({ "nameplate20", "nameplate21", "nameplate22" }) do KillPlates:Removed(token) end
     _G.CreateFrame, _G.InCombatLockdown = realCreate, realLockdown

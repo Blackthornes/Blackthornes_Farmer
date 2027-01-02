@@ -491,6 +491,10 @@ local DEFAULTS = {
     killPlates = true,
     killPlatesWorth = false,
     killPlatesSide = "left",
+    -- How far that count is moved from its spot: right and up are above 0
+    -- (a player asked, the owner said yes 2027-01-02). Never rename either.
+    killPlatesX = 0,
+    killPlatesY = 0,
     -- Takes that count off once you have 20 kills of the mob (a player
     -- asked, the owner said yes 2026-12-31). Never rename it.
     killPlatesHideDone = false,

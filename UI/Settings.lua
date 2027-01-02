@@ -208,7 +208,7 @@ SettingsUI.SETTING_KEYS = {
     "goalSpotsDockMap", "goalSpotsSeeThrough", "goalsSeeThrough", "grindPins",
     "harvestPaused", "heatLevel", "heatMinimap", "heatWorld", "hideSkinning",
     "itemTooltip", "itemTooltipCraft", "keepPanel", "killGoalWindow", "killPlates",
-    "killPlatesHideDone", "killPlatesSide", "killPlatesWorth", "killTimeTooltip", "killTooltip", "killTooltipDrops",
+    "killPlatesHideDone", "killPlatesSide", "killPlatesWorth", "killPlatesX", "killPlatesY", "killTimeTooltip", "killTooltip", "killTooltipDrops",
     "lastFarmOnSearch", "levelUpAllZones", "levelUpMini", "levelUpMiniSeeThrough", "levelUpMoveOnAlert", "levelUpStyle", "levelUpTab", "lockedPanels", "lootBeacon", "lootBeaconColor", "lootBeaconHeight",
     "lootBeaconWidth", "lootFeed", "lootFeedHold", "lootFeedHoldPicked",
     "lootFeedSeeThrough", "lootFeedWorth", "mapButton", "markerSize",
@@ -595,6 +595,23 @@ local function SideRow(kit, label, hover, isOn, setOn, side, setSide, sides)
     end)
 end
 
+--- How far something is moved from its spot: "0", or a way and how far
+--- (`less` below 0, `more` above).
+local function MoveRow(kit, label, hover, less, more, most, get, set)
+    local row = kit:Row(label, hover)
+    local slider = Widgets.CreateSlider(row, {
+        min = -most, max = most, value = get(), widest = { -most, 0, most },
+        format = function(value)
+            if value == 0 then return "0" end
+            return L.Format(value < 0 and less or more, math.abs(value))
+        end,
+        onChange = set,
+    })
+    kit:Place(row, slider)
+    kit:OnSync(function() slider:SetValue(get(), true) end)
+    return row, slider
+end
+
 SettingsUI.OneSettingsParts = {
     tooltips = function(kit)
         ShiftRow(kit, L["Where to Farm:"], L["The best place to farm a material."], "whereToFarm",
@@ -630,6 +647,12 @@ SettingsUI.OneSettingsParts = {
             function(on) ns.KillPlates:SetEnabled(on) end,
             function() return ns.KillPlates:Side() end,
             function(side) ns.KillPlates:SetSide(side) end, ns.KillPlates.SIDES)
+        MoveRow(kit, L["Move Count Left or Right:"], L["Kill Worth moves with it."], "Left %d", "Right %d", ns.KillPlates.MOVE_MAX,
+            function() return (ns.KillPlates:Offset()) end,
+            function(right) ns.KillPlates:SetOffset(right, nil) end)
+        MoveRow(kit, L["Move Count Up or Down:"], L["Kill Worth moves with it."], "Down %d", "Up %d", ns.KillPlates.MOVE_MAX,
+            function() return (select(2, ns.KillPlates:Offset())) end,
+            function(up) ns.KillPlates:SetOffset(nil, up) end)
         kit:Switch(L["Hide Count After 20 Kills:"], L["20 kills of that mob, by all your characters."],
             function() return ns.KillPlates:HidesDone() end,
             function(on) ns.KillPlates:SetHideDone(on) end)
