@@ -426,14 +426,6 @@ do
     local function Drag(to) cursor = to track:GetScript("OnUpdate")(track, 0) end
     Press()
     suite.check("a click on the knob itself moves nothing", ns.db.killPlatesX == -2, ns.db.killPlatesX)
-    track:GetScript("OnMouseUp")(track, "LeftButton")
-    suite.check("the glass look draws the knob here", ns.GlassLook.On() == true)
-    cursor = 507
-    Press()
-    suite.check("nor does one near the diamond's tip", ns.db.killPlatesX == -2, ns.db.killPlatesX)
-    track:GetScript("OnMouseUp")(track, "LeftButton")
-    cursor = 500
-    Press()
     Drag(527)
     suite.check("the knob follows the mouse", ns.db.killPlatesX > 40 and ns.db.killPlatesX < 60, ns.db.killPlatesX)
     Drag(9000)
@@ -447,6 +439,23 @@ do
     suite.check("a click on the groove brings the knob there", ns.db.killPlatesX < -40 and ns.db.killPlatesX > -60, ns.db.killPlatesX)
     track:GetScript("OnHide")(track)
     suite.check("a window closed mid-drag ends it", track:GetScript("OnUpdate") == nil)
+
+    -- The glass look's diamond is wider than the round knob: a press near
+    -- its tip holds it too, and moves nothing.
+    local realOn, realArt = ns.GlassLook.On, ns.GlassLook.HasArt
+    ns.GlassLook.On, ns.GlassLook.HasArt = function() return true end, function() return true end
+    local moved = 0
+    local glass = ns.Widgets.CreateSlider(CreateFrame("Frame"), { min = -100, max = 100, value = 0, onChange = function() moved = moved + 1 end })
+    ns.GlassLook.On, ns.GlassLook.HasArt = realOn, realArt
+    glass.track.GetLeft, glass.track.GetEffectiveScale = track.GetLeft, track.GetEffectiveScale
+    cursor = 509
+    glass.track:GetScript("OnMouseDown")(glass.track, "LeftButton")
+    suite.check("glass: a click near the diamond's tip moves nothing", moved == 0 and glass:GetValue() == 0, glass:GetValue())
+    glass.track:GetScript("OnMouseUp")(glass.track, "LeftButton")
+    cursor = 530
+    glass.track:GetScript("OnMouseDown")(glass.track, "LeftButton")
+    suite.check("glass: one on the groove brings it there", moved == 1 and glass:GetValue() > 40, glass:GetValue())
+    glass.track:GetScript("OnMouseUp")(glass.track, "LeftButton")
     _G.GetCursorPosition = realCursor
 
     -- A save the sliders did not write never raises or sends it off.

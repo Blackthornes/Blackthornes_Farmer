@@ -2540,6 +2540,14 @@ it) takes the count and its crown off a mob from `Tracker.MIN_KILLS` kills,
 by the same count the plate shows: all the account's characters, all time.
 Kill Worth stays when it is on, with no pop as it moves, and the quest count
 and the tooltip are left alone.
+"Move Count Left or Right:" and "Move Count Up or Down:" under Kill Count
+(a player asked, the owner said yes 2027-01-02; `killPlatesX`,
+`killPlatesY`, 0 to start, right and up above 0, account wide, never rename
+either) move the count, its worth and its crown from the side picked, up to
+`KillPlates.MOVE_MAX` each way, past the quest count too. In a fight a count
+already placed waits for its end. The sliders are Farmer's own
+(`Widgets.CreateSlider`), hand drawn like the scrollbar, in the switches'
+look.
 A kill that moves the count pops it, a grow and settle with a gold glow
 (`KillPlates:Cheer`, the game's own animations, Window effects Full only);
 nothing floats off it (the owner, 2026-10-26: no "+1").
