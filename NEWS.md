@@ -23,6 +23,10 @@ tell a friend: no hype, no questions to the reader, no exclamation marks
 outside the thanks line, no dashes as punctuation, no "now you can". The
 tool prints a note for a shipped line that reads like an advert.
 
+## 1.68.0
+
+- Move Your Kill Count: Two new sliders in Settings, on the Tooltips page under Farmer Nameplates, move the kill count on a mob's nameplate: Move Count Left or Right and Move Count Up or Down. Kill Worth moves with it. Both start at 0.
+
 ## 1.67.0
 
 - Hide Count After 20 Kills: A new switch in Settings, on the Tooltips page under Farmer Nameplates. With it on, a mob's nameplate stops showing your kill count once your characters have killed 20 of that mob. It starts off.
